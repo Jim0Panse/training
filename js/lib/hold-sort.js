@@ -1,0 +1,214 @@
+// Gedrueckt halten und ziehen: Karten einer Liste umsortieren (laufendes Workout).
+// Langer Druck ohne zu scrollen hebt die Karte an, danach folgt sie dem Finger, die Nachbarn
+// weichen animiert aus und am Rand scrollt die Liste mit. Loslassen -> onDrop.
+// Touch laeuft ueber Touch-Events: Nur ein vorab registrierter, nicht passiver touchmove-Listener
+// kann auf iOS das Scrollen unterbinden, sobald die Karte angehoben ist. Maus ueber Pointer-Events.
+//
+// holdSort(root, opts) -> off()
+//   scroller()  Scrollbereich        list()  Element, dessen direkte Kinder die Karten sind
+//   card        Selektor der Karten (data-block = Kennung)
+//   handle      Flaechen, die man gedrueckt halten kann (Knoepfe und Felder darin zaehlen nicht)
+//   bounds()    sichtbarer Bereich { top, bottom } in Bildschirm-Koordinaten (zum Mitscrollen)
+//   onLift(el)  direkt vor dem Anheben (z. B. kompakte Darstellung einschalten)
+//   onDrop(ids, el, changed)  nach dem Ablegen; ids = neue Reihenfolge
+
+const HOLD_MS = 420;  // so lange gedrueckt halten
+const SLOP = 8;       // px Bewegung vorher = Scrollen, kein Halten
+const EDGE = 64;      // px Randzone fuers Mitscrollen
+const SKIP = 'button, a, input, textarea, select, [contenteditable]';
+const EASE = 'cubic-bezier(.22, .8, .24, 1)';
+
+export function holdSort(root, { scroller, list, card, handle, bounds, onLift, onDrop }) {
+  let press = null;  // wartet auf langen Druck: { x, y, el, kind, timer, soft }
+  let drag = null;   // angehoben: { el, kind, y, grab, ids0, raf }
+  let busy = false;  // Ablegen laeuft noch
+  let dead = false;
+  let swallow = 0;   // Klick direkt nach dem Ablegen schlucken
+
+  const ids = () => [...list().children].map((c) => c.dataset.block);
+  // Oberkante in Listen-Koordinaten (unabhaengig davon, ob die Liste positioniert ist)
+  const topOf = (el, ls) => el.offsetTop - (el.offsetParent === ls ? 0 : ls.offsetTop);
+
+  function startPress(x, y, target, kind) {
+    if (press || drag || busy || !(target instanceof Element)) return;
+    const h = target.closest(handle);
+    if (!h || !root.contains(h) || target.closest(SKIP)) return;
+    const el = h.closest(card);
+    const ls = list();
+    if (!el || !ls || el.parentElement !== ls || ls.children.length < 2) return;
+    press = {
+      x, y, el, kind,
+      timer: setTimeout(lift, HOLD_MS),
+      soft: setTimeout(() => { if (press) press.el.classList.add('hold-pending'); }, 120),
+    };
+  }
+
+  function cancelPress() {
+    if (!press) return;
+    clearTimeout(press.timer);
+    clearTimeout(press.soft);
+    press.el.classList.remove('hold-pending');
+    press = null;
+  }
+
+  function lift() {
+    const p = press;
+    press = null;
+    clearTimeout(p.soft);
+    p.el.classList.remove('hold-pending');
+    if (!p.el.isConnected) return;
+    const ids0 = ids();
+    if (onLift) onLift(p.el);
+    // Karte (jetzt evtl. kompakt) mittig unter den Finger holen; was das Scrollen nicht schafft,
+    // gleicht die Verschiebung in update() aus
+    const r = p.el.getBoundingClientRect();
+    const grab = r.height / 2;
+    scroller().scrollTop += r.top - (p.y - grab);
+    p.el.classList.add('lifted');
+    drag = { el: p.el, kind: p.kind, y: p.y, grab, ids0, raf: 0 };
+    try {
+      if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(10);
+    } catch (e) { /* egal */ }
+    update();
+    drag.raf = requestAnimationFrame(tick);
+  }
+
+  // Nachbar animiert an seinen neuen Platz gleiten lassen (FLIP)
+  function slide(el, ls, mutate) {
+    const tf = getComputedStyle(el).transform;
+    const shown = tf && tf !== 'none' ? new DOMMatrixReadOnly(tf).m42 : 0;
+    const before = topOf(el, ls) + shown;
+    mutate();
+    el.style.transition = 'none';
+    el.style.transform = `translateY(${before - topOf(el, ls)}px)`;
+    el.getBoundingClientRect();
+    el.style.transition = `transform 200ms ${EASE}`;
+    el.style.transform = '';
+  }
+
+  function update() {
+    const d = drag;
+    if (!d) return;
+    const ls = list();
+    if (!ls || !d.el.isConnected) { abort(); return; }
+    const want = d.y - d.grab - ls.getBoundingClientRect().top; // gewuenschte Oberkante
+    const mid = want + d.el.offsetHeight / 2;
+    // Die angehobene Karte selbst bleibt im DOM stehen, nur die Nachbarn wandern
+    // (sonst bricht iOS die laufende Beruehrung ab)
+    for (let guard = 0; guard < 60; guard++) {
+      const prev = d.el.previousElementSibling, next = d.el.nextElementSibling;
+      if (prev && mid < topOf(prev, ls) + prev.offsetHeight / 2) slide(prev, ls, () => ls.insertBefore(prev, d.el.nextSibling));
+      else if (next && mid > topOf(next, ls) + next.offsetHeight / 2) slide(next, ls, () => ls.insertBefore(next, d.el));
+      else break;
+    }
+    d.el.style.transform = `translateY(${want - topOf(d.el, ls)}px)`;
+  }
+
+  // Am oberen/unteren Rand mitscrollen
+  function tick() {
+    const d = drag;
+    if (!d) return;
+    const sc = scroller();
+    const b = bounds ? bounds() : sc.getBoundingClientRect();
+    let v = 0;
+    if (d.y < b.top + EDGE) v = d.y - (b.top + EDGE);
+    else if (d.y > b.bottom - EDGE) v = d.y - (b.bottom - EDGE);
+    if (v) {
+      const step = Math.max(-16, Math.min(16, Math.round(v / 4))) || Math.sign(v);
+      const before = sc.scrollTop;
+      sc.scrollTop = before + step;
+      if (sc.scrollTop !== before) update();
+    }
+    d.raf = requestAnimationFrame(tick);
+  }
+
+  function drop() {
+    const d = drag;
+    if (!d) return;
+    drag = null;
+    cancelAnimationFrame(d.raf);
+    swallow = Date.now() + 400;
+    busy = true;
+    const el = d.el;
+    el.style.transition = `transform 180ms ${EASE}`;
+    el.style.transform = '';
+    el.classList.remove('lifted');
+    const now = ids();
+    const changed = now.join('|') !== d.ids0.join('|');
+    setTimeout(() => {
+      busy = false;
+      if (!dead && onDrop) onDrop(now, el, changed);
+    }, 190);
+  }
+
+  function abort() {
+    const d = drag;
+    drag = null;
+    if (d) cancelAnimationFrame(d.raf);
+  }
+
+  const onPointerDown = (e) => { if (e.pointerType !== 'touch' && e.button === 0) startPress(e.clientX, e.clientY, e.target, 'mouse'); };
+  const onPointerMove = (e) => {
+    if (e.pointerType === 'touch') return;
+    if (drag && drag.kind === 'mouse') { drag.y = e.clientY; update(); }
+    else if (press && press.kind === 'mouse' && Math.hypot(e.clientX - press.x, e.clientY - press.y) > SLOP) cancelPress();
+  };
+  const onPointerUp = (e) => {
+    if (e.pointerType === 'touch') return;
+    if (drag && drag.kind === 'mouse') drop();
+    else if (press && press.kind === 'mouse') cancelPress();
+  };
+  const onTouchStart = (e) => {
+    if (e.touches.length !== 1) { cancelPress(); return; }
+    const t = e.touches[0];
+    startPress(t.clientX, t.clientY, e.target, 'touch');
+  };
+  const onTouchMove = (e) => {
+    const t = e.touches[0];
+    if (!t) return;
+    if (drag && drag.kind === 'touch') {
+      if (e.cancelable) e.preventDefault();
+      drag.y = t.clientY;
+      update();
+    } else if (press && press.kind === 'touch' && Math.hypot(t.clientX - press.x, t.clientY - press.y) > SLOP) cancelPress();
+  };
+  const onTouchEnd = (e) => {
+    if (drag && drag.kind === 'touch') { if (e.cancelable) e.preventDefault(); drop(); }
+    else if (press && press.kind === 'touch') cancelPress();
+  };
+  const onScroll = () => { if (press) cancelPress(); };
+  const onMenu = (e) => { if (press || drag) e.preventDefault(); };
+  const onClick = (e) => {
+    if (swallow && Date.now() < swallow) { e.preventDefault(); e.stopPropagation(); }
+    swallow = 0;
+  };
+
+  root.addEventListener('pointerdown', onPointerDown);
+  window.addEventListener('pointermove', onPointerMove);
+  window.addEventListener('pointerup', onPointerUp);
+  window.addEventListener('pointercancel', onPointerUp);
+  root.addEventListener('touchstart', onTouchStart, { passive: true });
+  root.addEventListener('touchmove', onTouchMove, { passive: false });
+  root.addEventListener('touchend', onTouchEnd, { passive: false });
+  root.addEventListener('touchcancel', onTouchEnd, { passive: false });
+  root.addEventListener('scroll', onScroll, true);
+  root.addEventListener('contextmenu', onMenu);
+  window.addEventListener('click', onClick, true);
+
+  return () => {
+    dead = true;
+    cancelPress();
+    abort();
+    root.removeEventListener('pointerdown', onPointerDown);
+    window.removeEventListener('pointermove', onPointerMove);
+    window.removeEventListener('pointerup', onPointerUp);
+    window.removeEventListener('pointercancel', onPointerUp);
+    root.removeEventListener('touchstart', onTouchStart);
+    root.removeEventListener('touchmove', onTouchMove);
+    root.removeEventListener('touchend', onTouchEnd);
+    root.removeEventListener('touchcancel', onTouchEnd);
+    root.removeEventListener('scroll', onScroll, true);
+    root.removeEventListener('contextmenu', onMenu);
+    window.removeEventListener('click', onClick, true);
+  };
+}

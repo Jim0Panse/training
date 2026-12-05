@@ -65,7 +65,7 @@ export function stopwatchBar(host, { session, save }) {
   function render() {
     const e = elapsed();
     host.innerHTML = e == null
-      ? `<button class="sw-bar" type="button" data-sw>${icon('timer')}<span class="sw-title grow">Pause starten</span><span class="sw-hint">${interval() ? `Ton alle ${interval()} s` : 'ohne Ton'}</span></button>`
+      ? `<button class="sw-bar" type="button" data-sw>${icon('timer')}<span class="sw-text grow"><span class="sw-title">Pause starten</span><span class="sw-hint">${interval() ? `Ton alle ${interval()} s` : 'ohne Ton'}</span></span></button>`
       : `<button class="sw-bar on" type="button" data-sw aria-label="Pausen-Stoppuhr stoppen">
           <svg class="sw-frame" aria-hidden="true"><path class="sw-track"/><path class="sw-prog"/></svg>
           ${icon('timer')}<span class="sw-label">Pause</span><span class="sw-time">${fmtStopwatch(e)}</span><span class="sw-stop">Stopp</span></button>`;

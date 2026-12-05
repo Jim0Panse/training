@@ -1,13 +1,37 @@
-// Workout starten, Bausteine fuer Sessions, Supersatz-Gruppen (A1/A2 …).
+// Workout starten, Bausteine fuer Sessions, Aufwaermen, Supersatz-Gruppen (A1/A2 …).
 
 import * as db from '../db.js';
 import { uid } from './dom.js';
 import { navigate } from '../router.js';
+import { MOBILITY } from '../data/mobility.js';
 
 export const newSet = (type = 'work') => ({ type, kg: null, reps: null, seconds: null, km: null, done: false, doneAt: null });
 
-/** Kraftuebungen mit Gewicht starten im Workout mit einem Aufwaermsatz (Vorschlag: halbes Arbeitsgewicht) */
-export const presetWarmup = (ex) => !!ex && ex.category === 'kraft' && ex.tracking === 'gewicht_wdh';
+// Reine Rumpfuebungen (Abdominal, Pallof Press, Kabelrotation …) kommen am Ende – ohne Aufwaermsatz
+const CORE = new Set(['bauch_oben', 'bauch_unten', 'seitl_bauch']);
+
+/**
+ * Kraftuebungen mit Gewicht oder Zusatzgewicht starten im Workout mit einem Aufwaermsatz
+ * (Vorschlag: halbes Arbeitsgewicht bzw. ohne Zusatzgewicht), reine Rumpfuebungen nicht.
+ */
+export const presetWarmup = (ex) => !!ex && ex.category === 'kraft'
+  && (ex.tracking === 'gewicht_wdh' || ex.tracking === 'zusatzgewicht_wdh')
+  && !((ex.primary || []).length && ex.primary.every((m) => CORE.has(m)));
+
+/**
+ * Aufwaermen zum Abhaken (Karte oben im Workout): Cardio-Hinweis der Vorlage + ihre Mobility-Routine.
+ * Wird beim Start in die Session kopiert, spaetere Aenderungen am Plan aendern laufende Workouts nicht.
+ * -> { title, note, rows: [{ name, kind: 'cardio'|'mobility', optional, done }], open } oder null
+ */
+export function sessionWarmup(t) {
+  if (!t) return null;
+  const rows = [];
+  const cardio = (t.warmup || '').trim();
+  if (cardio) rows.push({ name: cardio, kind: 'cardio', optional: false, done: false });
+  const r = MOBILITY[t.mobility];
+  if (r) r.items.forEach((m) => rows.push({ name: m.name, kind: 'mobility', optional: !!m.optional, done: false }));
+  return rows.length ? { title: r ? r.name : '', note: r ? r.note || '' : '', rows, open: true } : null;
+}
 
 /**
  * Uebung in einer Session; t = Vorlagen-Eintrag (Saetze, Wdh.-Bereich, Notiz, Startgewicht).
@@ -36,6 +60,7 @@ export function newSession(template = null) {
     endedAt: null,
     note: '',
     templateNote: template ? template.note || '' : '',
+    warmup: sessionWarmup(template),
     items: template ? template.items.filter((it) => db.exercise(it.exerciseId)).map((it) => sessionItem(it.exerciseId, it, null, { warmup: true })) : [],
     stopwatch: { startedAt: null },
   };

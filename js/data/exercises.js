@@ -1,5 +1,6 @@
-// Vorgespeicherte Uebungen. Werden nur beim allerersten Start in die Datenbank geschrieben
-// und danach nie wieder automatisch ueberschrieben (Nutzer-Aenderungen bleiben erhalten).
+// Vorgespeicherte Uebungen. Werden beim allerersten Start in die Datenbank geschrieben und danach
+// nie wieder ueberschrieben (Nutzer-Aenderungen bleiben erhalten). Neue Eintraege erreichen bestehende
+// Installationen ueber SEED_VERSION in db.js (fehlende IDs werden ergaenzt, RENAMED umbenannt).
 
 export const CATEGORIES = { kraft: 'Kraft', plyometrie: 'Plyometrie', mobilitaet: 'Mobilität', cardio: 'Cardio' };
 export const EQUIPMENT = {
@@ -67,6 +68,14 @@ export const EXERCISES = [
   ex('overhead-trizeps', 'Overhead Trizepsstrecken', ['trizeps'], [], 'kabel'),
   ex('kabelholzhacker', 'Kabelholzhacker', ['seitl_bauch'], ['bauch_oben', 'bauch_unten'], 'kabel'),
   ex('kettlebell-swings', 'Kettlebell Swings', ['gesaess', 'beinbeuger'], ['unterer_ruecken', 'bauch_oben', 'bauch_unten'], 'sonstiges', 'gewicht_wdh', 'plyometrie', 4),
+  // Plan Dezember 2026 (Seed-Version 2). Muskeln nach EMG-Studien bzw. Trainingsliteratur:
+  // Plyo-Liegestuetze = grosser Brustmuskel, Trizeps, vordere Schulter; Kabelrotation und Pallof Press =
+  // schraege Bauchmuskeln (Rotation bzw. Anti-Rotation), gerader Bauchmuskel stabilisiert;
+  // seitliche Split-Squat-Spruenge = Quadrizeps und Gesaess, dazu Adduktoren und Waden.
+  ex('plyo-pushup-plates', 'Plyo Push-up on Plates', ['brust'], ['trizeps', 'schulter_vorne'], 'koerpergewicht', 'wdh', 'plyometrie'),
+  ex('ss-jumps-seitlich', 'Split Squat Jumps (seitlich)', ['quadrizeps', 'gesaess'], ['adduktoren', 'waden'], 'koerpergewicht', 'wdh', 'plyometrie'),
+  ex('kabelrotation', 'Kabelrotation', ['seitl_bauch'], ['bauch_oben', 'bauch_unten'], 'kabel'),
+  ex('pallof-press', 'Pallof Press', ['seitl_bauch'], ['bauch_oben', 'bauch_unten'], 'kabel'),
 
   // ---- Grundliste (ohne Doppelungen zum Plan) ----
   ex('kh-bankdruecken', 'Kurzhantel-Bankdrücken', ['brust'], ['schulter_vorne', 'trizeps'], 'kurzhantel'),
@@ -89,10 +98,15 @@ export const EXERCISES = [
   ex('ausfallschritte', 'Ausfallschritte', ['quadrizeps', 'gesaess'], ['adduktoren', 'beinbeuger'], 'kurzhantel'),
   ex('hip-thrust', 'Hip Thrust', ['gesaess'], ['beinbeuger'], 'langhantel'),
   ex('wadenheben-stehend', 'Wadenheben stehend', ['waden'], [], 'maschine'),
-  ex('wadenheben-sitzend', 'Wadenheben sitzend', ['waden'], [], 'maschine'),
+  ex('wadenheben-sitzend', 'Calf Raise sitzend', ['waden'], [], 'maschine'),
   ex('crunches', 'Crunches', ['bauch_oben'], ['bauch_unten'], 'koerpergewicht', 'wdh'),
   ex('beinheben-haengend', 'Hängendes Beinheben', ['bauch_unten'], ['seitl_bauch', 'unterarme', 'bauch_oben'], 'koerpergewicht', 'wdh'),
   ex('plank', 'Plank', ['bauch_oben', 'bauch_unten'], ['seitl_bauch'], 'koerpergewicht', 'zeit'),
   ex('russian-twists', 'Russian Twists', ['seitl_bauch'], ['bauch_oben', 'bauch_unten'], 'koerpergewicht', 'zusatzgewicht_wdh'),
   ex('box-jumps', 'Box Jumps', ['quadrizeps', 'gesaess'], ['waden'], 'koerpergewicht', 'wdh', 'plyometrie'),
+];
+
+/** Umbenennungen fuer bestehende Installationen: [ID, alter Name, neuer Name] – nur wenn der Name unveraendert ist */
+export const RENAMED = [
+  ['wadenheben-sitzend', 'Wadenheben sitzend', 'Calf Raise sitzend'],
 ];

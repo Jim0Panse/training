@@ -10,6 +10,7 @@ import { on, esc, uid, toast, clamp } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate, goBack } from '../router.js';
 import { prefill } from './exercise-edit.js';
+import { MOBILITY, MOBILITY_OPTIONS } from '../data/mobility.js';
 
 // Entwurf bleibt erhalten, waehrend man zwischendurch eine neue Uebung anlegt
 let draft = null;
@@ -47,6 +48,8 @@ export function render(root, params, { isBack } = {}) {
       ? JSON.parse(JSON.stringify(existing))
       : { id: uid(), name: '', builtIn: false, order: Math.max(-1, ...db.state.templates.map((x) => x.order ?? 0)) + 1, note: '', cardNote: '', items: [] };
     t.cardNote = t.cardNote || '';
+    t.warmup = t.warmup || '';
+    t.mobility = MOBILITY[t.mobility] ? t.mobility : '';
     t.items.forEach((it) => { it.note = it.note || ''; });
     draft = { key: params.id, t, original: JSON.stringify(t), showErrors: false };
   }
@@ -110,8 +113,17 @@ export function render(root, params, { isBack } = {}) {
           <input class="input" name="cardNote" type="text" autocomplete="off" enterkeyhint="done" maxlength="80" value="${esc(t.cardNote)}" placeholder="z. B. Fokus: Beinpresse steigern">
         </label>
         <label class="field">
+          <span class="field-label">Aufwärmen (optional)</span>
+          <input class="input" name="warmup" type="text" autocomplete="off" enterkeyhint="done" maxlength="160" value="${esc(t.warmup)}" placeholder="z. B. 3–5 min Crosstrainer">
+        </label>
+        <div class="field">
+          <span class="field-label">Mobility-Routine</span>
+          <div class="seg" role="group" aria-label="Mobility-Routine">${MOBILITY_OPTIONS.map(([k, l]) => `<button type="button" class="${t.mobility === k ? 'on' : ''}" data-mob="${k}">${l}</button>`).join('')}</div>
+          ${MOBILITY[t.mobility] ? `<span class="field-hint">${MOBILITY[t.mobility].items.map((m) => esc(m.name)).join(' · ')}</span>` : ''}
+        </div>
+        <label class="field">
           <span class="field-label">Hinweis beim Training (optional)</span>
-          <textarea class="input" name="note" rows="2" placeholder="z. B. Aufwärmen: 5 min Crosstrainer">${esc(t.note || '')}</textarea>
+          <textarea class="input" name="note" rows="2" placeholder="z. B. Heute Technik vor Gewicht">${esc(t.note || '')}</textarea>
         </label>
       </div>
       <h2 class="section-title">Übungen <span class="count">${t.items.length || ''}</span></h2>
@@ -133,9 +145,11 @@ export function render(root, params, { isBack } = {}) {
     const n = root.querySelector('input[name="name"]');
     const no = root.querySelector('textarea[name="note"]');
     const cn = root.querySelector('input[name="cardNote"]');
+    const wu = root.querySelector('input[name="warmup"]');
     if (n) t.name = n.value;
     if (no) t.note = no.value;
     if (cn) t.cardNote = cn.value;
+    if (wu) t.warmup = wu.value;
   };
   const isDirty = () => { readTop(); return JSON.stringify(t) !== D.original; };
 
@@ -204,6 +218,7 @@ export function render(root, params, { isBack } = {}) {
     t.name = t.name.trim().replace(/\s+/g, ' ');
     t.note = (t.note || '').trim();
     t.cardNote = (t.cardNote || '').trim().replace(/\s+/g, ' ');
+    t.warmup = (t.warmup || '').trim().replace(/\s+/g, ' ');
     const before = db.template(t.id);
     await db.putTemplate(t);
     // Umbenannt: bisherige Workouts aus dieser Vorlage zeigen im Verlauf den neuen Namen
@@ -227,6 +242,8 @@ export function render(root, params, { isBack } = {}) {
     }),
     on(root, 'input', 'textarea[name="note"]', (e, n) => { t.note = n.value; }),
     on(root, 'input', 'input[name="cardNote"]', (e, n) => { t.cardNote = n.value; }),
+    on(root, 'input', 'input[name="warmup"]', (e, n) => { t.warmup = n.value; }),
+    on(root, 'click', '[data-mob]', (e, b) => { readTop(); t.mobility = b.dataset.mob; draw(); }),
     on(root, 'input', '[data-reps]', (e, inp) => {
       const clean = inp.value.replace(/\D/g, '').slice(0, 3);
       if (clean !== inp.value) inp.value = clean;

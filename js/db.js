@@ -2,14 +2,15 @@
 // Alle Daten werden beim Start einmal geladen (die Mengen sind klein) und bei jeder
 // Aenderung sofort in IndexedDB geschrieben. Statistiken werden immer live berechnet.
 
-import { EXERCISES } from './data/exercises.js';
+import { EXERCISES, RENAMED } from './data/exercises.js';
 import { TEMPLATES } from './data/templates.js';
 import { upgradeExerciseMuscles } from './data/muscles.js';
 
 const DB_NAME = 'training';
 const DB_VERSION = 1;
 const DATA_STORES = ['bodyweight', 'exercises', 'templates', 'sessions'];
-export const SEED_VERSION = 1;
+// 2: Trainingsplan Dezember 2026 (neue Uebungen, Vorlagen mit Aufwaermen + Mobility-Routine)
+export const SEED_VERSION = 2;
 
 export const DEFAULT_SETTINGS = {
   theme: 'system',
@@ -104,9 +105,10 @@ export async function init() {
     firstRun = true;
     settings = await req(idb.transaction('settings').objectStore('settings').get('app'));
   }
-  state.settings = { ...DEFAULT_SETTINGS, ...settings };
+  state.settings = { ...DEFAULT_SETTINGS, seedVersion: 1, ...settings };
   await loadAll();
   await upgradeData();
+  await upgradePlan();
   if (firstRun && navigator.storage && navigator.storage.persist) {
     navigator.storage.persist().catch(() => {});
   }
@@ -133,6 +135,39 @@ async function upgradeData() {
   const byId = new Map(changed.map((ex) => [ex.id, ex]));
   state.exercises = state.exercises.map((ex) => byId.get(ex.id) || ex);
   reindex();
+}
+
+/**
+ * Neuer Trainingsplan (einmal je SEED_VERSION, auch nach dem Import eines aelteren Backups):
+ * fehlende vorgespeicherte Uebungen ergaenzen, unveraenderte Namen aus RENAMED anpassen und die
+ * Plan-Vorlagen ersetzen. Gleiche IDs, damit „letztes Mal“ und Verlauf weiter passen; Name,
+ * Reihenfolge und Kartennotiz des Nutzers bleiben. Eigene Vorlagen werden nicht angefasst.
+ */
+async function upgradePlan() {
+  if ((state.settings.seedVersion || 1) >= SEED_VERSION) return;
+  const known = new Set(state.exercises.map((e) => e.id));
+  const added = EXERCISES.filter((e) => !known.has(e.id)).map(clone);
+  const renamed = RENAMED.map(([id, from, to]) => {
+    const e = exIndex.get(id);
+    return e && e.name === from ? { ...e, name: to } : null;
+  }).filter(Boolean);
+  const tpls = TEMPLATES.map((t) => {
+    const old = state.templates.find((x) => x.id === t.id);
+    return old ? { ...clone(t), name: old.name, order: old.order ?? t.order, cardNote: old.cardNote || '' } : clone(t);
+  });
+  const settings = { ...state.settings, seedVersion: SEED_VERSION };
+  const tx = idb.transaction(['exercises', 'templates', 'settings'], 'readwrite');
+  [...added, ...renamed].forEach((e) => tx.objectStore('exercises').put(e));
+  tpls.forEach((t) => tx.objectStore('templates').put(t));
+  tx.objectStore('settings').put(settings, 'app');
+  await done(tx);
+  state.settings = settings;
+  const ren = new Map(renamed.map((e) => [e.id, e]));
+  state.exercises = [...state.exercises.map((e) => ren.get(e.id) || e), ...added];
+  reindex();
+  const tById = new Map(tpls.map((t) => [t.id, t]));
+  const fresh = tpls.filter((t) => !state.templates.some((x) => x.id === t.id));
+  state.templates = [...state.templates.map((t) => tById.get(t.id) || t), ...fresh].sort(byOrder);
 }
 
 const byOrder = (a, b) => (a.order ?? 0) - (b.order ?? 0) || a.name.localeCompare(b.name, 'de');
@@ -238,9 +273,10 @@ export async function replaceAll(dump) {
   dump.templates.forEach((x) => tx.objectStore('templates').put(x));
   dump.sessions.forEach((x) => tx.objectStore('sessions').put(x));
   await done(tx);
-  state.settings = { ...DEFAULT_SETTINGS, ...(dump.settings || {}) };
+  state.settings = { ...DEFAULT_SETTINGS, seedVersion: 1, ...(dump.settings || {}) };
   await loadAll();
   await upgradeData(); // aeltere Backups
+  await upgradePlan();
   emit('all');
 }
 
