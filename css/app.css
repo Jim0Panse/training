@@ -46,6 +46,7 @@ html[data-theme="dark"] {
   --seg-on: #2B313B;
   --body-base: #1E2229;
   --body-line: #3A414C;
+  --bubble: #3176BA; /* Sprechblase des Faultiers: Akzent etwas dunkler, damit weisse Schrift gut lesbar ist */
 }
 
 html[data-theme="light"] {
@@ -74,6 +75,7 @@ html[data-theme="light"] {
   --seg-on: #FFFFFF;
   --body-base: #EEF1F5;
   --body-line: #BAC4D0;
+  --bubble: #1560C2;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -875,8 +877,6 @@ body.typing .sw-dock { transform: translateY(170%); }
 /* ---------- Zusammenfassung ---------- */
 .sum-hero { text-align: center; padding: 10px 0 18px; }
 .sum-hero .subtitle { margin-top: 6px; }
-.icon-disc.big { width: 64px; height: 64px; margin: 0 auto 12px; }
-.icon-disc.big svg { width: 32px; height: 32px; }
 .icon-disc.good { background: var(--accent-soft); color: var(--accent); }
 .icon-disc.gold { width: 38px; height: 38px; background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
 .icon-disc.gold svg { width: 19px; height: 19px; }
@@ -907,6 +907,65 @@ body.typing .sw-dock { transform: translateY(170%); }
 .backup-banner .icon-btn { color: var(--text-2); }
 .icon-disc.sm { width: 36px; height: 36px; }
 .icon-disc.sm svg { width: 18px; height: 18px; }
+
+/* ---------- Maskottchen: Faultier (js/components/sloth.js, Sprueche: sloth-talk.js) ---------- */
+.sloth { display: block; flex: none; overflow: visible; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.sloth:focus { outline: none; }
+.sloth:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 10px; }
+/* Startseite: haengt mit beiden Haenden an der Oberkante der Kachel „Diese Woche“ (neben dem Link) */
+.tile-wrap { position: relative; display: flex; min-width: 0; }
+.sloth-tile { position: absolute; top: -3px; right: 12px; width: 38px; height: 66px; filter: drop-shadow(0 2px 3px rgb(0 0 0 / .3)); }
+html[data-theme="light"] .sloth-tile { filter: drop-shadow(0 2px 3px rgb(40 30 20 / .18)); }
+@media (max-width: 359px) { .sloth-tile { display: none; } } /* sehr schmal: die Zahl braucht den Platz */
+.sloth-hero { width: 72px; height: 104px; margin: 0 auto 10px; } /* Zusammenfassung */
+.sloth-empty { width: 84px; height: 66px; margin: 0 auto 10px; } /* leere Zustaende */
+.app-logo { width: 44px; height: 44px; flex: none; border-radius: 22.5%; } /* Einstellungen › Info */
+
+/* Antippen: haengendes Faultier schaukelt am Griff, stemmendes macht eine Wiederholung, sonst kurzes Wackeln */
+.sloth.talking { animation: sloth-wiggle 620ms var(--ease); }
+.sloth-hang.talking { transform-origin: 50% 6%; animation: sloth-swing 1100ms cubic-bezier(.3, .7, .4, 1); }
+.sloth-lift.talking { animation: sloth-rep 760ms var(--ease); }
+.sloth-sleep.talking { transform-origin: 40% 85%; }
+@keyframes sloth-swing {
+  0% { transform: rotate(0); } 18% { transform: rotate(9deg); } 42% { transform: rotate(-6deg); }
+  64% { transform: rotate(3.5deg); } 84% { transform: rotate(-1.5deg); } 100% { transform: rotate(0); }
+}
+@keyframes sloth-rep {
+  0%, 100% { transform: translateY(0); } 30% { transform: translateY(-7px); }
+  55% { transform: translateY(0); } 76% { transform: translateY(-3px); }
+}
+@keyframes sloth-wiggle {
+  0%, 100% { transform: rotate(0); } 25% { transform: rotate(-5deg); }
+  55% { transform: rotate(4deg); } 80% { transform: rotate(-1.5deg); }
+}
+
+/* Sprechblase: haengt fest am Bildschirm, die Spitze (--tail) zeigt auf den Kopf */
+.sloth-bubble {
+  position: fixed; left: 0; top: 0; z-index: 85;
+  width: max-content; max-width: 280px;
+  padding: 10px 14px; border-radius: 18px;
+  background: var(--bubble); color: #fff;
+  font-size: 15px; font-weight: 600; line-height: 1.35; letter-spacing: -.005em;
+  box-shadow: var(--float-shadow);
+  opacity: 0; visibility: hidden; transform: scale(.6); pointer-events: none;
+  transition: opacity 150ms, transform 150ms var(--ease), visibility 0s linear 150ms;
+}
+.sloth-bubble.show {
+  opacity: 1; visibility: visible; transform: none; pointer-events: auto;
+  transition: opacity 160ms, transform 340ms cubic-bezier(.3, 1.45, .5, 1), visibility 0s;
+}
+.sloth-bubble::before {
+  content: ""; position: absolute; width: 14px; height: 14px; border-radius: 3px;
+  background: inherit; transform: rotate(45deg);
+}
+.sloth-bubble[data-side="left"] { transform-origin: right var(--tail); }
+.sloth-bubble[data-side="left"]::before { right: -5px; top: calc(var(--tail) - 7px); }
+.sloth-bubble[data-side="right"] { transform-origin: left var(--tail); }
+.sloth-bubble[data-side="right"]::before { left: -5px; top: calc(var(--tail) - 7px); }
+.sloth-bubble[data-side="above"] { transform-origin: var(--tail) bottom; }
+.sloth-bubble[data-side="above"]::before { bottom: -5px; left: calc(var(--tail) - 7px); }
+.sloth-bubble[data-side="below"] { transform-origin: var(--tail) top; }
+.sloth-bubble[data-side="below"]::before { top: -5px; left: calc(var(--tail) - 7px); }
 
 /* ---------- Koerpergewicht ---------- */
 .stat-mini .v small { margin-left: 3px; font-size: 13px; font-weight: 650; color: var(--text-2); letter-spacing: 0; }
@@ -1187,8 +1246,7 @@ button.bal-act:active { transform: scale(.985); }
 .bal-bar .band { border-radius: 3px; background: color-mix(in srgb, var(--good) 24%, transparent); }
 .bal-bar .fill { left: 0; border-radius: 3px; background: var(--b); }
 .bal-bar .min { top: -2px; bottom: -2px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--text-2); opacity: .55; }
-.bal-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin-top: 6px; font-size: 12px; color: var(--text-2); }
-.bal-sub .sep { opacity: .6; }
+.bal-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; margin-top: 6px; font-size: 12px; color: var(--text-2); } /* Luecke statt Trennpunkt */
 .bal-st { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; color: var(--text); }
 .bal-st .bdot { width: 8px; height: 8px; }
 

@@ -3,6 +3,7 @@
 
 import * as db from '../db.js';
 import { bodyMapHTML } from '../components/body-map.js';
+import { sloth } from '../components/sloth.js';
 import { sessionVolume, sessionWorkSets, sessionDuration, sessionRecords, setLabel, fmtSec, RECORD_LABEL, doneWorkSets } from '../lib/stats.js';
 import { sessionMuscleSets } from '../lib/muscle-load.js';
 import { fmtDuration, fmtVolume, fmtInt, fmtKg, fmtNum, fmtPct, fmtDateShort, fmtTime, fmtDayMonthShort } from '../lib/format.js';
@@ -66,15 +67,15 @@ export function render(root, { id }) {
         <div class="card-sub">gegenüber dem letzten Mal (${esc(fmtDayMonthShort(new Date(prev.startedAt)))}: ${esc(fmtVolume(prevVol))})</div></div>
     </div>`;
   } else if (prev) {
-    cmp = `<div class="card cmp-card"><span class="icon-disc">${icon('repeat')}</span><div class="grow"><div class="card-title">Letztes Mal</div><div class="card-sub">${esc(fmtDateShort(new Date(prev.startedAt)))} · ${sessionWorkSets(prev)} Sätze</div></div></div>`;
+    cmp = `<div class="card cmp-card"><span class="icon-disc">${icon('repeat')}</span><div class="grow"><div class="card-title">Letztes Mal</div><div class="card-sub">${esc(fmtDateShort(new Date(prev.startedAt)))}\u2003${sessionWorkSets(prev)} Sätze</div></div></div>`;
   }
 
   root.innerHTML = `
     <header class="topbar"><span></span><h1 class="topbar-title">Zusammenfassung</h1><div class="topbar-right"></div></header>
     <section class="sum-hero">
-      <span class="icon-disc big good">${icon('check')}</span>
+      ${sloth('lift', { cls: 'sloth-hero' })}
       <h2 class="title-lg">Workout beendet</h2>
-      <p class="subtitle">${esc(s.name)} · ${esc(fmtDateShort(start))}, ${esc(fmtTime(start))} Uhr</p>
+      <p class="subtitle">${esc(s.name)}\u2003${esc(fmtDateShort(start))}, ${esc(fmtTime(start))} Uhr</p>
     </section>
     <div class="stat-row">
       <div class="card stat-mini"><div class="v">${esc(fmtDuration(sessionDuration(s)))}</div><div class="l">Dauer</div></div>
@@ -100,7 +101,7 @@ export function render(root, { id }) {
       const done = it.sets.filter((x) => x.done);
       const work = doneWorkSets(it).length;
       return `<div class="row"><span class="grow"><span class="row-title">${esc(ex ? ex.name : '–')}</span>
-        <span class="row-sub sets-line">${done.map((x) => `${x.type === 'warmup' ? 'A: ' : ''}${esc(ex ? setLabel(x, ex) : '')}`).join(' · ')}</span></span>
+        <span class="row-sub sets-line">${done.map((x) => `${x.type === 'warmup' ? 'A: ' : ''}${esc(ex ? setLabel(x, ex) : '')}`).join('\u2003')}</span></span>
         <span class="row-value">${work} ${work === 1 ? 'Satz' : 'Sätze'}</span></div>`;
     }).join('')}</div>
     ${s.note ? `<div class="info-note mt-12">${icon('note')}<span>${esc(s.note)}</span></div>` : ''}

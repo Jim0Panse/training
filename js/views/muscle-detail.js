@@ -107,7 +107,7 @@ export function render(root, { id }) {
     const views = m.views;
 
     const tableRow = (r) => `<button class="mt-row" type="button" data-ex="${esc(r.ex.id)}">
-        <span class="mt-name"><span>${esc(r.ex.name)}</span><small>${r.role}${r.series.length ? ` · ${r.series.length} ${r.series.length === 1 ? 'Einheit' : 'Einheiten'}` : ''}</small></span>
+        <span class="mt-name"><span>${esc(r.ex.name)}</span><small>${r.role}${r.series.length ? `\u2003${r.series.length} ${r.series.length === 1 ? 'Einheit' : 'Einheiten'}` : ''}</small></span>
         <span class="mt-num">${esc(bestValue(r.ex, r.rec))}</span>
         <span class="mt-num">${r.rec && r.rec.e1rm != null ? esc(fmtNum(r.rec.e1rm, 1)) : '–'}</span>
         <span class="mt-num">${r.trend != null ? `<span class="trend ${r.trend >= 0 ? 'up' : 'down'}">${icon(r.trend >= 0 ? 'arrowUp' : 'arrowDown')}${esc(fmtPct(r.trend).replace(/^[+−]/, '').replace(' ', ' '))}</span>` : '–'}</span>
@@ -118,7 +118,7 @@ export function render(root, { id }) {
       <header class="detail-head md-head">
         <div class="grow">
           <h1 class="title-lg">${esc(m.name)}</h1>
-          <p class="subtitle">${m.recoveryH} h Basis-Erholung · ${views.length === 2 ? 'vorne + hinten' : views[0] === 'front' ? 'vorne' : 'hinten'}</p>
+          <p class="subtitle">${m.recoveryH} h Basis-Erholung\u2003${views.length === 2 ? 'vorne + hinten' : views[0] === 'front' ? 'vorne' : 'hinten'}</p>
         </div>
         <div class="md-fig">${bodyMapHTML({ classes: { [id]: 'pri' }, cls: 'mini', views: [views[0]], labels: false })}</div>
       </header>
@@ -127,7 +127,7 @@ export function render(root, { id }) {
         <div class="card stat-tile">
           <div class="card-sub">Diese Woche</div>
           <div class="big-md">${esc(fmtNum(week, 1))}<span class="unit">${week === 1 ? 'Satz' : 'Sätze'}</span></div>
-          <div class="tile-sub">KW ${isoWeek(now).week} · Ziel ${T.from}–${T.to}${plyoWeek > 0 ? `<br>zzgl. ${esc(fmtNum(plyoWeek, 1))} explosiv` : ''}</div>
+          <div class="tile-sub">KW ${isoWeek(now).week}\u2003Ziel ${T.from}–${T.to}${plyoWeek > 0 ? `<br>zzgl. ${esc(fmtNum(plyoWeek, 1))} explosiv` : ''}</div>
         </div>
         <div class="card stat-tile">
           <div class="card-sub md-rec-label">Erholung <button class="icon-btn plain sm md-info" type="button" data-info aria-label="Wie wird das berechnet?">${icon('info')}</button></div>
@@ -141,7 +141,7 @@ export function render(root, { id }) {
       <section class="card">
         <div class="card-sub">Effektive Sätze der letzten 12 Wochen</div>
         <div id="md-bars" class="mt-12"></div>
-        <p class="chart-foot">Nur Kraftübungen · Hauptmuskel zählt 1 Satz, Nebenmuskel 0,5 · grauer Bereich: Ziel ${T.from}–${T.to} Sätze</p>
+        <p class="chart-foot">Nur Kraftübungen\u2003Hauptmuskel zählt 1 Satz, Nebenmuskel 0,5\u2003grauer Bereich: Ziel ${T.from}–${T.to} Sätze</p>
       </section>
 
       <h2 class="section-title">Übungen <span class="count">${trained.length || ''}</span></h2>
@@ -154,13 +154,13 @@ export function render(root, { id }) {
             ? untrained.map(tableRow).join('')
             : `<button class="mt-more" type="button" data-more>${icon('chevronDown')}${untrained.length} weitere ${untrained.length === 1 ? 'Übung' : 'Übungen'} ohne Training</button>`) : ''}
         </div>
-        <p class="chart-foot">Gewichte in kg · e1RM = geschätztes Maximalgewicht · 4 Wo. = e1RM-Trend der letzten 4 Wochen</p>` : '<div class="card empty small">Keine Übung trainiert diesen Muskel.</div>'}
+        <p class="chart-foot">Gewichte in kg\u2003e1RM = geschätztes Maximalgewicht\u20034 Wo. = e1RM-Trend der letzten 4 Wochen</p>` : '<div class="card empty small">Keine Übung trainiert diesen Muskel.</div>'}
 
       ${candidates.length ? `
         <h2 class="section-title">Kraftverlauf</h2>
         <section class="card">
           ${candidates.length > 1 ? `<div class="chips-scroll md-pick">${candidates.map((r) => `<button class="chip ${r === pick ? 'on' : ''}" type="button" data-pick="${esc(r.ex.id)}">${esc(r.ex.name)}</button>`).join('')}</div>` : ''}
-          <div class="card-sub ${candidates.length > 1 ? 'mt-8' : ''}">e1RM · ${esc(pick.ex.name)}</div>
+          <div class="card-sub ${candidates.length > 1 ? 'mt-8' : ''}">e1RM\u2003${esc(pick.ex.name)}</div>
           <div id="md-line" class="mt-12"></div>
         </section>` : ''}
 
@@ -180,7 +180,7 @@ export function render(root, { id }) {
     bars = barChart(root.querySelector('#md-bars'), {
       bars: ws.map((w, i) => ({
         label: String(isoWeek(w.week).week),
-        tip: `KW ${isoWeek(w.week).week} · ${fmtDayMonthShort(w.week)} – ${fmtDayMonthShort(addDays(w.week, 6))}`,
+        tip: `KW ${isoWeek(w.week).week}\u2003${fmtDayMonthShort(w.week)} – ${fmtDayMonthShort(addDays(w.week, 6))}`,
         value: w.sets,
         hl: i === ws.length - 1,
       })),

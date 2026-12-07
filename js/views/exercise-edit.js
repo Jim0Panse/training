@@ -83,7 +83,7 @@ export function render(root, params) {
 
         <section class="card muscle-pick ${err.muscles ? 'invalid' : ''}">
           <div class="row-flex">
-            <div class="grow"><div class="card-title">Muskeln</div><div class="card-sub">1× tippen Haupt · 2× Neben · 3× entfernen</div></div>
+            <div class="grow"><div class="card-title">Muskeln</div><div class="card-sub">1× tippen Haupt\u20032× Neben\u20033× entfernen</div></div>
             <button type="button" class="btn btn-secondary btn-sm mp-open" data-bigpick>${icon('expand')}Vollbild</button>
           </div>
           <div class="seg sm mt-12" role="tablist" aria-label="Ansicht">
@@ -107,7 +107,7 @@ export function render(root, params) {
           <div class="chips">${Object.entries(EQUIPMENT).map(([k, v]) => chip('data-eq', k, v, d.equipment === k)).join('')}</div>
         </div>
         <div class="field">
-          <span class="field-label">Erfassung ${trackingTouched ? '' : '<span class="hint-inline">· Vorschlag</span>'}</span>
+          <span class="field-label">Erfassung${trackingTouched ? '' : ' <span class="hint-inline">Vorschlag</span>'}</span>
           <div class="chips">${Object.entries(TRACKING).map(([k, v]) => chip('data-tr', k, v, d.tracking === k)).join('')}</div>
         </div>
         ${WEIGHTED(d.tracking) ? `

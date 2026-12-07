@@ -44,7 +44,7 @@ function listHTML() {
       ${n && !ui.q ? `<div class="mt-8">${reset}</div>` : ''}
       <button class="btn btn-card mt-16" data-new>${icon('plus')}${ui.q ? `„${esc(ui.q)}“ anlegen` : 'Neue Übung'}</button></div>`;
   }
-  const count = `<p class="list-count">${list.length} ${list.length === 1 ? 'Übung' : 'Übungen'}${n ? ` · ${esc(filterSummary())}${reset}` : ''}</p>`;
+  const count = `<p class="list-count">${list.length} ${list.length === 1 ? 'Übung' : 'Übungen'}${n ? `\u2003${esc(filterSummary())}${reset}` : ''}</p>`;
   if (ui.q) return `${count}<div class="list">${list.map(rowHTML).join('')}</div>`;
   const groups = new Map();
   list.forEach((ex) => {

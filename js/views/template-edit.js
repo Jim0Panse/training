@@ -119,7 +119,7 @@ export function render(root, params, { isBack } = {}) {
         <div class="field">
           <span class="field-label">Mobility-Routine</span>
           <div class="seg" role="group" aria-label="Mobility-Routine">${MOBILITY_OPTIONS.map(([k, l]) => `<button type="button" class="${t.mobility === k ? 'on' : ''}" data-mob="${k}">${l}</button>`).join('')}</div>
-          ${MOBILITY[t.mobility] ? `<span class="field-hint">${MOBILITY[t.mobility].items.map((m) => esc(m.name)).join(' · ')}</span>` : ''}
+          ${MOBILITY[t.mobility] ? `<span class="field-hint">${MOBILITY[t.mobility].items.map((m) => esc(m.name)).join('\u2003')}</span>` : ''}
         </div>
         <label class="field">
           <span class="field-label">Hinweis beim Training (optional)</span>
@@ -129,7 +129,7 @@ export function render(root, params, { isBack } = {}) {
       <h2 class="section-title">Übungen <span class="count">${t.items.length || ''}</span></h2>
       ${t.items.length ? `<div class="tpl-list" id="tpl-list">${t.items.map((it, i) => itemHTML(it, i, info)).join('')}</div>` : `<div class="card empty ${itemsErr ? 'invalid' : ''}"><strong>Noch keine Übungen</strong>Füge Übungen hinzu und sortiere sie per Ziehgriff.</div>`}
       <button class="btn btn-card mt-12" data-add>${icon('plus')}Übung hinzufügen</button>
-      ${t.items.length > 1 ? '<p class="small muted center mt-12">Ziehgriff ≡ zum Sortieren · „Supersatz“ verbindet zwei Übungen</p>' : ''}
+      ${t.items.length > 1 ? '<p class="small muted center mt-12">Ziehgriff ≡ zum Sortieren\u2003„Supersatz“ verbindet zwei Übungen</p>' : ''}
       ${existing ? `<button class="btn btn-text danger mt-12" data-delete>${icon('trash')}Workout löschen</button>` : ''}
       <div class="sticky-actions"><button class="btn" data-save>${icon('check')}Speichern</button></div>`;
     const list = root.querySelector('#tpl-list');

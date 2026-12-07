@@ -87,14 +87,14 @@ export function lastPerformance(exId, excludeSessionId = null) {
   return null;
 }
 
-/** Kurzform eines Satzes: „80 × 8“, „12 Wdh.“, „+10 × 8“, „1:30 min“, „5 km · 25:00“ */
+/** Kurzform eines Satzes: „80 × 8“, „12 Wdh.“, „+10 × 8“, „1:30 min“, „5 km  25:00“ (Geviert-Leerzeichen) */
 export function setLabel(set, ex) {
   switch (ex.tracking) {
     case 'gewicht_wdh': return `${set.kg != null ? fmtKg(set.kg) : '–'} × ${set.reps ?? '–'}`;
     case 'zusatzgewicht_wdh': return set.kg ? `+${fmtKg(set.kg)} × ${set.reps ?? '–'}` : `${set.reps ?? '–'} Wdh.`;
     case 'wdh': return `${set.reps ?? '–'} Wdh.`;
     case 'zeit': return fmtSec(set.seconds);
-    case 'distanz_zeit': return `${set.km != null ? fmtKg(set.km) + ' km' : '–'}${set.seconds ? ' · ' + fmtSec(set.seconds) : ''}`;
+    case 'distanz_zeit': return `${set.km != null ? fmtKg(set.km) + ' km' : '–'}${set.seconds ? '\u2003' + fmtSec(set.seconds) : ''}`;
     default: return '';
   }
 }

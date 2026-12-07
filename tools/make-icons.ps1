@@ -1,55 +1,69 @@
-# Zeichnet die App-Icons (schlichte Hantel auf Akzentfarbe) nach fitness-app/icons.
+# Baut die App-Icons (PNG) aus icons/logo.svg: die Hantel, an der das Faultier haengt.
+# logo.svg stammt aus logoSVG() in js/components/sloth.js. Aendert sich das Faultier, dort neu erzeugen
+# (im Browser auf der laufenden App:  (await import('/js/components/sloth.js')).logoSVG()  ) und speichern.
+# Gerendert wird mit Microsoft Edge (headless, Wegwerf-Profil im Temp-Ordner), verkleinert mit System.Drawing.
 # Start:  powershell -NoProfile -ExecutionPolicy Bypass -File fitness-app/tools/make-icons.ps1
 Add-Type -AssemblyName System.Drawing
 
-$out = Join-Path $PSScriptRoot '..\icons'
-New-Item -ItemType Directory -Force $out | Out-Null
+$icons = (Resolve-Path (Join-Path $PSScriptRoot '..\icons')).Path
+$edge = @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe",
+  "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe") |
+  Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $edge) { throw 'Microsoft Edge wurde nicht gefunden.' }
 
-function New-RoundedRect([single]$x, [single]$y, [single]$w, [single]$h, [single]$r) {
-  $p = [System.Drawing.Drawing2D.GraphicsPath]::new()
-  $p.AddArc($x, $y, 2 * $r, 2 * $r, 180, 90)
-  $p.AddArc($x + $w - 2 * $r, $y, 2 * $r, 2 * $r, 270, 90)
-  $p.AddArc($x + $w - 2 * $r, $y + $h - 2 * $r, 2 * $r, 2 * $r, 0, 90)
-  $p.AddArc($x, $y + $h - 2 * $r, 2 * $r, 2 * $r, 90, 90)
-  $p.CloseFigure()
-  return $p
+$tmp = Join-Path ([IO.Path]::GetTempPath()) ('training-icons-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory $tmp | Out-Null
+
+# SVG-Text -> PNG (512 x 512) ueber Edge headless
+function ConvertTo-Png([string]$svgText, [string]$name) {
+  $svg = Join-Path $tmp "$name.svg"
+  $png = Join-Path $tmp "$name.png"
+  [IO.File]::WriteAllText($svg, $svgText)
+  $edgeArgs = @('--headless=new', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1',
+    '--no-first-run', '--disable-extensions', '--disable-breakpad', '--window-size=512,512',
+    "--user-data-dir=`"$tmp\profile`"", "--screenshot=`"$png`"", ([Uri]$svg).AbsoluteUri)
+  $psi = [Diagnostics.ProcessStartInfo]::new($edge, ($edgeArgs -join ' '))
+  $psi.UseShellExecute = $false
+  $psi.CreateNoWindow = $true
+  $psi.RedirectStandardError = $true # Edge-Meldungen nicht in die Konsole
+  $psi.RedirectStandardOutput = $true
+  $p = [Diagnostics.Process]::Start($psi)
+  $p.BeginErrorReadLine(); $p.BeginOutputReadLine()
+  if (-not $p.WaitForExit(60000)) { $p.Kill(); throw "Edge hat $name nicht rechtzeitig gerendert." }
+  if (-not (Test-Path $png)) { throw "Edge hat $name nicht gerendert." }
+  return $png
 }
 
-# $scale: Groesse der Hantel relativ zum Icon (maskable braucht mehr Rand)
-function Save-Icon([int]$size, [string]$name, [double]$scale) {
-  $bmp = [System.Drawing.Bitmap]::new($size, $size)
+# PNG -> quadratisches Icon ohne Alphakanal (iOS fuellt Transparenz sonst schwarz)
+function Save-Icon([string]$src, [int]$size, [string]$name) {
+  $img = [System.Drawing.Image]::FromFile($src)
+  if ($img.Width -ne 512 -or $img.Height -ne 512) { $img.Dispose(); throw "$src ist nicht 512 x 512 px." }
+  $bmp = [System.Drawing.Bitmap]::new($size, $size, [System.Drawing.Imaging.PixelFormat]::Format24bppRgb)
   $g = [System.Drawing.Graphics]::FromImage($bmp)
-  $g.SmoothingMode = 'AntiAlias'
+  $g.InterpolationMode = 'HighQualityBicubic'
   $g.PixelOffsetMode = 'HighQuality'
-
-  # Hintergrund: Akzentfarbe mit leichtem Verlauf (vollflaechig, iOS rundet selbst ab)
-  $rect = [System.Drawing.Rectangle]::new(0, 0, $size, $size)
-  $top = [System.Drawing.Color]::FromArgb(255, 104, 120, 255)
-  $bottom = [System.Drawing.Color]::FromArgb(255, 68, 85, 240)
-  $bg = [System.Drawing.Drawing2D.LinearGradientBrush]::new($rect, $top, $bottom, 90)
-  $g.FillRectangle($bg, $rect)
-
-  # Hantel, entworfen auf 512 px, mittig
-  $k = $size / 512.0 * $scale
-  $c = $size / 2.0
-  function P([double]$v) { return [single]($c + $v * $k) }
-  function L([double]$v) { return [single]($v * $k) }
-  $white = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::White)
-
-  # Stange
-  $g.FillPath($white, (New-RoundedRect (P -150) (P -13) (L 300) (L 26) (L 13)))
-  # innere Scheiben
-  foreach ($x in @(-104, 64)) { $g.FillPath($white, (New-RoundedRect (P $x) (P -92) (L 40) (L 184) (L 18))) }
-  # aeussere Scheiben
-  foreach ($x in @(-140, 108)) { $g.FillPath($white, (New-RoundedRect (P $x) (P -62) (L 32) (L 124) (L 14))) }
-
-  $g.Dispose()
-  $bmp.Save((Join-Path $out $name), [System.Drawing.Imaging.ImageFormat]::Png)
+  $g.CompositingQuality = 'HighQuality'
+  $wrap = [System.Drawing.Imaging.ImageAttributes]::new()
+  $wrap.SetWrapMode([System.Drawing.Drawing2D.WrapMode]::TileFlipXY) # keine hellen Kanten beim Verkleinern
+  $g.DrawImage($img, [System.Drawing.Rectangle]::new(0, 0, $size, $size), 0, 0, 512, 512, [System.Drawing.GraphicsUnit]::Pixel, $wrap)
+  $g.Dispose(); $wrap.Dispose(); $img.Dispose()
+  $bmp.Save((Join-Path $icons $name), [System.Drawing.Imaging.ImageFormat]::Png)
   $bmp.Dispose()
   Write-Host "$name ($size px)"
 }
 
-Save-Icon 180 'icon-180.png' 1.0
-Save-Icon 192 'icon-192.png' 1.0
-Save-Icon 512 'icon-512.png' 1.0
-Save-Icon 512 'icon-maskable-512.png' 0.78
+try {
+  $logo = [IO.File]::ReadAllText((Join-Path $icons 'logo.svg'))
+  # maskable: Inhalt auf 80 % in die sichere Zone, Hintergrund bleibt vollflaechig
+  $from = 'scale(1) translate(-256 -260)'
+  if (-not $logo.Contains($from)) { throw "logo.svg: '$from' nicht gefunden." }
+  $full = ConvertTo-Png $logo 'logo'
+  $mask = ConvertTo-Png ($logo.Replace($from, 'scale(0.8) translate(-256 -260)')) 'logo-maskable'
+  Save-Icon $full 180 'icon-180.png'
+  Save-Icon $full 192 'icon-192.png'
+  Save-Icon $full 512 'icon-512.png'
+  Save-Icon $mask 512 'icon-maskable-512.png'
+} finally {
+  Start-Sleep -Milliseconds 500 # Edge gibt das Profil kurz nach dem Beenden frei
+  Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
+}

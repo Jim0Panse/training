@@ -5,6 +5,7 @@ import { topbar } from '../components/header.js';
 import { bodyMapHTML } from '../components/body-map.js';
 import { lineChart } from '../components/chart.js';
 import { confirmSheet } from '../components/sheet.js';
+import { sloth } from '../components/sloth.js';
 import { muscleName } from '../data/muscles.js';
 import { CATEGORIES, EQUIPMENT, TRACKING } from '../data/exercises.js';
 import { exerciseSeries, exerciseRecords, exerciseUseCount, e1rmTrend, setLabel, fmtSec, isWeighted } from '../lib/stats.js';
@@ -37,9 +38,9 @@ function recordTiles(ex, rec, series) {
     case 'zusatzgewicht_wdh': {
       const add = ex.tracking === 'zusatzgewicht_wdh';
       return [
-        tile(add ? 'Höchstes Zusatzgewicht' : 'Höchstes Gewicht', rec.weight != null ? (add ? '+' : '') + fmtKg(rec.weight) : '–', 'kg', rec.weight != null ? `${sl('weight')} · ${when('weight')}` : ''),
+        tile(add ? 'Höchstes Zusatzgewicht' : 'Höchstes Gewicht', rec.weight != null ? (add ? '+' : '') + fmtKg(rec.weight) : '–', 'kg', rec.weight != null ? `${sl('weight')}\u2003${when('weight')}` : ''),
         tile('Bestes e1RM', rec.e1rm != null ? fmtNum(rec.e1rm, 1) : '–', 'kg', rec.e1rm != null ? `aus ${sl('e1rm')}` : ''),
-        tile('Meiste Wdh.', rec.reps != null ? fmtInt(rec.reps) : '–', '', rec.reps != null ? `${sl('reps')} · ${when('reps')}` : ''),
+        tile('Meiste Wdh.', rec.reps != null ? fmtInt(rec.reps) : '–', '', rec.reps != null ? `${sl('reps')}\u2003${when('reps')}` : ''),
         tile('Bestes Satz-Volumen', rec.volume != null ? fmtInt(rec.volume) : '–', 'kg', rec.volume != null ? sl('volume') : ''),
       ].join('');
     }
@@ -130,7 +131,7 @@ export function render(root, { id }) {
           <div class="chart-head ${spec.mode ? 'mt-12' : ''}">
             <div class="card-sub">${esc(spec.label)}</div>
             <div class="big-md mt-4">${lastPt ? esc(spec.fmt(lastPt.y)) : '–'}${spec.unit ? `<span class="unit">${esc(spec.unit)}</span>` : ''}</div>
-            <div class="chart-meta">${lastPt ? `Letzte Einheit · ${esc(dateLabel(lastPt.x))}` : ''}
+            <div class="chart-meta">${lastPt ? `Letzte Einheit\u2003${esc(dateLabel(lastPt.x))}` : ''}
               ${trend != null ? `<span class="trend ${trend >= 0 ? 'up' : 'down'}">${icon(trend >= 0 ? 'arrowUp' : 'arrowDown')}${esc(fmtPct(trend))} in 4 Wochen</span>` : ''}</div>
           </div>
           <div class="chart-host mt-12" id="ex-chart"></div>
@@ -144,10 +145,10 @@ export function render(root, { id }) {
             : `<span class="row-value"><strong>${esc(setLabel(x.bestSet, ex))}</strong><small>Bester Satz</small></span>`;
           return `<a class="row" href="#/verlauf/${esc(x.session.id)}">
             <span class="grow"><span class="row-title">${esc(dateLabel(x.date))} <span class="row-tag">${esc(x.session.name)}</span></span>
-              <span class="row-sub sets-line">${x.sets.map((st) => esc(setLabel(st, ex))).join(' · ')}</span></span>
+              <span class="row-sub sets-line">${x.sets.map((st) => esc(setLabel(st, ex))).join('\u2003')}</span></span>
             ${right}${icon('chevronRight', 'chev')}</a>`;
         }).join('')}</div>
-      ` : `<div class="card empty mt-12"><strong>Noch nicht trainiert</strong>Sobald du Sätze dieser Übung im Workout abhakst, erscheinen hier Rekorde und Verlauf.</div>`}
+      ` : `<div class="card empty mt-12">${sloth('sleep', { cls: 'sloth-empty' })}<strong>Noch nicht trainiert</strong>Sobald du Sätze dieser Übung im Workout abhakst, erscheinen hier Rekorde und Verlauf.</div>`}
 
       <div class="stack mt-24">
         <a class="btn btn-secondary" href="#/uebung/${esc(id)}/bearbeiten">${icon('pencil')}Bearbeiten</a>

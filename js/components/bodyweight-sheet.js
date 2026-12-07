@@ -130,7 +130,7 @@ export function openBodyweight() {
     kgIn.value = '';
     kgIn.blur();
     await db.putBodyweight({ date: key, kg });
-    toast(`${fmtKg(kg)} kg gespeichert${key === today() ? '' : ` · ${dayLabel(key)}`}`);
+    toast(`${fmtKg(kg)} kg gespeichert${key === today() ? '' : `\u2003${dayLabel(key)}`}`);
     setDate(today());
   }
   function editEntry(key) {
@@ -210,7 +210,7 @@ export function openBodyweight() {
       const entry = entryFor(key);
       if (!entry) return;
       const r = await actionSheet({
-        title: `${fmtKg(entry.kg)} kg · ${dayTitle(key)}`,
+        title: `${fmtKg(entry.kg)} kg\u2003${dayTitle(key)}`,
         actions: [
           { label: 'Bearbeiten', value: 'edit', icon: 'pencil' },
           { label: 'Löschen', value: 'del', icon: 'trash', danger: true },

@@ -27,13 +27,13 @@ export function filterExercises({ q = '', group = null, cat = null, archived = f
   }).sort(byName);
 }
 
-/** Unterzeile: „Plyometrie · Quadrizeps, Gesäß · Langhantel“ */
+/** Unterzeile: „Plyometrie  Quadrizeps, Gesäß  Langhantel“ – Teile durch ein Geviert-Leerzeichen (U+2003) getrennt */
 export function exerciseMeta(ex) {
   const parts = [];
   if (ex.category !== 'kraft') parts.push(CATEGORIES[ex.category]);
   if (ex.primary.length) parts.push(ex.primary.map(muscleName).join(', '));
   if (EQUIPMENT[ex.equipment]) parts.push(EQUIPMENT[ex.equipment]);
-  return parts.join(' · ');
+  return parts.join('\u2003');
 }
 
 export function firstLetter(name) {

@@ -7,6 +7,7 @@
 import * as db from '../db.js';
 import { pageHead } from '../components/header.js';
 import { barChart, sparkline } from '../components/chart.js';
+import { sloth } from '../components/sloth.js';
 import { bodyMapHTML, weekClasses, legendWeek, legendRecovery } from '../components/body-map.js';
 import { getBodyMode, setBodyMode } from '../components/body-card.js';
 import { weekSets, sessionMuscleSets, recovery, recoveryClasses, doneWorkSets } from '../lib/muscle-load.js';
@@ -70,7 +71,7 @@ function totals(from, to = null) {
 }
 
 function periodLabel(p, r, now) {
-  if (p === 'woche') return `KW ${isoWeek(now).week} · ${fmtDayMonthShort(r.from)} – ${fmtDayMonthShort(addDays(r.from, 6))}`;
+  if (p === 'woche') return `KW ${isoWeek(now).week}\u2003${fmtDayMonthShort(r.from)} – ${fmtDayMonthShort(addDays(r.from, 6))}`;
   if (p === 'monat') return fmtMonthYear(now);
   if (p === 'jahr') return String(now.getFullYear());
   return r.first ? `seit ${fmtDayMonth(r.first)} ${r.first.getFullYear()}` : 'Noch keine Workouts';
@@ -147,7 +148,7 @@ function tilesHTML(p, r, now) {
 // ---------- Volumen-Balken ----------
 function chartData(p, now) {
   const done = db.doneSessions();
-  const note = (b) => (b.count ? `${b.count} ${b.count === 1 ? 'Workout' : 'Workouts'} · ${b.sets} ${b.sets === 1 ? 'Satz' : 'Sätze'}` : 'kein Training');
+  const note = (b) => (b.count ? `${b.count} ${b.count === 1 ? 'Workout' : 'Workouts'}\u2003${b.sets} ${b.sets === 1 ? 'Satz' : 'Sätze'}` : 'kein Training');
   if (p === 'woche' || p === 'monat') {
     const cur = startOfWeek(now);
     // Monat: bis zu 26 Wochen, aber keine leeren Wochen vor dem ersten Workout (mind. 12)
@@ -165,14 +166,14 @@ function chartData(p, now) {
     const m0 = startOfMonth(now);
     return {
       title: 'Volumen pro Woche',
-      sub: p === 'woche' ? 'Letzte 12 Wochen' : `Letzte ${n} Wochen · ${fmtMonthLong(now)} hervorgehoben`,
+      sub: p === 'woche' ? 'Letzte 12 Wochen' : `Letzte ${n} Wochen\u2003${fmtMonthLong(now)} hervorgehoben`,
       labelHl: p === 'woche',
       bars: buckets.map((b) => {
         const wk = isoWeek(b.start).week;
         const end = addDays(b.start, 6);
         return {
           label: String(wk),
-          tip: `KW ${wk} · ${fmtDayMonthShort(b.start)} – ${fmtDayMonthShort(end)}`,
+          tip: `KW ${wk}\u2003${fmtDayMonthShort(b.start)} – ${fmtDayMonthShort(end)}`,
           value: b.vol / 1000,
           hl: p === 'woche' ? b.start.getTime() === cur.getTime() : end >= m0,
           note: note(b),
@@ -219,7 +220,7 @@ function bodyHTML(p, r, now, mode) {
     let sets;
     if (p === 'woche') {
       sets = weekSets(now);
-      sub = `KW ${isoWeek(now).week} · Sätze`;
+      sub = `KW ${isoWeek(now).week}\u2003Sätze`;
     } else {
       // Durchschnitt pro Woche ueber den Zeitraum -> gleiche Farbskala wie bei einer Woche
       const sum = {};
@@ -274,7 +275,7 @@ function balanceHTML(now) {
   ms.forEach((m) => { count[m.status] = (count[m.status] || 0) + 1; });
   const finds = topFindings(res, 3);
   return `<a class="card card-tap bal-card" href="#/muskelbalance">
-    ${head('Letzte 4 Wochen · Ø Sätze pro Woche')}
+    ${head('Letzte 4 Wochen\u2003Ø Sätze pro Woche')}
     <div class="bal-strip" aria-hidden="true">${ms.map((m) => `<i class="b-${m.status}"></i>`).join('')}</div>
     <div class="bal-counts">${STATUS_KEYS.filter((k) => count[k]).map((k) => `<span><i class="bdot b-${k}"></i>${count[k]} ${STATUS_COUNT_LABEL[k]}</span>`).join('')}</div>
     ${finds.length ? `<ul class="bal-find">${finds.map(findingHTML).join('')}</ul>` : '<p class="bal-wait">Gut verteilt – kein Muskel kommt zu kurz.</p>'}
@@ -321,7 +322,7 @@ function exRow({ ex, sets, sessions }, now) {
   const trend = t == null ? '' : `<span class="trend ${Math.round(t * 100) > 0 ? 'up' : 'down'}">${esc(fmtPct(t))}</span>`;
   return `<a class="row st-ex" href="#/uebung/${esc(ex.id)}">
     <span class="grow"><span class="row-title">${esc(ex.name)}</span>
-      <span class="row-sub">${sets} ${sets === 1 ? 'Satz' : 'Sätze'} · ${sessions} ${sessions === 1 ? 'Einheit' : 'Einheiten'}</span></span>
+      <span class="row-sub">${sets} ${sets === 1 ? 'Satz' : 'Sätze'}\u2003${sessions} ${sessions === 1 ? 'Einheit' : 'Einheiten'}</span></span>
     <span class="st-ex-r">${sparkline(sparkValues(ex))}${trend}</span>${icon('chevronRight', 'chev')}
   </a>`;
 }
@@ -330,7 +331,7 @@ function exercisesHTML(r, now) {
   const rows = exerciseRows(r);
   const head = `<h2 class="section-title">Übungen <span class="count">${rows.length}</span></h2>`;
   if (!rows.length) {
-    return `${head}<div class="card empty"><strong>Keine Workouts</strong>In diesem Zeitraum wurde noch nicht trainiert.</div>`;
+    return `${head}<div class="card empty">${sloth('sleep', { cls: 'sloth-empty' })}<strong>Keine Workouts</strong>In diesem Zeitraum wurde noch nicht trainiert.</div>`;
   }
   // „Alle anzeigen“ erst, wenn sich das Aufklappen lohnt (mehr als 2 versteckte Uebungen)
   const shown = showAllEx || rows.length <= EX_LIMIT + 2 ? rows : rows.slice(0, EX_LIMIT);

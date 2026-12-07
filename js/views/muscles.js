@@ -48,7 +48,7 @@ export function render(root, params, { isBack } = {}) {
       ${mode === 'week' ? `
         <div class="week-nav mt-12">
           <button class="icon-btn" data-week="-1" aria-label="Vorherige Woche">${icon('chevronLeft')}</button>
-          <div class="label"><strong>KW ${isoWeek(week).week}${isCurrent ? ' · diese Woche' : ''}</strong>
+          <div class="label"><strong>KW ${isoWeek(week).week}${isCurrent ? '\u2003diese Woche' : ''}</strong>
             <span>${fmtDayMonthShort(week)} – ${fmtDayMonthShort(end)}</span></div>
           <button class="icon-btn" data-week="1" ${isCurrent ? 'disabled' : ''} aria-label="Nächste Woche">${icon('chevronRight')}</button>
         </div>` : '<div class="mt-12"></div>'}

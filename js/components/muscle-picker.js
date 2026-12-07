@@ -7,7 +7,7 @@ import { MUSCLES, MUSCLE, MUSCLE_GROUPS } from '../data/muscles.js';
 import { esc } from '../lib/dom.js';
 
 const ORDER = MUSCLE_GROUPS.flatMap((g) => g.muscles);
-const HINT = '1× tippen Haupt · 2× Neben · 3× entfernen';
+const HINT = '1× tippen Haupt\u20032× Neben\u20033× entfernen';
 
 /**
  * openMusclePicker({ state(m) -> 'pri' | 'sec' | '', cycle(m) -> Statustext, view: 'front' | 'back' })

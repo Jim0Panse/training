@@ -54,7 +54,7 @@ export function render(root, { id }) {
       ${topbar({ title: '', back: '#/verlauf', right: `<button class="icon-btn" type="button" data-menu aria-label="Mehr">${icon('more')}</button>` })}
       <header class="detail-head">
         <h1 class="title-lg">${esc(s.name)}</h1>
-        <p class="subtitle">${esc(fmtDateFull(start))} · ${esc(fmtTime(start))}${end ? `–${esc(fmtTime(end))}` : ''} Uhr</p>
+        <p class="subtitle">${esc(fmtDateFull(start))}\u2003${esc(fmtTime(start))}${end ? `–${esc(fmtTime(end))}` : ''} Uhr</p>
       </header>
       <div class="stat-row">
         <div class="card stat-mini"><div class="v">${esc(fmtDuration(sessionDuration(s)))}</div><div class="l">Dauer</div></div>
@@ -68,7 +68,7 @@ export function render(root, { id }) {
           const mine = recs.filter((r) => r.exerciseId === exId);
           return `<div class="row rec-row"><span class="icon-disc gold">${icon('trophy')}</span>
             <span class="grow"><span class="row-title">${esc(ex ? ex.name : '–')}</span>
-              <span class="row-sub">${mine.map((r) => `${esc(SHORT_LABEL[r.type] || '')} ${esc(recordValue(r, ex))}`).join(' · ')}</span></span></div>`;
+              <span class="row-sub">${mine.map((r) => `${esc(SHORT_LABEL[r.type] || '')} ${esc(recordValue(r, ex))}`).join('\u2003')}</span></span></div>`;
         }).join('')}</div>` : ''}
       <h2 class="section-title">Übungen <span class="count">${s.items.length}</span></h2>
       <div class="stack">

@@ -4,6 +4,7 @@
 import * as db from '../db.js';
 import { pageHead } from '../components/header.js';
 import { actionSheet } from '../components/sheet.js';
+import { sloth } from '../components/sloth.js';
 import { sessionVolume, sessionWorkSets, sessionDuration } from '../lib/stats.js';
 import { fmtDuration, fmtVolume, fmtMonthShort, fmtMonthYear, fmtDateShort, fmtTime, fmtClock, dateKey, fromKey, addMonths, startOfMonth } from '../lib/format.js';
 import { on, esc } from '../lib/dom.js';
@@ -71,7 +72,7 @@ function rowHTML(s) {
   return `<a class="row hist-row" href="#/verlauf/${esc(s.id)}">
     <span class="hist-date"><strong>${d.getDate()}</strong><small>${WEEKDAY[d.getDay()]}</small></span>
     <span class="grow"><span class="row-title">${esc(s.name)}</span>
-      <span class="row-sub">${esc(fmtTime(d))} Uhr · ${esc(fmtDuration(sessionDuration(s)))}</span></span>
+      <span class="row-sub">${esc(fmtTime(d))} Uhr\u2003${esc(fmtDuration(sessionDuration(s)))}</span></span>
     <span class="row-value"><strong>${vol > 0 ? esc(fmtVolume(vol)) : '–'}</strong><small>${sets} ${sets === 1 ? 'Satz' : 'Sätze'}</small></span>${icon('chevronRight', 'chev')}
   </a>`;
 }
@@ -79,7 +80,7 @@ function rowHTML(s) {
 function listHTML() {
   const done = [...db.doneSessions()].reverse();
   if (!done.length) {
-    return `<div class="card empty mt-12"><strong>Noch keine Workouts</strong>Abgeschlossene Workouts erscheinen hier mit Dauer, Sätzen und Volumen.
+    return `<div class="card empty mt-12">${sloth('sleep', { cls: 'sloth-empty' })}<strong>Noch keine Workouts</strong>Abgeschlossene Workouts erscheinen hier mit Dauer, Sätzen und Volumen.
       <a class="btn mt-16" href="#/workout-auswahl">${icon('play')}Workout starten</a></div>`;
   }
   let out = '', cur = '', rows = [];
@@ -103,7 +104,7 @@ export function render(root) {
     const active = db.activeSession();
     root.innerHTML = `
       ${pageHead({ title: 'Verlauf', subtitle: done.length ? `${done.length} ${done.length === 1 ? 'Workout' : 'Workouts'} insgesamt` : '' })}
-      ${active ? `<a class="banner mb-12" href="#/workout">${icon('timer')}<span class="grow">Workout läuft · <span class="num" id="hist-clock">${fmtClock(Date.now() - new Date(active.startedAt))}</span><span class="banner-sub">${esc(active.name)}</span></span><span class="banner-action">Fortsetzen</span></a>` : ''}
+      ${active ? `<a class="banner mb-12" href="#/workout">${icon('timer')}<span class="grow">Workout läuft\u2003<span class="num" id="hist-clock">${fmtClock(Date.now() - new Date(active.startedAt))}</span><span class="banner-sub">${esc(active.name)}</span></span><span class="banner-action">Fortsetzen</span></a>` : ''}
       <section class="card cal-card" id="cal">${calendarHTML()}</section>
       <div id="hist-list">${listHTML()}</div>`;
   };
@@ -154,7 +155,7 @@ export function render(root) {
       if (list.length === 1) { navigate('#/verlauf/' + list[0].id); return; }
       const id = await actionSheet({
         title: fmtDateShort(fromKey(b.dataset.day)),
-        actions: list.map((s) => ({ label: `${s.name} · ${fmtTime(new Date(s.startedAt))} Uhr`, value: s.id, icon: 'dumbbell' })),
+        actions: list.map((s) => ({ label: `${s.name}\u2003${fmtTime(new Date(s.startedAt))} Uhr`, value: s.id, icon: 'dumbbell' })),
       });
       if (id) navigate('#/verlauf/' + id);
     }),

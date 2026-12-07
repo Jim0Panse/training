@@ -1,0 +1,156 @@
+// Maskottchen: ein Faultier mit blauem Schweissband – immer dasselbe, nur in anderer Haltung.
+// Reine Inline-SVGs ohne IDs (mehrere Faultiere auf einer Seite stoeren sich nicht).
+//
+// sloth(pose, { cls, quotes }) -> SVG-String; antippbar (data-sloth, data-quotes -> sloth-talk.js)
+//   hang   haengt mit beiden Armen an einer Kante (Startseite, Kachel „Diese Woche“; Griffhoehe y = 0)
+//   lift   steht und stemmt eine kleine Hantel (Zusammenfassung nach dem Workout; belohnende Sprueche)
+//   sleep  schlaeft auf dem Bauch (leere Zustaende)
+// slothHead(el) -> Kopfmitte auf dem Bildschirm (fuer die Sprechblase)
+// logoSVG({ maskable }) -> App-Icon (Hantel, an der das Faultier haengt), Vorlage fuer icons/logo.svg
+
+const C = {
+  fur: '#A27B59', furD: '#835F45', furL: '#C7A27D',
+  mask: '#F6EAD8', patch: '#694A35', ink: '#25190F',
+  claw: '#F3E8D6', blush: '#F09B92', band: '#3A8BDB',
+};
+
+const r1 = (n) => Math.round(n * 10) / 10;
+
+// ---------- Kopf (Mitte 0,0) ----------
+function eyes(kind) {
+  return [-1, 1].map((s) => {
+    const x = s * 7.6;
+    if (kind === 'closed') return `<path d="M${r1(x - 3)} 1.2 Q${x} 3.9 ${r1(x + 3)} 1.2" fill="none" stroke="${C.mask}" stroke-width="1.5" stroke-linecap="round"/>`;
+    if (kind === 'happy') return `<path d="M${r1(x - 3)} 2.4 Q${x} -1.6 ${r1(x + 3)} 2.4" fill="none" stroke="${C.mask}" stroke-width="1.6" stroke-linecap="round"/>`;
+    return `<circle cx="${x}" cy="1.1" r="2.6" fill="${C.ink}"/><circle cx="${r1(x - 0.85)}" cy="0.2" r="0.95" fill="#fff"/>`;
+  }).join('');
+}
+
+function head(x, y, rot, { eye = 'open', mouth = 'smile' } = {}) {
+  const m = mouth === 'open'
+    ? `<path d="M-3.4 9.3 Q0 10 3.4 9.3 Q2.7 13.8 0 13.8 Q-2.7 13.8 -3.4 9.3 Z" fill="${C.ink}"/><path d="M-1.7 12.7 Q0 11.5 1.7 12.7 Q0.9 13.7 0 13.7 Q-0.9 13.7 -1.7 12.7 Z" fill="#E47C73"/>`
+    : `<path d="M-3 9.9 Q0 12.5 3 9.9" fill="none" stroke="${C.ink}" stroke-width="1.25" stroke-linecap="round"/>`;
+  return `<g transform="translate(${x} ${y}) rotate(${rot})">
+    <path d="M-5.2 -16.2 Q-4.6 -22.6 -1.2 -19 Q0.6 -24.2 3.4 -18.6 Q6.8 -21.4 5.8 -15.8 Z" fill="${C.fur}"/>
+    <ellipse rx="21" ry="18.6" fill="${C.fur}"/>
+    <path d="M0 -7.2 C8.6 -11.6 17.6 -7.6 17.4 1.6 C17.2 10.4 9.4 15.6 0 15.6 C-9.4 15.6 -17.2 10.4 -17.4 1.6 C-17.6 -7.6 -8.6 -11.6 0 -7.2 Z" fill="${C.mask}"/>
+    <path class="sl-band" d="M-15.4 -12.6 Q0 -17.4 15.4 -12.6 L19.2 -7.4 Q0 -12.8 -19.2 -7.4 Z" fill="${C.band}"/>
+    <ellipse cx="-8.6" cy="2" rx="6.6" ry="4" transform="rotate(-24 -8.6 2)" fill="${C.patch}"/>
+    <ellipse cx="8.6" cy="2" rx="6.6" ry="4" transform="rotate(24 8.6 2)" fill="${C.patch}"/>
+    ${eyes(eye)}
+    <ellipse cx="0" cy="6.4" rx="3.4" ry="2.3" fill="${C.ink}"/>
+    ${m}
+    <ellipse cx="-12.6" cy="8" rx="2.8" ry="1.6" fill="${C.blush}" opacity=".55"/>
+    <ellipse cx="12.6" cy="8" rx="2.8" ry="1.6" fill="${C.blush}" opacity=".55"/>
+  </g>`;
+}
+
+// ---------- Gliedmassen ----------
+const limb = (d, w = 8.6) => `<path d="${d}" fill="none" stroke="${C.furD}" stroke-width="${w}" stroke-linecap="round"/>`;
+// Krallen: kurze helle Haken; pts = [[x, y, dx, dy], …] (Start + Richtung)
+const claws = (pts, w = 1.5) => pts.map(([x, y, dx, dy]) =>
+  `<path d="M${x} ${y} q${r1(dx * 0.2 + dy * 0.25)} ${r1(dy * 0.55)} ${dx} ${dy}" fill="none" stroke="${C.claw}" stroke-width="${w}" stroke-linecap="round"/>`).join('');
+
+function bodyFront(cx, cy, rx, ry) {
+  return `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${C.fur}"/>
+    <ellipse cx="${cx}" cy="${r1(cy + ry * 0.2)}" rx="${r1(rx * 0.6)}" ry="${r1(ry * 0.62)}" fill="${C.furL}"/>`;
+}
+
+// Arme nach oben (Haende bei y = 0), Kopf haengt dazwischen
+function armsUp(hx) {
+  return limb(`M-12 50 C-26 40 -22 14 -${hx} 3`) + limb(`M12 50 C26 40 22 14 ${hx} 3`);
+}
+function hands(hx) {
+  // Haende greifen ueber die Kante, Krallen zeigen nach vorn/unten
+  return `<circle cx="-${hx}" cy="1.4" r="4.9" fill="${C.furD}"/><circle cx="${hx}" cy="1.4" r="4.9" fill="${C.furD}"/>`
+    + claws([[-hx - 2.6, -1.6, 0.4, 4.2], [-hx, -2.2, 0.4, 4.6], [-hx + 2.6, -1.6, 0.4, 4.2],
+      [hx - 2.6, -1.6, -0.4, 4.2], [hx, -2.2, -0.4, 4.6], [hx + 2.6, -1.6, -0.4, 4.2]]);
+}
+
+// ---------- Haltungen ----------
+const POSES = {
+  hang: {
+    box: '-31 -7 62 108',
+    head: [0, 30], top: -4, // Kopfmitte und oberste Stelle (Haende) fuer die Sprechblase
+    draw: () => {
+      const hx = 16.5;
+      return armsUp(hx)
+        + limb('M-8.5 77 C-9.4 83 -10 87 -10.6 91.5') + limb('M8.5 77 C9.4 83 10 87 10.6 91.5')
+        + claws([[-12.6, 94.2, -0.6, 3.4], [-9.6, 95, 0.2, 3.4], [12.6, 94.2, 0.6, 3.4], [9.6, 95, -0.2, 3.4]])
+        + bodyFront(0, 63, 16.5, 19.5)
+        + head(0, 30, -5)
+        + hands(hx);
+    },
+  },
+  lift: {
+    box: '-36 -12 72 104',
+    head: [0, 30], top: -7, // ueber dem Kopf liegt die Hantel
+    draw: () => {
+      const hx = 15.5;
+      const plate = (x, h, w) => `<rect x="${r1(x - w / 2)}" y="${r1(2 - h / 2)}" width="${w}" height="${h}" rx="${r1(w / 2)}" class="sl-iron" fill="${C.band}"/>`;
+      const spark = (x, y, s) => `<path d="M${x} ${r1(y - s)} Q${x} ${y} ${r1(x + s)} ${y} Q${x} ${y} ${x} ${r1(y + s)} Q${x} ${y} ${r1(x - s)} ${y} Q${x} ${y} ${x} ${r1(y - s)} Z" fill="#F2AD45"/>`;
+      return `<rect x="-30" y="0.6" width="60" height="2.8" rx="1.4" fill="#9AA3B0"/>`
+        + plate(-23.5, 16, 5) + plate(-28.6, 11, 4) + plate(23.5, 16, 5) + plate(28.6, 11, 4)
+        + armsUp(hx)
+        + `<ellipse cx="-10" cy="81" rx="7.4" ry="4.8" fill="${C.furD}"/><ellipse cx="10" cy="81" rx="7.4" ry="4.8" fill="${C.furD}"/>`
+        + bodyFront(0, 62, 17, 19)
+        + claws([[-14.4, 80.6, -1.4, 3], [-11.4, 82.4, -0.6, 3], [14.4, 80.6, 1.4, 3], [11.4, 82.4, 0.6, 3]])
+        + head(0, 30, 0, { eye: 'happy', mouth: 'open' })
+        + hands(hx)
+        + spark(-31, 20, 3.4) + spark(30, 26, 2.6);
+    },
+  },
+  sleep: {
+    box: '-40 -8 84 66',
+    head: [-12, 31], top: 8, // Haarbueschel; das „Zz“ daneben darf die Blase verdecken
+    draw: () => `<ellipse cx="6" cy="54.6" rx="32" ry="2.6" fill="currentColor" opacity=".12"/>`
+      + `<ellipse cx="33" cy="47.5" rx="6.4" ry="5" fill="${C.furD}"/>`
+      + claws([[38.4, 46, 2.6, 1.6], [38.6, 49.4, 2.6, 1.2]])
+      + `<ellipse cx="13" cy="42" rx="25" ry="12.4" fill="${C.fur}"/>`
+      + head(-12, 31, -8, { eye: 'closed' })
+      + limb('M2 48.5 C-8 50.5 -18 50.5 -26 48.6', 8.2)
+      + claws([[-29.6, 45.4, -1.6, 2.6], [-30.4, 48.6, -1.8, 2.2]])
+      + `<text x="13" y="12" font-size="10" font-weight="800" fill="currentColor" opacity=".55" font-family="system-ui, sans-serif">z</text>`
+      + `<text x="21" y="3" font-size="14" font-weight="800" fill="currentColor" opacity=".55" font-family="system-ui, sans-serif">Z</text>`,
+  },
+};
+
+export function sloth(pose = 'hang', { cls = '', quotes = pose === 'lift' ? 'reward' : 'motivate' } = {}) {
+  const p = POSES[pose] || POSES.hang;
+  return `<svg class="sloth sloth-${pose}${cls ? ` ${cls}` : ''}" viewBox="${p.box}" role="button" tabindex="0"
+    aria-label="Faultier – antippen für einen Spruch" data-sloth="${pose}" data-quotes="${quotes}">${p.draw()}</svg>`;
+}
+
+/**
+ * Fuer die Sprechblase, in Bildschirmkoordinaten: Kopfmitte (x, y), Kopfradius r und die oberste
+ * Stelle (top), ueber der eine Blase beginnen darf. Ohne bekannte Haltung (z. B. Logo) die Bildmitte.
+ */
+export function slothHead(el) {
+  const b = el.getBoundingClientRect();
+  const p = POSES[el.dataset.sloth];
+  if (!p) return { x: b.left + b.width / 2, y: b.top + b.height / 2, r: b.width * 0.3, top: b.top };
+  const [vx, vy, vw, vh] = p.box.split(' ').map(Number);
+  const k = Math.min(b.width / vw, b.height / vh); // viewBox mittig eingepasst (meet)
+  const ox = b.left + (b.width - vw * k) / 2;
+  const oy = b.top + (b.height - vh * k) / 2;
+  return { x: ox + (p.head[0] - vx) * k, y: oy + (p.head[1] - vy) * k, r: 20 * k, top: oy + (p.top - vy) * k };
+}
+
+// ---------- App-Icon ----------
+/** Hantel (weiss) mit haengendem Faultier auf dem Verlauf des bisherigen Icons; 512 × 512 */
+export function logoSVG({ maskable = false } = {}) {
+  const k = maskable ? 0.8 : 1; // maskable: alles in der sicheren Mitte (80 %)
+  const bar = 150; // Hoehe der Stange; Hantel + Faultier reichen von y 58 bis 462 (Mitte 260)
+  const rr = (x, y, w, h, r) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="#fff"/>`;
+  const dumbbell = rr(106, bar - 13, 300, 26, 13)
+    + rr(152, bar - 92, 40, 184, 18) + rr(320, bar - 92, 40, 184, 18)
+    + rr(116, bar - 62, 32, 124, 14) + rr(364, bar - 62, 32, 124, 14);
+  // Faultier: Griffhoehe (y = 0 der Haltung) auf die Stange, Haende greifen zwischen den Scheiben
+  const s = 3.2;
+  const art = `${dumbbell}<g transform="translate(256 ${bar - 1}) scale(${s})">${POSES.hang.draw()}</g>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6878FF"/><stop offset="1" stop-color="#4455F0"/></linearGradient></defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <g transform="translate(256 260) scale(${k}) translate(-256 -260)">${art}</g>
+</svg>`;
+}

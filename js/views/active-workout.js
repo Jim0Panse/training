@@ -199,8 +199,8 @@ export function render(root, params, { isBack = false } = {}) {
     const t = item.target || {};
     const target = targetText(t, ex);
     const lastTxt = last && last.work.length
-      ? `Letztes Mal: ${last.work.map((x) => setLabel(x, ex)).join(' · ')}`
-      : (t.startKg ? `Erstes Mal · Plan: ${fmtKg(t.startKg)} kg` : 'Erstes Mal – noch keine Vorwerte');
+      ? `Letztes Mal: ${last.work.map((x) => setLabel(x, ex)).join('\u2003')}`
+      : (t.startKg ? `Erstes Mal\u2003Plan: ${fmtKg(t.startKg)} kg` : 'Erstes Mal – noch keine Vorwerte');
     const hint = ctx.hints.get(item.id);
     const applied = hint && item.sets.filter((x) => !isWarm(x) && !x.done).every((x) => x.kg === hint.kg) && item.sets.some((x) => !isWarm(x) && !x.done);
     return `<div class="ex-head" data-item="${item.id}">
@@ -247,7 +247,7 @@ export function render(root, params, { isBack = false } = {}) {
     const tr = exOf(block[0]).tracking;
     const same = block.every((it) => exOf(it).tracking === tr);
     return `<section class="card ex-card ss-card" data-block="${block[0].id}">
-      <div class="ss-title">${icon('link')}Supersatz ${letter} · abwechselnd<span class="ex-grip" aria-hidden="true">${icon('grip')}</span></div>
+      <div class="ss-title">${icon('link')}Supersatz ${letter}\u2003abwechselnd<span class="ex-grip" aria-hidden="true">${icon('grip')}</span></div>
       ${block.map((it, k) => exHead(it, exOf(it), `${letter}${k + 1}`)).join('<div class="ss-sep"></div>')}
       ${same && rows.length ? setHeader(tr) : ''}
       <div class="sets">${rows.join('')}</div>
@@ -454,7 +454,7 @@ export function render(root, params, { isBack = false } = {}) {
     const warm = isWarm(set);
     const nr = item.sets.filter((x) => !isWarm(x)).indexOf(set) + 1;
     const v = await actionSheet({
-      title: `${exOf(item).name} · ${warm ? 'Aufwärmsatz' : `Satz ${nr}`}`,
+      title: `${exOf(item).name}\u2003${warm ? 'Aufwärmsatz' : `Satz ${nr}`}`,
       actions: [
         warm ? { label: 'Zum Arbeitssatz machen', value: 'work', icon: 'swap' } : { label: 'Zum Aufwärmsatz machen', value: 'warmup', icon: 'swap' },
         { label: 'Satz löschen', value: 'del', icon: 'trash', danger: true },

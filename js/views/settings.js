@@ -30,7 +30,7 @@ function lastBackupText() {
   const t = db.state.settings.lastBackupAt;
   if (!t) return 'Noch keine';
   const d = new Date(t);
-  return `${fmtRelDay(d)} · ${fmtDateNum(d)}`;
+  return `${fmtRelDay(d)}\u2003${fmtDateNum(d)}`;
 }
 
 /** Zweite Sicherheitsstufe: „LÖSCHEN“ eintippen */
@@ -106,7 +106,9 @@ export function render(root) {
 
       <h2 class="section-title">Info</h2>
       <div class="list">
-        <div class="row"><span class="grow row-title">Version</span><span class="row-value">${esc(APP_VERSION)}</span></div>
+        <div class="row"><img class="sloth app-logo" src="icons/icon-180.png" alt="" width="44" height="44"
+            role="button" tabindex="0" aria-label="Faultier – antippen für einen Spruch" data-sloth="logo" data-quotes="motivate">
+          <span class="grow"><span class="row-title">Training</span><span class="row-sub">Version ${esc(APP_VERSION)}</span></span></div>
       </div>
       <div class="stack-sm mt-12">
         <div class="info-note">${icon('lock')}<span><strong>Alle Daten liegen nur auf diesem iPhone.</strong> Die App sendet nichts ins Internet. Öffne sie immer über das Symbol auf dem Home-Bildschirm – sie hat einen eigenen Speicher, getrennt vom normalen Safari.</span></div>

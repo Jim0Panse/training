@@ -1,7 +1,9 @@
 // Startseite: Hinweisleisten (laufendes Workout, Backup-Erinnerung), Kacheln Koerpergewicht
-// und Diese Woche, „Workout starten“ (ohne Scrollen erreichbar), Muskel-Mensch (Woche | Erholung).
+// und Diese Woche (mit haengendem Faultier), „Workout starten“ (ohne Scrollen erreichbar),
+// Muskel-Mensch (Woche | Erholung).
 
 import { pageHead } from '../components/header.js';
+import { sloth } from '../components/sloth.js';
 import { bodyCardInner, getBodyMode, setBodyMode } from '../components/body-card.js';
 import { openBodyweight } from '../components/bodyweight-sheet.js';
 import { navigate } from '../router.js';
@@ -30,7 +32,7 @@ function bannersHTML() {
   const a = db.activeSession();
   if (a) {
     out += `<button class="banner" type="button" data-go="#/workout">${icon('timer')}
-      <span class="grow">Workout läuft · <span class="num" id="run-clock">${fmtClock(Date.now() - new Date(a.startedAt))}</span>
+      <span class="grow">Workout läuft\u2003<span class="num" id="run-clock">${fmtClock(Date.now() - new Date(a.startedAt))}</span>
         <span class="banner-sub">${esc(a.name)}</span></span>
       <span class="banner-action">Fortsetzen</span></button>`;
   }
@@ -58,20 +60,24 @@ function tilesHTML() {
 
   const w = weekSummary();
   const weekLine = w.count
-    ? `${w.sets} ${w.sets === 1 ? 'Satz' : 'Sätze'}${w.volume > 0 ? ` · ${esc(fmtVolume(w.volume))}` : ''}`
+    ? `${w.sets} ${w.sets === 1 ? 'Satz' : 'Sätze'}${w.volume > 0 ? `\u2003${esc(fmtVolume(w.volume))}` : ''}`
     : 'Noch kein Training';
 
+  // Das Faultier liegt neben dem Link (Antippen = Spruch, nicht Statistik); ab 10 Workouts braucht die Zahl den Platz.
   return `
     <button class="card card-tap tile" type="button" data-bw>
       <span class="card-sub">Körpergewicht</span>
       <span class="big-md">${l ? esc(fmtKg(l.kg)) : '–'}<span class="unit">kg</span></span>
       ${lines}
     </button>
-    <a class="card card-tap tile" href="#/statistik/woche">
-      <span class="card-sub">Diese Woche</span>
-      <span class="big-md">${w.count}<span class="unit">${w.count === 1 ? 'Workout' : 'Workouts'}</span></span>
-      <div class="tile-line"><span>${weekLine}</span></div>
-    </a>`;
+    <div class="tile-wrap">
+      <a class="card card-tap tile" href="#/statistik/woche">
+        <span class="card-sub">Diese Woche</span>
+        <span class="big-md">${w.count}<span class="unit">${w.count === 1 ? 'Workout' : 'Workouts'}</span></span>
+        <div class="tile-line"><span>${weekLine}</span></div>
+      </a>
+      ${w.count < 10 ? sloth('hang', { cls: 'sloth-tile' }) : ''}
+    </div>`;
 }
 
 export function render(root) {
@@ -81,7 +87,7 @@ export function render(root) {
   root.innerHTML = `
     ${pageHead({
       title: 'Training',
-      subtitle: `KW ${isoWeek(now).week} · ${fmtDayMonth(now)}`,
+      subtitle: `KW ${isoWeek(now).week}\u2003${fmtDayMonth(now)}`,
       actions: `<a class="icon-btn" href="#/einstellungen" aria-label="Einstellungen">${icon('gear')}</a>`,
     })}
     <div class="stack">

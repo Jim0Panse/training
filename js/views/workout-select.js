@@ -4,6 +4,7 @@
 import * as db from '../db.js';
 import { topbar } from '../components/header.js';
 import { actionSheet, confirmSheet, openSheet } from '../components/sheet.js';
+import { sloth } from '../components/sloth.js';
 import { startWorkout, lastSessionOfTemplate, templateKind, KIND_LABEL } from '../lib/workout.js';
 import { fmtRelDay, fmtClock } from '../lib/format.js';
 import { on, esc, uid, toast } from '../lib/dom.js';
@@ -21,7 +22,7 @@ function card(t) {
           <span class="card-title">${esc(t.name)}</span>
           ${kind ? `<span class="kind-tag"><i></i>${KIND_LABEL[kind]}</span>` : ''}
         </div>
-        <div class="card-sub">${n} ${n === 1 ? 'Übung' : 'Übungen'} · ${last ? `zuletzt ${fmtRelDay(new Date(last.startedAt))}` : 'noch nie trainiert'}</div>
+        <div class="card-sub">${n} ${n === 1 ? 'Übung' : 'Übungen'}\u2003${last ? `zuletzt ${fmtRelDay(new Date(last.startedAt))}` : 'noch nie trainiert'}</div>
       </div>
       <button class="icon-btn plain" data-menu="${esc(t.id)}" aria-label="Optionen für ${esc(t.name)}">${icon('more')}</button>
     </div>
@@ -61,10 +62,10 @@ export function render(root) {
     const active = db.activeSession();
     root.innerHTML = `
       ${topbar({ title: 'Workout starten', back: '#/start' })}
-      ${active ? `<button class="banner mb-12" data-resume>${icon('play')}<span class="grow">Workout läuft · <span class="num" data-clock>${fmtClock(Date.now() - new Date(active.startedAt))}</span><span class="banner-sub">${esc(active.name)}</span></span><span class="banner-action">Fortsetzen</span></button>` : ''}
+      ${active ? `<button class="banner mb-12" data-resume>${icon('play')}<span class="grow">Workout läuft\u2003<span class="num" data-clock>${fmtClock(Date.now() - new Date(active.startedAt))}</span><span class="banner-sub">${esc(active.name)}</span></span><span class="banner-action">Fortsetzen</span></button>` : ''}
       ${db.state.templates.length
         ? `<div class="stack">${db.state.templates.map(card).join('')}</div>`
-        : '<div class="card empty"><strong>Noch keine Workouts</strong>Lege dein erstes Workout an oder starte frei.</div>'}
+        : `<div class="card empty">${sloth('sleep', { cls: 'sloth-empty' })}<strong>Noch keine Workouts</strong>Lege dein erstes Workout an oder starte frei.</div>`}
       <div class="stack mt-16">
         <a class="btn btn-card" href="#/vorlage/neu">${icon('plus')}Neues Workout</a>
         <button class="btn btn-secondary" data-free>${icon('bolt')}Freies Workout</button>

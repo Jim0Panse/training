@@ -23,7 +23,7 @@ function periodText(res) {
   if (!res.first) return 'Noch keine Workouts';
   const now = new Date();
   const year = res.from.getFullYear() !== now.getFullYear() ? ` ${res.from.getFullYear()}` : '';
-  return `${fmtDayMonthShort(res.from)}${year} – heute · ${res.sessions} ${res.sessions === 1 ? 'Workout' : 'Workouts'}`;
+  return `${fmtDayMonthShort(res.from)}${year} – heute\u2003${res.sessions} ${res.sessions === 1 ? 'Workout' : 'Workouts'}`;
 }
 
 // ---------- Hinweise ----------
@@ -41,7 +41,7 @@ function actionHTML(a) {
   return `<button class="bal-act" type="button" data-tpl="${esc(a.tpl.id)}">
       <span class="bal-act-ic">${icon('plus')}</span>
       <span class="grow"><span class="bal-act-ex">${esc(a.ex.name)}</span><span class="bal-act-tpl">${esc(a.tpl.name)}</span></span>
-      <span class="bal-act-sets">${a.isNew ? `neu · ${a.to} Sätze` : `${a.from} → ${a.to} Sätze`}</span>
+      <span class="bal-act-sets">${a.isNew ? `neu\u2003${a.to} Sätze` : `${a.from} → ${a.to} Sätze`}</span>
       ${icon('chevronRight', 'chev')}
     </button>`;
 }
@@ -61,7 +61,7 @@ function suggestionHTML(s) {
   return `<section class="card bal-sugg">
     <div class="bal-sugg-head">
       <i class="bdot b-${m.status}"></i>
-      <span class="grow"><span class="card-title">${esc(m.name)}</span><span class="bal-sugg-why">${why}${m.trend ? ` · Kraft ${trendHTML(m.trend.value)}` : ''}</span></span>
+      <span class="grow"><span class="card-title">${esc(m.name)}</span><span class="bal-sugg-why">${why}${m.trend ? `\u2003Kraft ${trendHTML(m.trend.value)}` : ''}</span></span>
       ${has ? `<span class="bal-sugg-num"><b>${fmtNum(m.perWeek, 1)} → ${fmtNum(s.after, 1)}</b><small>Sätze pro Woche</small></span>` : ''}
     </div>
     ${has ? `<div class="bal-acts">${acts}${gen}</div>` : '<p class="bal-sugg-foot">Lege eine Übung mit diesem Muskel als Hauptmuskel an.</p>'}
@@ -104,7 +104,7 @@ function pairHTML(p) {
     <div class="bal-pair-head"><span class="bal-pair-name">${esc(p.title)}</span><span class="bal-pair-ratio">${esc(ratioText(p))}</span></div>
     <div class="bal-split" aria-hidden="true">${tot ? `<i class="a" style="flex-grow:${p.av}"></i><i class="b" style="flex-grow:${p.bv}"></i>` : '<i class="none"></i>'}</div>
     <div class="bal-pair-vals"><span><i class="bkey a"></i>${esc(p.a)} ${fmtNum(p.av, 1)}</span><span>${fmtNum(p.bv, 1)} ${esc(p.b)}<i class="bkey b"></i></span></div>
-    <p class="bal-pair-verdict"><i class="bdot p-${p.level}"></i><span><strong>${PAIR_LABEL[p.level]}</strong>${hint ? ` · ${esc(hint)}` : ''}</span></p>
+    <p class="bal-pair-verdict"><i class="bdot p-${p.level}"></i><span><strong>${PAIR_LABEL[p.level]}</strong>${hint ? `\u2003${esc(hint)}` : ''}</span></p>
     ${plyoNote(p)}
   </div>`;
 }
@@ -122,7 +122,7 @@ function rowHTML(m, scale) {
     <span class="grow">
       <span class="bal-row-top"><span class="row-title">${esc(m.name)}</span><span class="bal-val"><b>${fmtNum(m.perWeek, 1)}</b> / ${t.from}–${t.to}</span></span>
       <span class="bal-bar" aria-hidden="true"><i class="band" style="left:${pct(t.from).toFixed(1)}%;width:${(pct(t.to) - pct(t.from)).toFixed(1)}%"></i><i class="fill b-${m.status}" style="width:${pct(m.perWeek).toFixed(1)}%"></i><i class="min" style="left:${pct(t.min).toFixed(1)}%"></i></span>
-      <span class="bal-sub">${bits.join('<span class="sep">·</span>')}</span>
+      <span class="bal-sub">${bits.map((b) => `<span>${b}</span>`).join('')}</span>
     </span>${icon('chevronRight', 'chev')}
   </button>`;
 }
@@ -145,7 +145,7 @@ function infoHTML() {
       <p><strong>Zeitraum:</strong> rollierend 4 oder 12 Wochen, damit bei Split-Plänen alle Workouts drin sind – eine einzelne Woche wäre verzerrt. Kraft: bestes e1RM der letzten 4 Wochen gegenüber dem Vergleichszeitraum, gemittelt über die Hauptübungen.</p>
       <p><strong>Vorschläge:</strong> höchstens 6 Sätze mehr pro Woche und Muskel als erster Schritt, verteilt auf zwei Workouts. Mehr als etwa 11 Sätze pro Muskel und Training bringen kaum zusätzlich.</p>
       <p><strong>Grenzen:</strong> Die Werte sind Richtwerte für Muskelaufbau, für reine Kraft reichen oft weniger Sätze. Wie nah am Muskelversagen du trainierst, kann die App nicht messen.</p>
-      <p class="bal-src">Quellen: Schoenfeld, Ogborn &amp; Krieger 2017 (J Sports Sci) · Iversen et al. 2021 (Sports Med) · Pelland et al. 2024 (SportRxiv) · Remmert et al. 2025 (SportRxiv) · Kolber et al. 2009 (J Strength Cond Res)</p>
+      <p class="bal-src">Quellen: Schoenfeld, Ogborn &amp; Krieger 2017 (J Sports Sci)\u2003Iversen et al. 2021 (Sports Med)\u2003Pelland et al. 2024 (SportRxiv)\u2003Remmert et al. 2025 (SportRxiv)\u2003Kolber et al. 2009 (J Strength Cond Res)</p>
     </div>` : ''}
   </section>`;
 }

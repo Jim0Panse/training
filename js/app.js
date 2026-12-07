@@ -1,8 +1,9 @@
-// Start der App: Datenbank, Theme, Tab-Leiste, Router, Service Worker.
+// Start der App: Datenbank, Theme, Tab-Leiste, Faultier-Sprueche, Router, Service Worker.
 
 import * as db from './db.js';
 import { defineRoutes, startRouter, navigate } from './router.js';
 import { renderTabbar } from './components/tabbar.js';
+import { initSlothTalk } from './components/sloth-talk.js';
 import { applyTheme, watchSystemTheme } from './lib/theme.js';
 import { el } from './lib/dom.js';
 import { icon } from './lib/icons.js';
@@ -57,6 +58,7 @@ async function main() {
   }
   applyTheme(db.state.settings.theme);
   renderTabbar(document.getElementById('tabbar'));
+  initSlothTalk(); // Faultier antippen -> Spruch
 
   // Beim App-Start ein laufendes Workout direkt wieder oeffnen
   const h = location.hash;
