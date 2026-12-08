@@ -18,6 +18,7 @@ export const DEFAULT_SETTINGS = {
   stopwatchAutoStart: false,
   lastBackupAt: null,
   backupSnoozeUntil: null,
+  weightGoal: null, // Zielgewicht { kg, date: 'YYYY-MM-DD' (bis wann), startKg (Bezugswert beim Festlegen) }
   seedVersion: SEED_VERSION,
   createdAt: null,
 };

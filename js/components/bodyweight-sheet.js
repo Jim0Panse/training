@@ -1,11 +1,12 @@
-// Koerpergewicht (Bottom-Sheet, fast vollflaechig): Kennzahlen, Graph mit 7-Tage-Mittel,
-// Eingabe mit Nachtragen und Liste aller Eintraege (Tippen: bearbeiten/loeschen, Wischen: loeschen).
+// Koerpergewicht (Bottom-Sheet, fast vollflaechig): Kennzahlen, Graph mit 7-Tage-Mittel und goldener
+// Ziellinie, Zielgewicht mit Datum, Eingabe mit Nachtragen und Liste aller Eintraege
+// (Tippen: bearbeiten/loeschen, Wischen: loeschen).
 
 import * as db from '../db.js';
 import { openSheet, actionSheet } from './sheet.js';
 import { lineChart } from './chart.js';
-import { latest, entryFor, avg7, avgChange, weightSeries, rangeDomain } from '../lib/bodyweight.js';
-import { fmtKg, fmtNum, fmtSigned, parseNum, numToInput, dateKey, fromKey, addDays, fmtDateShort, fmtRelDay } from '../lib/format.js';
+import { latest, entryFor, avg7, avgChange, weightSeries, rangeDomain, weightGoal, goalBase, goalStatus } from '../lib/bodyweight.js';
+import { fmtKg, fmtNum, fmtSigned, parseNum, numToInput, dateKey, fromKey, addDays, addMonths, fmtDateShort, fmtDayMonth, fmtRelDay } from '../lib/format.js';
 import { esc, on, toast, flash } from '../lib/dom.js';
 import { swipeRows } from '../lib/swipe.js';
 import { icon } from '../lib/icons.js';
@@ -27,6 +28,79 @@ function dayTitle(key) {
   const s = fmtDateShort(d);
   return d.getFullYear() === new Date().getFullYear() ? s : `${s} ${d.getFullYear()}`;
 }
+/** kg pro Woche: eine Nachkommastelle, sehr kleine Werte mit zwei („0,05“) */
+const fmtRate = (v) => fmtNum(v, v < 0.095 ? 2 : 1);
+/** „1. März“ (+ Jahr, wenn nicht aktuell) */
+function goalDay(key) {
+  const d = fromKey(key);
+  const s = fmtDayMonth(d);
+  return d.getFullYear() === new Date().getFullYear() ? s : `${s} ${d.getFullYear()}`;
+}
+/** Gleicher Tag n Monate spaeter, am Monatsende auf den letzten Tag gekuerzt (addMonths liefert den Monatsersten) */
+function sameDayIn(months, from = new Date()) {
+  const x = addMonths(from, months);
+  x.setDate(Math.min(from.getDate(), new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate()));
+  return x;
+}
+
+/** Zielgewicht festlegen, aendern oder entfernen (eigenes kleines Sheet ueber dem Gewichts-Sheet) */
+function editGoal() {
+  const g = weightGoal();
+  const tomorrow = dateKey(addDays(new Date(), 1));
+  const base = goalBase();
+  const s = openSheet({
+    title: 'Zielgewicht',
+    body: `
+      <div class="field"><label class="field-label" for="goal-kg">Gewicht</label>
+        <div class="input-unit"><input class="input" id="goal-kg" inputmode="decimal" enterkeyhint="done" autocomplete="off"
+          value="${g ? numToInput(g.kg) : ''}" placeholder="${base != null ? esc(numToInput(Math.round(base))) : '0,0'}"><span>kg</span></div></div>
+      <div class="field mt-16"><label class="field-label" for="goal-date">Erreichen bis</label>
+        <input class="input goal-date" type="date" id="goal-date" min="${tomorrow}" value="${g ? g.date : dateKey(sameDayIn(3))}"></div>
+      <p class="bw-hint" id="goal-hint" aria-live="polite"></p>
+      <div class="stack-sm mt-8">
+        <button class="btn" type="button" data-goal-save>Speichern</button>
+        ${g ? `<button class="btn btn-text danger" type="button" data-goal-del>Ziel entfernen</button>` : ''}
+      </div>`,
+  });
+  const kgIn = s.body.querySelector('#goal-kg'), dateIn = s.body.querySelector('#goal-date'), hint = s.body.querySelector('#goal-hint');
+  const read = () => ({ kg: parseNum(kgIn.value), date: dateIn.value });
+  // Hinweis: noetiges Tempo bis zum Datum (vom 7-Tage-Mittel aus)
+  const update = () => {
+    const { kg, date } = read();
+    hint.classList.remove('err');
+    kgIn.classList.remove('invalid');
+    if (kg == null || kg < MIN_KG || kg > MAX_KG || base == null || !date || date < tomorrow) { hint.textContent = ''; return; }
+    const weeks = (fromKey(date) - fromKey(dateKey())) / (7 * 864e5);
+    const diff = kg - base;
+    hint.textContent = Math.abs(diff) < 0.05 ? 'Das entspricht deinem aktuellen Gewicht.'
+      : `${diff < 0 ? 'Abnehmen' : 'Zunehmen'}: ${fmtNum(Math.abs(diff), 1)} kg, etwa ${fmtRate(Math.abs(diff) / weeks)} kg pro Woche`;
+  };
+  const fail = (text, el) => { hint.textContent = text; hint.classList.add('err'); el.classList.add('invalid'); el.focus(); };
+  const save = async () => {
+    const { kg, date } = read();
+    if (kg == null || kg < MIN_KG || kg > MAX_KG) { fail(`Bitte ein Zielgewicht zwischen ${MIN_KG} und ${MAX_KG} kg eingeben`, kgIn); return; }
+    if (!date || date < tomorrow) { fail('Bitte ein Datum in der Zukunft wählen', dateIn); return; }
+    const value = Math.round(kg * 10) / 10;
+    // Bezugswert fuer die Richtung bleibt, wenn nur das Datum geaendert wird
+    const startKg = g && g.kg === value && g.startKg != null ? g.startKg : base;
+    s.close();
+    await db.saveSettings({ weightGoal: { kg: value, date, startKg } });
+    toast(`Ziel ${fmtKg(value)} kg bis ${goalDay(date)} gespeichert`);
+  };
+  kgIn.addEventListener('input', update);
+  dateIn.addEventListener('change', update);
+  dateIn.addEventListener('input', update);
+  kgIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); kgIn.blur(); } });
+  s.body.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-goal-save]')) save();
+    if (e.target.closest('[data-goal-del]')) {
+      s.close();
+      await db.saveSettings({ weightGoal: null });
+      toast('Ziel entfernt');
+    }
+  });
+  update();
+}
 
 export function openBodyweight() {
   let date = today();
@@ -43,6 +117,7 @@ export function openBodyweight() {
         <div class="seg sm" role="tablist" aria-label="Zeitraum">${RANGES.map(([v, l]) =>
           `<button data-range="${v}" class="${v === range ? 'on' : ''}" role="tab" aria-selected="${v === range}">${l}</button>`).join('')}</div>
         <div id="bw-chart" class="mt-12"></div>
+        <div id="bw-goal"></div>
       </div>
       <div class="card mt-12 bw-entry" id="bw-entry">
         <div class="bw-entry-head">
@@ -83,11 +158,14 @@ export function openBodyweight() {
     const { raw, avg } = weightSeries();
     const [x0, x1] = rangeDomain(range);
     const inRange = (p) => p.x >= x0 && p.x <= x1;
+    const g = weightGoal();
     const cfg = {
       series: [
-        { label: 'Messwert', cls: 'soft', line: false, format: fmtKg, points: raw.filter(inRange) },
+        // Messwerte als Punkte, im Hintergrund duenn grau verbunden
+        { label: 'Messwert', cls: 'soft', line: false, connect: true, format: fmtKg, points: raw.filter(inRange) },
         { label: 'Ø 7 Tage', cls: 'main', dots: 'last', points: avg.filter(inRange) },
       ],
+      goal: g ? { y: g.kg } : null,
       xDomain: [x0, x1],
       snap: 1,
       height: 200,
@@ -98,6 +176,27 @@ export function openBodyweight() {
       empty: db.state.bodyweight.length ? 'Keine Einträge in diesem Zeitraum' : 'Noch keine Einträge – trag unten dein Gewicht ein.',
     };
     if (chart) chart.update(cfg); else chart = lineChart($('#bw-chart'), cfg);
+  }
+
+  // ---------- Ziel (Zeile unter dem Graphen) ----------
+  function drawGoal() {
+    const st = goalStatus();
+    if (!st) {
+      $('#bw-goal').innerHTML = `<button class="row bw-goal add" type="button" data-goal>${icon('plus')}<span class="grow row-title">Zielgewicht festlegen</span></button>`;
+      return;
+    }
+    const { goal, current, left, reached, daysLeft, perWeek } = st;
+    let value = '–', sub = '';
+    if (current != null && reached) { value = `${icon('check')}Erreicht`; sub = `Ø 7 Tage ${fmtNum(current, 1)} kg`; }
+    else if (current != null) {
+      value = `noch ${fmtNum(left, 1)} kg`;
+      sub = perWeek != null ? `≈ ${fmtRate(perWeek)} kg pro Woche` : daysLeft === 0 ? 'Ziel ist heute' : 'Datum vorbei';
+    }
+    $('#bw-goal').innerHTML = `<button class="row bw-goal${reached ? ' done' : ''}" type="button" data-goal aria-label="Zielgewicht ändern">
+      <i class="key line goal"></i>
+      <span class="grow"><span class="row-title">Ziel ${esc(fmtKg(goal.kg))} kg</span><span class="row-sub">bis ${esc(goalDay(goal.date))}</span></span>
+      <span class="row-value"><strong>${value}</strong>${sub ? `<small>${esc(sub)}</small>` : ''}</span>${icon('chevronRight', 'chev')}
+    </button>`;
   }
 
   // ---------- Eingabe ----------
@@ -174,7 +273,7 @@ export function openBodyweight() {
     ${!showAll && all.length > PAGE ? `<button class="btn btn-text" type="button" data-more>Alle ${all.length} Einträge anzeigen</button>` : ''}`;
   }
 
-  function drawAll() { drawStats(); drawChart(); drawList(); updateHint(); }
+  function drawAll() { drawStats(); drawChart(); drawGoal(); drawList(); updateHint(); }
 
   // ---------- Ereignisse ----------
   const swiper = swipeRows(s.body, { row: '.bw-row', main: '.bw-main' });
@@ -204,6 +303,7 @@ export function openBodyweight() {
     on(s.body, 'input', '#bw-kg', () => { if (kgIn.classList.contains('invalid')) updateHint(); }),
     on(s.body, 'focusin', '#bw-kg', () => setTimeout(() => $('#bw-entry').scrollIntoView({ block: 'nearest' }), 320)),
     on(s.body, 'click', '[data-more]', () => { showAll = true; drawList(); }),
+    on(s.body, 'click', '[data-goal]', editGoal),
     on(s.body, 'click', '[data-del]', (e, b) => remove(b.closest('.bw-row').dataset.date)),
     on(s.body, 'click', '[data-entry]', async (e, b) => {
       const key = b.closest('.bw-row').dataset.date;
@@ -219,7 +319,7 @@ export function openBodyweight() {
       if (r === 'edit') editEntry(key);
       if (r === 'del') remove(key);
     }),
-    db.subscribe((store) => { if (store === 'bodyweight' || store === 'all') drawAll(); }),
+    db.subscribe((store) => { if (store === 'bodyweight' || store === 'settings' || store === 'all') drawAll(); }),
   ];
 
   function cleanup() {

@@ -133,8 +133,10 @@ function yAxis(ticks, fmt) {
 /**
  * Liniendiagramm ueber die Zeit.
  * cfg.series: [{ label, cls: 'main'|'soft', line: true|false, dots: 'all'|'last'|'none', format (Tooltip),
+ *                connect: true (Punkte zusaetzlich duenn grau verbinden, ganz im Hintergrund),
  *                points: [{ x: Date|ms, y, gap?: true (Segment davor gestrichelt), note? }] }]
  * cfg: height, yFormat(v), valueFormat(v), unit, zeroBased, xDomain [min,max], snap (Index der Reihe),
+ *      goal { y } (durchgezogene goldene Ziellinie; liegt immer im sichtbaren Bereich),
  *      tipDate(date), label (fuer Screenreader), empty
  */
 export function lineChart(host, cfg) {
@@ -155,6 +157,7 @@ export function lineChart(host, cfg) {
     let [xmin, xmax] = o.xDomain ? o.xDomain.map(Number) : [Math.min(...xs), Math.max(...xs)];
     if (xmax - xmin < DAY) { xmin -= DAY; xmax += DAY; }
     const ys = series.flatMap((s) => s.points.map((p) => p.y));
+    if (o.goal) ys.push(o.goal.y);
     const vmin = Math.min(...ys), vmax = Math.max(...ys);
     let lo = o.zeroBased ? Math.min(0, vmin) : vmin, hi = vmax;
     const pad = hi - lo > 0 ? (hi - lo) * 0.15 : Math.max(1, Math.abs(hi) * 0.04);
@@ -178,6 +181,12 @@ export function lineChart(host, cfg) {
       return `<text x="${r1(x)}" y="${H - 6}" text-anchor="${anchor}">${esc(t.label)}</text>`;
     }).join('');
     svg += '</g>';
+
+    // Hintergrund: Ziellinie, dann duenne Verbindungslinien – Daten liegen darueber
+    if (o.goal) { const gy = r1(sy(o.goal.y)); svg += `<line class="goal" x1="${x0}" x2="${x1}" y1="${gy}" y2="${gy}"/>`; }
+    series.filter((s) => s.connect && s.points.length > 1).forEach((s) => {
+      svg += `<path class="line connect" d="${s.points.map((p, i) => `${i ? 'L' : 'M'}${r1(sx(+p.x))},${r1(sy(p.y))}`).join('')}"/>`;
+    });
 
     series.forEach((s) => {
       const cls = s.cls || 'main';

@@ -6,7 +6,7 @@
 //   lift   steht und stemmt eine kleine Hantel (Zusammenfassung nach dem Workout; belohnende Sprueche)
 //   sleep  schlaeft auf dem Bauch (leere Zustaende); schnarcht, solange die Sprechblase steht
 //   sit    sitzt auf einer Kante, Beine baumeln (Verlauf, oben rechts auf dem Kalender; Sitzhoehe y = 0);
-//          laechelt, solange die Sprechblase steht
+//          richtet sich auf und laechelt, solange die Sprechblase steht
 // Solange ein Faultier spricht, traegt es die Klasse .speaking (sloth-talk.js); CSS blendet dann
 // das zweite Gesicht (.sl-face-alt) ein und startet das Schnarchen.
 // slothHead(el) -> Kopfmitte auf dem Bildschirm (fuer die Sprechblase)
@@ -140,12 +140,13 @@ const POSES = {
     draw: () => {
       const hx = 21; // Haende greifen die Kante neben der Huefte
       // Unterschenkel baumeln von den Knien (auf der Kante) herab, der rechte schwingt etwas nach innen
+      // Rumpf (.sl-torso) und Kopf (.sl-headg) richten sich beim Sprechen auf (CSS); Beine, Knie und
+      // Haende bleiben auf der Kante
       return limb('M-8.6 1.5 C-9.3 6 -10.1 10 -11.1 13.6') + limb('M8.6 1.5 C9 6 9.2 10 8.7 14')
         + claws([[-13.5, 15.9, -0.8, 3], [-10.5, 17.1, 0, 3.2], [10.9, 16.5, 0.6, 3.2], [7.9, 17.1, -0.4, 3.2]])
-        + limb(`M-11 -25 C-17.5 -20 -${hx} -12 -${hx} -1.5`) + limb(`M11 -25 C17.5 -20 ${hx} -12 ${hx} -1.5`)
-        + bodyFront(0, -15, 15, 15)
+        + `<g class="sl-torso">${limb(`M-11 -25 C-17.5 -20 -${hx} -12 -${hx} -1.5`) + limb(`M11 -25 C17.5 -20 ${hx} -12 ${hx} -1.5`)}${bodyFront(0, -15, 15, 15)}</g>`
         + `<ellipse cx="-8.4" cy="-1" rx="6.8" ry="5.2" fill="${C.furD}"/><ellipse cx="8.4" cy="-1" rx="6.8" ry="5.2" fill="${C.furD}"/>`
-        + head(0, -45, 4, { mouth: 'calm', alt: { eye: 'happy', mouth: 'open', blush: 0.95 } })
+        + `<g class="sl-headg">${head(0, -45, 4, { mouth: 'calm', alt: { eye: 'happy', mouth: 'open', blush: 0.95 } })}</g>`
         + hands(hx);
     },
   },
@@ -173,7 +174,8 @@ export function slothHead(el) {
 }
 
 // ---------- App-Icon ----------
-/** Hantel (weiss) mit haengendem Faultier auf dem Verlauf des bisherigen Icons; 512 × 512 */
+/** Hantel (weiss) mit haengendem Faultier auf einem Verlauf im App-Blau; 512 × 512.
+ *  Das Stirnband ist im Icon dunkelblau, sonst verschwindet es im gleichfarbigen Hintergrund. */
 export function logoSVG({ maskable = false } = {}) {
   const k = maskable ? 0.8 : 1; // maskable: alles in der sicheren Mitte (80 %)
   const bar = 150; // Hoehe der Stange; Hantel + Faultier reichen von y 58 bis 462 (Mitte 260)
@@ -183,9 +185,10 @@ export function logoSVG({ maskable = false } = {}) {
     + rr(116, bar - 62, 32, 124, 14) + rr(364, bar - 62, 32, 124, 14);
   // Faultier: Griffhoehe (y = 0 der Haltung) auf die Stange, Haende greifen zwischen den Scheiben
   const s = 3.2;
-  const art = `${dumbbell}<g transform="translate(256 ${bar - 1}) scale(${s})">${POSES.hang.draw()}</g>`;
+  const sl = POSES.hang.draw().replace(`fill="${C.band}"`, 'fill="#1B4F93"');
+  const art = `${dumbbell}<g transform="translate(256 ${bar - 1}) scale(${s})">${sl}</g>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-  <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6878FF"/><stop offset="1" stop-color="#4455F0"/></linearGradient></defs>
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A97E0"/><stop offset="1" stop-color="#2C77C8"/></linearGradient></defs>
   <rect width="512" height="512" fill="url(#bg)"/>
   <g transform="translate(256 260) scale(${k}) translate(-256 -260)">${art}</g>
 </svg>`;

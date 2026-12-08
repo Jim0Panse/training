@@ -48,6 +48,7 @@ html[data-theme="dark"] {
   --body-line: #3A414C;
   --bubble: #3176BA; /* Sprechblase des Faultiers: Akzent etwas dunkler, damit weisse Schrift gut lesbar ist */
   --bubble-line: rgba(255, 255, 255, .6); /* duenner Rahmen, Gegenteil des Hintergrunds (dunkel: hell, hell: dunkel) */
+  --goal: #EFCB52; /* Zielgewicht im Graphen: Gold, gelber als --warn */
 }
 
 html[data-theme="light"] {
@@ -78,6 +79,7 @@ html[data-theme="light"] {
   --body-line: #BAC4D0;
   --bubble: #1560C2;
   --bubble-line: rgba(5, 30, 70, .55);
+  --goal: #B38600; /* dunkleres Gold: auf Weiss mindestens 3 : 1 */
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -571,6 +573,8 @@ html[data-theme="light"] {
 .chart .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .chart .line.dashed { stroke-dasharray: 3 5; }
 .chart .line.soft { stroke: var(--text-2); }
+.chart .line.connect { stroke: var(--text-2); stroke-width: 1; stroke-opacity: .32; } /* Messwerte verbunden, nur im Hintergrund */
+.chart .goal { stroke: var(--goal); stroke-width: 2; }
 .chart .dot { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
 .chart .dot.soft { fill: var(--text-2); fill-opacity: .5; stroke: none; }
 .chart .dot.focus { stroke-width: 2.5; }
@@ -948,6 +952,14 @@ html[data-theme="light"] :is(.sloth-tile, .sloth-cal) { filter: drop-shadow(0 2p
 /* Zweites Gesicht beim Sprechen (sitzendes: Laecheln, schlafendes: offener Mund) */
 .sl-face-alt, .sloth.speaking .sl-face { opacity: 0; }
 .sloth.speaking .sl-face-alt { opacity: 1; }
+/* Sitzendes Faultier richtet sich beim Sprechen federnd auf (Rumpf streckt sich, Kopf hebt sich und wird
+   gerade) und sinkt danach ruhig wieder zusammen; die Sitzflaeche (0, 0) bleibt auf der Kante */
+.sloth-sit :is(.sl-torso, .sl-headg) { transform-box: view-box; transition: transform 560ms ease-in-out; }
+.sloth-sit .sl-torso { transform-origin: 0 0; }
+.sloth-sit .sl-headg { transform-origin: 0 -45px; }
+.sloth-sit.speaking :is(.sl-torso, .sl-headg) { transition: transform 460ms cubic-bezier(.3, 1.45, .5, 1); }
+.sloth-sit.speaking .sl-torso { transform: scaleY(1.17); }
+.sloth-sit.speaking .sl-headg { transform: translateY(-7.5px) rotate(-4deg); }
 /* Schnarchen: Ruecken hebt und senkt sich, der Mund atmet mit, drei z steigen nacheinander auf */
 .sl-zz-snore text { opacity: 0; }
 .sloth-sleep.speaking .sl-zz { opacity: 0; }
@@ -1007,7 +1019,20 @@ html[data-theme="light"] :is(.sloth-tile, .sloth-cal) { filter: drop-shadow(0 2p
 .stat-mini .s { margin-top: 1px; font-size: 11px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bw-sheet .stat-mini { padding: 12px 6px; }
 .bw-sheet .stat-mini .v { font-size: 19px; }
-.bw-chart-card { padding: 12px 12px 10px; }
+.bw-chart-card { padding: 12px 12px 4px; }
+/* Ziel-Zeile unter dem Graphen (Tippen: Ziel festlegen/aendern) */
+.bw-goal { margin-top: 8px; padding: 10px 4px; min-height: 52px; gap: 10px; border-radius: 12px; }
+.bw-goal::after { content: ""; position: absolute; top: 0; left: 4px; right: 4px; height: 1px; background: var(--line); transform: scaleY(.6); transform-origin: top; }
+.bw-goal .key.goal { background: var(--goal); width: 16px; }
+.bw-goal .row-title { font-size: 15px; }
+.bw-goal .row-sub { font-size: 13px; }
+.bw-goal .row-value strong { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; }
+.bw-goal.done .row-value strong { color: var(--good); }
+.bw-goal .row-value svg { width: 15px; height: 15px; }
+.bw-goal.add { color: var(--accent); justify-content: flex-start; }
+.bw-goal.add svg { width: 20px; height: 20px; }
+.input[type="date"] { display: flex; align-items: center; min-width: 0; }
+.input[type="date"]::-webkit-date-and-time-value { text-align: left; } /* iOS zentriert das Datum sonst */
 .bw-entry-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
 .bw-date { position: relative; overflow: hidden; height: 36px; padding: 0 10px 0 11px; font-weight: 650; }
 .bw-date svg { width: 16px; height: 16px; color: var(--text-2); }

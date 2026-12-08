@@ -1,4 +1,4 @@
-// Koerpergewicht: 7-Tage-Mittel, Trend und Reihen fuer den Graphen.
+// Koerpergewicht: 7-Tage-Mittel, Trend, Reihen fuer den Graphen und Stand zum Zielgewicht.
 // Ein Eintrag pro Tag ({ date: 'YYYY-MM-DD', kg }). Fehlende Tage werden nie aufgefuellt.
 
 import * as db from '../db.js';
@@ -66,6 +66,34 @@ export function weightSeries() {
     if (gap > GAP_DAYS) avg[i].gap = true;
   }
   return { raw, avg };
+}
+
+// ---------- Zielgewicht (Einstellungen: weightGoal) ----------
+export const weightGoal = () => db.state.settings.weightGoal || null;
+
+/** Bezugswert fuer das Ziel: 7-Tage-Mittel (schwankt weniger als ein Einzelwert), sonst letzter Wert */
+export function goalBase(now = new Date()) {
+  const a = avg7(now);
+  if (a) return a.kg;
+  const l = latest();
+  return l ? l.kg : null;
+}
+
+/**
+ * Stand zum Ziel -> null (kein Ziel) oder { goal, current, left (kg, Betrag), reached, daysLeft,
+ * perWeek (noetige kg pro Woche, Betrag; null wenn erreicht oder Datum vorbei) }
+ * Richtung (ab- oder zunehmen) aus dem Wert beim Festlegen (startKg).
+ */
+export function goalStatus(now = new Date()) {
+  const goal = weightGoal();
+  if (!goal) return null;
+  const daysLeft = Math.round((fromKey(goal.date) - startOfDay(now)) / DAY);
+  const current = goalBase(now);
+  if (current == null) return { goal, current: null, left: null, reached: false, daysLeft, perWeek: null };
+  const down = goal.kg <= (goal.startKg ?? current);
+  const reached = down ? current <= goal.kg + 0.05 : current >= goal.kg - 0.05;
+  const left = Math.abs(goal.kg - current);
+  return { goal, current, left, reached, daysLeft, perWeek: !reached && daysLeft > 0 ? left / (daysLeft / 7) : null };
 }
 
 /** Zeitraum fuer den Graphen -> [von, bis] in ms */
