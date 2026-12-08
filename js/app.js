@@ -1,7 +1,7 @@
 // Start der App: Datenbank, Theme, Tab-Leiste, Faultier-Sprueche, Router, Service Worker.
 
 import * as db from './db.js';
-import { defineRoutes, startRouter, navigate } from './router.js';
+import { defineRoutes, startRouter, navigate, settleHistory, reloadAtRoot } from './router.js';
 import { renderTabbar } from './components/tabbar.js';
 import { initSlothTalk } from './components/sloth-talk.js';
 import { initSlothMotion } from './components/sloth-motion.js';
@@ -48,6 +48,8 @@ defineRoutes([
 ]);
 
 async function main() {
+  // Zuerst klaeren, ob die App hier startet: Wischen in alte Eintraege federt zurueck (siehe router.js)
+  try { await settleHistory(); } catch (e) { console.error(e); }
   watchSystemTheme();
   try {
     await db.init();
@@ -65,9 +67,9 @@ async function main() {
   // Beim App-Start ein laufendes Workout direkt wieder oeffnen
   const h = location.hash;
   if (db.activeSession() && (!h || h === '#' || h === '#/' || h === '#/start')) {
-    history.replaceState(null, '', '#/workout');
+    history.replaceState(history.state, '', '#/workout');
   } else if (!h || h === '#' || h === '#/') {
-    history.replaceState(null, '', '#/start');
+    history.replaceState(history.state, '', '#/start');
   }
   startRouter(document.getElementById('view'));
 
@@ -98,7 +100,7 @@ function registerServiceWorker() {
 
   let updateRequested = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (updateRequested) window.location.reload();
+    if (updateRequested) reloadAtRoot(); // an der Wurzel neu laden: davor bleibt nichts Altes zum Hinwischen
   });
 
   navigator.serviceWorker.register('sw.js').then((reg) => {
