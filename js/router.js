@@ -1,15 +1,29 @@
 // Hash-Router (#/start, #/verlauf/…) – funktioniert auf GitHub Pages ohne Server-Konfiguration.
+//
+// Verlauf wie in einer iOS-App: Die vier Tabs sind Wurzeln ohne Vorgaenger. Ein Tab-Wechsel geht
+// zur Wurzel des Stapels zurueck und ersetzt sie, daher kann man nicht zwischen den Tabs wischen.
+// Alles, was man auf einer Seite antippt, kommt obendrauf; die Wisch-Geste von iOS (und der
+// Zurueck-Pfeil) fuehrt dorthin zurueck. Jeder Eintrag traegt { app, idx, gen, depth }:
+// idx zeigt beim Wischen die Richtung, gen den Stapel (neu bei jedem Tab-Wechsel), depth die Hoehe
+// ueber der Wurzel. Wischt man vorwaerts in einen Eintrag eines frueheren Stapels, federt es zurueck.
+// Interne Links (<a href="#/…">) fuehrt der Router selbst (pushState), damit er jede Navigation kennt.
 
-import { setActiveTab } from './components/tabbar.js';
+import { setActiveTab, TABS } from './components/tabbar.js';
 
+const APP = 'training';
+const ROOTS = new Set(TABS.map((t) => t.href)); // Tab-Wurzeln
 const routes = [];
-const navStack = [];            // besuchte Hashes (fuer Zurueck + Scroll-Position)
 const scrollMemory = new Map();
 let viewEl = null;
 let current = null;
 let token = 0;
-let replacing = false;
 let lastPath = null;
+let cur = null;          // Zustand des angezeigten Eintrags
+let shownHash = null;    // zuletzt gezeichneter Hash
+let pendingTab = null;   // Tab-Wechsel wartet auf die Rueckkehr zur Wurzel
+let bouncing = false;    // Vorwaerts-Wischen in einen veralteten Eintrag wird zurueckgenommen
+let genSeq = Date.now();
+let navCount = 0, navAtClick = 0; // hat ein Klick-Handler schon selbst navigiert?
 
 // Zoom-Uebergang: diese Ansichten gehen aus ihrem Knopf auf (data-zoom="…") und schrumpfen beim
 // Zurueck-Pfeil wieder hinein. Nur wenn genau diese Knoepfe getippt wurden: Die Wisch-Geste von
@@ -74,16 +88,72 @@ function match(path) {
 }
 
 export const currentHash = () => location.hash || '#/start';
+const ours = (s) => (s && s.app === APP ? s : null);
 
+/** Navigieren: Tab-Wurzeln ersetzen den Stapel, alles andere kommt obendrauf (oder ersetzt die Seite). */
 export function navigate(hash, { replace = false } = {}) {
   if (!hash.startsWith('#')) hash = '#' + hash;
   if (hash === location.hash) { render(); return; }
-  if (replace) { replacing = true; location.replace(hash); } else location.hash = hash;
+  navCount++;
+  if (ROOTS.has(hash)) switchTab(hash);
+  else if (replace) {
+    cur = { ...cur };
+    history.replaceState(cur, '', hash);
+    render({ dir: 'replace' });
+  } else {
+    cur = { app: APP, idx: cur.idx + 1, gen: cur.gen, depth: cur.depth + 1 };
+    history.pushState(cur, '', hash);
+    render({ dir: 'push' });
+  }
 }
 
+/** Eine Seite zurueck; ganz unten im Stapel stattdessen zur Ausweich-Seite. */
 export function goBack(fallback = '#/start') {
-  if (navStack.length > 1) history.back();
+  if (cur.depth > 0) { navCount++; history.back(); }
   else navigate(fallback, { replace: true });
+}
+
+function switchTab(hash) {
+  if (pendingTab) { pendingTab = hash; return; }
+  pendingTab = hash;
+  if (cur.depth > 0) {
+    history.go(-cur.depth); // erst zur Wurzel, dann dort ersetzen (onPop)
+    setTimeout(() => { if (pendingTab) finishTab(); }, 1500); // kam kein popstate: hier ersetzen
+  } else finishTab();
+}
+
+function finishTab() {
+  const hash = pendingTab;
+  pendingTab = null;
+  const s = ours(history.state);
+  cur = { app: APP, idx: s ? s.idx : cur.idx, gen: ++genSeq, depth: 0 };
+  history.replaceState(cur, '', hash);
+  render({ dir: 'tab' });
+}
+
+/** Wischen, Zurueck/Vorwaerts des Browsers, history.back()/go() */
+function onPop() {
+  const s = ours(history.state);
+  if (pendingTab) { finishTab(); return; }
+  if (bouncing) {
+    bouncing = false;
+    if (s && s.idx === cur.idx && s.gen === cur.gen) return; // zurueckgefedert, die Seite steht noch
+  }
+  if (s && s.idx === cur.idx && s.gen === cur.gen && currentHash() === shownHash) return;
+  if (s && s.idx > cur.idx && s.gen !== cur.gen) { // vorwaerts in einen alten Stapel: zuruecknehmen
+    bouncing = true;
+    history.go(cur.idx - s.idx);
+    return;
+  }
+  if (!s) { // fremder Eintrag (Adresse von Hand geaendert, Verlauf einer alten App-Version): wie eine Wurzel
+    cur = { app: APP, idx: cur.idx + 1, gen: cur.gen, depth: 0 };
+    history.replaceState(cur, '');
+    render({ dir: 'push' });
+    return;
+  }
+  const dir = s.idx < cur.idx ? 'back' : 'forward';
+  cur = s;
+  render({ dir });
 }
 
 /** Aktuelle Ansicht neu zeichnen (z. B. nach Datenimport). */
@@ -91,10 +161,15 @@ export function rerender() { render({ keepScroll: true }); }
 
 export function startRouter(el) {
   viewEl = el;
-  window.addEventListener('hashchange', () => render());
-  // Zurueck-Knoepfe ueberall: <button data-back="#/fallback">. Zahnrad und Zurueck-Pfeil merken
-  // sich ausserdem, dass der Zoom laufen soll (siehe ZOOM oben).
+  cur = ours(history.state) || { app: APP, idx: 0, gen: ++genSeq, depth: 0 };
+  history.replaceState(cur, '');
+  window.addEventListener('popstate', onPop);
+  // Zur Sicherheit: falls ein Browser nur hashchange meldet
+  window.addEventListener('hashchange', () => { if (!pendingTab && !bouncing && currentHash() !== shownHash) onPop(); });
+  document.addEventListener('click', () => { navAtClick = navCount; }, true);
   document.addEventListener('click', (e) => {
+    // Zurueck-Knoepfe ueberall: <button data-back="#/fallback">. Der Zurueck-Pfeil merkt sich
+    // ausserdem, dass der Zoom laufen soll (siehe ZOOM oben), ebenso das Zahnrad.
     const b = e.target.closest('[data-back]');
     if (b) {
       e.preventDefault();
@@ -102,14 +177,19 @@ export function startRouter(el) {
       goBack(b.dataset.back || '#/start');
       return;
     }
-    const z = e.target.closest('[data-zoom]');
-    if (z) intent = { mode: 'open', key: z.dataset.zoom, t: performance.now() };
+    const a = e.target.closest('a[href^="#/"]');
+    if (!a || e.defaultPrevented || navCount !== navAtClick || a.target
+      || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    if (a.dataset.zoom) intent = { mode: 'open', key: a.dataset.zoom, t: performance.now() };
+    navigate(a.getAttribute('href'));
   });
   render();
 }
 
 function render(opts = {}) {
   const path = currentHash().slice(1) || '/start';
+  shownHash = currentHash();
   const from = lastPath;
   lastPath = path;
   if (opts.keepScroll) return draw(opts); // nur neu zeichnen: kein Uebergang, Klick-Absicht bleibt
@@ -123,20 +203,11 @@ function render(opts = {}) {
   return draw(opts);
 }
 
-async function draw({ keepScroll = false } = {}) {
+async function draw({ keepScroll = false, dir = '' } = {}) {
   const hash = currentHash();
   const path = hash.slice(1) || '/start';
-
-  let isBack = false;
-  if (replacing) {
-    replacing = false;
-    if (navStack.length) navStack[navStack.length - 1] = hash; else navStack.push(hash);
-  } else if (navStack.length > 1 && navStack[navStack.length - 2] === hash) {
-    navStack.pop();
-    isBack = true;
-  } else if (navStack[navStack.length - 1] !== hash) {
-    navStack.push(hash);
-  }
+  // Zurueck/vorwaerts gewischt: Seite wie verlassen; Tab-Wechsel: Tab an der alten Stelle
+  const isBack = dir === 'back' || dir === 'forward';
 
   const prevScroll = window.scrollY;
   if (current) scrollMemory.set(current.hash, prevScroll);
@@ -161,6 +232,6 @@ async function draw({ keepScroll = false } = {}) {
   if (my !== token) { if (typeof cleanup === 'function') cleanup(); return; }
   current = { hash, cleanup: typeof cleanup === 'function' ? cleanup : null };
 
-  const y = keepScroll ? prevScroll : isBack ? (scrollMemory.get(hash) || 0) : 0;
+  const y = keepScroll ? prevScroll : (isBack || dir === 'tab') ? (scrollMemory.get(hash) || 0) : 0;
   window.scrollTo(0, y);
 }

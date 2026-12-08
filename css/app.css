@@ -414,6 +414,25 @@ select.input {
   html[data-theme] { --glass: var(--card-2); --glass-strong: var(--card-2); }
 }
 
+/* Zeitraum-Leiste in Statistik: Glas wie die Tab-Leiste, die Linse gleitet unter den gewaehlten
+   Zeitraum. Ecken wie Knoepfe und Umschalter (--radius-btn), nicht als Pille.
+   Sie klebt beim Scrollen oben, der Inhalt scheint darunter durch. */
+.seg-glass {
+  position: sticky; top: calc(var(--safe-top) + 8px); z-index: 30;
+  gap: 0; padding: 4px; border-radius: var(--radius-btn);
+}
+.seg-glass::before {
+  content: ""; position: absolute; top: 4px; bottom: 4px; left: 4px;
+  width: calc((100% - 8px) / var(--seg-n, 4));
+  border-radius: 10px;
+  background: var(--glass-lens);
+  box-shadow: inset 0 1px 0 var(--glass-hi);
+  transform: translateX(calc(var(--seg-i, 0) * 100%));
+}
+.seg-glass.ready::before { transition: transform 460ms cubic-bezier(.3, 1.3, .5, 1); }
+.seg-glass button { position: relative; border-radius: 10px; transition: color 200ms; }
+.seg-glass button.on { background: none; box-shadow: none; color: var(--accent); }
+
 /* Bottom-Sheet */
 #sheets { position: relative; z-index: 100; }
 .sheet-wrap { position: fixed; inset: 0; z-index: 100; }
