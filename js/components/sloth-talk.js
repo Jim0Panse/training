@@ -2,7 +2,8 @@
 // Ein Listener fuer die ganze App; jedes Faultier traegt data-sloth (Haltung) und data-quotes
 // (motivate | reward). Die Sprueche kommen gemischt und wiederholen sich erst, wenn alle dran waren.
 // Die Blase haengt fest am Bildschirm und verschwindet nach ein paar Sekunden, beim Tippen daneben,
-// beim Scrollen und beim Seitenwechsel.
+// beim Scrollen und beim Seitenwechsel. Solange sie steht, traegt das Faultier .speaking
+// (das schlafende schnarcht, das sitzende laechelt); .talking startet die kurze Bewegung beim Antippen.
 
 import { QUOTES } from '../data/quotes.js';
 import { slothHead } from './sloth.js';
@@ -13,6 +14,7 @@ const GAP = 10;  // Abstand zwischen Blase und Kopf (die Spitze ragt hinein)
 const bags = {}; // je Liste die noch nicht gezeigten Sprueche, gemischt
 let last = '';
 let bubble = null;
+let speaker = null; // das Faultier, zu dem die Blase gerade gehoert
 let timer = 0;
 
 export function initSlothTalk() {
@@ -71,8 +73,9 @@ function talk(s) {
   const text = nextQuote(s.dataset.quotes);
   const b = ensureBubble();
   clearTimeout(timer);
-  // Wackeln und Aufpoppen jedes Mal neu starten; gemessen wird ohne laufende Animation
-  s.classList.remove('talking');
+  // Bewegung, Schnarchen und Aufpoppen jedes Mal neu starten; gemessen wird ohne laufende Animation
+  if (speaker) speaker.classList.remove('speaking');
+  s.classList.remove('talking', 'speaking');
   b.style.transition = 'none';
   b.classList.remove('show');
   b.textContent = text;
@@ -80,7 +83,8 @@ function talk(s) {
   void b.offsetWidth;
   b.style.transition = '';
   b.classList.add('show');
-  s.classList.add('talking');
+  s.classList.add('talking', 'speaking');
+  speaker = s;
   timer = setTimeout(hide, Math.min(7000, 2600 + text.length * 50));
 }
 
@@ -88,6 +92,8 @@ function hide() {
   if (!bubble || !bubble.classList.contains('show')) return;
   clearTimeout(timer);
   bubble.classList.remove('show');
+  if (speaker) speaker.classList.remove('speaking');
+  speaker = null;
 }
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -97,6 +103,7 @@ const PREFER = {
   hang: ['left', 'right', 'above'], // haengt am rechten Kachelrand: Blase daneben
   lift: ['right', 'left', 'above'], // ueber dem Kopf ist die Hantel, darunter die Ueberschrift
   sleep: ['above'],                 // liegt quer: Blase ueber dem Kopf
+  sit: ['left', 'right', 'above'],  // sitzt rechts auf dem Kalender: Blase links daneben
   logo: ['right', 'left', 'above'],
 };
 const MIN_SIDE = 130; // schmaler wird eine Blase daneben zu hoch

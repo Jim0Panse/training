@@ -4,7 +4,11 @@
 // sloth(pose, { cls, quotes }) -> SVG-String; antippbar (data-sloth, data-quotes -> sloth-talk.js)
 //   hang   haengt mit beiden Armen an einer Kante (Startseite, Kachel „Diese Woche“; Griffhoehe y = 0)
 //   lift   steht und stemmt eine kleine Hantel (Zusammenfassung nach dem Workout; belohnende Sprueche)
-//   sleep  schlaeft auf dem Bauch (leere Zustaende)
+//   sleep  schlaeft auf dem Bauch (leere Zustaende); schnarcht, solange die Sprechblase steht
+//   sit    sitzt auf einer Kante, Beine baumeln (Verlauf, oben rechts auf dem Kalender; Sitzhoehe y = 0);
+//          laechelt, solange die Sprechblase steht
+// Solange ein Faultier spricht, traegt es die Klasse .speaking (sloth-talk.js); CSS blendet dann
+// das zweite Gesicht (.sl-face-alt) ein und startet das Schnarchen.
 // slothHead(el) -> Kopfmitte auf dem Bildschirm (fuer die Sprechblase)
 // logoSVG({ maskable }) -> App-Icon (Hantel, an der das Faultier haengt), Vorlage fuer icons/logo.svg
 
@@ -26,10 +30,25 @@ function eyes(kind) {
   }).join('');
 }
 
-function head(x, y, rot, { eye = 'open', mouth = 'smile' } = {}) {
-  const m = mouth === 'open'
-    ? `<path d="M-3.4 9.3 Q0 10 3.4 9.3 Q2.7 13.8 0 13.8 Q-2.7 13.8 -3.4 9.3 Z" fill="${C.ink}"/><path d="M-1.7 12.7 Q0 11.5 1.7 12.7 Q0.9 13.7 0 13.7 Q-0.9 13.7 -1.7 12.7 Z" fill="#E47C73"/>`
-    : `<path d="M-3 9.9 Q0 12.5 3 9.9" fill="none" stroke="${C.ink}" stroke-width="1.25" stroke-linecap="round"/>`;
+const MOUTH = {
+  smile: `<path d="M-3 9.9 Q0 12.5 3 9.9" fill="none" stroke="${C.ink}" stroke-width="1.25" stroke-linecap="round"/>`,
+  calm: `<path d="M-2.3 10.5 Q0 11.5 2.3 10.5" fill="none" stroke="${C.ink}" stroke-width="1.25" stroke-linecap="round"/>`,
+  open: `<path d="M-3.4 9.3 Q0 10 3.4 9.3 Q2.7 13.8 0 13.8 Q-2.7 13.8 -3.4 9.3 Z" fill="${C.ink}"/><path d="M-1.7 12.7 Q0 11.5 1.7 12.7 Q0.9 13.7 0 13.7 Q-0.9 13.7 -1.7 12.7 Z" fill="#E47C73"/>`,
+  snore: `<ellipse class="sl-snore" cx="0" cy="11.3" rx="2.2" ry="2" fill="${C.ink}"/>`, // offen, CSS laesst ihn atmen
+};
+
+// Augen, Mund und Baeckchen
+function face(eye, mouth, blush = 0.55) {
+  return eyes(eye) + MOUTH[mouth]
+    + `<ellipse cx="-12.6" cy="8" rx="2.8" ry="1.6" fill="${C.blush}" opacity="${blush}"/>`
+    + `<ellipse cx="12.6" cy="8" rx="2.8" ry="1.6" fill="${C.blush}" opacity="${blush}"/>`;
+}
+
+// alt = zweites Gesicht, das CSS zeigt, solange das Faultier spricht ({ eye, mouth, blush })
+function head(x, y, rot, { eye = 'open', mouth = 'smile', alt = null } = {}) {
+  const faces = alt
+    ? `<g class="sl-face">${face(eye, mouth)}</g><g class="sl-face-alt">${face(alt.eye || eye, alt.mouth || mouth, alt.blush || 0.55)}</g>`
+    : face(eye, mouth);
   return `<g transform="translate(${x} ${y}) rotate(${rot})">
     <path d="M-5.2 -16.2 Q-4.6 -22.6 -1.2 -19 Q0.6 -24.2 3.4 -18.6 Q6.8 -21.4 5.8 -15.8 Z" fill="${C.fur}"/>
     <ellipse rx="21" ry="18.6" fill="${C.fur}"/>
@@ -37,11 +56,8 @@ function head(x, y, rot, { eye = 'open', mouth = 'smile' } = {}) {
     <path class="sl-band" d="M-15.4 -12.6 Q0 -17.4 15.4 -12.6 L19.2 -7.4 Q0 -12.8 -19.2 -7.4 Z" fill="${C.band}"/>
     <ellipse cx="-8.6" cy="2" rx="6.6" ry="4" transform="rotate(-24 -8.6 2)" fill="${C.patch}"/>
     <ellipse cx="8.6" cy="2" rx="6.6" ry="4" transform="rotate(24 8.6 2)" fill="${C.patch}"/>
-    ${eyes(eye)}
     <ellipse cx="0" cy="6.4" rx="3.4" ry="2.3" fill="${C.ink}"/>
-    ${m}
-    <ellipse cx="-12.6" cy="8" rx="2.8" ry="1.6" fill="${C.blush}" opacity=".55"/>
-    <ellipse cx="12.6" cy="8" rx="2.8" ry="1.6" fill="${C.blush}" opacity=".55"/>
+    ${faces}
   </g>`;
 }
 
@@ -103,15 +119,35 @@ const POSES = {
   sleep: {
     box: '-40 -8 84 66',
     head: [-12, 31], top: 8, // Haarbueschel; das „Zz“ daneben darf die Blase verdecken
-    draw: () => `<ellipse cx="6" cy="54.6" rx="32" ry="2.6" fill="currentColor" opacity=".12"/>`
-      + `<ellipse cx="33" cy="47.5" rx="6.4" ry="5" fill="${C.furD}"/>`
-      + claws([[38.4, 46, 2.6, 1.6], [38.6, 49.4, 2.6, 1.2]])
-      + `<ellipse cx="13" cy="42" rx="25" ry="12.4" fill="${C.fur}"/>`
-      + head(-12, 31, -8, { eye: 'closed' })
-      + limb('M2 48.5 C-8 50.5 -18 50.5 -26 48.6', 8.2)
-      + claws([[-29.6, 45.4, -1.6, 2.6], [-30.4, 48.6, -1.8, 2.2]])
-      + `<text x="13" y="12" font-size="10" font-weight="800" fill="currentColor" opacity=".55" font-family="system-ui, sans-serif">z</text>`
-      + `<text x="21" y="3" font-size="14" font-weight="800" fill="currentColor" opacity=".55" font-family="system-ui, sans-serif">Z</text>`,
+    draw: () => {
+      const z = (x, y, size, ch, op = 0.55) =>
+        `<text x="${x}" y="${y}" font-size="${size}" font-weight="800" fill="currentColor" opacity="${op}" font-family="system-ui, sans-serif">${ch}</text>`;
+      return `<ellipse cx="6" cy="54.6" rx="32" ry="2.6" fill="currentColor" opacity=".12"/>`
+        + `<ellipse cx="33" cy="47.5" rx="6.4" ry="5" fill="${C.furD}"/>`
+        + claws([[38.4, 46, 2.6, 1.6], [38.6, 49.4, 2.6, 1.2]])
+        + `<ellipse class="sl-back" cx="13" cy="42" rx="25" ry="12.4" fill="${C.fur}"/>`
+        + `<g class="sl-headg">${head(-12, 31, -8, { eye: 'closed', alt: { mouth: 'snore' } })}</g>`
+        + limb('M2 48.5 C-8 50.5 -18 50.5 -26 48.6', 8.2)
+        + claws([[-29.6, 45.4, -1.6, 2.6], [-30.4, 48.6, -1.8, 2.2]])
+        // in Ruhe ein festes „zZ“; beim Schnarchen steigen nacheinander drei z auf (CSS)
+        + `<g class="sl-zz">${z(13, 12, 10, 'z')}${z(21, 3, 14, 'Z')}</g>`
+        + `<g class="sl-zz-snore">${z(9, 22, 11, 'z', 0.75).repeat(3)}</g>`;
+    },
+  },
+  sit: {
+    box: '-28 -70 56 90',
+    head: [0, -45], top: -69,
+    draw: () => {
+      const hx = 21; // Haende greifen die Kante neben der Huefte
+      // Unterschenkel baumeln von den Knien (auf der Kante) herab, der rechte schwingt etwas nach innen
+      return limb('M-8.6 1.5 C-9.3 6 -10.1 10 -11.1 13.6') + limb('M8.6 1.5 C9 6 9.2 10 8.7 14')
+        + claws([[-13.5, 15.9, -0.8, 3], [-10.5, 17.1, 0, 3.2], [10.9, 16.5, 0.6, 3.2], [7.9, 17.1, -0.4, 3.2]])
+        + limb(`M-11 -25 C-17.5 -20 -${hx} -12 -${hx} -1.5`) + limb(`M11 -25 C17.5 -20 ${hx} -12 ${hx} -1.5`)
+        + bodyFront(0, -15, 15, 15)
+        + `<ellipse cx="-8.4" cy="-1" rx="6.8" ry="5.2" fill="${C.furD}"/><ellipse cx="8.4" cy="-1" rx="6.8" ry="5.2" fill="${C.furD}"/>`
+        + head(0, -45, 4, { mouth: 'calm', alt: { eye: 'happy', mouth: 'open', blush: 0.95 } })
+        + hands(hx);
+    },
   },
 };
 

@@ -47,6 +47,7 @@ html[data-theme="dark"] {
   --body-base: #1E2229;
   --body-line: #3A414C;
   --bubble: #3176BA; /* Sprechblase des Faultiers: Akzent etwas dunkler, damit weisse Schrift gut lesbar ist */
+  --bubble-line: rgba(255, 255, 255, .6); /* duenner Rahmen, Gegenteil des Hintergrunds (dunkel: hell, hell: dunkel) */
 }
 
 html[data-theme="light"] {
@@ -76,6 +77,7 @@ html[data-theme="light"] {
   --body-base: #EEF1F5;
   --body-line: #BAC4D0;
   --bubble: #1560C2;
+  --bubble-line: rgba(5, 30, 70, .55);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -914,18 +916,23 @@ body.typing .sw-dock { transform: translateY(170%); }
 .sloth:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 10px; }
 /* Startseite: haengt mit beiden Haenden an der Oberkante der Kachel „Diese Woche“ (neben dem Link) */
 .tile-wrap { position: relative; display: flex; min-width: 0; }
-.sloth-tile { position: absolute; top: -3px; right: 12px; width: 38px; height: 66px; filter: drop-shadow(0 2px 3px rgb(0 0 0 / .3)); }
-html[data-theme="light"] .sloth-tile { filter: drop-shadow(0 2px 3px rgb(40 30 20 / .18)); }
+.sloth-tile { position: absolute; top: -3px; right: 12px; width: 38px; height: 66px; }
+.sloth-tile, .sloth-cal { filter: drop-shadow(0 2px 3px rgb(0 0 0 / .3)); }
+html[data-theme="light"] :is(.sloth-tile, .sloth-cal) { filter: drop-shadow(0 2px 3px rgb(40 30 20 / .18)); }
 @media (max-width: 359px) { .sloth-tile { display: none; } } /* sehr schmal: die Zahl braucht den Platz */
+/* Verlauf: sitzt oben rechts auf dem Kalender, links neben dem Pfeil; Sitzhoehe (y = 0) = Oberkante */
+.cal-wrap { position: relative; }
+.sloth-cal { position: absolute; top: -36px; right: 35px; width: 30px; height: 49px; }
 .sloth-hero { width: 72px; height: 104px; margin: 0 auto 10px; } /* Zusammenfassung */
 .sloth-empty { width: 84px; height: 66px; margin: 0 auto 10px; } /* leere Zustaende */
 .app-logo { width: 44px; height: 44px; flex: none; border-radius: 22.5%; } /* Einstellungen › Info */
 
-/* Antippen: haengendes Faultier schaukelt am Griff, stemmendes macht eine Wiederholung, sonst kurzes Wackeln */
+/* Antippen: haengendes Faultier schaukelt am Griff, stemmendes macht eine Wiederholung, das Logo wackelt.
+   Das schlafende schnarcht und das sitzende laechelt, solange die Blase steht (.speaking, siehe unten). */
 .sloth.talking { animation: sloth-wiggle 620ms var(--ease); }
 .sloth-hang.talking { transform-origin: 50% 6%; animation: sloth-swing 1100ms cubic-bezier(.3, .7, .4, 1); }
 .sloth-lift.talking { animation: sloth-rep 760ms var(--ease); }
-.sloth-sleep.talking { transform-origin: 40% 85%; }
+.sloth-sleep.talking, .sloth-sit.talking { animation: none; }
 @keyframes sloth-swing {
   0% { transform: rotate(0); } 18% { transform: rotate(9deg); } 42% { transform: rotate(-6deg); }
   64% { transform: rotate(3.5deg); } 84% { transform: rotate(-1.5deg); } 100% { transform: rotate(0); }
@@ -938,13 +945,39 @@ html[data-theme="light"] .sloth-tile { filter: drop-shadow(0 2px 3px rgb(40 30 2
   0%, 100% { transform: rotate(0); } 25% { transform: rotate(-5deg); }
   55% { transform: rotate(4deg); } 80% { transform: rotate(-1.5deg); }
 }
+/* Zweites Gesicht beim Sprechen (sitzendes: Laecheln, schlafendes: offener Mund) */
+.sl-face-alt, .sloth.speaking .sl-face { opacity: 0; }
+.sloth.speaking .sl-face-alt { opacity: 1; }
+/* Schnarchen: Ruecken hebt und senkt sich, der Mund atmet mit, drei z steigen nacheinander auf */
+.sl-zz-snore text { opacity: 0; }
+.sloth-sleep.speaking .sl-zz { opacity: 0; }
+.sloth-sleep.speaking .sl-back { transform-box: fill-box; transform-origin: 50% 100%; animation: sloth-breathe 2.2s ease-in-out infinite; }
+.sloth-sleep.speaking .sl-headg { animation: sloth-nod 2.2s ease-in-out infinite; }
+.sloth-sleep.speaking .sl-snore { transform-box: fill-box; transform-origin: center; animation: sloth-snore 2.2s ease-in-out infinite; }
+.sloth-sleep.speaking .sl-zz-snore text { transform-box: fill-box; transform-origin: center; animation: sloth-z 2.2s ease-out infinite both; }
+.sloth-sleep.speaking .sl-zz-snore text:nth-child(2) { animation-delay: .73s; }
+.sloth-sleep.speaking .sl-zz-snore text:nth-child(3) { animation-delay: 1.47s; }
+@keyframes sloth-breathe { 0%, 100% { transform: none; } 45% { transform: scale(1.03, 1.12); } }
+@keyframes sloth-nod { 0%, 100% { transform: none; } 45% { transform: translateY(-1.5px); } }
+@keyframes sloth-snore { 0%, 100% { transform: scale(.45); } 45% { transform: none; } }
+@keyframes sloth-z { /* eher nach rechts als nach oben: darueber steht die Blase */
+  0% { opacity: 0; transform: translate(0, 0) scale(.6); }
+  20% { opacity: .8; }
+  70% { opacity: .55; }
+  100% { opacity: 0; transform: translate(21px, -13px) scale(1.45); }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* ohne Bewegung: offener Mund und das feste „zZ“ (Endlos-Animationen wuerden sonst flackern) */
+  .sloth-sleep.speaking :is(.sl-back, .sl-headg, .sl-snore, .sl-zz-snore text) { animation: none !important; }
+  .sloth-sleep.speaking .sl-zz { opacity: 1; }
+}
 
 /* Sprechblase: haengt fest am Bildschirm, die Spitze (--tail) zeigt auf den Kopf */
 .sloth-bubble {
   position: fixed; left: 0; top: 0; z-index: 85;
   width: max-content; max-width: 280px;
   padding: 10px 14px; border-radius: 18px;
-  background: var(--bubble); color: #fff;
+  background: var(--bubble); color: #fff; border: 1px solid var(--bubble-line);
   font-size: 15px; font-weight: 600; line-height: 1.35; letter-spacing: -.005em;
   box-shadow: var(--float-shadow);
   opacity: 0; visibility: hidden; transform: scale(.6); pointer-events: none;
@@ -954,18 +987,20 @@ html[data-theme="light"] .sloth-tile { filter: drop-shadow(0 2px 3px rgb(40 30 2
   opacity: 1; visibility: visible; transform: none; pointer-events: auto;
   transition: opacity 160ms, transform 340ms cubic-bezier(.3, 1.45, .5, 1), visibility 0s;
 }
+/* Spitze: gedrehtes Quadrat, Mitte genau auf der Rahmenlinie; nur seine zwei aeusseren Seiten tragen
+   den Rahmen und setzen ihn fort, die innere Haelfte deckt den Rahmen der Blase ab */
 .sloth-bubble::before {
-  content: ""; position: absolute; width: 14px; height: 14px; border-radius: 3px;
-  background: inherit; transform: rotate(45deg);
+  content: ""; position: absolute; box-sizing: border-box; width: 12px; height: 12px;
+  background: inherit; border: 0 solid var(--bubble-line); transform: rotate(45deg);
 }
 .sloth-bubble[data-side="left"] { transform-origin: right var(--tail); }
-.sloth-bubble[data-side="left"]::before { right: -5px; top: calc(var(--tail) - 7px); }
+.sloth-bubble[data-side="left"]::before { right: -6.5px; top: calc(var(--tail) - 7px); border-width: 1px 1px 0 0; border-top-right-radius: 3px; }
 .sloth-bubble[data-side="right"] { transform-origin: left var(--tail); }
-.sloth-bubble[data-side="right"]::before { left: -5px; top: calc(var(--tail) - 7px); }
+.sloth-bubble[data-side="right"]::before { left: -6.5px; top: calc(var(--tail) - 7px); border-width: 0 0 1px 1px; border-bottom-left-radius: 3px; }
 .sloth-bubble[data-side="above"] { transform-origin: var(--tail) bottom; }
-.sloth-bubble[data-side="above"]::before { bottom: -5px; left: calc(var(--tail) - 7px); }
+.sloth-bubble[data-side="above"]::before { bottom: -6.5px; left: calc(var(--tail) - 7px); border-width: 0 1px 1px 0; border-bottom-right-radius: 3px; }
 .sloth-bubble[data-side="below"] { transform-origin: var(--tail) top; }
-.sloth-bubble[data-side="below"]::before { top: -5px; left: calc(var(--tail) - 7px); }
+.sloth-bubble[data-side="below"]::before { top: -6.5px; left: calc(var(--tail) - 7px); border-width: 1px 0 0 1px; border-top-left-radius: 3px; }
 
 /* ---------- Koerpergewicht ---------- */
 .stat-mini .v small { margin-left: 3px; font-size: 13px; font-weight: 650; color: var(--text-2); letter-spacing: 0; }

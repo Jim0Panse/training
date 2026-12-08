@@ -102,10 +102,15 @@ export function render(root) {
   const draw = () => {
     const done = db.doneSessions();
     const active = db.activeSession();
+    // Kleines Faultier oben rechts auf dem Kalender. Nicht bei laufendem Workout (es saesse auf dem
+    // Banner) und nicht ohne Workouts (dann schlaeft es schon in der leeren Liste darunter).
     root.innerHTML = `
       ${pageHead({ title: 'Verlauf', subtitle: done.length ? `${done.length} ${done.length === 1 ? 'Workout' : 'Workouts'} insgesamt` : '' })}
       ${active ? `<a class="banner mb-12" href="#/workout">${icon('timer')}<span class="grow">Workout läuft\u2003<span class="num" id="hist-clock">${fmtClock(Date.now() - new Date(active.startedAt))}</span><span class="banner-sub">${esc(active.name)}</span></span><span class="banner-action">Fortsetzen</span></a>` : ''}
-      <section class="card cal-card" id="cal">${calendarHTML()}</section>
+      <div class="cal-wrap">
+        <section class="card cal-card" id="cal">${calendarHTML()}</section>
+        ${done.length && !active ? sloth('sit', { cls: 'sloth-cal' }) : ''}
+      </div>
       <div id="hist-list">${listHTML()}</div>`;
   };
   const redrawCal = () => { const c = root.querySelector('#cal'); if (c) c.innerHTML = calendarHTML(); };
