@@ -12,9 +12,11 @@ let replacing = false;
 let lastPath = null;
 
 // Zoom-Uebergang: diese Ansichten gehen aus ihrem Knopf auf (data-zoom="…") und schrumpfen beim
-// Verlassen wieder hinein. Ueber View Transitions (Safari 18+); ohne sie oder bei „Bewegung
-// reduzieren“ wird einfach umgeschaltet.
+// Zurueck-Pfeil wieder hinein. Nur wenn genau diese Knoepfe getippt wurden: Die Wisch-Geste von
+// iOS zeigt schon ihre eigene Animation, und ueber die Tableiste wird einfach umgeschaltet.
+// Ueber View Transitions (Safari 18+); ohne sie oder bei „Bewegung reduzieren“ kein Zoom.
 const ZOOM = { '/einstellungen': 'einstellungen' };
+let intent = null; // { mode: 'open' | 'close', key, t } – vom Klick gesetzt, beim naechsten Zeichnen verbraucht
 const zoomBtn = (key) => document.querySelector(`[data-zoom="${key}"]`);
 function centerOf(el) {
   const r = el.getBoundingClientRect();
@@ -90,10 +92,18 @@ export function rerender() { render({ keepScroll: true }); }
 export function startRouter(el) {
   viewEl = el;
   window.addEventListener('hashchange', () => render());
-  // Zurueck-Knoepfe ueberall: <button data-back="#/fallback">
+  // Zurueck-Knoepfe ueberall: <button data-back="#/fallback">. Zahnrad und Zurueck-Pfeil merken
+  // sich ausserdem, dass der Zoom laufen soll (siehe ZOOM oben).
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-back]');
-    if (b) { e.preventDefault(); goBack(b.dataset.back || '#/start'); }
+    if (b) {
+      e.preventDefault();
+      if (ZOOM[lastPath]) intent = { mode: 'close', key: ZOOM[lastPath], t: performance.now() };
+      goBack(b.dataset.back || '#/start');
+      return;
+    }
+    const z = e.target.closest('[data-zoom]');
+    if (z) intent = { mode: 'open', key: z.dataset.zoom, t: performance.now() };
   });
   render();
 }
@@ -102,11 +112,14 @@ function render(opts = {}) {
   const path = currentHash().slice(1) || '/start';
   const from = lastPath;
   lastPath = path;
-  const animate = document.startViewTransition && from && from !== path && !opts.keepScroll
+  if (opts.keepScroll) return draw(opts); // nur neu zeichnen: kein Uebergang, Klick-Absicht bleibt
+  const want = intent && performance.now() - intent.t < 1500 ? intent : null;
+  intent = null;
+  const animate = want && document.startViewTransition && from && from !== path
     && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const btn = animate && ZOOM[path] && zoomBtn(ZOOM[path]);
+  const btn = animate && want.mode === 'open' && ZOOM[path] === want.key && zoomBtn(want.key);
   if (btn) return zoomTo('open', centerOf(btn), opts);
-  if (animate && ZOOM[from]) return zoomTo('close', ZOOM[from], opts);
+  if (animate && want.mode === 'close' && ZOOM[from] === want.key) return zoomTo('close', want.key, opts);
   return draw(opts);
 }
 
