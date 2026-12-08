@@ -1,6 +1,6 @@
-// Pausen-Stoppuhr (kein Countdown): zaehlt hoch, alle N Sekunden ein kurzer Ton,
-// ein Rahmen baut sich jede Minute einmal um den Knopf auf, volle Minute = kurzes Pulsieren.
-// Startzeit liegt in der Session.
+// Pausen-Stoppuhr (kein Countdown): zaehlt hoch. Im eingestellten Abstand (30/60/90/120 s) baut
+// sich ein Rahmen einmal um den Knopf auf; ist er voll, pulsiert der Knopf und das Startsignal
+// erklingt. Ohne Ton laeuft der Rahmen im Minutentakt. Startzeit liegt in der Session.
 
 import * as db from '../db.js';
 import { fmtStopwatch } from '../lib/format.js';
@@ -29,27 +29,43 @@ export function unlockAudio() {
   return ctx;
 }
 
-/** Zwei kurze, dezente Sinustoene (880 Hz, je 80 ms) */
+// Startsignal „weiter geht's“: zwei kurze Toene (G5), dann ein laengerer tieferer Klang (C5 mit
+// leiser Terz E5), der sich nach unten aufloest. Jeder Ton glockig: Grundton plus leise Obertoene,
+// die schneller abklingen. [Einsatz s, Frequenz Hz, Dauer s, Lautstaerke]
+const SIGNAL = [
+  [0, 783.99, 0.2, 0.75], [0.22, 783.99, 0.2, 0.75],
+  [0.46, 523.25, 0.9, 1], [0.46, 659.25, 0.75, 0.32],
+];
+const PARTIALS = [[1, 1], [2, 0.26], [3, 0.09], [4.2, 0.04]]; // [Vielfaches, Anteil]
+
+/** Spielt das Startsignal (gut 1 s) */
 export function beep() {
   if (!ctx) return;
   try {
-    if (ctx.state === 'suspended') ctx.resume();
-    const t0 = ctx.currentTime + 0.02;
-    [0, 0.16].forEach((off) => {
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.type = 'sine';
-      o.frequency.value = 880;
-      g.gain.setValueAtTime(0, t0 + off);
-      g.gain.linearRampToValueAtTime(0.22, t0 + off + 0.01);
-      g.gain.setValueAtTime(0.22, t0 + off + 0.07);
-      g.gain.linearRampToValueAtTime(0, t0 + off + 0.08);
-      o.connect(g);
-      g.connect(ctx.destination);
-      o.start(t0 + off);
-      o.stop(t0 + off + 0.1);
+    if (ctx.state !== 'running') ctx.resume(); // auch „interrupted“ (iOS)
+    const t0 = ctx.currentTime + 0.03;
+    const out = ctx.createGain();
+    out.gain.value = 0.26;
+    out.connect(ctx.destination);
+    SIGNAL.forEach(([at, f, dur, vol]) => {
+      const s = t0 + at;
+      PARTIALS.forEach(([mult, amp], i) => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.value = f * mult;
+        const end = s + dur * (i ? 0.55 : 1);
+        g.gain.setValueAtTime(0.0001, s);
+        g.gain.exponentialRampToValueAtTime(vol * amp, s + 0.012);
+        g.gain.setValueAtTime(vol * amp, s + Math.min(0.06, dur * 0.3));
+        g.gain.exponentialRampToValueAtTime(0.0001, end);
+        o.connect(g);
+        g.connect(out);
+        o.start(s);
+        o.stop(end + 0.02);
+      });
     });
-  } catch (e) { /* egal */ }
+  } catch (e) { /* ohne Ton weiter */ }
 }
 
 /**
@@ -57,9 +73,11 @@ export function beep() {
  * -> { restart(), running(), destroy() }
  */
 export function stopwatchBar(host, { session, save }) {
-  let timer = null, lastN = 0, lastMin = 0;
-  let per = 0, lastFrac = -1; // Umfang des Minutenrahmens, zuletzt gezeigter Anteil
+  let timer = null, lastN = 0, lastCycle = 0;
+  let per = 0, lastFrac = -1; // Umfang des Rahmens, zuletzt gezeigter Anteil
   const interval = () => Number(db.state.settings.stopwatchIntervalSec) || 0;
+  /** Takt von Rahmen, Pulsieren und Ton in ms (ohne Ton: eine Minute) */
+  const cycle = () => (interval() || 60) * 1000;
   const elapsed = () => (session.stopwatch && session.stopwatch.startedAt ? Math.max(0, Date.now() - new Date(session.stopwatch.startedAt)) : null);
 
   function render() {
@@ -73,7 +91,7 @@ export function stopwatchBar(host, { session, save }) {
     if (e != null) layoutFrame();
   }
 
-  // Rahmen, der sich jede Minute einmal um den Knopf aufbaut (Start oben in der Mitte, im Uhrzeigersinn)
+  // Rahmen, der sich je Takt einmal um den Knopf aufbaut (Start oben in der Mitte, im Uhrzeigersinn)
   function layoutFrame() {
     const b = host.querySelector('.sw-bar.on');
     const svg = b && b.querySelector('.sw-frame');
@@ -97,9 +115,10 @@ export function stopwatchBar(host, { session, save }) {
     const e = elapsed();
     const p = host.querySelector('.sw-prog');
     if (e == null || !p || !per) return;
-    const frac = (e % 60000) / 60000;
+    const c = cycle();
+    const frac = (e % c) / c;
     if (frac < lastFrac || lastFrac < 0) {
-      // Neue Minute (oder erstes Zeichnen): ohne Uebergang zuruecksetzen
+      // Neuer Takt (oder erstes Zeichnen): ohne Uebergang zuruecksetzen
       p.style.transition = 'none';
       p.style.strokeDashoffset = String(per * (1 - frac));
       p.getBoundingClientRect();
@@ -117,19 +136,21 @@ export function stopwatchBar(host, { session, save }) {
     if (e == null) return;
     const t = host.querySelector('.sw-time');
     if (t) t.textContent = fmtStopwatch(e);
+    // Takt geaendert (Einstellung): ab jetzt im neuen Abstand weiterzaehlen, nicht nachholen
+    const c = cycle();
+    if (c !== lastCycle) { lastCycle = c; lastN = Math.floor(e / c); lastFrac = -1; }
     progress();
-    const iv = interval();
-    if (iv > 0) {
-      const n = Math.floor(e / 1000 / iv);
-      if (n > lastN) { lastN = n; beep(); }
+    const n = Math.floor(e / c);
+    if (n > lastN) {
+      lastN = n;
+      if (interval() > 0) beep();
+      flash(host.querySelector('.sw-bar'), 'pulse', 1200);
     }
-    const m = Math.floor(e / 60000);
-    if (m > lastMin) { lastMin = m; flash(host.querySelector('.sw-bar'), 'pulse', 1200); }
   }
   function run() { clearInterval(timer); timer = setInterval(tick, 250); }
   function start() {
     session.stopwatch = { startedAt: new Date().toISOString() };
-    lastN = 0; lastMin = 0;
+    lastN = 0; lastCycle = cycle();
     save();
     render();
     run();
@@ -143,9 +164,8 @@ export function stopwatchBar(host, { session, save }) {
 
   const e0 = elapsed();
   if (e0 != null) {
-    const iv = interval();
-    lastN = iv > 0 ? Math.floor(e0 / 1000 / iv) : 0;
-    lastMin = Math.floor(e0 / 60000);
+    lastCycle = cycle();
+    lastN = Math.floor(e0 / lastCycle);
     run();
   }
   render();

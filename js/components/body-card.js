@@ -16,14 +16,14 @@ export function bodyModeSeg(mode) {
   </div>`;
 }
 
-/** Inhalt der Karte (ohne Kartenrahmen). */
+/** Inhalt der Karte (ohne Kartenrahmen). Bei Erholung bleibt die Unterzeile leer, haelt aber die Hoehe. */
 export function bodyCardInner(mode, { title = 'Muskeln', hint = true } = {}) {
   const now = new Date();
   const classes = mode === 'week' ? weekClasses(weekSets(now)) : recoveryClasses(recovery(now));
   return `<div class="body-card-head">
       <div class="grow">
         <div class="card-title">${title}</div>
-        <div class="card-sub">${mode === 'week' ? `KW ${isoWeek(now).week}\u2003Sätze` : 'Richtwert'}</div>
+        <div class="card-sub">${mode === 'week' ? `KW ${isoWeek(now).week}\u2003Sätze` : '&nbsp;'}</div>
       </div>
       ${bodyModeSeg(mode)}
     </div>

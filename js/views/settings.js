@@ -88,7 +88,7 @@ export function render(root) {
         </div>
         <button class="btn btn-secondary mt-12" type="button" data-test-tone>${icon('volume')}Testton abspielen</button>
       </div>
-      <p class="field-hint set-hint">Die Stoppuhr zählt die Pause hoch und gibt im gewählten Abstand einen kurzen Ton. Töne gibt es nur bei geöffneter App; ist das iPhone stummgeschaltet, sind sie eventuell nicht zu hören.</p>
+      <p class="field-hint set-hint">Die Stoppuhr zählt die Pause hoch. Im gewählten Abstand läuft ein Rahmen einmal um den Knopf, dann ertönt ein kurzes Startsignal. Töne gibt es nur bei geöffneter App; ist das iPhone stummgeschaltet, sind sie eventuell nicht zu hören.</p>
 
       <h2 class="section-title">Daten</h2>
       <div class="list">

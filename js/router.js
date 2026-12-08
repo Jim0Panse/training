@@ -9,6 +9,47 @@ let viewEl = null;
 let current = null;
 let token = 0;
 let replacing = false;
+let lastPath = null;
+
+// Zoom-Uebergang: diese Ansichten gehen aus ihrem Knopf auf (data-zoom="…") und schrumpfen beim
+// Verlassen wieder hinein. Ueber View Transitions (Safari 18+); ohne sie oder bei „Bewegung
+// reduzieren“ wird einfach umgeschaltet.
+const ZOOM = { '/einstellungen': 'einstellungen' };
+const zoomBtn = (key) => document.querySelector(`[data-zoom="${key}"]`);
+function centerOf(el) {
+  const r = el.getBoundingClientRect();
+  return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
+}
+function zoomCSS(mode, { x, y }) {
+  const w = window.innerWidth, h = window.innerHeight;
+  const big = Math.ceil(Math.hypot(Math.max(x, w - x), Math.max(y, h - y))) + 4; // bis in die fernste Ecke
+  const at = `at ${x}px ${y}px`;
+  const base = `::view-transition-old(root),::view-transition-new(root){mix-blend-mode:normal;transform-origin:${x}px ${y}px}`;
+  if (mode === 'open') {
+    return `${base}
+::view-transition-old(root){animation:zoom-dim 460ms ease both}
+::view-transition-new(root){animation:zoom-open 460ms cubic-bezier(.45,0,.2,1) both}
+@keyframes zoom-open{from{clip-path:circle(20px ${at});transform:scale(.9)}to{clip-path:circle(${big}px ${at});transform:none}}
+@keyframes zoom-dim{to{filter:brightness(.8)}}`;
+  }
+  return `${base}
+::view-transition-old(root){z-index:1;animation:zoom-close 380ms cubic-bezier(.4,0,.2,1) both}
+::view-transition-new(root){animation:zoom-undim 380ms ease both}
+@keyframes zoom-close{from{clip-path:circle(${big}px ${at})}75%{opacity:1}to{clip-path:circle(20px ${at});transform:scale(.9);opacity:0}}
+@keyframes zoom-undim{from{filter:brightness(.8)}}`;
+}
+/** Neue Ansicht zeichnen und dabei aus dem Knopf auf- bzw. in ihn zuruecklaufen lassen */
+function zoomTo(mode, origin, opts) {
+  const style = document.createElement('style');
+  let vt = null;
+  vt = document.startViewTransition(async () => {
+    await draw(opts);
+    const p = mode === 'open' ? origin : (zoomBtn(origin) && centerOf(zoomBtn(origin)));
+    if (p) { style.textContent = zoomCSS(mode, p); document.head.appendChild(style); } else vt.skipTransition();
+  });
+  vt.ready.catch(() => {}); // uebersprungen: kein Fehler in der Konsole
+  vt.finished.catch(() => {}).finally(() => style.remove());
+}
 
 export function defineRoutes(list) {
   list.forEach((r) => {
@@ -57,7 +98,19 @@ export function startRouter(el) {
   render();
 }
 
-async function render({ keepScroll = false } = {}) {
+function render(opts = {}) {
+  const path = currentHash().slice(1) || '/start';
+  const from = lastPath;
+  lastPath = path;
+  const animate = document.startViewTransition && from && from !== path && !opts.keepScroll
+    && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const btn = animate && ZOOM[path] && zoomBtn(ZOOM[path]);
+  if (btn) return zoomTo('open', centerOf(btn), opts);
+  if (animate && ZOOM[from]) return zoomTo('close', ZOOM[from], opts);
+  return draw(opts);
+}
+
+async function draw({ keepScroll = false } = {}) {
   const hash = currentHash();
   const path = hash.slice(1) || '/start';
 

@@ -88,7 +88,7 @@ export function render(root) {
     ${pageHead({
       title: 'Training',
       subtitle: `KW ${isoWeek(now).week}\u2003${fmtDayMonth(now)}`,
-      actions: `<a class="icon-btn" href="#/einstellungen" aria-label="Einstellungen">${icon('gear')}</a>`,
+      actions: `<a class="icon-btn" href="#/einstellungen" aria-label="Einstellungen" data-zoom="einstellungen">${icon('gear')}</a>`,
     })}
     <div class="stack">
       <div class="contents" id="home-banners">${bannersHTML()}</div>

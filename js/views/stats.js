@@ -238,11 +238,11 @@ function bodyHTML(p, r, now, mode) {
     classes = weekClasses(sets);
   } else {
     classes = recoveryClasses(recovery(now));
-    sub = 'Richtwert';
+    sub = ''; // leere Zeile haelt die Hoehe, die Figur springt beim Umschalten nicht
   }
   const btn = (m, label) => `<button type="button" data-bodymode="${m}" class="${mode === m ? 'on' : ''}" role="tab" aria-selected="${mode === m}">${label}</button>`;
   return `<div class="body-card-head">
-      <div class="grow"><div class="card-title">Muskeln</div><div class="card-sub">${esc(sub)}</div></div>
+      <div class="grow"><div class="card-title">Muskeln</div><div class="card-sub"${sub ? '' : ' aria-hidden="true"'}>${sub ? esc(sub) : '&nbsp;'}</div></div>
       <div class="seg sm" role="tablist" aria-label="Ansicht">${btn('week', 'Sätze')}${btn('recovery', 'Erholung')}</div>
     </div>
     ${bodyMapHTML({ classes, cls: 'tappable', hit: true })}
