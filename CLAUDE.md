@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 „Training“ is a private workout tracker (PWA) for the user's iPhone. It is plain HTML, CSS and JavaScript (ES modules) served as static files. There is no package manager, build step, test suite or linter.
 
 - It is hosted on GitHub Pages from the public repo `Jim0Panse/training`, branch `main`: https://jim0panse.github.io/training/
-- `PLAN.md` is the full spec (German). It is git-ignored, like `design/` and `trainingsplan/`, which hold design references and the user's training plan.
+- `PLAN.md` (German) is the current plan and full spec for the app. Read it before larger changes. It is git-ignored, like `design/` and `trainingsplan/`, which hold design references and the user's training plan.
 - The user works in German:
   - UI text is German, with umlauts and German quotes („…“).
   - Code comments are German but written without umlauts (ae, oe, ue, ss).
@@ -106,10 +106,10 @@ A hash router that never creates browser-history entries, so iOS offers no swipe
 - Once per release, bump `APP_VERSION` in `js/version.js` and `CACHE_VERSION` in `sw.js` together.
 - New files must go into `FILES` in `sw.js`. The service worker precaches that list and serves from the cache first, so a file missing from the list does not work offline.
 - A new service worker waits until the user taps „Neu laden“ in the update bar. Then the page reloads.
-- Commit and push only after the user has tried the version and approved it:
-  - Commit messages are in German, with titles like `Version X.Y.Z: …`.
-  - Stage files by name. Unfinished work may sit in the working tree and must not slip into a release.
+- Commit after every finished change, with a short German description. A release commit gets a title like `Version X.Y.Z: …`.
+  - Stage files by name. Unfinished work may sit in the working tree and must not slip into a commit.
   - The repo already has its own local git identity. Don't change the git config.
+- Never push without the user's explicit approval. Usually the user tries the version first, then approves the upload.
   - Push with `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push`. `gh` is already logged in.
   - Then check that the live site serves the new version, e.g. by fetching `js/version.js` from the Pages URL. Pages takes a minute or two.
 - App icons:
