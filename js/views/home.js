@@ -22,7 +22,7 @@ export function greeting(d = new Date()) {
   if (h >= 11 && h < 17) return 'Guten Mittag';
   return 'Guten Abend';
 }
-const headSub = (d) => `KW ${isoWeek(d).week} ${fmtDayMonth(d)}`;
+const headSub = (d) => `KW ${isoWeek(d).week}\u2003${fmtDayMonth(d)}`;
 
 /** Abgeschlossene Workouts der aktuellen Woche (Mo–So) */
 export function weekSummary(now = new Date()) {
