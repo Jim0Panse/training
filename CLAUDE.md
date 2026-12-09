@@ -1,0 +1,118 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+„Training“ is a private workout tracker (PWA) for the user's iPhone. It is plain HTML, CSS and JavaScript (ES modules) served as static files. There is no package manager, build step, test suite or linter.
+
+- It is hosted on GitHub Pages from the public repo `Jim0Panse/training`, branch `main`: https://jim0panse.github.io/training/
+- `PLAN.md` is the full spec (German). It is git-ignored, like `design/` and `trainingsplan/`, which hold design references and the user's training plan.
+- The user works in German:
+  - UI text is German, with umlauts and German quotes („…“).
+  - Code comments are German but written without umlauts (ae, oe, ue, ss).
+
+## Running and checking
+
+The static server needs no Node or Python:
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/server.ps1 -Port 8100
+```
+
+It serves the folder above `tools/`, sends `Cache-Control: no-store`, and listens only on localhost. In the desktop app, the launch entries `training` (8100) and `training-test` (8101) live in the workspace's `.claude/launch.json`, one folder up, with paths relative to that folder.
+
+There are no automated tests. Check changes by running the app in the browser pane, at 375 × 812, in light and dark mode.
+
+Each port is its own origin, with its own IndexedDB and localStorage. Both ports hold the user's data:
+- 8100 is the user's own dev profile. Leave it alone.
+- 8101 is where the user tries new versions. You may read there, but never write data.
+- The user also clicks around in the pane's tabs, so do your checks in your own background tab.
+
+For your own checks:
+1. Add a temporary launch entry that runs `tools/server.ps1` on a spare port, e.g. 8104. A new port starts with an empty profile.
+2. When you are done, open a non-app page on that origin, e.g. `/sw.js`. From there, delete its IndexedDB, localStorage, sessionStorage, caches and service-worker registrations.
+3. Stop the server and remove the launch entry.
+
+Pane quirks:
+- While the pane is hidden, it draws no frames. View Transitions (the settings zoom) never finish, so set `document.startViewTransition = undefined` in your test tab. Click by JS rather than by coordinates.
+- Synthetic `TouchEvent`s work under the mobile viewport emulation. Use them to drive the swipe-back gesture and the long-press sorting.
+
+### Dev switches
+
+These are URL parameters. The app remembers them in localStorage.
+
+- `?dev=1` turns dev mode on and `?dev=0` turns it off. In dev mode, Einstellungen › „Entwicklung“ can generate 12 weeks of test workouts and weights, all marked `dev: true`, and delete them again (`js/dev/testdata.js`). The statistics need this kind of history to show anything. Never press it in the user's 8101 profile.
+- `?sw=1` and `?sw=0` switch the service worker on localhost. It is off unless switched on, so changes show at once. Switch it on to rehearse an update.
+- If old code still runs, the document was not reloaded: navigating to a URL that differs only in the hash keeps the document. Use `location.reload()`.
+
+## Architecture
+
+Privacy is why the app exists: all data stays in IndexedDB on the device. There is no server and there are no external requests.
+- The CSP in `index.html` (`default-src 'self'`) enforces this.
+- The CSP also blocks inline scripts, so new script code must live in its own file. Inline styles are allowed.
+- Charts, the body figure, the sloth mascot and the icons are hand-made SVG, not libraries.
+
+### Start-up
+
+`index.html` loads two scripts:
+- `js/boot.js`, a classic script, sets the theme before the first paint and blocks pinch zoom.
+- `js/app.js`, a module, registers all routes. It then runs `db.init()`, draws the tab bar, calls `startRouter()`, and registers the service worker with its update bar. If a workout is running, the app opens it at start.
+
+### Views
+
+- Each view in `js/views/*.js` exports `render(root, params, { isBack })`, which may return a cleanup function. `isBack` is true when the user returns to the page from one above it.
+- Views build DOM from template strings with `el()` and must escape user text with `esc()`. Events go through delegation with `on()`. All three come from `js/lib/dom.js`.
+- Views redraw through `db.subscribe(...)`.
+- A route in `app.js` sets `tab` to mark its tab-bar entry, `tabbar: false` to hide the bar, and `root: true` for a main menu.
+
+### Router (`js/router.js`)
+
+A hash router that never creates browser-history entries, so iOS offers no swipe of its own. Read its header comment before changing anything about navigation; versions 1.8.2–1.8.4 tried to tame the iOS history swipe and failed.
+- Every page change uses `history.replaceState`. The visited pages live in the router's own `stack`, kept in sessionStorage (`training-stack`) across a reload.
+- The main menus are Start, Verlauf, Statistik (also `/statistik/:period`) and Übungen. Navigating to one replaces the whole stack, so they are left only through the tab bar. Everything else is pushed on top.
+- Back goes through `[data-back]` buttons, `goBack(fallback)`, or the app's own swipe from the left edge (24 px, touch and mouse). The swipe shows a DOM snapshot of the previous page underneath, taken when that page was left. On a main menu there is nothing to swipe back to, and there is never a forward.
+- The router intercepts internal links `<a href="#/…">`. Navigate with such links, `navigate(hash, { replace })` or `goBack()`, never by setting `location.hash`.
+- In Chromium, `navigation.entries().length` must stay 1. Only the iPhone shows how the gesture feels.
+
+### Data (`js/db.js`)
+
+- IndexedDB `training` with the stores `settings`, `bodyweight`, `exercises`, `templates` and `sessions`.
+- Everything is loaded into `db.state` at start. Every change is written through at once.
+- Debounced writers, such as the running workout, register with `db.onFlush()`. `flushAll()` runs on hide, on pagehide and before an update reload.
+- Statistics are never stored. They are computed live in `lib/stats.js`, `lib/balance.js` and `lib/muscle-load.js`. Set counts use only strength (`kraft`) exercises; plyometrics count only for recovery.
+
+### Seed data and migrations
+
+- `js/data/` holds static data: muscles with weekly set targets, mobility routines and the sloth's quotes.
+- It also holds the seed: built-in exercises, and the user's training plan as templates.
+- The seed is written on first start and never overwritten. If existing installs need a change, add a migration in `db.js`:
+  - `upgradeData()` for things like renamed muscle IDs (via `upgradeExerciseMuscles` in `data/muscles.js`).
+  - `upgradePlan()`, gated by `SEED_VERSION`, for a new training plan.
+- Both migrations also run after a backup import (`replaceAll`).
+
+### Other pieces
+
+- **Backup** (`lib/backup.js`): JSON export and import. This is the only way data leaves the device.
+- **Styles:** everything is in `css/app.css`. Design tokens are CSS variables, switched between dark and light by `html[data-theme]`.
+- **iOS rules** (PLAN.md §2 lists more):
+  - Inputs need a font size of at least 16 px.
+  - Number fields accept the German decimal comma.
+  - Times are always computed from timestamps.
+  - Audio must be unlocked by a tap.
+
+## Releasing
+
+- Once per release, bump `APP_VERSION` in `js/version.js` and `CACHE_VERSION` in `sw.js` together.
+- New files must go into `FILES` in `sw.js`. The service worker precaches that list and serves from the cache first, so a file missing from the list does not work offline.
+- A new service worker waits until the user taps „Neu laden“ in the update bar. Then the page reloads.
+- Commit and push only after the user has tried the version and approved it:
+  - Commit messages are in German, with titles like `Version X.Y.Z: …`.
+  - Stage files by name. Unfinished work may sit in the working tree and must not slip into a release.
+  - The repo already has its own local git identity. Don't change the git config.
+  - Push with `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push`. `gh` is already logged in.
+  - Then check that the live site serves the new version, e.g. by fetching `js/version.js` from the Pages URL. Pages takes a minute or two.
+- App icons:
+  - `tools/make-icons.ps1` uses headless Edge to render `icons/logo.svg` into the PNGs.
+  - `logo.svg` itself is generated from `logoSVG()` in `js/components/sloth.js`.
+  - iOS shows a new home-screen icon only after the web app is removed and added again. That leaves the app with empty storage, so the user must export a backup first and import it afterwards.
