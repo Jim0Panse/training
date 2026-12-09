@@ -27,8 +27,9 @@ import * as exerciseEdit from './views/exercise-edit.js';
 
 export { APP_VERSION } from './version.js';
 
+// root: Hauptmenue (die vier Tabs). Es liegt immer unten im Stapel und wird nur ueber die Tableiste verlassen.
 defineRoutes([
-  { pattern: '/start', view: home, tab: 'start' },
+  { pattern: '/start', view: home, tab: 'start', root: true },
   { pattern: '/einstellungen', view: settings, tab: 'start' },
   { pattern: '/workout-auswahl', view: workoutSelect, tab: 'start' },
   { pattern: '/vorlage/:id', view: templateEdit, tabbar: false },
@@ -36,12 +37,12 @@ defineRoutes([
   { pattern: '/zusammenfassung/:id', view: summary, tabbar: false },
   { pattern: '/muskeln', view: muscles },
   { pattern: '/muskel/:id', view: muscleDetail },
-  { pattern: '/verlauf', view: historyView, tab: 'verlauf' },
+  { pattern: '/verlauf', view: historyView, tab: 'verlauf', root: true },
   { pattern: '/verlauf/:id', view: sessionDetail, tab: 'verlauf' },
-  { pattern: '/statistik', view: stats, tab: 'statistik' },
-  { pattern: '/statistik/:period', view: stats, tab: 'statistik' },
+  { pattern: '/statistik', view: stats, tab: 'statistik', root: true },
+  { pattern: '/statistik/:period', view: stats, tab: 'statistik', root: true },
   { pattern: '/muskelbalance', view: balance, tab: 'statistik' },
-  { pattern: '/uebungen', view: exercises, tab: 'uebungen' },
+  { pattern: '/uebungen', view: exercises, tab: 'uebungen', root: true },
   { pattern: '/neue-uebung', view: exerciseEdit, tabbar: false },
   { pattern: '/uebung/:id', view: exerciseDetail, tab: 'uebungen' },
   { pattern: '/uebung/:id/bearbeiten', view: exerciseEdit, tabbar: false },

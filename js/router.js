@@ -1,19 +1,31 @@
 // Hash-Router (#/start, #/verlauf/…) – funktioniert auf GitHub Pages ohne Server-Konfiguration.
+//
+// Navigation wie in einer nativen Tab-App, ganz ohne Browser-Verlauf:
+// - Die App legt nie Verlaufseintraege an. Jeder Seitenwechsel ersetzt den einen Eintrag
+//   (history.replaceState), damit ein Neuladen die Seite behaelt. Ohne Eintraege bietet iOS sein
+//   eigenes Wischen gar nicht erst an: weder zurueck aus einem Hauptmenue noch vorwaerts in eine
+//   verlassene Seite. (Eintraege lassen sich nicht loeschen – daran scheiterten 1.8.2 bis 1.8.4.)
+// - Die besuchten Seiten liegen im eigenen Stapel `stack`. Unten liegt ein Hauptmenue (Route mit
+//   `root: true`). Ein Tab-Wechsel ersetzt den ganzen Stapel; alles andere kommt oben drauf.
+// - Zurueck geht es per Pfeil (data-back), goBack() oder Wischen vom linken Rand. Das Wischen
+//   macht die App selbst (siehe „Zurueckwischen“ unten). Darunter zeigt es einen Abzug der vorigen
+//   Seite: eine DOM-Kopie, die beim Verlassen der Seite entsteht.
+// - Interne Links <a href="#/…"> faengt der Router ab. Nie location.hash setzen.
 
 import { setActiveTab } from './components/tabbar.js';
 
 const routes = [];
-const navStack = [];            // besuchte Hashes (fuer Zurueck + Scroll-Position)
-const scrollMemory = new Map();
+let stack = [];                 // [{ hash, scroll, snap }] – unten das Hauptmenue, oben die gezeigte Seite
 let viewEl = null;
 let current = null;
 let token = 0;
-let replacing = false;
 let lastPath = null;
+const STORE = 'training-stack'; // sessionStorage: Stapel ueber ein Neuladen (z. B. Update) retten
+const SNAPS = 6;                // so viele Abzuege bleiben hoechstens im Speicher
 
 // Zoom-Uebergang: diese Ansichten gehen aus ihrem Knopf auf (data-zoom="…") und schrumpfen beim
-// Zurueck-Pfeil wieder hinein. Nur wenn genau diese Knoepfe getippt wurden: Die Wisch-Geste von
-// iOS zeigt schon ihre eigene Animation, und ueber die Tableiste wird einfach umgeschaltet.
+// Zurueck-Pfeil wieder hinein. Nur wenn genau diese Knoepfe getippt wurden: Das Wischen hat seine
+// eigene Bewegung, und ueber die Tableiste wird einfach umgeschaltet.
 // Ueber View Transitions (Safari 18+); ohne sie oder bei „Bewegung reduzieren“ kein Zoom.
 const ZOOM = { '/einstellungen': 'einstellungen' };
 let intent = null; // { mode: 'open' | 'close', key, t } – vom Klick gesetzt, beim naechsten Zeichnen verbraucht
@@ -74,27 +86,85 @@ function match(path) {
 }
 
 export const currentHash = () => location.hash || '#/start';
+const pathOf = (hash) => hash.slice(1) || '/start';
+const isRoot = (hash) => { const m = match(pathOf(hash)); return !!(m && m.route.root); };
+const top = () => stack[stack.length - 1];
+const entry = (hash) => ({ hash, scroll: 0, snap: null });
 
+/** Zu einer Seite gehen. Hauptmenues ersetzen den Stapel, alles andere kommt oben drauf. */
 export function navigate(hash, { replace = false } = {}) {
   if (!hash.startsWith('#')) hash = '#' + hash;
-  if (hash === location.hash) { render(); return; }
-  if (replace) { replacing = true; location.replace(hash); } else location.hash = hash;
+  return go(hash, isRoot(hash) ? 'root' : replace ? 'replace' : 'push');
 }
 
 export function goBack(fallback = '#/start') {
-  if (navStack.length > 1) history.back();
-  else navigate(fallback, { replace: true });
+  if (stack.length > 1) return go(stack[stack.length - 2].hash, 'back');
+  return navigate(fallback, { replace: true });
 }
 
 /** Aktuelle Ansicht neu zeichnen (z. B. nach Datenimport). */
 export function rerender() { render({ keepScroll: true }); }
 
+function go(hash, mode) {
+  if (gesture && gesture.on) { resetSwipe(gesture); gesture = null; }
+  const t = top();
+  if (t && t.hash === hash && hash === currentHash()) return render(); // dieselbe Seite: neu zeichnen
+  if (t) t.scroll = window.scrollY;
+  if (mode === 'root') {
+    // Tab der gerade offenen Seite erneut angetippt: zurueck zu seiner Wurzel, mit ihrer Scrollposition
+    if (stack.length > 1 && stack[0].hash === hash) { stack = [stack[0]]; mode = 'back'; } else stack = [entry(hash)];
+  } else if (mode === 'back') {
+    stack.pop();
+  } else if (mode === 'replace' && t) {
+    stack[stack.length - 1] = entry(hash);
+  } else {
+    if (t) t.snap = snapshot();
+    stack.push(entry(hash));
+    stack.slice(0, -SNAPS - 1).forEach((e) => { e.snap = null; });
+  }
+  history.replaceState(null, '', hash); // kein neuer Verlaufseintrag
+  save();
+  return render({ isBack: mode === 'back' });
+}
+
+function save() {
+  try { sessionStorage.setItem(STORE, JSON.stringify(stack.map(({ hash, scroll }) => ({ hash, scroll })))); } catch (e) { /* egal */ }
+}
+
+function restore() {
+  const hash = currentHash();
+  let saved = null;
+  try { saved = JSON.parse(sessionStorage.getItem(STORE)); } catch (e) { /* egal */ }
+  const ok = Array.isArray(saved) && saved.length && saved.every((e) => e && typeof e.hash === 'string')
+    && saved[saved.length - 1].hash === hash;
+  stack = ok ? saved.map((e) => ({ hash: e.hash, scroll: +e.scroll || 0, snap: null })) : [entry(hash)];
+}
+
+/**
+ * Seitenwechsel von aussen: Verlaufseintraege einer aelteren App-Version (bis die App einmal ganz
+ * geschlossen war) oder ein von Hand geaenderter Hash im Desktop-Browser. Wie ein Antippen behandeln.
+ */
+function onOutside() {
+  const hash = currentHash();
+  const t = top();
+  if (t && t.hash === hash) return;
+  if (isRoot(hash)) stack = [entry(hash)];
+  else {
+    if (t) { t.scroll = window.scrollY; t.snap = snapshot(); }
+    stack.push(entry(hash));
+  }
+  save();
+  render();
+}
+
 export function startRouter(el) {
   viewEl = el;
-  window.addEventListener('hashchange', () => render());
-  // Zurueck-Knoepfe ueberall: <button data-back="#/fallback">. Zahnrad und Zurueck-Pfeil merken
-  // sich ausserdem, dass der Zoom laufen soll (siehe ZOOM oben).
+  restore();
+  window.addEventListener('popstate', onOutside);
+  window.addEventListener('hashchange', onOutside);
   document.addEventListener('click', (e) => {
+    // Zurueck-Knoepfe ueberall: <button data-back="#/fallback">. Zahnrad und Zurueck-Pfeil merken
+    // sich ausserdem, dass der Zoom laufen soll (siehe ZOOM oben).
     const b = e.target.closest('[data-back]');
     if (b) {
       e.preventDefault();
@@ -104,12 +174,18 @@ export function startRouter(el) {
     }
     const z = e.target.closest('[data-zoom]');
     if (z) intent = { mode: 'open', key: z.dataset.zoom, t: performance.now() };
+    // Interne Links selbst oeffnen, sonst entstuende ein Verlaufseintrag
+    const a = e.target.closest('a[href^="#/"]');
+    if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    navigate(a.getAttribute('href'));
   });
-  render();
+  initSwipe();
+  return render();
 }
 
 function render(opts = {}) {
-  const path = currentHash().slice(1) || '/start';
+  const path = pathOf(currentHash());
   const from = lastPath;
   lastPath = path;
   if (opts.keepScroll) return draw(opts); // nur neu zeichnen: kein Uebergang, Klick-Absicht bleibt
@@ -123,23 +199,10 @@ function render(opts = {}) {
   return draw(opts);
 }
 
-async function draw({ keepScroll = false } = {}) {
+async function draw({ keepScroll = false, isBack = false } = {}) {
   const hash = currentHash();
-  const path = hash.slice(1) || '/start';
-
-  let isBack = false;
-  if (replacing) {
-    replacing = false;
-    if (navStack.length) navStack[navStack.length - 1] = hash; else navStack.push(hash);
-  } else if (navStack.length > 1 && navStack[navStack.length - 2] === hash) {
-    navStack.pop();
-    isBack = true;
-  } else if (navStack[navStack.length - 1] !== hash) {
-    navStack.push(hash);
-  }
-
+  const path = pathOf(hash);
   const prevScroll = window.scrollY;
-  if (current) scrollMemory.set(current.hash, prevScroll);
 
   const m = match(path) || match('/start');
   try { current && current.cleanup && current.cleanup(); } catch (e) { console.error(e); }
@@ -161,6 +224,148 @@ async function draw({ keepScroll = false } = {}) {
   if (my !== token) { if (typeof cleanup === 'function') cleanup(); return; }
   current = { hash, cleanup: typeof cleanup === 'function' ? cleanup : null };
 
-  const y = keepScroll ? prevScroll : isBack ? (scrollMemory.get(hash) || 0) : 0;
+  const t = top();
+  const y = keepScroll ? prevScroll : isBack && t ? t.scroll : 0;
   window.scrollTo(0, y);
+}
+
+// ---------- Zurueckwischen vom linken Rand ----------
+// Wie unter iOS: Die Seite folgt dem Finger nach rechts, darunter gleitet die vorige Seite (ihr
+// Abzug) leicht versetzt und abgedunkelt herein. Weit genug oder schnell genug losgelassen geht es
+// zurueck, sonst schnappt die Seite wieder ein. Nur wenn es eine vorige Seite im Stapel gibt, also
+// nie auf einem Hauptmenue. Mit der Maus geht es auch, damit man es am Computer ausprobieren kann.
+
+const EDGE = 24;      // so breit ist der Startstreifen am linken Rand (px)
+const SHIFT = 0.3;    // so weit liegt die vorige Seite zu Beginn nach links versetzt (Anteil der Breite)
+const SHADE = 0.14;   // so stark ist sie zu Beginn abgedunkelt
+let gesture = null;   // { kind, x0, y0, x, t, v, on, w, ghost, shade, snap }
+let busy = false;     // Abschluss-Animation laeuft
+let swallowClick = false;
+
+/** Abzug der gezeigten Seite fuer das Wischen: DOM-Kopie samt Scrollpositionen */
+function snapshot() {
+  const el = viewEl.cloneNode(true);
+  el.removeAttribute('id');
+  const offs = [];
+  viewEl.querySelectorAll('*').forEach((n, i) => { if (n.scrollTop || n.scrollLeft) offs.push([i, n.scrollTop, n.scrollLeft]); });
+  const bar = document.getElementById('tabbar');
+  const withBar = bar && !document.body.classList.contains('no-tabbar');
+  let barCopy = null;
+  if (withBar) {
+    barCopy = bar.cloneNode(true);
+    barCopy.removeAttribute('id');
+    barCopy.style.display = 'flex'; // sonst blendet body.no-tabbar auch die Kopie aus
+  }
+  return { el, y: window.scrollY, offs, bar: barCopy };
+}
+
+const canSwipe = () => stack.length > 1 && !busy && !document.querySelector('.sheet-wrap, .lifted');
+
+function swipeStart(x, y, kind) {
+  if (gesture || x > EDGE || !canSwipe()) return;
+  gesture = { kind, x0: x, y0: y, x, t: performance.now(), v: 0, on: false };
+}
+
+function swipeMove(x, y, e) {
+  const g = gesture;
+  if (!g) return;
+  const dx = x - g.x0, dy = y - g.y0;
+  if (!g.on) {
+    if (dx < -10 || (Math.abs(dy) > 10 && Math.abs(dy) > dx)) { gesture = null; return; } // Scrollen
+    if (dx < 10 || dx < Math.abs(dy) * 1.2) return;
+    if (!canSwipe()) { gesture = null; return; }
+    engage(g);
+  }
+  if (e.cancelable) e.preventDefault();
+  const now = performance.now(), dt = now - g.t;
+  if (dt > 0) g.v = 0.6 * ((x - g.x) / dt) + 0.4 * g.v; // px/ms, geglaettet
+  g.x = x; g.t = now;
+  paint(g, Math.max(0, dx));
+}
+
+function swipeEnd(cancel = false) {
+  const g = gesture;
+  gesture = null;
+  if (!g || !g.on) return;
+  if (g.kind === 'mouse') { swallowClick = true; setTimeout(() => { swallowClick = false; }, 0); }
+  const dx = g.x - g.x0;
+  finish(g, !cancel && (g.v > 0.35 || (dx > g.w * 0.4 && g.v > -0.2)));
+}
+
+/** Geste greift: vorige Seite unterlegen, gezeigte Seite zum Verschieben vorbereiten */
+function engage(g) {
+  g.on = true;
+  g.w = window.innerWidth;
+  const ghost = document.createElement('div');
+  ghost.setAttribute('aria-hidden', 'true');
+  ghost.inert = true;
+  Object.assign(ghost.style, { position: 'fixed', inset: '0', zIndex: '0', overflow: 'hidden', pointerEvents: 'none', background: 'var(--bg)', willChange: 'transform' });
+  const s = stack[stack.length - 2].snap;
+  if (s) {
+    Object.assign(s.el.style, { position: 'absolute', left: '0', right: '0', top: -s.y + 'px' });
+    ghost.append(s.el);
+    // Hatte die vorige Seite die Tableiste und die gezeigte nicht, gehoert die Leiste zum Abzug
+    if (s.bar && document.body.classList.contains('no-tabbar')) ghost.append(s.bar);
+  }
+  const shade = document.createElement('div');
+  Object.assign(shade.style, { position: 'absolute', inset: '0', background: '#000' });
+  ghost.append(shade);
+  document.body.append(ghost);
+  if (s) {
+    const all = s.el.querySelectorAll('*');
+    s.offs.forEach(([i, top, left]) => { const n = all[i]; if (n) { n.scrollTop = top; n.scrollLeft = left; } });
+  }
+  // Die Seite deckt den Abzug ab. min-height: Im Workout ist alles fest positioniert und haengt
+  // waehrend des Verschiebens an der Seite statt am Bildschirm.
+  Object.assign(viewEl.style, { position: 'relative', zIndex: '1', background: 'var(--bg)', minHeight: '100dvh', boxShadow: '-6px 0 24px rgb(0 0 0 / .22)', willChange: 'transform' });
+  Object.assign(g, { ghost, shade, snap: s });
+  paint(g, 0);
+}
+
+function paint(g, dx) {
+  const p = Math.min(1, dx / g.w);
+  viewEl.style.transform = `translate3d(${dx}px,0,0)`;
+  g.ghost.style.transform = `translate3d(${-SHIFT * g.w * (1 - p)}px,0,0)`;
+  g.shade.style.opacity = String(SHADE * (1 - p));
+}
+
+function finish(g, done) {
+  busy = true;
+  const ms = done ? 260 : 220;
+  const tr = `transform ${ms}ms cubic-bezier(.2,.8,.3,1), opacity ${ms}ms cubic-bezier(.2,.8,.3,1)`;
+  [viewEl, g.ghost, g.shade].forEach((n) => { n.style.transition = tr; });
+  paint(g, done ? g.w : 0);
+  setTimeout(async () => {
+    try {
+      // Neue Seite zeichnen, solange die alte noch rechts ausserhalb liegt und der Abzug alles zeigt
+      if (done) { await goBack(); stack[stack.length - 1].snap = null; }
+    } finally {
+      resetSwipe(g);
+      busy = false;
+    }
+  }, ms + 20);
+}
+
+function resetSwipe(g) {
+  if (g.ghost) g.ghost.remove();
+  ['transform', 'transition', 'position', 'zIndex', 'background', 'minHeight', 'boxShadow', 'willChange'].forEach((k) => { viewEl.style[k] = ''; });
+}
+
+function initSwipe() {
+  // Touch: touchmove nicht passiv, sonst kann iOS das Scrollen nicht stoppen
+  document.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) { if (gesture) swipeEnd(true); return; }
+    swipeStart(e.touches[0].clientX, e.touches[0].clientY, 'touch');
+  }, { passive: true });
+  document.addEventListener('touchmove', (e) => {
+    if (gesture && gesture.kind === 'touch') swipeMove(e.touches[0].clientX, e.touches[0].clientY, e);
+  }, { passive: false });
+  document.addEventListener('touchend', () => { if (gesture && gesture.kind === 'touch') swipeEnd(); });
+  document.addEventListener('touchcancel', () => { if (gesture && gesture.kind === 'touch') swipeEnd(true); });
+  // Maus (Computer)
+  document.addEventListener('mousedown', (e) => { if (e.button === 0) swipeStart(e.clientX, e.clientY, 'mouse'); });
+  document.addEventListener('mousemove', (e) => { if (gesture && gesture.kind === 'mouse') swipeMove(e.clientX, e.clientY, e); });
+  document.addEventListener('mouseup', () => { if (gesture && gesture.kind === 'mouse') swipeEnd(); });
+  // Nach einem Wischen mit der Maus keinen Klick ausloesen
+  document.addEventListener('click', (e) => { if (swallowClick) { swallowClick = false; e.preventDefault(); e.stopPropagation(); } }, true);
 }
