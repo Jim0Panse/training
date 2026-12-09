@@ -348,33 +348,16 @@ export function render(root, params = {}, { isBack } = {}) {
   let mode = getBodyMode();
   let chart = null;
 
-  // Zeitraum-Leiste: schwebt als Glas-Pille oben (wie die Tab-Leiste) und bleibt beim Wechsel
-  // stehen, damit die Linse zum neuen Zeitraum gleiten kann. Nur der Inhalt darunter wird neu gezeichnet.
-  root.innerHTML = `
-    ${pageHead({ title: 'Statistik' })}
-    <div class="seg seg-glass glass" role="tablist" aria-label="Zeitraum" style="--seg-n: ${PERIODS.length}">
-      ${PERIODS.map(([k, l]) => `<button type="button" data-period="${k}" role="tab">${l}</button>`).join('')}
-    </div>
-    <div id="st-main"></div>`;
-  const seg = root.querySelector('.seg-glass');
-  const main = root.querySelector('#st-main');
-  const markPeriod = () => {
-    seg.style.setProperty('--seg-i', PERIODS.findIndex(([k]) => k === period));
-    seg.querySelectorAll('[data-period]').forEach((b) => {
-      const on = b.dataset.period === period;
-      b.classList.toggle('on', on);
-      b.setAttribute('aria-selected', on);
-    });
-  };
-  markPeriod();
-  requestAnimationFrame(() => requestAnimationFrame(() => seg.classList.add('ready'))); // erst danach gleiten
-
   const draw = () => {
     const now = new Date();
     const r = rangeOf(period, now);
     const cd = chartData(period, now);
     if (chart) { chart.destroy(); chart = null; }
-    main.innerHTML = `
+    root.innerHTML = `
+      ${pageHead({ title: 'Statistik' })}
+      <div class="seg" role="tablist" aria-label="Zeitraum">
+        ${PERIODS.map(([k, l]) => `<button type="button" data-period="${k}" class="${k === period ? 'on' : ''}" role="tab" aria-selected="${k === period}">${l}</button>`).join('')}
+      </div>
       <p class="st-period">${esc(periodLabel(period, r, now))}</p>
       <div class="stack mt-12">
         ${tilesHTML(period, r, now)}
@@ -406,7 +389,6 @@ export function render(root, params = {}, { isBack } = {}) {
       if (b.dataset.period === period) return;
       period = b.dataset.period;
       showAllEx = false;
-      markPeriod();
       draw();
     }),
     on(root, 'click', '[data-bodymode]', (e, b) => {
