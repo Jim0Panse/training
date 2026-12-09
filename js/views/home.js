@@ -15,6 +15,15 @@ import { icon } from '../lib/icons.js';
 import { on, esc, toast } from '../lib/dom.js';
 import { isoWeek, fmtDayMonth, fmtKg, fmtNum, fmtVolume, fmtClock, dateKey, startOfWeek, addDays } from '../lib/format.js';
 
+/** Begruessung oben links nach Tageszeit: 4–11 Uhr Morgen, 11–17 Uhr Mittag, sonst Abend */
+export function greeting(d = new Date()) {
+  const h = d.getHours();
+  if (h >= 4 && h < 11) return 'Guten Morgen';
+  if (h >= 11 && h < 17) return 'Guten Mittag';
+  return 'Guten Abend';
+}
+const headSub = (d) => `KW ${isoWeek(d).week} ${fmtDayMonth(d)}`;
+
 /** Abgeschlossene Workouts der aktuellen Woche (Mo–So) */
 export function weekSummary(now = new Date()) {
   const from = startOfWeek(now).getTime();
@@ -86,8 +95,8 @@ export function render(root) {
   const active = db.activeSession();
   root.innerHTML = `
     ${pageHead({
-      title: 'Training',
-      subtitle: `KW ${isoWeek(now).week}\u2003${fmtDayMonth(now)}`,
+      title: greeting(now),
+      subtitle: headSub(now),
       actions: `<a class="icon-btn" href="#/einstellungen" aria-label="Einstellungen" data-zoom="einstellungen">${icon('gear')}</a>`,
     })}
     <div class="stack">
@@ -108,11 +117,20 @@ export function render(root) {
     card.innerHTML = bodyCardInner(mode);
   };
 
-  // Laufende Dauer im Banner
+  // Laufende Dauer im Banner. Begruessung und Datum ziehen mit, wenn die Seite lange offen war
+  // oder die App aus dem Hintergrund zurueckkommt (iOS laedt sie dann nicht neu).
+  const head = root.querySelector('.page-head');
+  let headKey = `${dateKey(now)} ${now.getHours()}`;
   const clock = setInterval(() => {
     const a = db.activeSession();
     const c = root.querySelector('#run-clock');
     if (a && c) c.textContent = fmtClock(Date.now() - new Date(a.startedAt));
+    const d = new Date();
+    const key = `${dateKey(d)} ${d.getHours()}`;
+    if (key === headKey || !head) return;
+    headKey = key;
+    head.querySelector('h1').textContent = greeting(d);
+    head.querySelector('.subtitle').textContent = headSub(d);
   }, 1000);
 
   // Backup-Banner wegwischen (= 7 Tage ausblenden)
