@@ -1,0 +1,49 @@
+// Voraussichtliche Dauer eines Workouts nach der Faustregel des Nutzers (Dezember 2026):
+// jeder Arbeitssatz ca. 3 min, jeder Aufwaermsatz ca. 2 min, das Aufwaermen (Cardio + Mobility)
+// 10 min und die Explosivuebungen (Plyometrie) zusammen 10 min.
+// Was abgehakt ist, faellt weg; so sinkt die Restzeit mit jedem Haken.
+
+import * as db from '../db.js';
+import { newSession } from './workout.js';
+import { fmtDuration } from './format.js';
+
+export const MINUTES = { work: 3, warmup: 2, warmupBlock: 10, plyoBlock: 10 };
+
+const isWarm = (x) => x.type === 'warmup';
+
+/** Restdauer eines (laufenden) Workouts in Minuten, ungerundet */
+export function remainingMinutes(s) {
+  if (!s) return 0;
+  const items = s.items || [];
+  const started = items.some((it) => it.sets.some((x) => x.done));
+  let min = 0;
+
+  // Aufwaermen: anteilig nach offenen Pflicht-Zeilen. Vorbei, sobald der erste Satz abgehakt ist,
+  // auch wenn man die Zeilen nicht abgehakt hat.
+  const rows = s.warmup && s.warmup.rows ? s.warmup.rows.filter((r) => !r.optional) : [];
+  if (rows.length && !started) min += MINUTES.warmupBlock * rows.filter((r) => !r.done).length / rows.length;
+
+  // Explosivuebungen zaehlen gemeinsam als ein Block, anteilig nach offenen Saetzen
+  let plyoAll = 0, plyoOpen = 0;
+  items.forEach((it) => {
+    const ex = db.exercise(it.exerciseId);
+    const plyo = !!ex && ex.category === 'plyometrie';
+    // Ein offener Aufwaermsatz gilt als uebersprungen, sobald die Arbeitssaetze der Uebung laufen
+    const working = it.sets.some((x) => !isWarm(x) && x.done);
+    it.sets.forEach((x) => {
+      const open = !x.done && !(isWarm(x) && working);
+      if (plyo) { plyoAll++; if (open) plyoOpen++; } else if (open) min += isWarm(x) ? MINUTES.warmup : MINUTES.work;
+    });
+  });
+  if (plyoAll) min += MINUTES.plyoBlock * plyoOpen / plyoAll;
+  return min;
+}
+
+/** Geschaetzte Gesamtdauer einer Vorlage: so, wie das Workout beim Start aussieht */
+export const templateMinutes = (t) => remainingMinutes(newSession(t));
+
+/** "ca. 45 min" / "ca. 1 h 35 min"; leer, wenn nichts mehr offen ist */
+export function fmtEstimate(min) {
+  if (!(min > 0)) return '';
+  return `ca. ${fmtDuration(Math.max(1, Math.round(min)) * 60000)}`;
+}

@@ -30,6 +30,7 @@ const FILES = [
   'js/lib/balance.js',
   'js/lib/exercise-search.js',
   'js/lib/workout.js',
+  'js/lib/estimate.js',
   'js/lib/sortable.js',
   'js/lib/hold-sort.js',
   'js/lib/swipe.js',

@@ -7,6 +7,7 @@ import { actionSheet, confirmSheet, openSheet } from '../components/sheet.js';
 import { sloth } from '../components/sloth.js';
 import { startWorkout, lastSessionOfTemplate, templateKind, KIND_LABEL } from '../lib/workout.js';
 import { fmtRelDay, fmtClock } from '../lib/format.js';
+import { templateMinutes, fmtEstimate } from '../lib/estimate.js';
 import { on, esc, uid, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
@@ -15,6 +16,10 @@ function card(t) {
   const last = lastSessionOfTemplate(t.id);
   const n = t.items.length;
   const kind = templateKind(t);
+  const est = fmtEstimate(templateMinutes(t)); // voraussichtliche Dauer (lib/estimate.js)
+  // Angaben brechen nur zwischeneinander um, nie mitten in einer
+  const sub = [`${n} ${n === 1 ? 'Übung' : 'Übungen'}`, est, last ? `zuletzt ${fmtRelDay(new Date(last.startedAt))}` : 'noch nie trainiert']
+    .filter(Boolean).map((x) => `<span class="nowrap">${esc(x)}</span>`).join('\u2003');
   return `<div class="card card-tap tpl-pick ${kind ? `kind-${kind}` : ''}" data-start="${esc(t.id)}" role="button" tabindex="0">
     <div class="row-flex">
       <div class="grow">
@@ -22,7 +27,7 @@ function card(t) {
           <span class="card-title">${esc(t.name)}</span>
           ${kind ? `<span class="kind-tag"><i></i>${KIND_LABEL[kind]}</span>` : ''}
         </div>
-        <div class="card-sub">${n} ${n === 1 ? 'Übung' : 'Übungen'}\u2003${last ? `zuletzt ${fmtRelDay(new Date(last.startedAt))}` : 'noch nie trainiert'}</div>
+        <div class="card-sub">${sub}</div>
       </div>
       <button class="icon-btn plain" data-menu="${esc(t.id)}" aria-label="Optionen für ${esc(t.name)}">${icon('more')}</button>
     </div>

@@ -6,6 +6,7 @@
 // Uebungskarte gedrueckt halten: Karten werden kompakt und lassen sich per Ziehen umsortieren.
 // Eigener Scrollbereich, damit Stoppuhr und „Beenden“ auf iOS fest unten bleiben.
 // Jede Eingabe wird entprellt (300 ms) gespeichert, zusaetzlich beim Verlassen/Sperren.
+// Oben unter dem Namen: Dauer bisher und voraussichtliche Restzeit (lib/estimate.js).
 
 import * as db from '../db.js';
 import { openSheet, confirmSheet, actionSheet } from '../components/sheet.js';
@@ -14,6 +15,7 @@ import { stopwatchBar, unlockAudio } from '../components/stopwatch.js';
 import { lastPerformance, progressionHint, sessionRecords, setLabel } from '../lib/stats.js';
 import { sessionItem, newSet, groupInfo, normalizeGroups, moveItem, presetWarmup } from '../lib/workout.js';
 import { fmtClock, fmtKg, parseNum, numToInput } from '../lib/format.js';
+import { remainingMinutes, fmtEstimate } from '../lib/estimate.js';
 import { on, esc, debounce, toast } from '../lib/dom.js';
 import { swipeRows } from '../lib/swipe.js';
 import { holdSort } from '../lib/hold-sort.js';
@@ -139,7 +141,9 @@ export function render(root, params, { isBack = false } = {}) {
   let finished = false;
   let sw = null;
   const exOf = (it) => db.exercise(it.exerciseId) || STUB;
-  const save = debounce(() => { if (!finished) db.putSession(s, { silent: true }); }, 300);
+  const persist = debounce(() => { if (!finished) db.putSession(s, { silent: true }); }, 300);
+  // Jede Aenderung am Workout laeuft ueber save(): entprellt speichern und die Restzeit gleich nachziehen
+  const save = Object.assign(() => { persist(); updateLeft(); }, { flush: () => persist.flush() });
   const offFlush = db.onFlush(() => save.flush());
   const itemById = (id) => s.items.find((it) => it.id === id);
   const locate = (el) => {
@@ -309,6 +313,12 @@ export function render(root, params, { isBack = false } = {}) {
   }
 
   const elapsed = () => fmtClock(Date.now() - new Date(s.startedAt));
+  // Restzeit: sinkt mit jedem abgehakten Satz und jeder Aufwaerm-Zeile; leer, wenn alles erledigt ist
+  function leftText() { const t = fmtEstimate(remainingMinutes(s)); return t ? `noch ${t}` : ''; }
+  function updateLeft() {
+    const el = root.querySelector('#wk-left');
+    if (el) el.textContent = leftText();
+  }
   // Eigener Scrollbereich statt Seiten-Scroll: Auf iOS verrutschen fest positionierte Elemente
   // (die Stoppuhr unten), wenn die Seite selbst scrollt und die Tastatur auf- und zugeht.
   const scroller = () => root.querySelector('.wk-scroll');
@@ -320,7 +330,8 @@ export function render(root, params, { isBack = false } = {}) {
       <div class="wk-scroll"><div class="wk-inner">
       <header class="wk-head">
         <button class="icon-btn" data-back="#/start" aria-label="Zur Startseite – das Workout läuft weiter">${icon('chevronLeft')}</button>
-        <div class="wk-title"><div class="wk-name ellipsis">${esc(s.name)}</div><div class="wk-clock" id="wk-clock">${elapsed()}</div></div>
+        <div class="wk-title"><div class="wk-name ellipsis">${esc(s.name)}</div>
+          <div class="wk-clock"><span id="wk-clock">${elapsed()}</span><span class="wk-left" id="wk-left">${leftText()}</span></div></div>
         <span aria-hidden="true"></span>
       </header>
       ${warmupHTML()}

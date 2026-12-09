@@ -771,6 +771,8 @@ html[data-theme="light"] {
 .wk-title { text-align: center; min-width: 0; }
 .wk-name { font-size: 16px; font-weight: 700; }
 .wk-clock { margin-top: 1px; font-size: 14px; font-weight: 650; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.wk-left { margin-left: 14px; } /* Restzeit neben der Dauer, Abstand statt Trennpunkt */
+.wk-left:empty { display: none; }
 
 /* Aufwaermen: Cardio + Mobility-Routine zum Abhaken, klappt nach dem Erledigen zu */
 .wu-card { padding: 0; margin-bottom: var(--gap); }
