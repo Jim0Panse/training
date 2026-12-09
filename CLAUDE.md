@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 „Training“ is a private workout tracker (PWA) for the user's iPhone. It is plain HTML, CSS and JavaScript (ES modules) served as static files. There is no package manager, build step, test suite or linter.
 
 - It is hosted on GitHub Pages from the public repo `Jim0Panse/training`, branch `main`: https://jim0panse.github.io/training/
-- `PLAN.md` (German) is the current plan and full spec for the app. Read it before larger changes. It is git-ignored, like `design/` and `trainingsplan/`, which hold design references and the user's training plan.
+- The full spec is in `PLAN.md` (German). When you work on a feature, read the sections that cover it. It is git-ignored, like `design/` and `trainingsplan/`, which hold design references and the user's training plan.
 - The user works in German:
   - UI text is German, with umlauts and German quotes („…“).
   - Code comments are German but written without umlauts (ae, oe, ue, ss).
