@@ -22,6 +22,28 @@ export function renderTabbar(nav) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   });
+
+  // Den Tab, auf dem man schon ist, beim Druecken etwas groesser zeigen, samt seiner Linse.
+  // Mindestens kurz, damit auch ein schneller Tipp sichtbar antwortet.
+  let pressAt = 0, releaseTimer = null;
+  const press = (e) => {
+    const a = e.target.closest('.tab');
+    if (!a || !a.classList.contains('on') || e.button > 0) return;
+    clearTimeout(releaseTimer);
+    pressAt = performance.now();
+    nav.classList.add('pressing');
+    a.classList.add('pressing');
+  };
+  const release = () => {
+    if (!nav.classList.contains('pressing')) return;
+    clearTimeout(releaseTimer);
+    releaseTimer = setTimeout(() => {
+      nav.classList.remove('pressing');
+      nav.querySelectorAll('.tab.pressing').forEach((t) => t.classList.remove('pressing'));
+    }, Math.max(0, 160 - (performance.now() - pressAt)));
+  };
+  nav.addEventListener('pointerdown', press);
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach((type) => nav.addEventListener(type, release));
 }
 
 export function setActiveTab(id) {
