@@ -5,6 +5,7 @@ import { defineRoutes, startRouter, navigate } from './router.js';
 import { renderTabbar } from './components/tabbar.js';
 import { initSlothTalk } from './components/sloth-talk.js';
 import { initSlothMotion } from './components/sloth-motion.js';
+import { initSeg } from './components/seg.js';
 import { applyTheme, watchSystemTheme } from './lib/theme.js';
 import { el } from './lib/dom.js';
 import { icon } from './lib/icons.js';
@@ -62,6 +63,7 @@ async function main() {
   renderTabbar(document.getElementById('tabbar'));
   initSlothTalk(); // Faultier antippen -> Spruch
   initSlothMotion(); // Faultiere schwingen beim Scrollen mit
+  initSeg(); // Segment-Umschalter: gleitender, ziehbarer Knopf
 
   // Beim App-Start ein laufendes Workout direkt wieder oeffnen
   const h = location.hash;

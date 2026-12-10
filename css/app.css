@@ -246,19 +246,41 @@ body.no-tabbar .tabbar { display: none; }
 
 .link-btn { color: var(--accent); font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }
 
-/* Segment-Umschalter */
+/* Segment-Umschalter. Mit seg.js (.has-knob) traegt ein eigener Knopf den hellen Hintergrund: Er
+   gleitet federnd zum gewaehlten Feld, waechst beim Druecken und laesst sich ziehen. Waagrechtes
+   Ziehen gehoert ihm, senkrecht wird weiter gescrollt. */
 .seg {
-  display: flex; gap: 2px; padding: 3px;
+  position: relative; display: flex; gap: 2px; padding: 3px;
   background: var(--seg-bg); border-radius: 13px;
+  touch-action: pan-y; -webkit-user-select: none; user-select: none;
 }
 .seg button {
-  flex: 1; min-height: 38px; padding: 0 8px;
+  position: relative; flex: 1; min-height: 38px; padding: 0 8px;
   border-radius: 10px; text-align: center;
   font-size: 15px; font-weight: 600; color: var(--text-2);
   transition: background var(--t), color var(--t);
 }
 .seg button.on { background: var(--seg-on); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
 .seg.sm button { min-height: 32px; font-size: 14px; }
+.seg.has-knob > button { transition: color 200ms, scale 460ms cubic-bezier(.3, 1.3, .5, 1); }
+.seg.has-knob > button.on { background: none; box-shadow: none; }
+/* Lage und Breite setzt seg.js; die sichtbare Pille ist ::before, damit sie unabhaengig vom Gleiten wachsen kann */
+.seg-knob { position: absolute; left: 0; top: 3px; bottom: 3px; pointer-events: none; }
+.seg-knob::before {
+  content: ""; position: absolute; inset: 0; border-radius: 10px;
+  background: var(--seg-on); box-shadow: 0 1px 3px rgba(0, 0, 0, .12);
+  transition: inset 460ms cubic-bezier(.3, 1.3, .5, 1), border-radius 460ms cubic-bezier(.3, 1.3, .5, 1), box-shadow 300ms;
+}
+/* Gedrueckt und beim Ziehen: Pille und Schrift wachsen schnell, beim Loslassen federn sie zurueck */
+.seg.pressing .seg-knob::before {
+  inset: -4px -5px; border-radius: 13px; box-shadow: 0 3px 12px rgba(0, 0, 0, .2);
+  transition-duration: 140ms; transition-timing-function: ease-out;
+}
+.seg.pressing > button { transition: color 200ms, scale 140ms ease-out; }
+.seg.pressing:not(.dragging) > button.on, .seg.dragging > button.seg-over { scale: 1.08; }
+.seg.dragging > button.on:not(.seg-over) { color: var(--text-2); }
+.seg.dragging > button.seg-over { color: var(--text); }
+.seg.instant .seg-knob::before, .seg.instant > button { transition: none; }
 
 /* Chips / Pillen */
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }

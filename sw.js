@@ -49,6 +49,7 @@ const FILES = [
   'js/components/sloth.js',
   'js/components/sloth-talk.js',
   'js/components/sloth-motion.js',
+  'js/components/seg.js',
   'js/views/home.js',
   'js/views/settings.js',
   'js/views/workout-select.js',
