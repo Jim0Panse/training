@@ -554,7 +554,7 @@ html[data-theme="light"] {
 .body-card { padding: 16px 14px 14px; }
 .body-card-head { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 8px; padding: 0 2px; }
 .body-card-head .seg { flex: none; width: 170px; }
-.body-card-fig { cursor: pointer; }
+.body-card-fig { display: block; cursor: pointer; }
 .body-card .body-fig { max-height: 300px; }
 .body-card-more { position: absolute; right: 12px; bottom: 14px; color: var(--text-2); display: none; }
 

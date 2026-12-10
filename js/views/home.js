@@ -6,7 +6,6 @@ import { pageHead } from '../components/header.js';
 import { sloth } from '../components/sloth.js';
 import { bodyCardInner, getBodyMode, setBodyMode } from '../components/body-card.js';
 import { openBodyweight } from '../components/bodyweight-sheet.js';
-import { navigate } from '../router.js';
 import * as db from '../db.js';
 import { latest, avgChange } from '../lib/bodyweight.js';
 import { sessionVolume, sessionWorkSets } from '../lib/stats.js';
@@ -104,7 +103,7 @@ export function render(root) {
       <div class="contents" id="home-banners">${bannersHTML()}</div>
       <div class="grid-2" id="home-tiles">${tilesHTML()}</div>
       <div class="contents" id="home-start">${startHTML(active)}</div>
-      <section class="card body-card" id="body-card">${bodyCardInner(mode)}</section>
+      <section class="card body-card" id="body-card" data-zoom="muskeln">${bodyCardInner(mode)}</section>
       <div class="contents" id="home-new">${newHTML(active)}</div>
     </div>`;
 
@@ -190,7 +189,6 @@ export function render(root) {
       setBodyMode(mode);
       card.innerHTML = bodyCardInner(mode);
     }),
-    on(card, 'click', '[data-open-body], .body-card-more', () => navigate('#/muskeln')),
     on(root, 'click', '[data-bw]', () => openBodyweight()),
     on(root, 'click', '[data-snooze]', snooze),
     on(root, 'click', '[data-backup]', async () => {

@@ -28,9 +28,11 @@ const SNAPS = 6;                // so viele Abzuege bleiben hoechstens im Speich
 // eigene Bewegung, und ueber die Tableiste wird einfach umgeschaltet.
 // Runde Knoepfe (Zahnrad) oeffnen als Kreis, breite („Workout starten“, die Leiste „Workout läuft“)
 // aus ihrer eigenen Form. Der Knopf muss ein Link sein: Die Zoom-Absicht entsteht im Klick-Handler
-// unten, und ein eigener Handler der Ansicht liefe vorher.
+// unten, und ein eigener Handler der Ansicht liefe vorher. data-zoom darf auch an einer Karte um
+// den Link stehen: Die Muskelkarte auf Start waechst als Ganzes ins Menue Muskeln, getippt wird
+// ihre Figur.
 // Ueber View Transitions (Safari 18+); ohne sie oder bei „Bewegung reduzieren“ kein Zoom.
-const ZOOM = { '/einstellungen': 'einstellungen', '/workout-auswahl': 'workout-auswahl', '/workout': 'workout' };
+const ZOOM = { '/einstellungen': 'einstellungen', '/workout-auswahl': 'workout-auswahl', '/workout': 'workout', '/muskeln': 'muskeln' };
 let intent = null; // { mode: 'open' | 'close', key, t } – vom Klick gesetzt, beim naechsten Zeichnen verbraucht
 const zoomBtn = (key) => document.querySelector(`[data-zoom="${key}"]`);
 /** Lage und Form des Knopfs: Mitte, Kanten, Eckenradius */
@@ -39,7 +41,7 @@ function boxOf(el) {
   return {
     x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2),
     top: r.top, right: r.right, bottom: r.bottom, left: r.left,
-    round: r.width < r.height * 1.5,
+    round: r.width < r.height * 1.5 && r.width <= 64, // kleiner runder Knopf; Karten sind eckig
     radius: parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0,
   };
 }
