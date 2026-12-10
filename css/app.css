@@ -929,7 +929,11 @@ body.typing .sw-dock { transform: translateY(170%); }
   backdrop-filter: blur(5px) saturate(180%);
   box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-hi), inset 0 0 0 1.5px var(--accent);
   font-weight: 650; font-size: 16px; text-align: left;
+  transition: scale 460ms cubic-bezier(.3, 1.3, .5, 1);
 }
+/* Gedrueckt (auch gehalten): etwas groesser, schnell hin und beim Loslassen zurueckfedernd wie der
+   aktive Tab (stopwatch.js). Eigene scale-Eigenschaft, weil das Pulsieren schon transform nutzt. */
+.sw-bar.pressing { scale: var(--press, 1.04); transition-duration: 140ms; transition-timing-function: ease-out; }
 .sw-bar svg { width: 24px; height: 24px; flex: none; color: var(--accent); }
 .sw-text { display: flex; flex-direction: column; min-width: 0; }
 .sw-title { font-size: 19px; font-weight: 700; letter-spacing: -.01em; line-height: 1.2; }

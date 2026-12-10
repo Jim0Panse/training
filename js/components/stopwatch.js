@@ -80,13 +80,24 @@ export function stopwatchBar(host, { session, save }) {
   const cycle = () => (interval() || 60) * 1000;
   const elapsed = () => (session.stopwatch && session.stopwatch.startedAt ? Math.max(0, Date.now() - new Date(session.stopwatch.startedAt)) : null);
 
+  // Der Knopf bleibt beim Umschalten derselbe, nur Inhalt und Zustand wechseln: So federt er nach
+  // dem Druecken weich zurueck, statt mitten in der Bewegung ausgetauscht zu werden.
   function render() {
     const e = elapsed();
-    host.innerHTML = e == null
-      ? `<button class="sw-bar" type="button" data-sw>${icon('timer')}<span class="sw-text grow"><span class="sw-title">Pause starten</span><span class="sw-hint">${interval() ? `Ton alle ${interval()} s` : 'ohne Ton'}</span></span></button>`
-      : `<button class="sw-bar on" type="button" data-sw aria-label="Pausen-Stoppuhr stoppen">
-          <svg class="sw-frame" aria-hidden="true"><path class="sw-track"/><path class="sw-prog"/></svg>
-          ${icon('timer')}<span class="sw-label">Pause</span><span class="sw-time">${fmtStopwatch(e)}</span><span class="sw-stop">Stopp</span></button>`;
+    let b = host.querySelector('.sw-bar');
+    if (!b) {
+      host.innerHTML = '<button class="sw-bar" type="button" data-sw></button>';
+      b = host.firstElementChild;
+    }
+    b.classList.toggle('on', e != null);
+    if (e == null) {
+      b.removeAttribute('aria-label');
+      b.innerHTML = `${icon('timer')}<span class="sw-text grow"><span class="sw-title">Pause starten</span><span class="sw-hint">${interval() ? `Ton alle ${interval()} s` : 'ohne Ton'}</span></span>`;
+    } else {
+      b.setAttribute('aria-label', 'Pausen-Stoppuhr stoppen');
+      b.innerHTML = `<svg class="sw-frame" aria-hidden="true"><path class="sw-track"/><path class="sw-prog"/></svg>
+          ${icon('timer')}<span class="sw-label">Pause</span><span class="sw-time">${fmtStopwatch(e)}</span><span class="sw-stop">Stopp</span>`;
+    }
     per = 0;
     if (e != null) layoutFrame();
   }
@@ -175,9 +186,39 @@ export function stopwatchBar(host, { session, save }) {
     else { unlockAudio(); start(); }
   };
   host.addEventListener('click', onClick);
+
+  // Beim Beruehren waechst der Knopf etwas und bleibt so, solange der Finger darauf liegt; beim
+  // Loslassen federt er zurueck. Mindestens kurz, damit auch ein schneller Tipp sichtbar antwortet.
+  let pressAt = 0, releaseTimer = null;
+  const onPress = (ev) => {
+    const b = ev.target.closest('.sw-bar');
+    if (!b || ev.button > 0) return;
+    clearTimeout(releaseTimer);
+    pressAt = performance.now();
+    // Je Seite 5 px groesser, egal wie breit er ist: Der Abstand zu „Beenden“ bleibt sichtbar
+    b.style.setProperty('--press', String(1 + 10 / (b.offsetWidth || 200)));
+    b.classList.add('pressing');
+  };
+  const onRelease = () => {
+    clearTimeout(releaseTimer);
+    releaseTimer = setTimeout(() => {
+      host.querySelectorAll('.sw-bar.pressing').forEach((b) => b.classList.remove('pressing'));
+    }, Math.max(0, 160 - (performance.now() - pressAt)));
+  };
+  const RELEASE = ['pointerup', 'pointercancel', 'pointerleave'];
+  host.addEventListener('pointerdown', onPress);
+  RELEASE.forEach((t) => host.addEventListener(t, onRelease));
+
   return {
     restart() { unlockAudio(); start(); },
     running: () => elapsed() != null,
-    destroy() { clearInterval(timer); host.removeEventListener('click', onClick); window.removeEventListener('resize', onResize); },
+    destroy() {
+      clearInterval(timer);
+      clearTimeout(releaseTimer);
+      host.removeEventListener('click', onClick);
+      host.removeEventListener('pointerdown', onPress);
+      RELEASE.forEach((t) => host.removeEventListener(t, onRelease));
+      window.removeEventListener('resize', onResize);
+    },
   };
 }
