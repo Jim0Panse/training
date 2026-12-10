@@ -1046,6 +1046,10 @@ html[data-theme="light"] :is(.sloth-tile, .sloth-cal) { filter: drop-shadow(0 2p
 .sloth-sit.speaking :is(.sl-torso, .sl-headg) { transition: transform 460ms cubic-bezier(.3, 1.45, .5, 1); }
 .sloth-sit.speaking .sl-torso { transform: scaleY(1.17); }
 .sloth-sit.speaking .sl-headg { transform: translateY(-7.5px) rotate(-4deg); }
+/* Beim Scrollen baumeln die Unterschenkel um ihre Knie (sloth-motion.js setzt --sl-legs), der rechte etwas weniger */
+.sloth-sit .sl-leg { transform-box: view-box; transform: rotate(var(--sl-legs, 0deg)); }
+.sloth-sit .sl-leg-l { transform-origin: -8.6px 1.5px; }
+.sloth-sit .sl-leg-r { transform-origin: 8.6px 1.5px; transform: rotate(calc(var(--sl-legs, 0deg) * .8)); }
 /* Schnarchen: Ruecken hebt und senkt sich, der Mund atmet mit, drei z steigen nacheinander auf */
 .sl-zz-snore text { opacity: 0; }
 .sloth-sleep.speaking .sl-zz { opacity: 0; }

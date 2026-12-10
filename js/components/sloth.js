@@ -139,11 +139,13 @@ const POSES = {
     head: [0, -45], top: -69,
     draw: () => {
       const hx = 21; // Haende greifen die Kante neben der Huefte
-      // Unterschenkel baumeln von den Knien (auf der Kante) herab, der rechte schwingt etwas nach innen
-      // Rumpf (.sl-torso) und Kopf (.sl-headg) richten sich beim Sprechen auf (CSS); Beine, Knie und
-      // Haende bleiben auf der Kante
-      return limb('M-8.6 1.5 C-9.3 6 -10.1 10 -11.1 13.6') + limb('M8.6 1.5 C9 6 9.2 10 8.7 14')
-        + claws([[-13.5, 15.9, -0.8, 3], [-10.5, 17.1, 0, 3.2], [10.9, 16.5, 0.6, 3.2], [7.9, 17.1, -0.4, 3.2]])
+      // Unterschenkel baumeln von den Knien (auf der Kante) herab, der rechte schwingt etwas nach innen.
+      // Jeder steckt in einer Gruppe (.sl-leg), die sich beim Scrollen um ihr Knie dreht (sloth-motion.js).
+      // Rumpf (.sl-torso) und Kopf (.sl-headg) richten sich beim Sprechen auf (CSS); Knie und Haende
+      // bleiben auf der Kante
+      const leg = (side, d, pts) => `<g class="sl-leg sl-leg-${side}">${limb(d)}${claws(pts)}</g>`;
+      return leg('l', 'M-8.6 1.5 C-9.3 6 -10.1 10 -11.1 13.6', [[-13.5, 15.9, -0.8, 3], [-10.5, 17.1, 0, 3.2]])
+        + leg('r', 'M8.6 1.5 C9 6 9.2 10 8.7 14', [[10.9, 16.5, 0.6, 3.2], [7.9, 17.1, -0.4, 3.2]])
         + `<g class="sl-torso">${limb(`M-11 -25 C-17.5 -20 -${hx} -12 -${hx} -1.5`) + limb(`M11 -25 C17.5 -20 ${hx} -12 ${hx} -1.5`)}${bodyFront(0, -15, 15, 15)}</g>`
         + `<ellipse cx="-8.4" cy="-1" rx="6.8" ry="5.2" fill="${C.furD}"/><ellipse cx="8.4" cy="-1" rx="6.8" ry="5.2" fill="${C.furD}"/>`
         + `<g class="sl-headg">${head(0, -45, 4, { mouth: 'calm', alt: { eye: 'happy', mouth: 'open', blush: 0.95 } })}</g>`
