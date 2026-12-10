@@ -23,7 +23,7 @@ export function bodyCardInner(mode, { title = 'Muskeln', hint = true } = {}) {
   return `<div class="body-card-head">
       <div class="grow">
         <div class="card-title">${title}</div>
-        <div class="card-sub">${mode === 'week' ? `KW ${isoWeek(now).week}\u2003Sätze` : '&nbsp;'}</div>
+        <div class="card-sub">${mode === 'week' ? `KW ${isoWeek(now).week}` : '&nbsp;'}</div>
       </div>
       ${bodyModeSeg(mode)}
     </div>

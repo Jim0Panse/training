@@ -13,7 +13,7 @@ import { sessionVolume, sessionWorkSets } from '../lib/stats.js';
 import { exportBackup, backupDue, daysSinceBackup } from '../lib/backup.js';
 import { icon } from '../lib/icons.js';
 import { on, esc, toast } from '../lib/dom.js';
-import { isoWeek, fmtDayMonth, fmtKg, fmtNum, fmtVolume, fmtClock, dateKey, startOfWeek, addDays } from '../lib/format.js';
+import { fmtDayMonth, fmtKg, fmtNum, fmtVolume, fmtClock, dateKey, startOfWeek, addDays } from '../lib/format.js';
 
 /** Begruessung oben links nach Tageszeit: 4–11 Uhr Morgen, 11–17 Uhr Mittag, sonst Abend */
 export function greeting(d = new Date()) {
@@ -22,7 +22,7 @@ export function greeting(d = new Date()) {
   if (h >= 11 && h < 17) return 'Guten Mittag';
   return 'Guten Abend';
 }
-const headSub = (d) => `KW ${isoWeek(d).week}\u2003${fmtDayMonth(d)}`;
+const headSub = (d) => fmtDayMonth(d);
 
 /** Abgeschlossene Workouts der aktuellen Woche (Mo–So) */
 export function weekSummary(now = new Date()) {
@@ -66,7 +66,7 @@ function tilesHTML() {
     lines += `<div class="tile-line">${icon(r < 0 ? 'arrowDown' : r > 0 ? 'arrowUp' : 'minus')}<span>${r === 0 ? '±0 kg' : `${esc(fmtNum(Math.abs(r), 1))} kg`} in 7 Tagen</span></div>`;
   }
   if (!l) lines += '<div class="tile-line"><span>Tippen zum Eintragen</span></div>';
-  else if (l.date !== dateKey(new Date())) lines += '<div class="tile-line"><i class="pt"></i><span>Heute noch nicht eingetragen</span></div>';
+  else if (l.date !== dateKey(new Date())) lines += '<div class="tile-line"><i class="pt"></i><span>Heute eintragen</span></div>';
 
   const w = weekSummary();
   const weekLine = w.count
