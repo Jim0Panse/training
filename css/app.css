@@ -1250,24 +1250,25 @@ label.btn { cursor: pointer; }
 .info-note strong { color: var(--text); font-weight: 650; }
 .confirm p strong { color: var(--text); }
 
-/* ---------- Workout-Auswahl: Rahmenfarbe nach Art (Ober-/Unterkoerper) ---------- */
+/* ---------- Workout-Auswahl: nach Art gruppiert (Ober-/Unterkoerper) ---------- */
 /* Alle aus der Blau-Familie der Akzentfarbe (Himmelblau – Indigo – Violett), damit es einheitlich wirkt */
 html[data-theme="dark"] { --kind-upper: #8391FF; --kind-lower: #6BBDF0; --kind-full: #AE98FA; }
 html[data-theme="light"] { --kind-upper: #4659E6; --kind-lower: #1F86CF; --kind-full: #7A5AE0; }
-.tpl-pick.kind-upper { --kind: var(--kind-upper); }
-.tpl-pick.kind-lower { --kind: var(--kind-lower); }
-.tpl-pick.kind-full { --kind: var(--kind-full); }
+.kind-upper { --kind: var(--kind-upper); }
+.kind-lower { --kind: var(--kind-lower); }
+.kind-full { --kind: var(--kind-full); }
 /* Ohne var(--shadow): im Dunkelmodus ist sie „none“ und wuerde die ganze Angabe ungueltig machen */
 .tpl-pick[class*="kind-"] { box-shadow: inset 0 0 0 1.5px var(--kind); }
 html[data-theme="light"] .tpl-pick[class*="kind-"] { box-shadow: var(--shadow), inset 0 0 0 1.5px var(--kind); }
-/* Name und Art in einer Zeile; bei sehr langen Namen rutscht die Art darunter */
-.tpl-head { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; row-gap: 2px; }
-.tpl-head .card-title { min-width: 0; overflow-wrap: anywhere; }
-.kind-tag {
-  flex: none; white-space: nowrap;
-  font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-2);
+/* Kleine Ueberschrift ueber jeder Gruppe, mit Farbpunkt in der Rahmenfarbe ihrer Karten */
+.tpl-group + .tpl-group { margin-top: 24px; }
+.kind-head {
+  display: flex; align-items: center; gap: 7px;
+  margin: 2px 4px 10px;
+  font-size: 13px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--text-2);
 }
-.kind-tag i { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--kind); }
+.kind-head i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--kind); }
+.tpl-head .card-title { min-width: 0; overflow-wrap: anywhere; }
 .tpl-note {
   margin-top: 12px; padding-top: 10px; box-shadow: inset 0 1px 0 var(--line);
   font-size: 15px; line-height: 1.35; color: var(--text); overflow-wrap: anywhere;

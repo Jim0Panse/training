@@ -1,5 +1,6 @@
 // Workout auswaehlen: Vorlagen als Karten (Tipp startet sofort), „…“/langes Druecken -> Menue.
-// Rahmenfarbe nach Art (Ober-/Unterkoerper, automatisch aus den Uebungen), darunter eine kurze Notiz.
+// Nach Art gruppiert (Ober-/Unterkoerper, automatisch aus den Uebungen): kleine Ueberschrift ueber
+// jeder Gruppe, Rahmenfarbe der Karten in derselben Farbe. Auf der Karte darunter eine kurze Notiz.
 
 import * as db from '../db.js';
 import { topbar } from '../components/header.js';
@@ -12,10 +13,9 @@ import { on, esc, uid, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
 
-function card(t) {
+function card(t, kind) {
   const last = lastSessionOfTemplate(t.id);
   const n = t.items.length;
-  const kind = templateKind(t);
   const est = fmtEstimate(templateMinutes(t)); // voraussichtliche Dauer (lib/estimate.js)
   // Angaben brechen nur zwischeneinander um, nie mitten in einer
   const sub = [`${n} ${n === 1 ? 'Übung' : 'Übungen'}`, est, last ? `zuletzt ${fmtRelDay(new Date(last.startedAt))}` : 'noch nie trainiert']
@@ -25,7 +25,6 @@ function card(t) {
       <div class="grow">
         <div class="tpl-head">
           <span class="card-title">${esc(t.name)}</span>
-          ${kind ? `<span class="kind-tag"><i></i>${KIND_LABEL[kind]}</span>` : ''}
         </div>
         <div class="card-sub">${sub}</div>
       </div>
@@ -33,6 +32,26 @@ function card(t) {
     </div>
     ${t.cardNote ? `<p class="tpl-note">${esc(t.cardNote)}</p>` : ''}
   </div>`;
+}
+
+/**
+ * Vorlagen nach Art gruppiert, in der Reihenfolge, in der die Arten zuerst vorkommen.
+ * Vorlagen ohne erkennbare Art kommen unter „Weitere“ ans Ende; gibt es nur solche, keine Ueberschrift.
+ */
+function groupsHTML() {
+  const groups = [];
+  db.state.templates.forEach((t) => {
+    const kind = templateKind(t) || '';
+    let g = groups.find((x) => x.kind === kind);
+    if (!g) groups.push((g = { kind, list: [] }));
+    g.list.push(t);
+  });
+  groups.sort((a, b) => (a.kind ? 0 : 1) - (b.kind ? 0 : 1));
+  const named = groups.some((g) => g.kind);
+  return groups.map((g) => `<section class="tpl-group">
+      ${named ? `<h2 class="kind-head ${g.kind ? `kind-${g.kind}` : ''}">${g.kind ? `<i></i>${KIND_LABEL[g.kind]}` : 'Weitere'}</h2>` : ''}
+      <div class="stack">${g.list.map((t) => card(t, g.kind)).join('')}</div>
+    </section>`).join('');
 }
 
 /** Kurze Notiz fuer die Karte bearbeiten -> neuer Text ('' = entfernen) oder null (abgebrochen) */
@@ -69,7 +88,7 @@ export function render(root) {
       ${topbar({ title: 'Workout starten', back: '#/start' })}
       ${active ? `<button class="banner mb-12" data-resume>${icon('play')}<span class="grow">Workout läuft\u2003<span class="num" data-clock>${fmtClock(Date.now() - new Date(active.startedAt))}</span><span class="banner-sub">${esc(active.name)}</span></span><span class="banner-action">Fortsetzen</span></button>` : ''}
       ${db.state.templates.length
-        ? `<div class="stack">${db.state.templates.map((t) => card(t)).join('')}</div>`
+        ? groupsHTML()
         : `<div class="card empty">${sloth('sleep', { cls: 'sloth-empty' })}<strong>Noch keine Workouts</strong>Lege dein erstes Workout an oder starte frei.</div>`}
       <div class="stack mt-16">
         <a class="btn btn-card" href="#/vorlage/neu">${icon('plus')}Neues Workout</a>
