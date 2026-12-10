@@ -142,6 +142,7 @@ export function render(root, params, { isBack = false } = {}) {
   // Fertige Uebungen klappen zu einer Zeile zusammen (siehe „Einklappen“ unten)
   const unfolded = new Set(); // fertige Bloecke, die man wieder aufgeklappt hat (data-block)
   const foldTimers = new Map();
+  let typedAt = 0; // zuletzt in ein Eingabefeld gesprungen oder getippt (Einklappen wartet auf Korrekturen)
 
   let finished = false;
   let sw = null;
@@ -252,6 +253,8 @@ export function render(root, params, { isBack = false } = {}) {
   }
   const foldClass = (block) => {
     const done = blockDone(block);
+    // Wieder offen (z. B. Satz dazu): Sind dann alle fertig, klappt sie erneut von selbst zu
+    if (!done) unfolded.delete(block[0].id);
     return `${done ? 'complete' : ''} ${done && !unfolded.has(block[0].id) ? 'folded' : ''}`;
   };
   const cardOf = (id) => root.querySelector(`.ex-card[data-block="${id}"]`);
@@ -282,11 +285,19 @@ export function render(root, params, { isBack = false } = {}) {
     clearTimeout(foldTimers.get(id));
     if (!done) { unfolded.delete(id); return; }
     if (!justDone) return;
+    const doneAt = performance.now();
     const later = () => foldTimers.set(id, setTimeout(() => {
       const c = cardOf(id);
       const b = blocks().find((x) => x[0].id === id);
       if (!c || !b || !blockDone(b) || unfolded.has(id) || c.classList.contains('folded')) return;
-      if (c.contains(document.activeElement)) { later(); return; } // gerade eine Eingabe darin: spaeter
+      // Erst nach dem Haken wieder in ein Feld der Karte gegangen (Korrektur): warten, bis es verlassen
+      // ist. Was schon vorher den Fokus hatte, haelt nicht auf: das Feld, in dem man eben die
+      // Wiederholungen eingetragen hat (Tastatur geht zu), oder im Browser der angeklickte Haken.
+      const a = document.activeElement;
+      if (a && a !== document.body && c.contains(a)) {
+        if (a.matches('input, textarea') && typedAt > doneAt) { later(); return; }
+        a.blur();
+      }
       setFolded(c, true);
     }, 800));
     later();
@@ -651,7 +662,11 @@ export function render(root, params, { isBack = false } = {}) {
   }
 
   // Waehrend der Eingabe die Stoppuhr-Leiste ausblenden (Tastatur)
-  const onFocusIn = (e) => { if (e.target.matches('input, textarea')) document.body.classList.add('typing'); };
+  const onFocusIn = (e) => {
+    if (!e.target.matches('input, textarea')) return;
+    typedAt = performance.now();
+    document.body.classList.add('typing');
+  };
   const onFocusOut = () => setTimeout(() => {
     const a = document.activeElement;
     if (!a || !a.matches || !a.matches('input, textarea')) {
@@ -719,6 +734,7 @@ export function render(root, params, { isBack = false } = {}) {
 
   const offs = [
     on(root, 'input', '.set-in', (e, inp) => {
+      typedAt = performance.now();
       const { item, set, idx } = locate(inp);
       if (!set) return;
       const f = inp.dataset.f;
