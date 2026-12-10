@@ -31,10 +31,26 @@ const SNAPS = 6;                // so viele Abzuege bleiben hoechstens im Speich
 // unten, und ein eigener Handler der Ansicht liefe vorher. data-zoom darf auch an einer Karte um
 // den Link stehen: Die Muskelkarte auf Start waechst als Ganzes ins Menue Muskeln, getippt wird
 // ihre Figur.
+// Fliegende Teile: Die Bilder in [data-zoom-hero="…"] (<figure> > <svg>, auf beiden Seiten gleich
+// viele, in derselben Reihenfolge) fliegen beim Zoom von ihrem alten an ihren neuen Platz, waehrend die
+// Seite um sie herum aus der Karte aufgeht. So wachsen die Figuren der Muskelkarte in die grossen auf
+// „Muskeln“ hinein; ihre Beschriftungen bleiben auf der Seite.
 // Ueber View Transitions (Safari 18+); ohne sie oder bei „Bewegung reduzieren“ kein Zoom.
 const ZOOM = { '/einstellungen': 'einstellungen', '/workout-auswahl': 'workout-auswahl', '/workout': 'workout', '/muskeln': 'muskeln' };
 let intent = null; // { mode: 'open' | 'close', key, t } – vom Klick gesetzt, beim naechsten Zeichnen verbraucht
 const zoomBtn = (key) => document.querySelector(`[data-zoom="${key}"]`);
+const heroesOf = (key) => [...document.querySelectorAll(`[data-zoom-hero="${key}"] figure > svg`)];
+/**
+ * Nur waehrend des Uebergangs tragen die fliegenden Teile einen Namen (zoom-hero-0, -1, …), und immer
+ * nur eine Liste zugleich: Wer neu benennt, nimmt den vorigen die Namen ab. So stoert ein Zoom, der
+ * abgebrochen wird, weil gleich der naechste beginnt (schnell zurueck und wieder hinein), diesen nicht.
+ */
+let named = [];
+function nameHeroes(list) {
+  named.forEach((el) => { el.style.viewTransitionName = ''; });
+  named = list;
+  list.forEach((el, i) => { el.style.viewTransitionName = `zoom-hero-${i}`; });
+}
 /** Lage und Form des Knopfs: Mitte, Kanten, Eckenradius */
 function boxOf(el) {
   const r = el.getBoundingClientRect();
@@ -45,7 +61,7 @@ function boxOf(el) {
     radius: parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0,
   };
 }
-function zoomCSS(mode, box) {
+function zoomCSS(mode, box, heroes = []) {
   const w = window.innerWidth, h = window.innerHeight;
   const { x, y } = box;
   // Klein = der Knopf, gross = der ganze Bildschirm
@@ -59,6 +75,7 @@ function zoomCSS(mode, box) {
     small = `inset(${px(box.top)} ${px(w - box.right)} ${px(h - box.bottom)} ${px(box.left)} round ${px(box.radius)})`;
     big = 'inset(0px 0px 0px 0px round 0px)';
   }
+  if (heroes.length) return heroCSS(mode, small, big, heroes);
   const base = `::view-transition-old(root),::view-transition-new(root){mix-blend-mode:normal;transform-origin:${x}px ${y}px}`;
   if (mode === 'open') {
     // Aus einem breiten Knopf blendet die Seite am Anfang kurz ein, damit der Knopf nicht hart umspringt
@@ -75,17 +92,72 @@ function zoomCSS(mode, box) {
 @keyframes zoom-close{from{clip-path:${big}}75%{opacity:1}to{clip-path:${small};transform:scale(.9);opacity:0}}
 @keyframes zoom-undim{from{filter:brightness(.8)}}`;
 }
+/**
+ * Mit fliegenden Teilen: Die Seite geht aus der Karte auf (bzw. schrumpft in sie zurueck), ihr Inhalt
+ * bleibt dabei stehen; nur die Teile fliegen und wachsen bzw. schrumpfen an ihren Platz. Ihre Abzuege
+ * werden nach der Hoehe skaliert und mittig gesetzt: Die Figuren fuellen ihre Kaesten der Hoehe nach,
+ * auch wenn die Kaesten verschieden breit sind, und liegen so die ganze Zeit genau uebereinander.
+ * Unter der Tableiste wird nichts gezeichnet: Dort liegen sie sonst ueber dem Glas statt darunter.
+ * Der Schnitt laeuft mit derselben Kurve wie der Flug, steht also fest an der Oberkante der Leiste.
+ */
+function heroCSS(mode, small, big, heroes) {
+  const open = mode === 'open';
+  const dur = open ? 520 : 440;
+  const ease = open ? 'cubic-bezier(.2,.8,.25,1)' : 'cubic-bezier(.4,0,.2,1)';
+  const bar = document.querySelector('.tabbar');
+  const barTop = bar && !document.body.classList.contains('no-tabbar') ? bar.getBoundingClientRect().top : null;
+  const css = ['::view-transition-old(root),::view-transition-new(root){mix-blend-mode:normal}'];
+  heroes.forEach(({ from, to }, i) => {
+    const n = `zoom-hero-${i}`;
+    css.push(`::view-transition-group(${n}){animation-duration:${dur}ms;animation-timing-function:${ease}}`,
+      `::view-transition-old(${n}),::view-transition-new(${n}){inset-inline-start:50%;inline-size:auto;block-size:100%;transform:translateX(-50%)}`);
+    if (barTop !== null) {
+      const cut = (r) => `inset(-40px -40px ${Math.round(r.bottom - barTop)}px -40px)`;
+      css.push(`::view-transition-image-pair(${n}){animation:${n}-cut ${dur}ms ${ease} both}`,
+        `@keyframes ${n}-cut{from{clip-path:${cut(from)}}to{clip-path:${cut(to)}}}`);
+    }
+  });
+  if (open) {
+    css.push(`::view-transition-old(root){animation:zoom-dim ${dur}ms ease both}`,
+      `::view-transition-new(root){animation:zoom-grow ${dur}ms ${ease} both}`,
+      `@keyframes zoom-grow{from{clip-path:${small};opacity:0}30%{opacity:1}to{clip-path:${big};opacity:1}}`,
+      '@keyframes zoom-dim{to{filter:brightness(.85)}}');
+  } else {
+    // Die alte Seite loest sich schon unterwegs auf: Ihr Inhalt gehoert nicht in die Karte, nur die
+    // Figuren landen dort
+    css.push(`::view-transition-old(root){z-index:1;animation:zoom-shrink ${dur}ms ${ease} both}`,
+      `::view-transition-new(root){animation:zoom-undim ${dur}ms ease both}`,
+      `@keyframes zoom-shrink{from{clip-path:${big}}25%{opacity:1}65%{opacity:0}to{clip-path:${small};opacity:0}}`,
+      '@keyframes zoom-undim{from{filter:brightness(.85)}}');
+  }
+  return css.join('\n');
+}
+
 /** Neue Ansicht zeichnen und dabei aus dem Knopf auf- bzw. in ihn zuruecklaufen lassen */
-function zoomTo(mode, origin, opts) {
+function zoomTo(mode, key, opts, box = null) {
   const style = document.createElement('style');
+  // Fliegende Teile der alten Seite benennen, bevor ihr Abzug entsteht; ihre Lage fuer den Schnitt
+  const before = heroesOf(key);
+  const from = before.map((el) => el.getBoundingClientRect());
+  nameHeroes(before);
+  let after = [];
   let vt = null;
   vt = document.startViewTransition(async () => {
+    nameHeroes([]);
     await draw(opts);
-    const p = mode === 'open' ? origin : (zoomBtn(origin) && boxOf(zoomBtn(origin)));
-    if (p) { style.textContent = zoomCSS(mode, p); document.head.appendChild(style); } else vt.skipTransition();
+    const p = box || (zoomBtn(key) && boxOf(zoomBtn(key)));
+    if (!p) { vt.skipTransition(); return; }
+    after = heroesOf(key);
+    if (after.length !== from.length) after = [];
+    nameHeroes(after);
+    style.textContent = zoomCSS(mode, p, after.map((el, i) => ({ from: from[i], to: el.getBoundingClientRect() })));
+    document.head.appendChild(style);
   });
   vt.ready.catch(() => {}); // uebersprungen: kein Fehler in der Konsole
-  vt.finished.catch(() => {}).finally(() => style.remove());
+  vt.finished.catch(() => {}).finally(() => {
+    style.remove();
+    if (named === after) nameHeroes([]); // hat ein neuerer Zoom schon benannt, gehoeren die Namen ihm
+  });
 }
 
 export function defineRoutes(list) {
@@ -217,7 +289,7 @@ function render(opts = {}) {
   const animate = want && document.startViewTransition && from && from !== path
     && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const btn = animate && want.mode === 'open' && ZOOM[path] === want.key && zoomBtn(want.key);
-  if (btn) return zoomTo('open', boxOf(btn), opts);
+  if (btn) return zoomTo('open', want.key, opts, boxOf(btn));
   if (animate && want.mode === 'close' && ZOOM[from] === want.key) return zoomTo('close', want.key, opts);
   return draw(opts);
 }

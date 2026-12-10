@@ -52,7 +52,7 @@ export function render(root, params, { isBack } = {}) {
             <span>${fmtDayMonthShort(week)} – ${fmtDayMonthShort(end)}</span></div>
           <button class="icon-btn" data-week="1" ${isCurrent ? 'disabled' : ''} aria-label="Nächste Woche">${icon('chevronRight')}</button>
         </div>` : '<div class="mt-12"></div>'}
-      <div class="card body-big">
+      <div class="card body-big" data-zoom-hero="muskeln">
         ${bodyMapHTML({ classes, cls: 'tappable', hit: true })}
         <div class="mt-12">${mode === 'week' ? legendWeek() : legendRecovery()}</div>
       </div>
