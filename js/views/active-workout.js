@@ -4,6 +4,7 @@
 // Arbeitsgewicht bzw. ohne Zusatzgewicht), Supersaetze (abwechselnd), Notizen, Pausen-Stoppuhr, Wake Lock.
 // Satznummer antippen: Satzart wechseln oder Satz loeschen (alternativ nach links wischen).
 // Uebungskarte gedrueckt halten: Karten werden kompakt und lassen sich per Ziehen umsortieren.
+// Fertige Uebungen klappen zu einer Zeile zusammen; Antippen klappt sie wieder auf.
 // Eigener Scrollbereich, damit Stoppuhr und „Beenden“ auf iOS fest unten bleiben.
 // Jede Eingabe wird entprellt (300 ms) gespeichert, zusaetzlich beim Verlassen/Sperren.
 // Oben unter dem Namen: Dauer bisher und voraussichtliche Restzeit (lib/estimate.js).
@@ -138,6 +139,10 @@ export function render(root, params, { isBack = false } = {}) {
   }
   root.classList.add('wk-view');
 
+  // Fertige Uebungen klappen zu einer Zeile zusammen (siehe „Einklappen“ unten)
+  const unfolded = new Set(); // fertige Bloecke, die man wieder aufgeklappt hat (data-block)
+  const foldTimers = new Map();
+
   let finished = false;
   let sw = null;
   const exOf = (it) => db.exercise(it.exerciseId) || STUB;
@@ -213,9 +218,11 @@ export function render(root, params, { isBack = false } = {}) {
           <h3 class="ex-name">${badge ? `<span class="ss-badge">${badge}</span>` : ''}${esc(ex.name)}</h3>
           ${target ? `<div class="ex-target">Ziel ${target}</div>` : ''}
         </div>
+        ${badge ? '' : foldBtnHTML()}
         <button class="icon-btn plain sm" type="button" data-ex-menu aria-label="Optionen für ${esc(ex.name)}">${icon('more')}</button>
         ${badge ? '' : `<span class="ex-grip" aria-hidden="true">${icon('grip')}</span>`}
       </div>
+      <p class="ex-sum" data-item="${item.id}">${sumHTML(item)}</p>
       ${item.note ? `<p class="ex-plan-note">${icon('info')}<span>${esc(item.note)}</span></p>` : ''}
       ${ex.id ? `<button class="ex-note ${ex.note ? '' : 'empty'}" type="button" data-ex-note>${icon('note')}<span>${ex.note ? esc(ex.note) : 'Notiz'}</span></button>` : ''}
       <p class="ex-last">${esc(lastTxt)}</p>
@@ -233,11 +240,63 @@ export function render(root, params, { isBack = false } = {}) {
     </div>`;
   }
 
+  // ---------- Einklappen: fertige Uebungen klappen zu einer Zeile zusammen ----------
+  // Fertig = alle Arbeitssaetze abgehakt (offene Aufwaermsaetze fallen beim Beenden ohnehin weg)
+  const itemDone = (it) => it.sets.some((x) => !isWarm(x)) && it.sets.every((x) => isWarm(x) || x.done);
+  const blockDone = (block) => block.every(itemDone);
+  const foldBtnHTML = () => `<button class="icon-btn plain sm ex-fold-btn" type="button" data-fold-toggle aria-label="Einklappen">${icon('chevronUp')}</button>`;
+  function sumHTML(it) {
+    const ex = exOf(it);
+    const work = it.sets.filter((x) => !isWarm(x) && x.done);
+    return `${icon('check')}<span>${work.map((x) => esc(setLabel(x, ex))).join('\u2003')}</span>`;
+  }
+  const foldClass = (block) => {
+    const done = blockDone(block);
+    return `${done ? 'complete' : ''} ${done && !unfolded.has(block[0].id) ? 'folded' : ''}`;
+  };
+  const cardOf = (id) => root.querySelector(`.ex-card[data-block="${id}"]`);
+  const blockOf = (item) => blocks().find((b) => b.includes(item));
+
+  /** Karte auf- oder zuklappen, die Hoehe gleitet mit */
+  function setFolded(card, on) {
+    if (on) card.querySelectorAll('.ex-sum').forEach((el) => { const it = itemById(el.dataset.item); if (it) el.innerHTML = sumHTML(it); });
+    const h0 = card.offsetHeight;
+    card.classList.toggle('folded', on);
+    const h1 = card.offsetHeight;
+    if (!h0 || h0 === h1 || !card.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    card.style.overflow = 'hidden';
+    const a = card.animate([{ height: `${h0}px` }, { height: `${h1}px` }], { duration: 280, easing: 'cubic-bezier(.22, .8, .24, 1)' });
+    const end = () => { card.style.overflow = ''; };
+    a.onfinish = end;
+    a.oncancel = end;
+  }
+
+  /** Nach dem Abhaken: Ist der Block jetzt fertig, kurz den gruenen Haken zeigen, dann zuklappen */
+  function syncFold(item, justDone) {
+    const block = blockOf(item);
+    const card = block && cardOf(block[0].id);
+    if (!card) return;
+    const id = block[0].id;
+    const done = blockDone(block);
+    card.classList.toggle('complete', done);
+    clearTimeout(foldTimers.get(id));
+    if (!done) { unfolded.delete(id); return; }
+    if (!justDone) return;
+    const later = () => foldTimers.set(id, setTimeout(() => {
+      const c = cardOf(id);
+      const b = blocks().find((x) => x[0].id === id);
+      if (!c || !b || !blockDone(b) || unfolded.has(id) || c.classList.contains('folded')) return;
+      if (c.contains(document.activeElement)) { later(); return; } // gerade eine Eingabe darin: spaeter
+      setFolded(c, true);
+    }, 800));
+    later();
+  }
+
   // data-block = erste Uebung des Blocks (Kennung beim Umsortieren per Gedrueckthalten)
   function blockHTML(block) {
     if (block.length === 1) {
       const item = block[0], ex = exOf(item);
-      return `<section class="card ex-card" data-block="${item.id}">
+      return `<section class="card ex-card ${foldClass(block)}" data-block="${item.id}">
         ${exHead(item, ex, '')}
         ${item.sets.length ? setHeader(ex.tracking) : ''}
         <div class="sets">${item.sets.map((x, i) => rowHTML(item, i, ex, '')).join('')}</div>
@@ -250,8 +309,8 @@ export function render(root, params, { isBack = false } = {}) {
     for (let r = 0; r < max; r++) block.forEach((it, k) => { if (it.sets[r]) rows.push(rowHTML(it, r, exOf(it), `${letter}${k + 1}`)); });
     const tr = exOf(block[0]).tracking;
     const same = block.every((it) => exOf(it).tracking === tr);
-    return `<section class="card ex-card ss-card" data-block="${block[0].id}">
-      <div class="ss-title">${icon('link')}Supersatz ${letter}\u2003abwechselnd<span class="ex-grip" aria-hidden="true">${icon('grip')}</span></div>
+    return `<section class="card ex-card ss-card ${foldClass(block)}" data-block="${block[0].id}">
+      <div class="ss-title">${icon('link')}Supersatz ${letter}\u2003abwechselnd${foldBtnHTML()}<span class="ex-grip" aria-hidden="true">${icon('grip')}</span></div>
       ${block.map((it, k) => exHead(it, exOf(it), `${letter}${k + 1}`)).join('<div class="ss-sep"></div>')}
       ${same && rows.length ? setHeader(tr) : ''}
       <div class="sets">${rows.join('')}</div>
@@ -401,6 +460,7 @@ export function render(root, params, { isBack = false } = {}) {
     refreshRow(item, idx);
     refreshPRs();
     save();
+    syncFold(item, set.done);
   }
 
   function itemFor(exerciseId) {
@@ -692,6 +752,11 @@ export function render(root, params, { isBack = false } = {}) {
       if (i >= 0 && next[i + 1]) next[i + 1].focus(); else inp.blur();
     }),
     on(root, 'click', '[data-check]', (e, b) => { const { item, idx } = locate(b); if (item) check(item, idx); }),
+    // Einklappen: eingeklappte Karte antippen klappt sie auf, der Pfeil einer fertigen Karte wieder zu
+    on(root, 'click', '.ex-card', (e, card) => {
+      if (e.target.closest('[data-fold-toggle]')) { unfolded.delete(card.dataset.block); setFolded(card, true); return; }
+      if (card.classList.contains('folded') && !e.target.closest('[data-ex-menu]')) { unfolded.add(card.dataset.block); setFolded(card, false); }
+    }),
     on(root, 'click', '[data-type]', (e, b) => { const { item, set } = locate(b); if (set) setMenu(item, set); }),
     on(root, 'click', '[data-del]', (e, b) => {
       const { item, idx } = locate(b);
@@ -762,6 +827,7 @@ export function render(root, params, { isBack = false } = {}) {
     offs.forEach((f) => f());
     offHold();
     clearTimeout(wuTimer);
+    foldTimers.forEach((t) => clearTimeout(t));
     root.classList.remove('reordering');
     save.flush();
     offFlush();

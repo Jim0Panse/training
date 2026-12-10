@@ -69,7 +69,7 @@ export function render(root) {
       ${topbar({ title: 'Workout starten', back: '#/start' })}
       ${active ? `<button class="banner mb-12" data-resume>${icon('play')}<span class="grow">Workout läuft\u2003<span class="num" data-clock>${fmtClock(Date.now() - new Date(active.startedAt))}</span><span class="banner-sub">${esc(active.name)}</span></span><span class="banner-action">Fortsetzen</span></button>` : ''}
       ${db.state.templates.length
-        ? `<div class="stack">${db.state.templates.map(card).join('')}</div>`
+        ? `<div class="stack">${db.state.templates.map((t) => card(t)).join('')}</div>`
         : `<div class="card empty">${sloth('sleep', { cls: 'sloth-empty' })}<strong>Noch keine Workouts</strong>Lege dein erstes Workout an oder starte frei.</div>`}
       <div class="stack mt-16">
         <a class="btn btn-card" href="#/vorlage/neu">${icon('plus')}Neues Workout</a>
@@ -85,14 +85,20 @@ export function render(root) {
     }
   };
 
+  // Das Workout ersetzt diese Seite: Zurueck fuehrt aus ihm direkt zur Startseite, wie sein Pfeil verspricht
+  const toWorkout = () => navigate('#/workout', { replace: true });
+
+  let starting = false; // Doppeltipp: der zweite Tipp fragt nicht „Es läuft bereits ein Workout“
   async function start(t) {
+    if (starting) return;
     const active = db.activeSession();
     if (active) {
       const ok = await confirmSheet({ title: 'Es läuft bereits ein Workout', message: `„${active.name}“ ist noch nicht beendet. Setze es fort oder beende es zuerst.`, confirm: 'Fortsetzen' });
-      if (ok) navigate('#/workout');
+      if (ok) toWorkout();
       return;
     }
-    await startWorkout(t);
+    starting = true;
+    try { await startWorkout(t, { replace: true }); } finally { starting = false; }
   }
 
   async function menu(id) {
@@ -157,7 +163,7 @@ export function render(root) {
     }),
     on(root, 'keydown', '[data-start]', (e, c) => { if (e.key === 'Enter') { const t = db.template(c.dataset.start); if (t) start(t); } }),
     on(root, 'click', '[data-free]', () => start(null)),
-    on(root, 'click', '[data-resume]', () => navigate('#/workout')),
+    on(root, 'click', '[data-resume]', toWorkout),
     db.subscribe(draw),
   ];
   return () => {

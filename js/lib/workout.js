@@ -66,13 +66,16 @@ export function newSession(template = null) {
   };
 }
 
-/** Startet ein Workout (nur eines gleichzeitig) und oeffnet es */
-export async function startWorkout(template = null) {
+/**
+ * Startet ein Workout (nur eines gleichzeitig) und oeffnet es.
+ * replace: die aufrufende Seite (Workout-Auswahl) durch das Workout ersetzen, damit Zurueck zur Startseite fuehrt.
+ */
+export async function startWorkout(template = null, { replace = false } = {}) {
   const active = db.activeSession();
-  if (active) { navigate('#/workout'); return active; }
+  if (active) { navigate('#/workout', { replace }); return active; }
   const s = newSession(template);
   await db.putSession(s);
-  navigate('#/workout');
+  navigate('#/workout', { replace });
   return s;
 }
 

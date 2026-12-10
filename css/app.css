@@ -880,6 +880,21 @@ html[data-theme="light"] {
   transition: scale 150ms var(--ease), box-shadow 150ms;
 }
 
+/* Fertige Uebung klappt zu einer Zeile zusammen: gruener Haken und die abgehakten Saetze.
+   Antippen klappt sie auf, der Pfeil einer fertigen Karte wieder zu. */
+.ex-sum { display: none; align-items: flex-start; gap: 6px; margin-top: 4px; font-size: 14px; font-weight: 600; line-height: 1.35; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.ex-sum svg { width: 16px; height: 16px; flex: none; margin-top: 1px; color: var(--good); stroke-width: 2.4; }
+.ex-card.folded { padding-bottom: 12px; cursor: pointer; }
+.ex-card.folded :is(.sets, .set-head, .add-row, .ex-plan-note, .ex-note, .ex-last, .prog-chip, .ex-target) { display: none; }
+.ex-card.folded .ex-sum { display: flex; }
+.ex-card.folded.ss-card .ss-sep { margin: 8px 0; }
+.ex-fold-btn { display: none; }
+.ex-card.complete:not(.folded) .ex-fold-btn { display: grid; }
+.ss-title .ex-fold-btn { margin: -8px -6px -8px auto; }
+.ex-title .ex-fold-btn { margin: -6px 0 0; }
+.wk-view.reordering :is(.ex-sum, .ex-fold-btn) { display: none; }
+.wk-view.reordering .ex-card.folded { padding-bottom: 12px; }
+
 /* Pausen-Stoppuhr + „Beenden“ (fest unten, mit dem Daumen erreichbar) */
 .sw-dock {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
