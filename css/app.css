@@ -881,10 +881,15 @@ html[data-theme="light"] {
 }
 
 /* Fertige Uebung klappt zu einer Zeile zusammen: gruener Haken und die abgehakten Saetze.
-   Antippen klappt sie auf, der Pfeil einer fertigen Karte wieder zu. */
+   Antippen klappt sie auf, der Pfeil einer fertigen Karte wieder zu.
+   Zugeklappt ist die ganze Karte gruen getoent wie die abgehakten Saetze, mit feinem Rahmen im Gruen
+   des Hakens; die Farbe kommt mit dem Zuklappen und geht beim Aufklappen wieder. */
+.ex-card { transition: background-color 280ms var(--ease), box-shadow 280ms var(--ease); }
 .ex-sum { display: none; align-items: flex-start; gap: 6px; margin-top: 4px; font-size: 14px; font-weight: 600; line-height: 1.35; color: var(--text-2); font-variant-numeric: tabular-nums; }
 .ex-sum svg { width: 16px; height: 16px; flex: none; margin-top: 1px; color: var(--good); stroke-width: 2.4; }
-.ex-card.folded { padding-bottom: 12px; cursor: pointer; }
+.ex-card.folded { padding-bottom: 12px; cursor: pointer; background: color-mix(in srgb, var(--good) 13%, var(--card)); }
+/* Beim Umsortieren angehoben behaelt sie ihren Schwebe-Rahmen */
+.ex-card.folded:not(.lifted) { box-shadow: var(--shadow), inset 0 0 0 1.5px var(--good); }
 .ex-card.folded :is(.sets, .set-head, .add-row, .ex-plan-note, .ex-note, .ex-last, .prog-chip, .ex-target) { display: none; }
 .ex-card.folded .ex-sum { display: flex; }
 .ex-card.folded.ss-card .ss-sep { margin: 8px 0; }
