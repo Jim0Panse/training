@@ -104,6 +104,7 @@ const PREFER = {
   lift: ['right', 'left', 'above'], // ueber dem Kopf ist die Hantel, darunter die Ueberschrift
   sleep: ['above'],                 // liegt quer: Blase ueber dem Kopf
   sit: ['left', 'right', 'above'],  // sitzt rechts auf dem Kalender: Blase links daneben
+  pullup: ['left', 'right', 'above'], // an der Suchleiste, links daneben steht nur der Titel
   logo: ['right', 'left', 'above'],
 };
 const MIN_SIDE = 130; // schmaler wird eine Blase daneben zu hoch

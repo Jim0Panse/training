@@ -7,6 +7,9 @@
 //   sleep  schlaeft auf dem Bauch (leere Zustaende); schnarcht, solange die Sprechblase steht
 //   sit    sitzt auf einer Kante, Beine baumeln (Verlauf, oben rechts auf dem Kalender; Sitzhoehe y = 0);
 //          richtet sich auf und laechelt, solange die Sprechblase steht
+//   pullup macht Klimmzuege an der Oberkante der Suchleiste (Uebungen; Kante y = 0): Die Haende liegen
+//          auf der Kante, alles darunter verschwindet hinter der Leiste. Laesst sich beim Scrollen
+//          hinunter (sloth-motion.js); antippen: eine schnelle Wiederholung
 // Solange ein Faultier spricht, traegt es die Klasse .speaking (sloth-talk.js); CSS blendet dann
 // das zweite Gesicht (.sl-face-alt) ein und startet das Schnarchen.
 // slothHead(el) -> Kopfmitte auf dem Bildschirm (fuer die Sprechblase)
@@ -150,6 +153,22 @@ const POSES = {
         + `<ellipse cx="-8.4" cy="-1" rx="6.8" ry="5.2" fill="${C.furD}"/><ellipse cx="8.4" cy="-1" rx="6.8" ry="5.2" fill="${C.furD}"/>`
         + `<g class="sl-headg">${head(0, -45, 4, { mouth: 'calm', alt: { eye: 'happy', mouth: 'open', blush: 0.95 } })}</g>`
         + hands(hx);
+    },
+  },
+  pullup: {
+    box: '-30 -44 60 50',
+    head: [0, -14], top: -40,
+    draw: () => {
+      const hx = 23; // Griff etwas breiter als der Kopf
+      // Oben am Klimmzug: Kinn auf der Kante. Oberarme laufen von den Schultern schraeg hinter die
+      // Leiste. Koerper und Kopf stecken in einem eigenen <svg>, das bei y = 0 abschneidet; .sl-pull
+      // sinkt beim Scrollen ab (--sl-drop), .sl-rep macht die Wiederholung beim Antippen.
+      const body = limb(`M-10 3 C-17 6 -${hx} 14 -${hx + 1} 30`, 8.2) + limb(`M10 3 C17 6 ${hx} 14 ${hx + 1} 30`, 8.2)
+        + bodyFront(0, 22, 16, 18)
+        + head(0, -14, 0, { alt: { eye: 'happy', mouth: 'open', blush: 0.95 } });
+      return `<svg x="-40" y="-80" width="80" height="80" viewBox="-40 -80 80 80" overflow="hidden">`
+        + `<g class="sl-pull"><g class="sl-rep">${body}</g></g></svg>`
+        + `<g transform="translate(0 -2.6)">${hands(hx)}</g>`;
     },
   },
 };

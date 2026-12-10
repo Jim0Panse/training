@@ -2,6 +2,7 @@
 
 import * as db from '../db.js';
 import { pageHead } from '../components/header.js';
+import { sloth } from '../components/sloth.js';
 import { openSheet } from '../components/sheet.js';
 import { MUSCLE_GROUPS } from '../data/muscles.js';
 import { CATEGORIES } from '../data/exercises.js';
@@ -95,10 +96,13 @@ export function render(root) {
       title: 'Übungen',
       actions: `<span class="contents" id="ex-filter">${filterBtnHTML()}</span><a class="icon-btn" href="#/neue-uebung" aria-label="Neue Übung">${icon('plus')}</a>`,
     })}
-    <label class="search">${icon('search')}
-      <input class="input" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Übung suchen" value="${esc(ui.q)}" aria-label="Übung suchen">
-      <button class="search-clear ${ui.q ? '' : 'hidden'}" type="button" aria-label="Suche leeren">${icon('close')}</button>
-    </label>
+    <div class="search-wrap">
+      <label class="search">${icon('search')}
+        <input class="input" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Übung suchen" value="${esc(ui.q)}" aria-label="Übung suchen">
+        <button class="search-clear ${ui.q ? '' : 'hidden'}" type="button" aria-label="Suche leeren">${icon('close')}</button>
+      </label>
+      ${sloth('pullup', { cls: 'sloth-bar' })}
+    </div>
     <div id="ex-list">${listHTML()}</div>`;
 
   const input = root.querySelector('.search input');
