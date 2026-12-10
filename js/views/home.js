@@ -40,10 +40,11 @@ function bannersHTML() {
   let out = '';
   const a = db.activeSession();
   if (a) {
-    out += `<button class="banner" type="button" data-go="#/workout">${icon('timer')}
+    // Das Workout geht aus dieser Leiste auf und schrumpft beim Zurueck-Pfeil wieder hinein (router.js, ZOOM)
+    out += `<a class="banner" href="#/workout" data-zoom="workout">${icon('timer')}
       <span class="grow">Workout läuft\u2003<span class="num" id="run-clock">${fmtClock(Date.now() - new Date(a.startedAt))}</span>
         <span class="banner-sub">${esc(a.name)}</span></span>
-      <span class="banner-action">Fortsetzen</span></button>`;
+      <span class="banner-action">Fortsetzen</span></a>`;
   }
   if (backupDue()) {
     const d = daysSinceBackup();
@@ -190,7 +191,6 @@ export function render(root) {
       card.innerHTML = bodyCardInner(mode);
     }),
     on(card, 'click', '[data-open-body], .body-card-more', () => navigate('#/muskeln')),
-    on(root, 'click', '[data-go]', (e, b) => navigate(b.dataset.go)),
     on(root, 'click', '[data-bw]', () => openBodyweight()),
     on(root, 'click', '[data-snooze]', snooze),
     on(root, 'click', '[data-backup]', async () => {

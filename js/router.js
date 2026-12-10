@@ -26,9 +26,11 @@ const SNAPS = 6;                // so viele Abzuege bleiben hoechstens im Speich
 // Zoom-Uebergang: diese Ansichten gehen aus ihrem Knopf auf (data-zoom="…") und schrumpfen beim
 // Zurueck-Pfeil wieder hinein. Nur wenn genau diese Knoepfe getippt wurden: Das Wischen hat seine
 // eigene Bewegung, und ueber die Tableiste wird einfach umgeschaltet.
-// Runde Knoepfe (Zahnrad) oeffnen als Kreis, breite („Workout starten“) aus ihrer eigenen Form.
+// Runde Knoepfe (Zahnrad) oeffnen als Kreis, breite („Workout starten“, die Leiste „Workout läuft“)
+// aus ihrer eigenen Form. Der Knopf muss ein Link sein: Die Zoom-Absicht entsteht im Klick-Handler
+// unten, und ein eigener Handler der Ansicht liefe vorher.
 // Ueber View Transitions (Safari 18+); ohne sie oder bei „Bewegung reduzieren“ kein Zoom.
-const ZOOM = { '/einstellungen': 'einstellungen', '/workout-auswahl': 'workout-auswahl' };
+const ZOOM = { '/einstellungen': 'einstellungen', '/workout-auswahl': 'workout-auswahl', '/workout': 'workout' };
 let intent = null; // { mode: 'open' | 'close', key, t } – vom Klick gesetzt, beim naechsten Zeichnen verbraucht
 const zoomBtn = (key) => document.querySelector(`[data-zoom="${key}"]`);
 /** Lage und Form des Knopfs: Mitte, Kanten, Eckenradius */
