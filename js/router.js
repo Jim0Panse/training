@@ -26,30 +26,49 @@ const SNAPS = 6;                // so viele Abzuege bleiben hoechstens im Speich
 // Zoom-Uebergang: diese Ansichten gehen aus ihrem Knopf auf (data-zoom="…") und schrumpfen beim
 // Zurueck-Pfeil wieder hinein. Nur wenn genau diese Knoepfe getippt wurden: Das Wischen hat seine
 // eigene Bewegung, und ueber die Tableiste wird einfach umgeschaltet.
+// Runde Knoepfe (Zahnrad) oeffnen als Kreis, breite („Workout starten“) aus ihrer eigenen Form.
 // Ueber View Transitions (Safari 18+); ohne sie oder bei „Bewegung reduzieren“ kein Zoom.
-const ZOOM = { '/einstellungen': 'einstellungen' };
+const ZOOM = { '/einstellungen': 'einstellungen', '/workout-auswahl': 'workout-auswahl' };
 let intent = null; // { mode: 'open' | 'close', key, t } – vom Klick gesetzt, beim naechsten Zeichnen verbraucht
 const zoomBtn = (key) => document.querySelector(`[data-zoom="${key}"]`);
-function centerOf(el) {
+/** Lage und Form des Knopfs: Mitte, Kanten, Eckenradius */
+function boxOf(el) {
   const r = el.getBoundingClientRect();
-  return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
+  return {
+    x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2),
+    top: r.top, right: r.right, bottom: r.bottom, left: r.left,
+    round: r.width < r.height * 1.5,
+    radius: parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0,
+  };
 }
-function zoomCSS(mode, { x, y }) {
+function zoomCSS(mode, box) {
   const w = window.innerWidth, h = window.innerHeight;
-  const big = Math.ceil(Math.hypot(Math.max(x, w - x), Math.max(y, h - y))) + 4; // bis in die fernste Ecke
-  const at = `at ${x}px ${y}px`;
+  const { x, y } = box;
+  // Klein = der Knopf, gross = der ganze Bildschirm
+  let small, big;
+  if (box.round) {
+    const far = Math.ceil(Math.hypot(Math.max(x, w - x), Math.max(y, h - y))) + 4; // bis in die fernste Ecke
+    small = `circle(20px at ${x}px ${y}px)`;
+    big = `circle(${far}px at ${x}px ${y}px)`;
+  } else {
+    const px = (v) => `${Math.round(v)}px`;
+    small = `inset(${px(box.top)} ${px(w - box.right)} ${px(h - box.bottom)} ${px(box.left)} round ${px(box.radius)})`;
+    big = 'inset(0px 0px 0px 0px round 0px)';
+  }
   const base = `::view-transition-old(root),::view-transition-new(root){mix-blend-mode:normal;transform-origin:${x}px ${y}px}`;
   if (mode === 'open') {
+    // Aus einem breiten Knopf blendet die Seite am Anfang kurz ein, damit der Knopf nicht hart umspringt
+    const fade = box.round ? '' : 'opacity:0';
     return `${base}
 ::view-transition-old(root){animation:zoom-dim 460ms ease both}
 ::view-transition-new(root){animation:zoom-open 460ms cubic-bezier(.45,0,.2,1) both}
-@keyframes zoom-open{from{clip-path:circle(20px ${at});transform:scale(.9)}to{clip-path:circle(${big}px ${at});transform:none}}
+@keyframes zoom-open{from{clip-path:${small};transform:scale(.9);${fade}}20%{opacity:1}to{clip-path:${big};transform:none;opacity:1}}
 @keyframes zoom-dim{to{filter:brightness(.8)}}`;
   }
   return `${base}
 ::view-transition-old(root){z-index:1;animation:zoom-close 380ms cubic-bezier(.4,0,.2,1) both}
 ::view-transition-new(root){animation:zoom-undim 380ms ease both}
-@keyframes zoom-close{from{clip-path:circle(${big}px ${at})}75%{opacity:1}to{clip-path:circle(20px ${at});transform:scale(.9);opacity:0}}
+@keyframes zoom-close{from{clip-path:${big}}75%{opacity:1}to{clip-path:${small};transform:scale(.9);opacity:0}}
 @keyframes zoom-undim{from{filter:brightness(.8)}}`;
 }
 /** Neue Ansicht zeichnen und dabei aus dem Knopf auf- bzw. in ihn zuruecklaufen lassen */
@@ -58,7 +77,7 @@ function zoomTo(mode, origin, opts) {
   let vt = null;
   vt = document.startViewTransition(async () => {
     await draw(opts);
-    const p = mode === 'open' ? origin : (zoomBtn(origin) && centerOf(zoomBtn(origin)));
+    const p = mode === 'open' ? origin : (zoomBtn(origin) && boxOf(zoomBtn(origin)));
     if (p) { style.textContent = zoomCSS(mode, p); document.head.appendChild(style); } else vt.skipTransition();
   });
   vt.ready.catch(() => {}); // uebersprungen: kein Fehler in der Konsole
@@ -194,7 +213,7 @@ function render(opts = {}) {
   const animate = want && document.startViewTransition && from && from !== path
     && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const btn = animate && want.mode === 'open' && ZOOM[path] === want.key && zoomBtn(want.key);
-  if (btn) return zoomTo('open', centerOf(btn), opts);
+  if (btn) return zoomTo('open', boxOf(btn), opts);
   if (animate && want.mode === 'close' && ZOOM[from] === want.key) return zoomTo('close', want.key, opts);
   return draw(opts);
 }

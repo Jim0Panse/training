@@ -210,8 +210,9 @@ export function render(root) {
 }
 
 // Laeuft ein Workout, uebernimmt die Leiste oben das „Fortsetzen“.
+// Die Auswahl geht aus dem Knopf auf und schrumpft beim Zurueck-Pfeil wieder hinein (router.js, ZOOM).
 function startHTML(active) {
-  return active ? '' : `<a class="btn" href="#/workout-auswahl">${icon('play')}Workout starten</a>`;
+  return active ? '' : `<a class="btn" href="#/workout-auswahl" data-zoom="workout-auswahl">${icon('play')}Workout starten</a>`;
 }
 
 function newHTML(active) {
