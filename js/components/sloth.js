@@ -7,9 +7,9 @@
 //   sleep  schlaeft auf dem Bauch (leere Zustaende); schnarcht, solange die Sprechblase steht
 //   sit    sitzt auf einer Kante, Beine baumeln (Verlauf, oben rechts auf dem Kalender; Sitzhoehe y = 0);
 //          richtet sich auf und laechelt, solange die Sprechblase steht
-//   pullup macht Klimmzuege an der Oberkante der Suchleiste (Uebungen; Kante y = 0): Die Haende liegen
-//          auf der Kante, alles darunter verschwindet hinter der Leiste. Laesst sich beim Scrollen
-//          hinunter (sloth-motion.js); antippen: eine schnelle Wiederholung
+//   pullup haengt von hinten gesehen rechts unten an der Suchleiste (Uebungen; Unterkante y = 0) und
+//          macht Klimmzuege: beim Scrollen und beim Antippen je eine Wiederholung (sloth-motion.js
+//          bewegt es ueber pullupPose); dreht den Kopf zur Seite, solange die Sprechblase steht
 // Solange ein Faultier spricht, traegt es die Klasse .speaking (sloth-talk.js); CSS blendet dann
 // das zweite Gesicht (.sl-face-alt) ein und startet das Schnarchen.
 // slothHead(el) -> Kopfmitte auf dem Bildschirm (fuer die Sprechblase)
@@ -86,6 +86,60 @@ function hands(hx) {
       [hx - 2.6, -1.6, -0.4, 4.2], [hx, -2.2, -0.4, 4.6], [hx + 2.6, -1.6, -0.4, 4.2]]);
 }
 
+// ---------- Klimmzug von hinten ----------
+// Die Haende greifen fest die Unterkante der Leiste (y = 0) bei x = ±hx, die Schultern sitzen bei
+// x = ±sx. Die Schulterhoehe laeuft von low (haengt, Arme fast gestreckt) bis high (oben, der Kopf
+// reicht ueber die Kante). Ober- und Unterarm sind gleich lang (arm); die Ellbogen ergeben sich daraus
+// und zeigen nach aussen unten. Rumpf, Kopf und Beine wandern mit den Schultern, oben winkelt das
+// Faultier die Beine etwas an.
+const PU = { hx: 25, sx: 9.5, arm: 15, low: 26, high: 8, hip: 48 };
+
+function pullupGeo(p) {
+  const sy = PU.low + (PU.high - PU.low) * p;
+  const arms = [-1, 1].map((s) => {
+    const hx = s * PU.hx, hy = 1, sx = s * PU.sx;
+    const dx = sx - hx, dy = sy - hy, d = Math.hypot(dx, dy);
+    const half = Math.min(d / 2, PU.arm);
+    const off = Math.sqrt(PU.arm * PU.arm - half * half);
+    const ex = (hx + sx) / 2 + s * (dy / d) * off;
+    const ey = (hy + sy) / 2 + s * (-dx / d) * off;
+    return `M${hx} ${hy} L${r1(ex)} ${r1(ey)} L${sx} ${r1(sy)}`;
+  });
+  const k = 1 - 0.2 * p;
+  return {
+    arms,
+    body: `translate(0 ${r1(sy - PU.low)})`,
+    legs: `translate(0 ${r1(PU.hip * (1 - k))}) scale(1 ${Math.round(k * 1000) / 1000})`,
+  };
+}
+
+/** Stellt das Klimmzug-Faultier auf p (0 = haengt, 1 = oben) */
+export function pullupPose(el, p) {
+  const g = pullupGeo(Math.max(0, Math.min(1, p)));
+  el.querySelector('.sl-pu-body')?.setAttribute('transform', g.body);
+  el.querySelector('.sl-pu-legs')?.setAttribute('transform', g.legs);
+  el.querySelectorAll('.sl-pu-arm').forEach((a, i) => a.setAttribute('d', g.arms[i]));
+}
+
+// Hinterkopf: Haarbueschel, Oehrchen und das Stirnband von hinten (ohne Gesicht)
+function headBack() {
+  return `<ellipse cx="-19.4" cy="2" rx="3.6" ry="4.8" fill="${C.furD}"/><ellipse cx="19.4" cy="2" rx="3.6" ry="4.8" fill="${C.furD}"/>`
+    + `<path d="M-5.2 -16.2 Q-4.6 -22.6 -1.2 -19 Q0.6 -24.2 3.4 -18.6 Q6.8 -21.4 5.8 -15.8 Z" fill="${C.fur}"/>`
+    + `<ellipse rx="21" ry="18.6" fill="${C.fur}"/>`
+    + `<path class="sl-band" d="M-15.4 -12.6 Q0 -17.4 15.4 -12.6 L19.2 -7.4 Q0 -12.8 -19.2 -7.4 Z" fill="${C.band}"/>`;
+}
+
+// Ruecken mit Stummelschwanz; die Schultern (±sx auf Hoehe low) liegen innerhalb seines Umrisses
+function backView() {
+  return `<ellipse cx="0" cy="38" rx="16" ry="17" fill="${C.fur}"/><ellipse cx="0" cy="53.6" rx="3.6" ry="3" fill="${C.furD}"/>`;
+}
+
+// Haende von unten an der Kante, die Krallen haken nach oben ueber sie
+function pawsUp(hx) {
+  return `<circle cx="-${hx}" cy="1" r="4.9" fill="${C.furD}"/><circle cx="${hx}" cy="1" r="4.9" fill="${C.furD}"/>`
+    + claws([-1, 1].flatMap((s) => [[s * hx - 2.6, -0.8, s * 0.3, -4], [s * hx, -1.8, 0, -4.4], [s * hx + 2.6, -0.8, -s * 0.3, -4]]));
+}
+
 // ---------- Haltungen ----------
 const POSES = {
   hang: {
@@ -156,19 +210,20 @@ const POSES = {
     },
   },
   pullup: {
-    box: '-30 -44 60 50',
-    head: [0, -14], top: -40,
+    box: '-31 -29 62 101',
+    head: [0, 17], top: -6,
     draw: () => {
-      const hx = 23; // Griff etwas breiter als der Kopf
-      // Oben am Klimmzug: Kinn auf der Kante. Oberarme laufen von den Schultern schraeg hinter die
-      // Leiste. Koerper und Kopf stecken in einem eigenen <svg>, das bei y = 0 abschneidet; .sl-pull
-      // sinkt beim Scrollen ab (--sl-drop), .sl-rep macht die Wiederholung beim Antippen.
-      const body = limb(`M-10 3 C-17 6 -${hx} 14 -${hx + 1} 30`, 8.2) + limb(`M10 3 C17 6 ${hx} 14 ${hx + 1} 30`, 8.2)
-        + bodyFront(0, 22, 16, 18)
-        + head(0, -14, 0, { alt: { eye: 'happy', mouth: 'open', blush: 0.95 } });
-      return `<svg x="-40" y="-80" width="80" height="80" viewBox="-40 -80 80 80" overflow="hidden">`
-        + `<g class="sl-pull"><g class="sl-rep">${body}</g></g></svg>`
-        + `<g transform="translate(0 -2.6)">${hands(hx)}</g>`;
+      // Gezeichnet wird die haengende Lage; pullupPose verschiebt .sl-pu-body, staucht .sl-pu-legs und
+      // biegt die Arme (.sl-pu-arm). Reihenfolge: Beine, Kopf, Ruecken, Arme darueber, Haende an der Kante
+      const g = pullupGeo(0);
+      const leg = (s) => limb(`M${s * 7.5} 50 C${s * 8.4} 56 ${s * 9} 60 ${s * 9.6} 65`, 8.2);
+      return `<g class="sl-pu-body" transform="${g.body}">`
+        + `<g class="sl-pu-legs" transform="${g.legs}">${leg(-1)}${leg(1)}`
+        + claws([[-11.6, 67.6, -0.6, 3.2], [-8.6, 68.4, 0.2, 3.2], [11.6, 67.6, 0.6, 3.2], [8.6, 68.4, -0.2, 3.2]]) + '</g>'
+        + `<g transform="translate(0 17)"><g class="sl-pu-head">${headBack()}</g></g>`
+        + backView() + '</g>'
+        + g.arms.map((d) => `<path class="sl-pu-arm" d="${d}" fill="none" stroke="${C.furD}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>`).join('')
+        + pawsUp(PU.hx);
     },
   },
 };
