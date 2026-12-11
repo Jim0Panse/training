@@ -38,6 +38,7 @@ html[data-theme="dark"] {
   --warn: #FF9F0A;
   --bad: #FF453A;
   --bad-ink: #FF6961; /* rote Schrift: auf den grauen Sheet-Karten reicht --bad nicht */
+  --bad-fill: #D6372D; /* Rot als Flaeche hinter weisser Schrift (Loesch-Knoepfe, Wischen zum Loeschen): dunkler als --bad, damit Weiss mind. 4,5 : 1 erreicht */
   --on-accent: #FFFFFF;
   --on-warn: #1C1C1E;
   --accent-soft: rgba(58, 139, 219, .2);
@@ -88,6 +89,7 @@ html[data-theme="light"] {
   --warn: #C9800E;
   --bad: #D9493D;
   --bad-ink: #C8352B; /* rote Schrift: mind. 4,5 : 1 auch auf dem grauen Grund (--bad nur fuer Flaechen und Rahmen) */
+  --bad-fill: var(--bad-ink); /* hinter weisser Schrift derselbe Ton wie die rote Schrift (5,2 : 1) */
   --on-accent: #FFFFFF;
   --on-warn: #FFFFFF;
   --accent-soft: rgba(21, 96, 194, .1);
@@ -252,7 +254,7 @@ body.no-tabbar .tabbar { display: none; }
 .btn-secondary { background: var(--fill); color: var(--accent-ink); }
 .sheet .btn-secondary { background: var(--card); } /* „Abbrechen“ im Blatt als eigene helle Gruppe wie bei iOS */
 .btn-card { background: var(--card); color: var(--accent); }
-.btn-danger { background: var(--bad); color: #fff; }
+.btn-danger { background: var(--bad-fill); color: #fff; }
 .btn-text { background: none; color: var(--accent); min-height: 46px; box-shadow: none; }
 .btn-text.danger { color: var(--bad-ink); }
 .btn-sm { width: auto; min-height: 40px; padding: 0 14px; font-size: 15px; border-radius: var(--radius-sm); }
@@ -918,7 +920,7 @@ html[data-theme="light"] {
 .pr-badge { position: absolute; top: 0; right: 0; width: 20px; height: 20px; border-radius: 50%; display: none; place-items: center; background: var(--warn); color: var(--on-warn); box-shadow: 0 0 0 2px var(--card); }
 .pr-badge svg { width: 12px; height: 12px; }
 .set-row.pr .pr-badge { display: grid; }
-.set-del { position: absolute; top: 0; right: 0; bottom: 0; width: 110px; padding-left: 14px; display: flex; align-items: center; justify-content: center; gap: 6px; background: var(--bad); color: #fff; font-weight: 600; font-size: 14px; }
+.set-del { position: absolute; top: 0; right: 0; bottom: 0; width: 110px; padding-left: 14px; display: flex; align-items: center; justify-content: center; gap: 6px; background: var(--bad-fill); color: #fff; font-weight: 600; font-size: 14px; }
 .set-del svg { width: 16px; height: 16px; }
 /* „Satz“ / „Aufwärmsatz“: graue Knoepfe ueber die ganze Breite */
 .add-set { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; border-radius: var(--radius-sm); background: var(--card-2); color: var(--text); font-weight: 600; font-size: 15px; }
@@ -1237,7 +1239,7 @@ html[data-theme="light"] :is(.sloth-tile, .sloth-cal, .sloth-bar) { filter: drop
 .row-del {
   position: absolute; top: 0; right: 0; bottom: 0; width: 110px; padding-left: 14px;
   display: flex; align-items: center; justify-content: center; gap: 6px;
-  background: var(--bad); color: #fff; font-weight: 700; font-size: 14px;
+  background: var(--bad-fill); color: #fff; font-weight: 700; font-size: 14px;
 }
 .row-del svg { width: 16px; height: 16px; }
 .bw-row:not(.open):not(.swiping) .row-del { visibility: hidden; }

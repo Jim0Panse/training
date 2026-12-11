@@ -29,6 +29,7 @@ colors:
   alert-red-dark: "#FF453A"
   alert-red-ink-light: "#C8352B"
   alert-red-ink-dark: "#FF6961"
+  alert-red-fill-dark: "#D6372D"
   pause-capsule-light: "#1C1C1E"
   pause-capsule-dark: "#2C2C2E"
   white: "#FFFFFF"
@@ -100,6 +101,14 @@ components:
   button-secondary-dark:
     backgroundColor: "rgba(118, 118, 128, .24)"
     textColor: "{colors.app-blue-ink-dark}"
+  button-danger:
+    backgroundColor: "{colors.alert-red-ink-light}"
+    textColor: "{colors.white}"
+    rounded: "{rounded.btn}"
+    height: "50px"
+  button-danger-dark:
+    backgroundColor: "{colors.alert-red-fill-dark}"
+    textColor: "{colors.white}"
   finish-pill:
     backgroundColor: "{colors.done-tint-light}"
     textColor: "{colors.done-ink-light}"
@@ -161,7 +170,7 @@ Neutrale iOS-Grautöne tragen alles; Farbe kommt nur dort hinzu, wo sie etwas be
 
 ### Tertiary
 - **Bernstein** (#C9800E hell, #FF9F0A dunkel): Aufwärmsätze, Rekorde, Erholung „fast“ und Hinweise. Für Schrift und Symbole auf hellem Grund gilt die dunklere Tinte #925900.
-- **Warnrot** (#D9493D hell, #FF453A dunkel): Löschen, „müde“ in der Erholung, Fehler in Feldern. Für rote Schrift gelten die Tinten #C8352B (hell) und #FF6961 (dunkel).
+- **Warnrot** (#D9493D hell, #FF453A dunkel): Löschen, „müde“ in der Erholung, Fehler in Feldern. Für rote Schrift gelten die Tinten #C8352B (hell) und #FF6961 (dunkel). Hinter weißer Schrift (Lösch-Knöpfe, Wischen zum Löschen) steht der Flächenton #C8352B (hell) bzw. #D6372D (dunkel).
 
 ### Neutral
 - **Grund** (#F2F2F7 hell, #000000 dunkel): Seitenhintergrund und Sheets im Hellen.
@@ -176,7 +185,7 @@ Neutrale iOS-Grautöne tragen alles; Farbe kommt nur dort hinzu, wo sie etwas be
 
 **The Green Means Done Rule.** Grün steht nur für Erledigtes und gute Trends. Weiße Schrift auf Grün gibt es nicht; grüne Knöpfe sind getönt.
 
-**The Ink Rule.** Jede Signalfarbe hat bis zu drei Töne: das Signal für Punkte, Linien und Symbole, die Fläche hinter weißer Schrift und die Tinte für farbige Schrift. Weiße Schrift steht nur auf dem Flächenton (im Dunkeln Blau #3176BA), farbige Schrift nutzt die Tinte (hell: Grün #1A7431, Bernstein #925900, Rot #C8352B; dunkel: Blau auf Grau #5AA2EE, Rot #FF6961). So bleibt jede Schrift bei mindestens 4,5 : 1.
+**The Ink Rule.** Jede Signalfarbe hat bis zu drei Töne: das Signal für Punkte, Linien und Symbole, die Fläche hinter weißer Schrift und die Tinte für farbige Schrift. Weiße Schrift steht nur auf dem Flächenton (Blau im Dunkeln #3176BA; Rot #C8352B hell, #D6372D dunkel), farbige Schrift nutzt die Tinte (hell: Grün #1A7431, Bernstein #925900, Rot #C8352B; dunkel: Blau auf Grau #5AA2EE, Rot #FF6961). So bleibt jede Schrift bei mindestens 4,5 : 1.
 
 ## Typography
 
@@ -232,6 +241,7 @@ Die Fläche ist flach: Karten, Listen und Kacheln haben keinen Schatten und kein
 Vertraute iOS-Knöpfe, flach.
 - **Primär:** blaue Fläche (im Dunkeln der Flächenton #3176BA), weiße Schrift (17px, 600), 50px hoch, 12px Rundung. Gedrückt: auf 98 % verkleinert, 88 % Deckkraft. Gesperrt: 40 % Deckkraft.
 - **Grau:** durchscheinendes Grau (Weiß mit Grau zu 12 % hell, 24 % dunkel), blaue Schrift (im Dunkeln die Tinte #5AA2EE). Im Sheet als eigene helle Gruppe („Abbrechen“).
+- **Löschen:** rote Fläche (#C8352B hell, #D6372D dunkel), weiße Schrift; nur in Rückfragen wie „Workout löschen?“.
 - **Auf Karte:** Kartenfläche, blaue Schrift („Übung hinzufügen“, „Neues Workout“).
 - **Nur Text:** blaue Schrift ohne Fläche, 46px Tippfläche; Löschen in Rot.
 - **Rund:** 44px Kreis auf Kartenfläche mit blauem Symbol (Zurück, Einstellungen, Bearbeiten).
@@ -250,7 +260,7 @@ Schwebende Glas-Tab-Leiste als Pille mit federnder Linse unter dem aktiven Tab. 
 
 ### Signature Component: Laufendes Workout
 - **Kopfleiste:** Zurück links, die Dauer als Pille mit Uhr-Symbol in der Mitte, „Beenden“ als getönte grüne Pille rechts. Darunter der Workout-Name groß und die Restzeit grau.
-- **Satztabelle:** „Satz | Vorher | kg | Wdh. | ✓“. Aufwärmsätze heißen „A“ (Bernstein). Der Haken ist eine graue 32px-Fläche; erledigt wird er grün mit weißem Haken, und die Zeile wird grün getönt. Wischen nach links zeigt „Löschen“.
+- **Satztabelle:** „Satz | Vorher | kg | Wdh. | ✓“. Aufwärmsätze heißen „A“ (Bernstein). Der Haken ist eine graue 32px-Fläche; erledigt wird er grün mit weißem Haken, und die Zeile wird grün getönt. Wischen nach links zeigt „Löschen“ auf dem roten Flächenton.
 - **Fertige Übungen:** kompakte Zeilen (Name, grüner Haken, Sätze), zu einer Gruppe verbunden; Antippen klappt sie wieder auf.
 - **Satz-Knöpfe:** „Aufwärmsatz“ und „Satz“ als graue Knöpfe über die ganze Breite.
 - **Pausen-Kapsel:** dunkle Pille unten (58px): im Ruhezustand „Pause starten“ mit Ton-Hinweis, laufend „Pause“, die Zeit groß und „Stopp“ als helle Pille. Ein blauer Rahmen läuft im eingestellten Takt einmal um die Kapsel. Beim Tippen ins Feld gleitet sie weg.
@@ -272,7 +282,7 @@ Das Faultier hängt an Kacheln und an der Suchleiste und spricht in einer blauen
 ### Don't:
 - **Don't** Kapitelzeilen in Versalien mit Sperrung verwenden.
 - **Don't** weiße Schrift auf Grün setzen; grüne Knöpfe sind getönt.
-- **Don't** weiße Schrift auf das Signal-Blau #3A8BDB setzen; im Dunkeln steht sie auf dem Flächenton #3176BA.
+- **Don't** weiße Schrift auf die Signaltöne setzen (Blau #3A8BDB, Rot #FF453A / #D9493D); sie steht auf den Flächentönen (#3176BA, #D6372D / #C8352B).
 - **Don't** Nicht-Antippbares blau färben.
 - **Don't** Glas oder Schatten auf Karten im Inhalt legen.
 - **Don't** das iOS-Systemblau (#0A7AFF) einsetzen; das App-Blau bleibt.
