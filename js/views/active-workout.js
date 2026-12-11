@@ -175,8 +175,18 @@ export function render(root, params, { isBack = false } = {}) {
 
   const setHeader = (tracking) => {
     const cols = COLS[tracking] || COLS.gewicht_wdh;
-    return `<div class="set-head"><span>Satz</span>${cols.map(([f, l]) => `<span>${f ? l : ''}</span>`).join('')}<span>${icon('check')}</span></div>`;
+    return `<div class="set-head"><span>Satz</span><span>Vorher</span>${cols.map(([f, l]) => `<span>${f ? l : ''}</span>`).join('')}<span>${icon('check')}</span></div>`;
   };
+
+  /** Spalte „Vorher“: derselbe Satz (gleicher Index derselben Satzart) beim letzten Mal */
+  function prevText(item, idx, ex) {
+    const last = ctx.last.get(item.id);
+    if (!last) return '–';
+    const warm = isWarm(item.sets[idx]);
+    const k = item.sets.slice(0, idx).filter((x) => isWarm(x) === warm).length;
+    const p = (warm ? last.warmup : last.work)[k];
+    return p ? setLabel(p, ex) : '–';
+  }
 
   function rowHTML(item, idx, ex, badge) {
     const set = item.sets[idx];
@@ -198,6 +208,7 @@ export function render(root, params, { isBack = false } = {}) {
       <button class="set-del" type="button" data-del tabindex="-1">${icon('trash')}Löschen</button>
       <div class="set-main">
         <button class="set-no" type="button" data-type aria-label="Satz-Optionen: Satzart wechseln oder löschen">${badge ? `<small>${badge}</small>` : ''}${no}</button>
+        <span class="set-prev">${esc(prevText(item, idx, ex))}</span>
         ${cols.map(cell).join('')}
         <button class="set-check" type="button" data-check aria-label="Satz abhaken">${icon('check')}<span class="pr-badge" title="Rekord">${icon('trophy')}</span></button>
       </div>
@@ -208,8 +219,9 @@ export function render(root, params, { isBack = false } = {}) {
     const last = ctx.last.get(item.id);
     const t = item.target || {};
     const target = targetText(t, ex);
+    // Das letzte Mal steht je Satz in der Spalte „Vorher“; hier nur der Hinweis, wenn es keins gibt
     const lastTxt = last && last.work.length
-      ? `Letztes Mal: ${last.work.map((x) => setLabel(x, ex)).join('\u2003')}`
+      ? ''
       : (t.startKg ? `Erstes Mal\u2003Plan: ${fmtKg(t.startKg)} kg` : 'Erstes Mal – noch keine Vorwerte');
     const hint = ctx.hints.get(item.id);
     const applied = hint && item.sets.filter((x) => !isWarm(x) && !x.done).every((x) => x.kg === hint.kg) && item.sets.some((x) => !isWarm(x) && !x.done);
@@ -226,7 +238,7 @@ export function render(root, params, { isBack = false } = {}) {
       <p class="ex-sum" data-item="${item.id}">${sumHTML(item)}</p>
       ${item.note ? `<p class="ex-plan-note">${icon('info')}<span>${esc(item.note)}</span></p>` : ''}
       ${ex.id ? `<button class="ex-note ${ex.note ? '' : 'empty'}" type="button" data-ex-note>${icon('note')}<span>${ex.note ? esc(ex.note) : 'Notiz'}</span></button>` : ''}
-      <p class="ex-last">${esc(lastTxt)}</p>
+      ${lastTxt ? `<p class="ex-last">${esc(lastTxt)}</p>` : ''}
       ${hint ? `<button class="chip chip-accent prog-chip ${applied ? 'applied' : ''}" type="button" data-prog="${hint.kg}">${icon(applied ? 'check' : 'arrowUp')}${esc(fmtKg(hint.kg))} kg ${applied ? 'eingetragen' : 'versuchen'}</button>` : ''}
     </div>`;
   }
@@ -400,10 +412,10 @@ export function render(root, params, { isBack = false } = {}) {
       <div class="wk-scroll"><div class="wk-inner">
       <header class="wk-head">
         <button class="icon-btn" data-back="#/start" aria-label="Zur Startseite – das Workout läuft weiter">${icon('chevronLeft')}</button>
-        <div class="wk-title"><div class="wk-name ellipsis">${esc(s.name)}</div>
-          <div class="wk-clock"><span id="wk-clock">${elapsed()}</span><span class="wk-left" id="wk-left">${leftText()}</span></div></div>
-        <span aria-hidden="true"></span>
+        <div class="wk-pill" role="timer" aria-label="Dauer">${icon('timer')}<span id="wk-clock">${elapsed()}</span></div>
+        <button class="wk-finish" type="button" data-finish>Beenden</button>
       </header>
+      <div class="wk-title"><h1 class="wk-name">${esc(s.name)}</h1><p class="wk-left" id="wk-left">${leftText()}</p></div>
       ${warmupHTML()}
       ${s.templateNote ? `<div class="info-note mb-12">${icon('info')}<span>${esc(s.templateNote)}</span></div>` : ''}
       ${s.items.length
@@ -417,7 +429,6 @@ export function render(root, params, { isBack = false } = {}) {
       </div></div>
       <div class="sw-dock" id="sw-dock">
         <div class="sw-host" id="sw-host"></div>
-        <button class="wk-finish" type="button" data-finish>Beenden</button>
       </div>`;
     if (top != null) scroller().scrollTop = top;
     sw = stopwatchBar(root.querySelector('#sw-host'), { session: s, save });

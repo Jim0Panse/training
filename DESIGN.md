@@ -1,0 +1,266 @@
+---
+name: Training
+description: Privater Trainings-Tracker fürs iPhone im Look einer nativen iOS-App
+colors:
+  ground-light: "#F2F2F7"
+  ground-dark: "#000000"
+  group-light: "#FFFFFF"
+  group-dark: "#1C1C1E"
+  cell-light: "#EEEEF0"
+  cell-dark: "#2C2C2E"
+  hairline-light: "#C6C6C8"
+  hairline-dark: "#38383A"
+  label-light: "#000000"
+  label-dark: "#FFFFFF"
+  label-secondary-light: "#6A6A6F"
+  label-secondary-dark: "#98989F"
+  app-blue-light: "#1560C2"
+  app-blue-dark: "#3A8BDB"
+  done-green-light: "#28A745"
+  done-green-dark: "#34C759"
+  done-tint-light: "#E3F5E7"
+  done-ink-light: "#1A7431"
+  amber-light: "#C9800E"
+  amber-dark: "#FF9F0A"
+  amber-ink-light: "#925900"
+  alert-red-light: "#D9493D"
+  alert-red-dark: "#FF453A"
+  pause-capsule-light: "#1C1C1E"
+  pause-capsule-dark: "#2C2C2E"
+  white: "#FFFFFF"
+typography:
+  display:
+    fontFamily: "-apple-system, BlinkMacSystemFont, SF Pro Display, system-ui, sans-serif"
+    fontSize: "34px"
+    fontWeight: 700
+    lineHeight: 1.12
+    letterSpacing: "-0.005em"
+  headline:
+    fontFamily: "-apple-system, BlinkMacSystemFont, SF Pro Display, system-ui, sans-serif"
+    fontSize: "28px"
+    fontWeight: 700
+    lineHeight: 1.14
+    letterSpacing: "-0.005em"
+  title:
+    fontFamily: "-apple-system, BlinkMacSystemFont, SF Pro Display, system-ui, sans-serif"
+    fontSize: "20px"
+    fontWeight: 700
+    letterSpacing: "-0.005em"
+  exercise:
+    fontFamily: "-apple-system, BlinkMacSystemFont, SF Pro Text, system-ui, sans-serif"
+    fontSize: "19px"
+    fontWeight: 600
+    lineHeight: 1.25
+  body:
+    fontFamily: "-apple-system, BlinkMacSystemFont, SF Pro Text, system-ui, sans-serif"
+    fontSize: "16px"
+    fontWeight: 400
+    lineHeight: 1.35
+  label:
+    fontFamily: "-apple-system, BlinkMacSystemFont, SF Pro Text, system-ui, sans-serif"
+    fontSize: "13px"
+    fontWeight: 600
+  metric:
+    fontFamily: "ui-rounded, SF Pro Rounded, -apple-system, system-ui, sans-serif"
+    fontSize: "32px"
+    fontWeight: 700
+    lineHeight: 1.05
+    letterSpacing: "-0.01em"
+    fontFeature: "tnum"
+rounded:
+  cell: "8px"
+  sm: "10px"
+  btn: "12px"
+  card: "14px"
+  sheet: "22px"
+  pill: "999px"
+spacing:
+  gap: "12px"
+  pad: "16px"
+  card: "14px"
+components:
+  button-primary:
+    backgroundColor: "{colors.app-blue-light}"
+    textColor: "{colors.white}"
+    rounded: "{rounded.btn}"
+    height: "50px"
+    padding: "0 20px"
+  button-secondary:
+    backgroundColor: "rgba(118, 118, 128, .12)"
+    textColor: "{colors.app-blue-light}"
+    rounded: "{rounded.btn}"
+    height: "50px"
+  finish-pill:
+    backgroundColor: "{colors.done-tint-light}"
+    textColor: "{colors.done-ink-light}"
+    rounded: "{rounded.pill}"
+    height: "34px"
+    padding: "0 16px"
+  card:
+    backgroundColor: "{colors.group-light}"
+    rounded: "{rounded.card}"
+    padding: "16px"
+  set-cell:
+    backgroundColor: "{colors.cell-light}"
+    textColor: "{colors.label-light}"
+    rounded: "{rounded.cell}"
+    height: "44px"
+  set-check-done:
+    backgroundColor: "{colors.done-green-light}"
+    textColor: "{colors.white}"
+    size: "32px"
+  pause-capsule:
+    backgroundColor: "{colors.pause-capsule-light}"
+    textColor: "{colors.white}"
+    rounded: "{rounded.pill}"
+    height: "58px"
+---
+
+# Design System: Training
+
+## Overview
+
+**Creative North Star: „Das Übliche“**
+
+Training sieht aus wie eine App, die Apple selbst mitliefern könnte: gruppierte iOS-Flächen, die bekannten Bausteine, nichts Eigenwilliges. Der Name stammt aus der Richtungsrunde, in der der Nutzer bewusst den Kategorie-Standard gewählt hat. Als Maßstab hat er Apple Fitness & Health und Hevy genannt. Gemeint sind also die Konventionen, die ein Trainierender schon kennt, sauber und vollständig ausgeführt, ohne Ironie und ohne versteckte Eigenheiten.
+
+Im Studio zählt der Blick zwischen zwei Sätzen: Die Satztabelle zeigt in jeder Zeile das letzte Mal („Vorher“), die Vorschläge für heute als Platzhalter und einen Haken, der den Satz erledigt. Zu Hause lesen sich Verlauf und Statistik wie die Zusammenfassungen in Apple Health. Zwei Dinge bleiben ausdrücklich: das Faultier als Maskottchen und die grünen Haken.
+
+Abgelehnt wurde der halb eigene Look der Vorversion: blaustichiges Graphit, Schatten und Kanten auf jeder Karte, Kapitelzeilen in Versalien.
+
+**Key Characteristics:**
+- iOS-Systemgrau, gruppiert: helle Flächen auf Grau, im Dunkeln dunkle Gruppen auf Schwarz
+- Flache Karten ohne Schatten und Kante, Haarlinien nur innerhalb von Gruppen
+- Ein Akzent (das App-Blau) für Aktionen und Auswahl, Grün nur für Erledigtes
+- Kennzahlen in SF Pro Rounded fett mit kleiner grauer Einheit
+- Abschnittstitel fett in Satzschreibung, Kartenköpfe wie in Health
+- Schwebend sind nur die Glas-Tab-Leiste, die Pausen-Leiste und die Sheets
+
+## Colors
+
+Neutrale iOS-Grautöne tragen alles; Farbe kommt nur dort hinzu, wo sie etwas bedeutet.
+
+### Primary
+- **App-Blau** (#1560C2 hell, #3A8BDB dunkel): Knöpfe, Links, Auswahl, Symbole in Navigationsleisten, Kartenköpfe (Symbol und Name), Fortschrittsrahmen der Pause. Das Blau hat der Nutzer abgestimmt; es bleibt statt des iOS-Systemblaus.
+
+### Secondary
+- **Erledigt-Grün** (#28A745 hell, #34C759 dunkel): abgehakte Sätze (gefüllter Haken, grün getönte Zeile), der Haken fertiger Übungen und gute Trends in der Statistik.
+- **Getöntes Grün** (Fläche #E3F5E7 mit Schrift #1A7431 hell; Grün zu 20 % mit Schrift #34C759 dunkel): der Knopf „Beenden“.
+
+### Tertiary
+- **Bernstein** (#C9800E hell, #FF9F0A dunkel): Aufwärmsätze, Rekorde, Erholung „fast“ und Hinweise. Für Schrift und Symbole auf hellem Grund gilt die dunklere Tinte #925900.
+- **Warnrot** (#D9493D hell, #FF453A dunkel): Löschen, „müde“ in der Erholung, Fehler in Feldern.
+
+### Neutral
+- **Grund** (#F2F2F7 hell, #000000 dunkel): Seitenhintergrund und Sheets im Hellen.
+- **Gruppe** (#FFFFFF hell, #1C1C1E dunkel): Karten, Listen, Kacheln. In Sheets eine Stufe heller (#2C2C2E dunkel).
+- **Feld** (#EEEEF0 hell, #2C2C2E dunkel): Eingabefelder, Haken-Flächen, Füllungen in Karten.
+- **Haarlinie** (#C6C6C8 hell, #38383A dunkel): Trennlinien in Listen, auf 0,6 px gestaucht, links um die Zeileneinrückung eingezogen.
+- **Text** (#000000 / #FFFFFF) und **Zweittext** (#6A6A6F / #98989F): Zweittext erreicht mindestens 4,5 : 1, auch auf den grauen Feldern.
+- **Pausen-Kapsel** (#1C1C1E hell, #2C2C2E dunkel): in beiden Modi dunkel, mit eigener heller Schrift.
+
+### Named Rules
+**The One Blue Rule.** Blau heißt „antippbar oder gewählt“. Was man nicht antippen kann, etwa der Übungsname, bleibt in Textfarbe.
+
+**The Green Means Done Rule.** Grün steht nur für Erledigtes und gute Trends. Weiße Schrift auf Grün gibt es nicht; grüne Knöpfe sind getönt.
+
+**The Ink Rule.** Auf getönten Flächen und für farbige Schrift im Hellen gelten die Tinten (#1A7431, #925900), nie die Signalfarbe selbst. So bleibt jede Schrift bei mindestens 4,5 : 1.
+
+## Typography
+
+**Display / Body Font:** die Systemschrift (-apple-system, auf dem iPhone SF Pro), ruhig und vertraut wie in jeder iOS-App.
+**Metric Font:** ui-rounded (SF Pro Rounded, nur auf Apple-Geräten, sonst die Systemschrift) für Kennzahlen, wie in Apple Fitness.
+
+### Hierarchy
+- **Display** (700, 34px, 1.12, -0.005em): große Seitentitel (Start, Verlauf, Statistik, Übungen) und der Workout-Name.
+- **Headline** (700, 28px, 1.14): Titel von Detailseiten.
+- **Title** (700, 20px): Abschnittstitel in Satzschreibung, Sheet-Titel, Gruppentitel der Workout-Auswahl.
+- **Exercise** (600, 19px, 1.25): Übungsname in der laufenden Workout-Karte (fertige Übungen: 16px).
+- **Body** (400–600, 16–17px, 1.35): Fließtext, Listenzeilen (600, 16px), Kartentitel (600, 17px).
+- **Label** (600, 13–15px): Spaltenköpfe der Satztabelle (13px, grau), Kartenköpfe (14px, blau), Feldbezeichnungen.
+- **Metric** (700, 32px; groß 46px, Statistik 28px, Pause 28px, Zusammenfassung 20px; tabellarische Ziffern): Zahlen mit kleiner grauer Einheit (15–17px, 600, Systemschrift).
+
+### Named Rules
+**The Sentence Case Rule.** Überschriften und Bezeichnungen stehen in Satzschreibung. Versalien mit Sperrung kommen nicht vor.
+
+**The Rounded Numbers Rule.** Kennzahlen stehen in der runden Schrift, fett, mit tabellarischen Ziffern; die Einheit dahinter ist klein und grau.
+
+## Layout
+
+- Eine Spalte, höchstens 560px breit und mittig; Seitenrand 16px, Abstand zwischen Karten 12px, Innenabstand der Karten 14–16px.
+- Kacheln stehen paarweise in einem Raster aus zwei gleich breiten Spalten.
+- Die Satztabelle hat fünf Spalten: Satz (30px), Vorher (1,15 Teile), zwei Werte (je 1 Teil), Haken (44px), mit 6px Abstand. Die Zeilen reichen bis an den Kartenrand.
+- Aufeinanderfolgende fertige Übungen wachsen zu einer Gruppe mit Haarlinien zusammen.
+- Unten schweben die Tab-Leiste oder, im Workout, die Pausen-Leiste; der Inhalt bekommt darunter genug Luft.
+- Jede Tippfläche ist mindestens 44px groß, auch wo das Sichtbare kleiner ist (Felder, Haken, Menüknopf, Pillen).
+
+## Elevation & Depth
+
+Die Fläche ist flach: Karten, Listen und Kacheln haben keinen Schatten und keine Kante, die Tiefe entsteht nur aus Grau gegen Weiß (hell) oder Schwarz gegen Dunkelgrau (dunkel). Schatten tragen nur Dinge, die über dem Inhalt schweben.
+
+**Shadow Vocabulary**
+- **Schwebend** (`0 8px 28px rgba(0,0,0,.14)` hell, `0 10px 30px rgba(0,0,0,.5)` dunkel): Pausen-Kapsel, Sprechblase des Faultiers, angehobene Karte beim Sortieren.
+- **Glas** (`0 10px 28px rgba(0,0,0,.13)` hell, `0 10px 30px rgba(0,0,0,.45)` dunkel): schwebende Tab-Leiste.
+- **Schieber** (`0 3px 8px rgba(0,0,0,.12), 0 3px 1px rgba(0,0,0,.04)`): der Knopf im Segment-Umschalter.
+
+### Named Rules
+**The Flat Group Rule.** Was im Inhalt liegt, ist flach. Glas und Schatten gibt es nur für schwebende Leisten und Sheets.
+
+## Shapes
+
+- Karten und Listen 14px, Knöpfe 12px, kleine Flächen 10px, sichtbare Eingabefelder 8px, Haken-Flächen 9px.
+- Segment-Umschalter: Spur 9px, Knopf 7px.
+- Pillen (999px): Dauer, „Beenden“, Pausen-Kapsel, „Stopp“, Chips, Tab-Leiste.
+- Sheets haben oben 22px Rundung und einen Griff.
+- Symbole sind von Hand gezeichnete SVG-Linien (1,8px, runde Enden), keine Zeichen oder Emoji.
+
+## Components
+
+### Buttons
+Vertraute iOS-Knöpfe, flach.
+- **Primär:** blaue Fläche, weiße Schrift (17px, 600), 50px hoch, 12px Rundung. Gedrückt: auf 98 % verkleinert, 88 % Deckkraft. Gesperrt: 40 % Deckkraft.
+- **Grau:** durchscheinendes Grau (Weiß mit Grau zu 12 % hell, 24 % dunkel), blaue Schrift. Im Sheet als eigene helle Gruppe („Abbrechen“).
+- **Auf Karte:** Kartenfläche, blaue Schrift („Übung hinzufügen“, „Neues Workout“).
+- **Nur Text:** blaue Schrift ohne Fläche, 46px Tippfläche; Löschen in Rot.
+- **Rund:** 44px Kreis auf Kartenfläche mit blauem Symbol (Zurück, Einstellungen, Bearbeiten).
+
+### Chips
+Pillen mit 34px Höhe, weiß auf Grau, gewählt blau mit weißer Schrift. Der Steigerungs-Chip ist blau getönt mit blauer Schrift und Pfeil.
+
+### Cards
+Gruppenfläche, 14px Rundung, flach. Kartenköpfe wie in Health: Symbol und Name in Blau (14px, 600), darunter die Kennzahl.
+
+### Inputs
+Graue Felder ohne Rahmen (50px, 10px Rundung, 17px Schrift); im Fokus ein blauer Rahmen, bei Fehlern ein roter. Die Satzfelder sind sichtbar 34px hoch (Tippfläche 44px), Platzhalter (der Vorschlag für heute) grau und dünner, eingetragene Werte schwarz und fett. In erledigten Zeilen verschwindet die Feldfläche.
+
+### Navigation
+Schwebende Glas-Tab-Leiste als Pille mit federnder Linse unter dem aktiven Tab. Kopfleisten mit Weichzeichnung über dem Inhalt. Segment-Umschalter wie bei iOS, mit gleitendem Knopf.
+
+### Signature Component: Laufendes Workout
+- **Kopfleiste:** Zurück links, die Dauer als Pille mit Uhr-Symbol in der Mitte, „Beenden“ als getönte grüne Pille rechts. Darunter der Workout-Name groß und die Restzeit grau.
+- **Satztabelle:** „Satz | Vorher | kg | Wdh. | ✓“. Aufwärmsätze heißen „A“ (Bernstein). Der Haken ist eine graue 32px-Fläche; erledigt wird er grün mit weißem Haken, und die Zeile wird grün getönt. Wischen nach links zeigt „Löschen“.
+- **Fertige Übungen:** kompakte Zeilen (Name, grüner Haken, Sätze), zu einer Gruppe verbunden; Antippen klappt sie wieder auf.
+- **Satz-Knöpfe:** „Aufwärmsatz“ und „Satz“ als graue Knöpfe über die ganze Breite.
+- **Pausen-Kapsel:** dunkle Pille unten (58px): im Ruhezustand „Pause starten“ mit Ton-Hinweis, laufend „Pause“, die Zeit groß und „Stopp“ als helle Pille. Ein blauer Rahmen läuft im eingestellten Takt einmal um die Kapsel. Beim Tippen ins Feld gleitet sie weg.
+
+### Maskottchen
+Das Faultier hängt an Kacheln und an der Suchleiste und spricht in einer blauen Sprechblase. Es bleibt in jeder Überarbeitung.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** Karten flach halten: Gruppenfläche, 14px Rundung, kein Schatten, keine Kante.
+- **Do** Abschnittstitel fett in Satzschreibung setzen (20px, 700).
+- **Do** Kennzahlen in ui-rounded fett mit kleiner grauer Einheit setzen.
+- **Do** für farbige Schrift auf hellem Grund die Tinten verwenden (#1A7431 Grün, #925900 Bernstein).
+- **Do** jede Tippfläche mindestens 44px groß machen, auch wenn das Sichtbare kleiner ist.
+- **Do** erledigte Sätze grün zeigen: gefüllter Haken (#28A745 / #34C759) und getönte Zeile.
+- **Do** das Faultier behalten.
+
+### Don't:
+- **Don't** Kapitelzeilen in Versalien mit Sperrung verwenden.
+- **Don't** weiße Schrift auf Grün setzen; grüne Knöpfe sind getönt.
+- **Don't** Nicht-Antippbares blau färben.
+- **Don't** Glas oder Schatten auf Karten im Inhalt legen.
+- **Don't** das iOS-Systemblau (#0A7AFF) einsetzen; das App-Blau bleibt.
+- **Don't** Zeichen oder Emoji als Symbole verwenden; Symbole sind SVG.

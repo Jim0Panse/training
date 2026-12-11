@@ -75,13 +75,13 @@ function tilesHTML() {
   // Das Faultier liegt neben dem Link (Antippen = Spruch, nicht Statistik); ab 10 Workouts braucht die Zahl den Platz.
   return `
     <button class="card card-tap tile" type="button" data-bw>
-      <span class="card-sub">Körpergewicht</span>
+      <span class="tile-head">${icon('scale')}<span>Körpergewicht</span></span>
       <span class="big-md">${l ? esc(fmtKg(l.kg)) : '–'}<span class="unit">kg</span></span>
       ${lines}
     </button>
     <div class="tile-wrap">
       <a class="card card-tap tile" href="#/statistik/woche">
-        <span class="card-sub">Diese Woche</span>
+        <span class="tile-head">${icon('calendar')}<span>Diese Woche</span></span>
         <span class="big-md">${w.count}<span class="unit">${w.count === 1 ? 'Workout' : 'Workouts'}</span></span>
         <div class="tile-line"><span>${weekLine}</span></div>
       </a>
