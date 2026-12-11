@@ -12,10 +12,12 @@ colors:
   hairline-dark: "#38383A"
   label-light: "#000000"
   label-dark: "#FFFFFF"
-  label-secondary-light: "#6A6A6F"
-  label-secondary-dark: "#98989F"
+  label-secondary-light: "#636368"
+  label-secondary-dark: "#9C9CA3"
   app-blue-light: "#1560C2"
   app-blue-dark: "#3A8BDB"
+  app-blue-fill-dark: "#3176BA"
+  app-blue-ink-dark: "#5AA2EE"
   done-green-light: "#28A745"
   done-green-dark: "#34C759"
   done-tint-light: "#E3F5E7"
@@ -25,6 +27,8 @@ colors:
   amber-ink-light: "#925900"
   alert-red-light: "#D9493D"
   alert-red-dark: "#FF453A"
+  alert-red-ink-light: "#C8352B"
+  alert-red-ink-dark: "#FF6961"
   pause-capsule-light: "#1C1C1E"
   pause-capsule-dark: "#2C2C2E"
   white: "#FFFFFF"
@@ -85,11 +89,17 @@ components:
     rounded: "{rounded.btn}"
     height: "50px"
     padding: "0 20px"
+  button-primary-dark:
+    backgroundColor: "{colors.app-blue-fill-dark}"
+    textColor: "{colors.white}"
   button-secondary:
     backgroundColor: "rgba(118, 118, 128, .12)"
     textColor: "{colors.app-blue-light}"
     rounded: "{rounded.btn}"
     height: "50px"
+  button-secondary-dark:
+    backgroundColor: "rgba(118, 118, 128, .24)"
+    textColor: "{colors.app-blue-ink-dark}"
   finish-pill:
     backgroundColor: "{colors.done-tint-light}"
     textColor: "{colors.done-ink-light}"
@@ -141,7 +151,9 @@ Abgelehnt wurde der halb eigene Look der Vorversion: blaustichiges Graphit, Scha
 Neutrale iOS-Grautöne tragen alles; Farbe kommt nur dort hinzu, wo sie etwas bedeutet.
 
 ### Primary
-- **App-Blau** (#1560C2 hell, #3A8BDB dunkel): Knöpfe, Links, Auswahl, Symbole in Navigationsleisten, Kartenköpfe (Symbol und Name), Fortschrittsrahmen der Pause. Das Blau hat der Nutzer abgestimmt; es bleibt statt des iOS-Systemblaus.
+- **App-Blau** (#1560C2 hell, #3A8BDB dunkel): Links, Symbole in Navigationsleisten, Kartenköpfe (Symbol und Name), Diagramme, Fortschrittsrahmen der Pause, Fokusrahmen. Das Blau hat der Nutzer abgestimmt; es bleibt statt des iOS-Systemblaus.
+- **Blau als Fläche** (#3176BA dunkel, hell wie das App-Blau): hinter weißer Schrift, also Hauptknöpfe, gewählte Chips, Plaketten, Hinweisleisten, Schalter und die Sprechblase des Faultiers.
+- **Blau als Tinte** (#5AA2EE dunkel, hell wie das App-Blau): blaue Schrift auf grauen und getönten Flächen, also graue Knöpfe, alles in Sheets und blaue Chips auf Tönung.
 
 ### Secondary
 - **Erledigt-Grün** (#28A745 hell, #34C759 dunkel): abgehakte Sätze (gefüllter Haken, grün getönte Zeile), der Haken fertiger Übungen und gute Trends in der Statistik.
@@ -149,14 +161,14 @@ Neutrale iOS-Grautöne tragen alles; Farbe kommt nur dort hinzu, wo sie etwas be
 
 ### Tertiary
 - **Bernstein** (#C9800E hell, #FF9F0A dunkel): Aufwärmsätze, Rekorde, Erholung „fast“ und Hinweise. Für Schrift und Symbole auf hellem Grund gilt die dunklere Tinte #925900.
-- **Warnrot** (#D9493D hell, #FF453A dunkel): Löschen, „müde“ in der Erholung, Fehler in Feldern.
+- **Warnrot** (#D9493D hell, #FF453A dunkel): Löschen, „müde“ in der Erholung, Fehler in Feldern. Für rote Schrift gelten die Tinten #C8352B (hell) und #FF6961 (dunkel).
 
 ### Neutral
 - **Grund** (#F2F2F7 hell, #000000 dunkel): Seitenhintergrund und Sheets im Hellen.
 - **Gruppe** (#FFFFFF hell, #1C1C1E dunkel): Karten, Listen, Kacheln. In Sheets eine Stufe heller (#2C2C2E dunkel).
 - **Feld** (#EEEEF0 hell, #2C2C2E dunkel): Eingabefelder, Haken-Flächen, Füllungen in Karten.
 - **Haarlinie** (#C6C6C8 hell, #38383A dunkel): Trennlinien in Listen, auf 0,6 px gestaucht, links um die Zeileneinrückung eingezogen.
-- **Text** (#000000 / #FFFFFF) und **Zweittext** (#6A6A6F / #98989F): Zweittext erreicht mindestens 4,5 : 1, auch auf den grauen Feldern.
+- **Text** (#000000 / #FFFFFF) und **Zweittext** (#636368 / #9C9CA3): Zweittext erreicht mindestens 4,5 : 1, auch auf den grauen Feldern und im Suchfeld.
 - **Pausen-Kapsel** (#1C1C1E hell, #2C2C2E dunkel): in beiden Modi dunkel, mit eigener heller Schrift.
 
 ### Named Rules
@@ -164,7 +176,7 @@ Neutrale iOS-Grautöne tragen alles; Farbe kommt nur dort hinzu, wo sie etwas be
 
 **The Green Means Done Rule.** Grün steht nur für Erledigtes und gute Trends. Weiße Schrift auf Grün gibt es nicht; grüne Knöpfe sind getönt.
 
-**The Ink Rule.** Auf getönten Flächen und für farbige Schrift im Hellen gelten die Tinten (#1A7431, #925900), nie die Signalfarbe selbst. So bleibt jede Schrift bei mindestens 4,5 : 1.
+**The Ink Rule.** Jede Signalfarbe hat bis zu drei Töne: das Signal für Punkte, Linien und Symbole, die Fläche hinter weißer Schrift und die Tinte für farbige Schrift. Weiße Schrift steht nur auf dem Flächenton (im Dunkeln Blau #3176BA), farbige Schrift nutzt die Tinte (hell: Grün #1A7431, Bernstein #925900, Rot #C8352B; dunkel: Blau auf Grau #5AA2EE, Rot #FF6961). So bleibt jede Schrift bei mindestens 4,5 : 1.
 
 ## Typography
 
@@ -218,8 +230,8 @@ Die Fläche ist flach: Karten, Listen und Kacheln haben keinen Schatten und kein
 
 ### Buttons
 Vertraute iOS-Knöpfe, flach.
-- **Primär:** blaue Fläche, weiße Schrift (17px, 600), 50px hoch, 12px Rundung. Gedrückt: auf 98 % verkleinert, 88 % Deckkraft. Gesperrt: 40 % Deckkraft.
-- **Grau:** durchscheinendes Grau (Weiß mit Grau zu 12 % hell, 24 % dunkel), blaue Schrift. Im Sheet als eigene helle Gruppe („Abbrechen“).
+- **Primär:** blaue Fläche (im Dunkeln der Flächenton #3176BA), weiße Schrift (17px, 600), 50px hoch, 12px Rundung. Gedrückt: auf 98 % verkleinert, 88 % Deckkraft. Gesperrt: 40 % Deckkraft.
+- **Grau:** durchscheinendes Grau (Weiß mit Grau zu 12 % hell, 24 % dunkel), blaue Schrift (im Dunkeln die Tinte #5AA2EE). Im Sheet als eigene helle Gruppe („Abbrechen“).
 - **Auf Karte:** Kartenfläche, blaue Schrift („Übung hinzufügen“, „Neues Workout“).
 - **Nur Text:** blaue Schrift ohne Fläche, 46px Tippfläche; Löschen in Rot.
 - **Rund:** 44px Kreis auf Kartenfläche mit blauem Symbol (Zurück, Einstellungen, Bearbeiten).
@@ -252,7 +264,7 @@ Das Faultier hängt an Kacheln und an der Suchleiste und spricht in einer blauen
 - **Do** Karten flach halten: Gruppenfläche, 14px Rundung, kein Schatten, keine Kante.
 - **Do** Abschnittstitel fett in Satzschreibung setzen (20px, 700).
 - **Do** Kennzahlen in ui-rounded fett mit kleiner grauer Einheit setzen.
-- **Do** für farbige Schrift auf hellem Grund die Tinten verwenden (#1A7431 Grün, #925900 Bernstein).
+- **Do** für farbige Schrift die Tinten verwenden (hell: #1A7431 Grün, #925900 Bernstein, #C8352B Rot; dunkel: #5AA2EE Blau auf grauen Flächen, #FF6961 Rot).
 - **Do** jede Tippfläche mindestens 44px groß machen, auch wenn das Sichtbare kleiner ist.
 - **Do** erledigte Sätze grün zeigen: gefüllter Haken (#28A745 / #34C759) und getönte Zeile.
 - **Do** das Faultier behalten.
@@ -260,6 +272,7 @@ Das Faultier hängt an Kacheln und an der Suchleiste und spricht in einer blauen
 ### Don't:
 - **Don't** Kapitelzeilen in Versalien mit Sperrung verwenden.
 - **Don't** weiße Schrift auf Grün setzen; grüne Knöpfe sind getönt.
+- **Don't** weiße Schrift auf das Signal-Blau #3A8BDB setzen; im Dunkeln steht sie auf dem Flächenton #3176BA.
 - **Don't** Nicht-Antippbares blau färben.
 - **Don't** Glas oder Schatten auf Karten im Inhalt legen.
 - **Don't** das iOS-Systemblau (#0A7AFF) einsetzen; das App-Blau bleibt.

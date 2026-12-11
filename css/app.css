@@ -30,11 +30,14 @@ html[data-theme="dark"] {
   --card-2: #2C2C2E;
   --line: #38383A;
   --text: #FFFFFF;
-  --text-2: #98989F;
+  --text-2: #9C9CA3; /* mind. 4,5 : 1 auch im Suchfeld auf der Sheet-Flaeche */
   --accent: #3A8BDB;
+  --accent-fill: #3176BA; /* Blau als Flaeche hinter weisser Schrift (Knoepfe, Chips, Plaketten, Schalter): dunkler als --accent, damit Weiss mind. 4,5 : 1 erreicht */
+  --accent-ink: #5AA2EE; /* Blau als Schrift auf grauen und getoenten Flaechen (graue Knoepfe, Sheets, Toenungen): heller als --accent, damit es dort mind. 4,5 : 1 erreicht */
   --good: #34C759;
   --warn: #FF9F0A;
   --bad: #FF453A;
+  --bad-ink: #FF6961; /* rote Schrift: auf den grauen Sheet-Karten reicht --bad nicht */
   --on-accent: #FFFFFF;
   --on-warn: #1C1C1E;
   --accent-soft: rgba(58, 139, 219, .2);
@@ -51,7 +54,7 @@ html[data-theme="dark"] {
   --seg-on: #636366;
   --body-base: #222225;
   --body-line: #3E3E43;
-  --bubble: #3176BA; /* Sprechblase des Faultiers: Akzent etwas dunkler, damit weisse Schrift gut lesbar ist */
+  --bubble: var(--accent-fill); /* Sprechblase des Faultiers: dasselbe Blau wie die Knoepfe */
   --bubble-line: rgba(255, 255, 255, .6); /* duenner Rahmen, Gegenteil des Hintergrunds (dunkel: hell, hell: dunkel) */
   /* Glas (angelehnt an Apples Liquid Glass): nur fuer schwebende Elemente, Karten bleiben matt */
   --glass: rgba(30, 30, 32, .56);
@@ -77,11 +80,14 @@ html[data-theme="light"] {
   --card-2: #EEEEF0;
   --line: #C6C6C8;
   --text: #000000;
-  --text-2: #6A6A6F; /* mind. 4,5 : 1 auch auf den grauen Feldern (--card-2) */
+  --text-2: #636368; /* mind. 4,5 : 1 auch auf den grauen Feldern (--card-2) und im Suchfeld */
   --accent: #1560C2;
+  --accent-fill: var(--accent); /* im Hellen reicht das Akzentblau hinter weisser Schrift (6 : 1) */
+  --accent-ink: var(--accent); /* und als Schrift auf grauen Flaechen */
   --good: #28A745;
   --warn: #C9800E;
   --bad: #D9493D;
+  --bad-ink: #C8352B; /* rote Schrift: mind. 4,5 : 1 auch auf dem grauen Grund (--bad nur fuer Flaechen und Rahmen) */
   --on-accent: #FFFFFF;
   --on-warn: #FFFFFF;
   --accent-soft: rgba(21, 96, 194, .1);
@@ -98,7 +104,7 @@ html[data-theme="light"] {
   --seg-on: #FFFFFF;
   --body-base: #EFEFF2;
   --body-line: #BDBDC4;
-  --bubble: #1560C2;
+  --bubble: var(--accent-fill);
   --bubble-line: rgba(5, 30, 70, .55);
   --glass: rgba(255, 255, 255, .6);
   --glass-strong: rgba(255, 255, 255, .8);
@@ -236,19 +242,19 @@ body.no-tabbar .tabbar { display: none; }
   display: flex; align-items: center; justify-content: center; gap: 8px;
   width: 100%; min-height: 50px; padding: 0 20px;
   border-radius: var(--radius-btn);
-  background: var(--accent); color: var(--on-accent);
+  background: var(--accent-fill); color: var(--on-accent);
   font-size: 17px; font-weight: 600; text-align: center;
   transition: transform var(--t) var(--ease), opacity var(--t);
 }
 .btn:active { transform: scale(.98); opacity: .88; }
 .btn svg { width: 20px; height: 20px; }
 .btn[disabled] { opacity: .4; pointer-events: none; }
-.btn-secondary { background: var(--fill); color: var(--accent); }
+.btn-secondary { background: var(--fill); color: var(--accent-ink); }
 .sheet .btn-secondary { background: var(--card); } /* „Abbrechen“ im Blatt als eigene helle Gruppe wie bei iOS */
 .btn-card { background: var(--card); color: var(--accent); }
 .btn-danger { background: var(--bad); color: #fff; }
 .btn-text { background: none; color: var(--accent); min-height: 46px; box-shadow: none; }
-.btn-text.danger { color: var(--bad); }
+.btn-text.danger { color: var(--bad-ink); }
 .btn-sm { width: auto; min-height: 40px; padding: 0 14px; font-size: 15px; border-radius: var(--radius-sm); }
 .btn-row { display: flex; gap: 10px; }
 .btn-row > * { flex: 1; }
@@ -319,10 +325,10 @@ body.no-tabbar .tabbar { display: none; }
   font-size: 14px; font-weight: 500; white-space: nowrap;
 }
 button.chip::after { content: ""; position: absolute; inset: -5px 0; }
-.chip.on { background: var(--accent); color: var(--on-accent); box-shadow: none; }
+.chip.on { background: var(--accent-fill); color: var(--on-accent); box-shadow: none; }
 .chip.soft { background: var(--card-2); box-shadow: none; }
 .chip-sm { display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; background: var(--card-2); box-shadow: none; color: var(--text-2); }
-.chip-accent { background: var(--accent-soft); color: var(--accent); box-shadow: none; }
+.chip-accent { background: var(--accent-soft); color: var(--accent-ink); box-shadow: none; }
 .chip .dot { width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
 
 /* Listen */
@@ -376,7 +382,7 @@ select.input {
   border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(0, 0, 0, .22);
   transition: transform var(--t) var(--ease);
 }
-.switch input:checked + span { background: var(--accent); box-shadow: none; }
+.switch input:checked + span { background: var(--accent-fill); box-shadow: none; }
 .switch input:checked + span::after { transform: translateX(20px); }
 
 /* Stepper */
@@ -390,11 +396,11 @@ select.input {
 .banner {
   display: flex; align-items: center; gap: 12px;
   width: 100%; padding: 13px 14px 13px 16px; border-radius: var(--radius);
-  background: var(--accent); color: var(--on-accent);
+  background: var(--accent-fill); color: var(--on-accent);
   text-align: left;
 }
 .banner .grow { font-weight: 650; }
-.banner-sub { display: block; font-weight: 500; font-size: 14px; opacity: .85; margin-top: 1px; }
+.banner-sub { display: block; font-weight: 500; font-size: 14px; margin-top: 1px; }
 .banner svg { width: 20px; height: 20px; flex: none; }
 .banner-soft { background: var(--card); color: var(--text); box-shadow: var(--shadow), inset 0 0 0 1px var(--card-edge); }
 .banner-soft .banner-sub { color: var(--text-2); opacity: 1; }
@@ -477,6 +483,7 @@ select.input {
   display: flex; flex-direction: column;
   background: var(--sheet-bg);
   --card: var(--sheet-card); --card-2: var(--sheet-card-2);
+  --accent: var(--accent-ink); /* im Sheet steht Blau auf grauen Flaechen: hellere Tinte (Flaechen nutzen weiter --accent-fill) */
   border-radius: 22px 22px 0 0;
   box-shadow: 0 -1px 0 var(--card-edge), 0 -10px 40px rgba(0, 0, 0, .25);
   padding-bottom: var(--safe-bottom);
@@ -501,8 +508,8 @@ select.input {
 .action-title { text-align: center; color: var(--text-2); font-size: 14px; font-weight: 600; padding: 0 12px 12px; }
 .action-list .row { min-height: 54px; font-size: 17px; font-weight: 600; justify-content: flex-start; gap: 14px; }
 .action-list .row svg { width: 22px; height: 22px; color: var(--text-2); flex: none; }
-.action-list .row.danger svg { color: var(--bad); }
-.action-list .row.danger { color: var(--bad); }
+.action-list .row.danger svg { color: var(--bad-ink); }
+.action-list .row.danger { color: var(--bad-ink); }
 
 /* Meldung oben */
 .toast {
@@ -654,7 +661,7 @@ html[data-theme="light"] {
 .chart-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 6px; font-size: 13px; color: var(--text-2); }
 .trend { display: inline-flex; align-items: center; gap: 2px; font-weight: 700; white-space: nowrap; }
 .trend svg { width: 14px; height: 14px; }
-.trend.up { color: var(--good); }
+.trend.up { color: var(--good-ink); }
 .trend.down { color: var(--text-2); }
 .chart-foot { margin-top: 8px; font-size: 12px; line-height: 1.35; color: var(--text-2); }
 
@@ -704,7 +711,7 @@ html[data-theme="light"] {
 /* ---------- Formulare ---------- */
 .input.invalid, .card.invalid { box-shadow: inset 0 0 0 1.5px var(--bad); }
 .input.invalid { border-color: var(--bad); }
-.field-error { color: var(--bad); font-size: 13px; font-weight: 600; padding-left: 2px; }
+.field-error { color: var(--bad-ink); font-size: 13px; font-weight: 600; padding-left: 2px; }
 .field-hint { color: var(--text-2); font-size: 12.5px; line-height: 1.35; padding-left: 2px; }
 .hint-inline { font-weight: 500; }
 .input-unit { position: relative; }
@@ -713,12 +720,12 @@ html[data-theme="light"] {
 .body-map.single { grid-template-columns: 1fr; }
 .edit-fig .body-fig { max-height: 330px; }
 .tap-status { min-height: 20px; margin: 6px 0 8px; text-align: center; font-size: 14px; font-weight: 650; color: var(--accent); }
-.m-chip small { font-size: 12px; font-weight: 500; opacity: .85; }
-.m-chip.pri { background: var(--accent); color: var(--on-accent); box-shadow: none; }
-.m-chip.sec { background: var(--accent-soft); color: var(--accent); box-shadow: none; }
+.m-chip small { font-size: 12px; font-weight: 500; }
+.m-chip.pri { background: var(--accent-fill); color: var(--on-accent); box-shadow: none; }
+.m-chip.sec { background: var(--accent-soft); color: var(--accent-ink); box-shadow: none; }
 
 /* Vollbild-Muskelauswahl: Figur fuellt den freien Platz, darunter Status, Legende, Auswahl */
-.mp-open { flex: none; gap: 6px; padding: 0 12px; color: var(--accent); }
+.mp-open { flex: none; gap: 6px; padding: 0 12px; color: var(--accent-ink); }
 .mp-open svg { width: 18px; height: 18px; }
 .mp-sheet .sheet-body { display: flex; flex-direction: column; overflow: hidden; padding-bottom: calc(14px + var(--safe-bottom)); }
 .mp { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
@@ -756,7 +763,7 @@ html[data-theme="light"] {
 .tpl-name { font-weight: 650; font-size: 16px; line-height: 1.25; }
 .ss-badge {
   display: inline-grid; place-items: center; min-width: 28px; height: 22px; padding: 0 6px; margin-right: 8px;
-  border-radius: 7px; background: var(--accent); color: var(--on-accent);
+  border-radius: 7px; background: var(--accent-fill); color: var(--on-accent);
   font-size: 12px; font-weight: 700; vertical-align: 1px;
 }
 .tpl-fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 18px; margin-top: 8px; padding-left: 2px; }
@@ -786,11 +793,12 @@ html[data-theme="light"] {
 .picker-list { padding: 4px 0 14px; }
 .picker-foot { position: sticky; bottom: 0; z-index: 2; padding: 12px 0 14px; background: linear-gradient(to bottom, transparent, var(--sheet-bg) 16px); }
 .pick-row.sel { background: var(--accent-soft); }
+.pick-row.sel .row-sub { color: color-mix(in srgb, var(--text) 75%, transparent); } /* Grau reicht auf der Toenung nicht */
 .pick-check {
   width: 26px; height: 26px; border-radius: 50%; flex: none; display: grid; place-items: center;
   box-shadow: inset 0 0 0 1.5px var(--line); font-size: 13px; font-weight: 700; color: var(--on-accent);
 }
-.pick-row.sel .pick-check { background: var(--accent); box-shadow: none; }
+.pick-row.sel .pick-check { background: var(--accent-fill); box-shadow: none; }
 .pick-check svg { width: 16px; height: 16px; }
 .pick-create { color: var(--accent); font-weight: 650; }
 .pick-create svg { width: 20px; height: 20px; flex: none; }
@@ -839,7 +847,7 @@ html[data-theme="light"] {
 .wu-text { display: flex; flex-direction: column; min-width: 0; }
 .wu-title { font-size: 17px; font-weight: 700; letter-spacing: -.01em; line-height: 1.25; }
 .wu-sub { margin-top: 1px; font-size: 13px; font-weight: 600; color: var(--text-2); font-variant-numeric: tabular-nums; }
-.wu-card.complete .wu-sub { color: var(--good); }
+.wu-card.complete .wu-sub { color: var(--good-ink); }
 .wu-card.complete .wu-disc { background: color-mix(in srgb, var(--good) 15%, transparent); color: var(--good); }
 .wu-chev { display: grid; color: var(--text-2); }
 .wu-chev svg { width: 20px; height: 20px; transition: transform 260ms var(--ease); }
@@ -857,7 +865,7 @@ html[data-theme="light"] {
 .wu-name { flex: 1; min-width: 0; transition: color 150ms; }
 .wu-row.done .wu-name { color: var(--text-2); }
 .wu-tag { flex: none; display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; background: var(--card-2); font-size: 11.5px; font-weight: 650; letter-spacing: 0; text-transform: none; color: var(--text-2); }
-.wu-label .wu-tag { background: var(--accent-soft); color: var(--accent); }
+.wu-label .wu-tag { background: var(--accent-soft); color: var(--accent-ink); }
 
 .ex-card { padding: 14px 14px 10px; }
 .ex-title { display: flex; align-items: flex-start; gap: 6px; }
@@ -1194,7 +1202,7 @@ html[data-theme="light"] :is(.sloth-tile, .sloth-cal, .sloth-bar) { filter: drop
 .bw-goal .row-title { font-size: 15px; }
 .bw-goal .row-sub { font-size: 13px; }
 .bw-goal .row-value strong { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; }
-.bw-goal.done .row-value strong { color: var(--good); }
+.bw-goal.done .row-value strong { color: var(--good-ink); }
 .bw-goal .row-value svg { width: 15px; height: 15px; }
 .bw-goal.add { color: var(--accent); justify-content: flex-start; }
 .bw-goal.add svg { width: 20px; height: 20px; }
@@ -1213,7 +1221,7 @@ html[data-theme="light"] :is(.sloth-tile, .sloth-cal, .sloth-bar) { filter: drop
 .bw-num span { font-size: 17px; }
 .bw-save { width: auto; flex: none; min-height: 56px; padding: 0 18px; }
 .bw-hint { min-height: 18px; margin-top: 8px; padding-left: 2px; font-size: 13px; font-weight: 600; color: var(--text-2); }
-.bw-hint.err { color: var(--bad); }
+.bw-hint.err { color: var(--bad-ink); }
 .pulse-soft { animation: softPulse 1.2s ease; }
 @keyframes softPulse {
   0%, 100% { box-shadow: var(--shadow), inset 0 0 0 1px var(--card-edge); }
@@ -1320,7 +1328,7 @@ a.sd-name:active { opacity: .6; }
 .st-value .unit { font-size: 15px; }
 .st-sub { display: flex; align-items: flex-start; gap: 3px; margin-top: 7px; font-size: 12px; font-weight: 600; line-height: 1.3; color: var(--text-2); }
 .st-sub svg { width: 13px; height: 13px; flex: none; margin-top: 1px; }
-.st-sub.up { color: var(--good); }
+.st-sub.up { color: var(--good-ink); }
 .st-note { margin: -4px 4px 0; font-size: 12px; line-height: 1.35; color: var(--text-2); }
 .st-chart-card { padding: 16px 14px 12px; }
 .st-chart-card .card-sub { font-size: 13px; }
@@ -1369,7 +1377,7 @@ html[data-theme="light"] { --kind-upper: #4659E6; --kind-lower: #1F86CF; --kind-
 .filter-btn.on { color: var(--accent); }
 .filter-btn .badge {
   position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; padding: 0 5px;
-  border-radius: 999px; background: var(--accent); color: var(--on-accent);
+  border-radius: 999px; background: var(--accent-fill); color: var(--on-accent);
   font-size: 11px; font-weight: 700; line-height: 18px; text-align: center;
 }
 .link-btn.inline { min-height: 0; margin-left: 8px; font-size: 13px; vertical-align: baseline; }
