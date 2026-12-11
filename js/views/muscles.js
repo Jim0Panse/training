@@ -1,22 +1,59 @@
-// Muskel-Mensch gross: Woche (mit KW-Blaettern) oder Erholung, darunter Liste aller Muskeln.
+// Muskel-Mensch gross: Woche (KW blaettern per Wischen oder Pfeil) oder Erholung, darunter Liste aller
+// Muskeln. In der Erholung zeigt eine Karte das naechste Training im Hauptsport und ob die Muskeln,
+// die es beansprucht, bis dahin erholt sind.
 
 import * as db from '../db.js';
 import { topbar } from '../components/header.js';
 import { bodyMapHTML, weekClasses, weekLevel, legendWeek, legendRecovery } from '../components/body-map.js';
 import { bodyModeSeg, getBodyMode, setBodyMode } from '../components/body-card.js';
 import { weekSets, recovery, recoveryClasses, RECOVERY_LABEL } from '../lib/muscle-load.js';
-import { MUSCLES } from '../data/muscles.js';
+import { MUSCLES, MUSCLE, muscleName } from '../data/muscles.js';
 import { isoWeek, startOfWeek, addDays, fmtDayMonthShort, fmtNum, fmtHours } from '../lib/format.js';
+import { sport, nextSlot, dayLabel, sportLoad, defaultMin } from '../lib/sport.js';
 import { on, esc } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
+import { pager } from '../lib/pager.js';
 
 let rememberedWeek = null; // beim Zurueckkehren aus dem Muskel-Detail dieselbe Woche zeigen
+
+/** Hinweis unter den Wochen-Saetzen: was zaehlt, und ob der Hauptsport mitzaehlt */
+function weekNote() {
+  const sp = sport();
+  let t = 'Hauptmuskel zählt 1 Satz, Nebenmuskel 0,5 – ohne Aufwärmsätze. Sprung- und Explosivsätze zählen nur für die Erholung.';
+  if (sp && sp.countWeek) t += ` ${esc(sp.name)} zählt mit: je Training etwa ${esc(fmtNum(sportLoad(defaultMin(sp), sp), 1))} Sätze für die Hauptmuskeln.`;
+  else if (sp) t += ` ${esc(sp.name)} zählt nur für die Erholung.`;
+  return `<p class="small muted mt-12 center">${t}</p>`;
+}
+
+/** Erholung: naechstes Training im Hauptsport und ob seine Hauptmuskeln bis dahin erholt sind */
+function sportPlanHTML(rec) {
+  const sp = sport();
+  if (!sp) return '';
+  const now = new Date();
+  const n = nextSlot(now);
+  const pri = (sp.primary || []).filter((id) => MUSCLE[id]);
+  let when = 'Noch keine Trainingszeit', msg = 'Trag deine Trainingszeiten ein, dann siehst du hier, ob deine Muskeln bis dahin erholt sind.';
+  if (n) {
+    const hrs = Math.max(0, (n.startAt - now) / 36e5);
+    const late = pri.filter((id) => rec[id] && (rec[id].status === 'tired' || rec[id].status === 'almost') && rec[id].recoveredInH > hrs);
+    when = `${dayLabel(n.startAt, now)}, ${n.start}–${n.end} Uhr`;
+    msg = !pri.length ? 'Wähle unter „Hauptsport“, welche Muskeln es beansprucht.'
+      : late.length ? `Bis dahin noch nicht erholt: ${late.map(muscleName).join(', ')}.`
+      : `${pri.map(muscleName).join(', ')}: bis dahin erholt.`;
+  }
+  return `<a class="card card-tap sport-plan mt-12" href="#/sport" data-zoom="sport">
+      <span class="icon-disc sport">${icon('sport')}</span>
+      <span class="grow"><span class="sp-k">${esc(sp.name)} · nächstes Training</span>
+        <span class="row-title">${esc(when)}</span><span class="row-sub">${esc(msg)}</span></span>${icon('chevronRight', 'chev')}
+    </a>`;
+}
 
 export function render(root, params, { isBack } = {}) {
   root.classList.add('has-topbar');
   let mode = getBodyMode();
   let week = isBack && rememberedWeek ? rememberedWeek : startOfWeek(new Date());
+  const isCurrent = () => week.getTime() === startOfWeek(new Date()).getTime();
 
   const row = (m, cls, value, sub = '') => `<button class="row muscle-row" data-muscle="${m.id}">
       <span class="dot ${cls || ''}"></span>
@@ -25,8 +62,7 @@ export function render(root, params, { isBack } = {}) {
 
   const draw = () => {
     rememberedWeek = week;
-    const isCurrent = week.getTime() === startOfWeek(new Date()).getTime();
-    let classes, rows;
+    let classes, rows, rec;
     if (mode === 'week') {
       const sets = weekSets(week);
       classes = weekClasses(sets);
@@ -34,7 +70,7 @@ export function render(root, params, { isBack } = {}) {
         .sort((a, b) => b.v - a.v || a.m.name.localeCompare(b.m.name, 'de'))
         .map(({ m, v }) => row(m, weekLevel(v), v ? `${fmtNum(v, 1)} ${v === 1 ? 'Satz' : 'Sätze'}` : '–'));
     } else {
-      const rec = recovery(new Date());
+      rec = recovery(new Date());
       classes = recoveryClasses(rec);
       rows = MUSCLES.map((m) => ({ m, r: rec[m.id] }))
         .sort((a, b) => b.r.fatigue - a.r.fatigue || a.m.name.localeCompare(b.m.name, 'de'))
@@ -48,26 +84,35 @@ export function render(root, params, { isBack } = {}) {
       ${mode === 'week' ? `
         <div class="week-nav mt-12">
           <button class="icon-btn" data-week="-1" aria-label="Vorherige Woche">${icon('chevronLeft')}</button>
-          <div class="label"><strong>KW ${isoWeek(week).week}${isCurrent ? '\u2003diese Woche' : ''}</strong>
+          <div class="label"><strong>KW ${isoWeek(week).week}${isCurrent() ? ' diese Woche' : ''}</strong>
             <span>${fmtDayMonthShort(week)} – ${fmtDayMonthShort(end)}</span></div>
-          <button class="icon-btn" data-week="1" ${isCurrent ? 'disabled' : ''} aria-label="Nächste Woche">${icon('chevronRight')}</button>
+          <button class="icon-btn" data-week="1" ${isCurrent() ? 'disabled' : ''} aria-label="Nächste Woche">${icon('chevronRight')}</button>
         </div>` : '<div class="mt-12"></div>'}
-      <div class="card body-big" data-zoom-hero="muskeln">
+      <div class="card body-big${mode === 'week' ? ' pageable' : ''}" data-zoom-hero="muskeln">
         ${bodyMapHTML({ classes, cls: 'tappable', hit: true })}
         <div class="mt-12">${mode === 'week' ? legendWeek() : legendRecovery()}</div>
       </div>
-      ${mode === 'recovery' ? `<div class="info-note mt-12">${icon('info')}<span>Richtwert auf Basis von Trainingsvolumen und typischer Erholungszeit der Muskelgruppe – dein Körpergefühl geht vor.</span></div>` : ''}
+      ${mode === 'recovery' ? `${sportPlanHTML(rec)}<div class="info-note mt-12">${icon('info')}<span>Richtwert auf Basis von Trainingsvolumen und typischer Erholungszeit der Muskelgruppe – dein Körpergefühl geht vor.</span></div>` : ''}
       <h2 class="section-title">${mode === 'week' ? 'Effektive Sätze' : 'Status'}</h2>
-      <div class="list">${rows.join('')}</div>
-      ${mode === 'week' ? '<p class="small muted mt-12 center">Hauptmuskel zählt 1 Satz, Nebenmuskel 0,5 – nur Kraftübungen, ohne Aufwärmsätze. Sprung- und Explosivsätze zählen nur für die Erholung.</p>' : ''}`;
+      <div class="list muscle-list">${rows.join('')}</div>
+      ${mode === 'week' ? weekNote() : ''}`;
   };
 
   draw();
+
+  // Wochen blaettern: die Figur folgt dem Finger, Pfeile gleiten genauso
+  const pg = pager(root, {
+    el: () => (mode === 'week' ? root.querySelector('.body-big') : null),
+    canGo: (dir) => dir < 0 || !isCurrent(),
+    go: (dir) => { week = addDays(week, 7 * dir); draw(); },
+    also: () => [root.querySelector('.week-nav .label'), root.querySelector('.muscle-list')],
+  });
+
   const offs = [
     on(root, 'click', '[data-bodymode]', (e, b) => { mode = b.dataset.bodymode; setBodyMode(mode); draw(); }),
-    on(root, 'click', '[data-week]', (e, b) => { week = addDays(week, 7 * Number(b.dataset.week)); draw(); }),
+    on(root, 'click', '[data-week]', (e, b) => pg.slide(Number(b.dataset.week))),
     on(root, 'click', '[data-muscle]', (e, b) => navigate('#/muskel/' + b.dataset.muscle)),
     db.subscribe(draw),
   ];
-  return () => offs.forEach((f) => f());
+  return () => { offs.forEach((f) => f()); pg.destroy(); };
 }

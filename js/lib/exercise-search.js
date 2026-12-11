@@ -27,10 +27,11 @@ export function filterExercises({ q = '', group = null, cat = null, archived = f
   }).sort(byName);
 }
 
-/** Unterzeile: „Plyometrie  Quadrizeps, Gesäß  Langhantel“ – Teile durch ein Geviert-Leerzeichen (U+2003) getrennt */
+/** Unterzeile: „Mobilität  Quadrizeps, Gesäß  Langhantel“ – Teile durch ein Geviert-Leerzeichen (U+2003) getrennt.
+ *  Die Art steht nur bei Mobilitaet und Cardio da; Kraft und Plyometrie brauchen keine Kennzeichnung. */
 export function exerciseMeta(ex) {
   const parts = [];
-  if (ex.category !== 'kraft') parts.push(CATEGORIES[ex.category]);
+  if (ex.category !== 'kraft' && ex.category !== 'plyometrie') parts.push(CATEGORIES[ex.category]);
   if (ex.primary.length) parts.push(ex.primary.map(muscleName).join(', '));
   if (EQUIPMENT[ex.equipment]) parts.push(EQUIPMENT[ex.equipment]);
   return parts.join('\u2003');

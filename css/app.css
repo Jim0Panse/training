@@ -18,6 +18,7 @@
   --tabbar-h: 64px; /* schwebende Pille inkl. Abstand zum Rand */
   --kb: 0px;
   --ease: cubic-bezier(.22, .8, .24, 1);
+  --spring: cubic-bezier(.3, 1.35, .5, 1); /* federt leicht ueber das Ziel */
   --t: 200ms;
 }
 
@@ -65,6 +66,12 @@ html[data-theme="dark"] {
   --glass-shadow: 0 10px 30px rgba(0, 0, 0, .45);
   --glass-lens: rgba(255, 255, 255, .1); /* Linse unter dem aktiven Tab */
   --glass-tab: rgba(30, 30, 32, .5); /* Tab-Leiste: durchsichtiger, der Inhalt schimmert beim Scrollen durch */
+  --glass-sheen: rgba(255, 255, 255, .1); /* Glanz oben links (Segment-Rinne, Linse) */
+  --glass-rim: rgba(255, 255, 255, .1); /* feiner heller Rand der Segment-Rinne */
+  --glass-depth: rgba(0, 0, 0, .35); /* Tiefe innen unten */
+  --knob-shadow: 0 2px 7px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .14);
+  --knob-shadow-up: 0 6px 18px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .16); /* gedrueckt: waechst ueber die Rinne */
+  --ink: rgba(120, 170, 255, .18); /* Farbkreis beim Druecken (press.js) */
   --pill: #2C2C2E; /* schwebende Pausen-Leiste */
   --switch-off: #39393D;
   --fill: rgba(118, 118, 128, .24); /* graue Knopfflaeche, durchscheinend wie bei iOS: sichtbar auf Karte und Grund */
@@ -72,6 +79,9 @@ html[data-theme="dark"] {
   --good-ink: #34C759;
   --warn-ink: var(--warn); /* orange Schrift und Symbole; im Dunkeln reicht --warn */
   --goal: #EFCB52; /* Zielgewicht im Graphen: Gold, gelber als --warn */
+  --sport: #C77DFF; /* Hauptsport (Kalender, Sport-Karte): Violett, klar neben dem Akzentblau */
+  --sport-soft: rgba(199, 125, 255, .18);
+  --sport-fill: #8E3FD0; /* hinter weisser Schrift */
 }
 
 html[data-theme="light"] {
@@ -115,6 +125,12 @@ html[data-theme="light"] {
   --glass-shadow: 0 10px 28px rgba(0, 0, 0, .13);
   --glass-lens: rgba(21, 96, 194, .1);
   --glass-tab: rgba(255, 255, 255, .55);
+  --glass-sheen: rgba(255, 255, 255, .6);
+  --glass-rim: rgba(255, 255, 255, .8);
+  --glass-depth: rgba(0, 0, 0, .07);
+  --knob-shadow: 0 2px 7px rgba(0, 0, 0, .13), inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 0 0 .5px rgba(0, 0, 0, .04);
+  --knob-shadow-up: 0 6px 16px rgba(0, 0, 0, .2), inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 0 0 .5px rgba(0, 0, 0, .05);
+  --ink: rgba(21, 96, 194, .14);
   --pill: #1C1C1E;
   --switch-off: #E3E3E8;
   --fill: rgba(118, 118, 128, .12);
@@ -122,6 +138,9 @@ html[data-theme="light"] {
   --good-ink: #1A7431; /* 5 : 1 auf --good-soft */
   --warn-ink: #925900; /* orange Schrift und Symbole auf hellem Grund: mindestens 4,5 : 1, auch auf Toenungen (--warn nur fuer Punkte und Flaechen) */
   --goal: #B38600; /* dunkleres Gold: auf Weiss mindestens 3 : 1 */
+  --sport: #8E3FD0; /* auf Weiss und Grau auch als Schrift mind. 4,5 : 1 */
+  --sport-soft: rgba(142, 63, 208, .1);
+  --sport-fill: #8E3FD0;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -168,6 +187,7 @@ svg { display: block; }
   position: fixed; top: 0; left: 0; right: 0; z-index: 60;
   height: var(--safe-top); background: var(--bg);
   pointer-events: none;
+  view-transition-name: scrim; /* steht beim Seitenwechsel still */
 }
 
 /* ---------- Layout ---------- */
@@ -229,8 +249,7 @@ body.no-tabbar .tabbar { display: none; }
   padding: 16px;
   box-shadow: var(--shadow), inset 0 0 0 1px var(--card-edge);
 }
-.card-tap { transition: transform var(--t) var(--ease); cursor: pointer; }
-.card-tap:active { transform: scale(.985); }
+.card-tap { cursor: pointer; } /* Druecken: press.js */
 .card-title { font-size: 17px; font-weight: 600; }
 .card-sub { color: var(--text-2); font-size: 15px; margin-top: 2px; }
 
@@ -246,16 +265,17 @@ body.no-tabbar .tabbar { display: none; }
   border-radius: var(--radius-btn);
   background: var(--accent-fill); color: var(--on-accent);
   font-size: 17px; font-weight: 600; text-align: center;
-  transition: transform var(--t) var(--ease), opacity var(--t);
+  transition: opacity var(--t);
+  --ink: rgba(255, 255, 255, .3); /* Farbkreis auf Blau: Weiss */
 }
-.btn:active { transform: scale(.98); opacity: .88; }
 .btn svg { width: 20px; height: 20px; }
 .btn[disabled] { opacity: .4; pointer-events: none; }
-.btn-secondary { background: var(--fill); color: var(--accent-ink); }
+.btn-secondary { background: var(--fill); color: var(--accent-ink); --ink: var(--accent-soft); }
 .sheet .btn-secondary { background: var(--card); } /* „Abbrechen“ im Blatt als eigene helle Gruppe wie bei iOS */
-.btn-card { background: var(--card); color: var(--accent); }
+.btn-card { background: var(--card); color: var(--accent); --ink: var(--accent-soft); }
 .btn-danger { background: var(--bad-fill); color: #fff; }
-.btn-text { background: none; color: var(--accent); min-height: 46px; box-shadow: none; }
+.btn-text { background: none; color: var(--accent); min-height: 46px; box-shadow: none; --ink: var(--accent-soft); }
+.btn-text.danger { --ink: color-mix(in srgb, var(--bad) 16%, transparent); }
 .btn-text.danger { color: var(--bad-ink); }
 .btn-sm { width: auto; min-height: 40px; padding: 0 14px; font-size: 15px; border-radius: var(--radius-sm); }
 .btn-row { display: flex; gap: 10px; }
@@ -265,9 +285,8 @@ body.no-tabbar .tabbar { display: none; }
   width: 44px; height: 44px; border-radius: 50%;
   display: grid; place-items: center; flex: none;
   background: var(--card); color: var(--accent);
-  transition: transform var(--t) var(--ease), background var(--t);
+  transition: background var(--t);
 }
-.icon-btn:active { transform: scale(.92); }
 .icon-btn svg { width: 22px; height: 22px; }
 .icon-btn.plain { background: none; box-shadow: none; color: var(--text-2); }
 .icon-btn.sm { width: 36px; height: 36px; }
@@ -275,35 +294,44 @@ body.no-tabbar .tabbar { display: none; }
 
 .link-btn { color: var(--accent); font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }
 
-/* Segment-Umschalter. Mit seg.js (.has-knob) traegt ein eigener Knopf den hellen Hintergrund: Er
-   gleitet federnd zum gewaehlten Feld, waechst beim Druecken und laesst sich ziehen. Waagrechtes
-   Ziehen gehoert ihm, senkrecht wird weiter gescrollt. */
+/* Segment-Umschalter: Glasrinne, darin gleitet eine helle Pille (seg.js, .has-knob). Sie federt zum
+   gewaehlten Feld, waechst beim Druecken wie ein heller Rahmen ueber die Rinne hinaus und laesst sich
+   ziehen. Waagrechtes Ziehen gehoert ihr, senkrecht wird weiter gescrollt.
+   Ausnahme von der Flat Group Rule (DESIGN.md): Die Rinne ist Glas, auch wenn sie im Inhalt liegt.
+   In Karten bleibt sie flach, dort scheint nichts durch. */
 .seg {
-  position: relative; display: flex; gap: 2px; padding: 2px;
-  background: var(--seg-bg); border-radius: 9px;
+  position: relative; display: flex; gap: 2px; padding: 3px;
+  background-color: var(--seg-bg);
+  background-image: radial-gradient(120% 120% at 20% -20%, var(--glass-sheen), transparent 60%);
+  -webkit-backdrop-filter: blur(7px) saturate(180%);
+  backdrop-filter: blur(7px) saturate(180%);
+  box-shadow: inset 0 1px .5px var(--glass-hi), inset 0 0 0 .5px var(--glass-rim), inset 0 -6px 12px -10px var(--glass-depth), 0 6px 18px -12px rgba(0, 0, 0, .3);
+  border-radius: 14px;
   touch-action: pan-y; -webkit-user-select: none; user-select: none;
 }
+.card .seg { background-image: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
 .seg button {
   position: relative; flex: 1; min-height: 34px; padding: 0 8px;
-  border-radius: 7px; text-align: center;
+  border-radius: 11px; text-align: center;
   font-size: 14px; font-weight: 600; color: var(--text);
   transition: background var(--t), color var(--t);
 }
-.seg button.on { background: var(--seg-on); color: var(--text); box-shadow: 0 3px 8px rgba(0, 0, 0, .12), 0 3px 1px rgba(0, 0, 0, .04); }
+.seg button.on { background: var(--seg-on); color: var(--text); box-shadow: var(--knob-shadow); }
 .seg button::after { content: ""; position: absolute; inset: -5px 0; } /* Tippflaeche 44 px */
 .seg.sm button { min-height: 30px; font-size: 13px; }
-.seg.has-knob > button { transition: color 200ms, scale 460ms cubic-bezier(.3, 1.3, .5, 1); }
+.seg.has-knob > button { transition: color 200ms, scale 460ms var(--spring); }
 .seg.has-knob > button.on { background: none; box-shadow: none; }
 /* Lage und Breite setzt seg.js; die sichtbare Pille ist ::before, damit sie unabhaengig vom Gleiten wachsen kann */
-.seg-knob { position: absolute; left: 0; top: 2px; bottom: 2px; pointer-events: none; }
+.seg-knob { position: absolute; left: 0; top: 3px; bottom: 3px; pointer-events: none; }
 .seg-knob::before {
-  content: ""; position: absolute; inset: 0; border-radius: 7px;
-  background: var(--seg-on); box-shadow: 0 3px 8px rgba(0, 0, 0, .12), 0 3px 1px rgba(0, 0, 0, .04);
-  transition: inset 460ms cubic-bezier(.3, 1.3, .5, 1), border-radius 460ms cubic-bezier(.3, 1.3, .5, 1), box-shadow 300ms;
+  content: ""; position: absolute; inset: 0; border-radius: 11px;
+  background: var(--seg-on); box-shadow: var(--knob-shadow);
+  transition: inset 460ms var(--spring), border-radius 460ms var(--spring), box-shadow 300ms;
 }
-/* Gedrueckt und beim Ziehen: Pille und Schrift wachsen schnell, beim Loslassen federn sie zurueck */
+/* Gedrueckt und beim Ziehen: Pille und Schrift wachsen schnell, die Pille ragt als heller Rahmen
+   ueber die Rinne hinaus; beim Loslassen federn beide zurueck */
 .seg.pressing .seg-knob::before {
-  inset: -3px -4px; border-radius: 9px; box-shadow: 0 3px 12px rgba(0, 0, 0, .2);
+  inset: -4px -5px; border-radius: 15px; box-shadow: var(--knob-shadow-up);
   transition-duration: 140ms; transition-timing-function: ease-out;
 }
 .seg.pressing > button { transition: color 200ms, scale 140ms ease-out; }
@@ -327,7 +355,7 @@ body.no-tabbar .tabbar { display: none; }
   font-size: 14px; font-weight: 500; white-space: nowrap;
 }
 button.chip::after { content: ""; position: absolute; inset: -5px 0; }
-.chip.on { background: var(--accent-fill); color: var(--on-accent); box-shadow: none; }
+.chip.on { background: var(--accent-fill); color: var(--on-accent); box-shadow: none; --ink: rgba(255, 255, 255, .3); }
 .chip.soft { background: var(--card-2); box-shadow: none; }
 .chip-sm { display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; background: var(--card-2); box-shadow: none; color: var(--text-2); }
 .chip-accent { background: var(--accent-soft); color: var(--accent-ink); box-shadow: none; }
@@ -345,7 +373,6 @@ button.chip::after { content: ""; position: absolute; inset: -5px 0; }
   content: ""; position: absolute; top: 0; left: 16px; right: 0;
   height: 1px; background: var(--line); transform: scaleY(.6); transform-origin: top;
 }
-button.row:active, a.row:active { background: var(--card-2); }
 .row-title { font-weight: 600; font-size: 16px; }
 .row-sub { color: var(--text-2); font-size: 14px; margin-top: 1px; }
 .row-value { color: var(--text-2); font-size: 15px; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -390,7 +417,6 @@ select.input {
 /* Stepper */
 .stepper { display: inline-flex; align-items: center; gap: 2px; background: var(--card-2); border-radius: var(--radius-sm); padding: 2px; }
 .stepper button { width: 40px; height: 40px; border-radius: 8px; display: grid; place-items: center; color: var(--text); }
-.stepper button:active { background: var(--line); }
 .stepper button svg { width: 18px; height: 18px; }
 .stepper output { min-width: 28px; text-align: center; font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; }
 
@@ -400,11 +426,12 @@ select.input {
   width: 100%; padding: 13px 14px 13px 16px; border-radius: var(--radius);
   background: var(--accent-fill); color: var(--on-accent);
   text-align: left;
+  --ink: rgba(255, 255, 255, .3);
 }
 .banner .grow { font-weight: 650; }
 .banner-sub { display: block; font-weight: 500; font-size: 14px; margin-top: 1px; }
 .banner svg { width: 20px; height: 20px; flex: none; }
-.banner-soft { background: var(--card); color: var(--text); box-shadow: var(--shadow), inset 0 0 0 1px var(--card-edge); }
+.banner-soft { background: var(--card); color: var(--text); box-shadow: var(--shadow), inset 0 0 0 1px var(--card-edge); --ink: var(--accent-soft); }
 .banner-soft .banner-sub { color: var(--text-2); opacity: 1; }
 .banner .banner-action { font-weight: 700; white-space: nowrap; }
 .banner-soft .banner-action { color: var(--accent); }
@@ -441,24 +468,32 @@ select.input {
   background-color: var(--glass-tab);
   -webkit-backdrop-filter: blur(5px) saturate(180%);
   backdrop-filter: blur(5px) saturate(180%);
+  touch-action: none; /* Ziehen der Linse (tabbar.js): weder scrollen noch zurueckwischen */
+  view-transition-name: tabbar; /* steht beim Seitenwechsel still */
 }
+/* Linse: heller Glastropfen unter dem aktiven Tab; dehnt sich beim Wechsel unterwegs (.moving) */
 .tabbar::before {
   content: ""; position: absolute; top: 5px; bottom: 5px; left: 5px;
   width: calc((100% - 10px) / var(--tab-n, 4));
   border-radius: 26px;
-  background: var(--glass-lens);
-  box-shadow: inset 0 1px 0 var(--glass-hi);
+  background-color: var(--glass-lens);
+  background-image: radial-gradient(110% 100% at 30% 0%, var(--glass-sheen), transparent 60%);
+  box-shadow: inset 0 1px .5px var(--glass-hi), inset 0 0 0 .5px var(--glass-rim), 0 4px 12px -6px rgba(0, 0, 0, .25);
   transform: translateX(calc(var(--tab-i, 0) * 100%));
   opacity: 0;
 }
 .tabbar.has-active::before { opacity: 1; }
-.tabbar.ready::before { transition: transform 460ms cubic-bezier(.3, 1.3, .5, 1), opacity 200ms; }
+.tabbar.ready::before { transition: transform 500ms var(--spring), opacity 200ms; }
+.tabbar.moving::before { animation: lens-stretch 520ms var(--ease); }
+@keyframes lens-stretch {
+  0% { scale: 1 1; } 30% { scale: 1.22 .86; } 62% { scale: .96 1.05; } 100% { scale: 1 1; }
+}
 .tab {
   position: relative; flex: 1; min-width: 0;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   min-height: 52px;
   color: var(--text-2); font-size: 11px; font-weight: 600; letter-spacing: .01em;
-  transition: color 200ms, transform 460ms cubic-bezier(.3, 1.3, .5, 1);
+  transition: color 200ms, transform 460ms var(--spring);
 }
 .tab svg { width: 24px; height: 24px; }
 .tab.on { color: var(--accent); }
@@ -466,6 +501,10 @@ select.input {
 .tab.pressing { transform: scale(1.1); transition: color 200ms, transform 140ms ease-out; }
 .tabbar.pressing::before { transform: translateX(calc(var(--tab-i, 0) * 100%)) scale(1.1); }
 .tabbar.ready.pressing::before { transition: transform 140ms ease-out, opacity 200ms; }
+/* Gezogen: Die Linse folgt dem Finger, der Tab darunter leuchtet auf */
+.tabbar.dragging::before, .tabbar.ready.dragging::before { transform: translateX(var(--lens-x, 0px)) scale(1.1); transition: opacity 200ms; }
+.tabbar.dragging .tab.on:not(.over) { color: var(--text-2); transform: none; }
+.tabbar.dragging .tab.over { color: var(--accent); transform: scale(1.1); transition: color 120ms, transform 140ms ease-out; }
 /* Ohne Unschaerfe (alter Browser) oder mit „Transparenz reduzieren“: Glas wird deckend */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   html[data-theme] { --glass: var(--card-2); --glass-strong: var(--card-2); --glass-tab: var(--card-2); }
@@ -536,6 +575,27 @@ body.no-tabbar .update-bar { bottom: calc(var(--safe-bottom) + 90px); }
 
 /* Platzhalter fuer noch nicht gebaute Ansichten */
 .placeholder { padding: 40px 12px; text-align: center; color: var(--text-2); }
+
+/* ---------- Tastenfeedback (js/components/press.js) ----------
+   Gedrueckt gibt alles etwas nach (je groesser, desto weniger), beim Loslassen federt es leicht ueber
+   seine Groesse hinaus zurueck. Vom Finger aus breitet sich ein Farbkreis (--ink) aus, bis er die
+   Flaeche fuellt. Eigene scale-Eigenschaft, damit transform frei bleibt (z. B. fuers Wegwischen). */
+.press-down { scale: var(--press-s, .96); transition: scale 110ms cubic-bezier(.3, .7, .4, 1); }
+.press-release { animation: press-spring 520ms var(--spring); }
+@keyframes press-spring {
+  0% { scale: var(--press-s, .96); }
+  40% { scale: calc(1 + (1 - var(--press-s, .96)) * .4); }
+  100% { scale: 1; }
+}
+.ink { position: absolute; inset: 0; z-index: -1; border-radius: inherit; overflow: hidden; pointer-events: none; }
+.ink i {
+  position: absolute; left: var(--x); top: var(--y);
+  width: var(--d); height: var(--d); margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2);
+  border-radius: 50%; background: radial-gradient(circle, var(--ink) 0%, var(--ink) 55%, transparent 72%);
+  transform: scale(.08); animation: ink-grow 560ms cubic-bezier(.2, .8, .3, 1) forwards;
+}
+.ink.out i { opacity: 0; transition: opacity 320ms ease; }
+@keyframes ink-grow { to { transform: scale(1); } }
 
 /* ---------- Koerperfigur ---------- */
 /* Plastik: Haut als Verlauf, jeder Muskel als Woelbung (Glanz oben, Schatten am Rand),
@@ -833,10 +893,9 @@ html[data-theme="light"] {
   min-height: 34px; padding: 0 16px; border-radius: 999px;
   background: var(--good-soft); color: var(--good-ink); /* gruen wie in der Skizze, aber lesbar (getoent statt weiss auf Gruen) */
   font-size: 16px; font-weight: 600;
-  transition: transform var(--t) var(--ease), opacity var(--t);
+  --ink: color-mix(in srgb, var(--good) 28%, transparent);
 }
 .wk-finish::after { content: ""; position: absolute; inset: -5px -4px; } /* Tippflaeche 44 px */
-.wk-finish:active { transform: scale(.96); opacity: .88; }
 /* Grosser Titel unter der Leiste, darunter die Restzeit */
 .wk-title { padding: 4px 2px 14px; }
 .wk-name { font-size: 34px; font-weight: 700; line-height: 1.12; letter-spacing: -.005em; overflow-wrap: anywhere; }
@@ -860,7 +919,6 @@ html[data-theme="light"] {
 .wu-list { padding: 0 8px 8px; border-top: 1px solid var(--line); margin: 0 6px; }
 .wu-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 6px 4px; font-size: 13px; font-weight: 600; color: var(--text-2); }
 .wu-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 8px 6px; border-radius: 12px; text-align: left; font-size: 15px; font-weight: 550; line-height: 1.3; }
-.wu-row:active { background: var(--card-2); }
 .wu-check { width: 24px; height: 24px; flex: none; display: grid; place-items: center; border-radius: 50%; color: transparent; box-shadow: inset 0 0 0 1.5px var(--line); transition: background 150ms, color 150ms, box-shadow 150ms; }
 .wu-check svg { width: 15px; height: 15px; stroke-width: 2.4; }
 .wu-row.done .wu-check { background: var(--good); color: #fff; box-shadow: none; }
@@ -924,7 +982,6 @@ html[data-theme="light"] {
 .set-del svg { width: 16px; height: 16px; }
 /* „Satz“ / „Aufwärmsatz“: graue Knoepfe ueber die ganze Breite */
 .add-set { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; border-radius: var(--radius-sm); background: var(--card-2); color: var(--text); font-weight: 600; font-size: 15px; }
-.add-set:active { opacity: .7; }
 .add-set svg { width: 18px; height: 18px; stroke-width: 2.2; }
 .add-row { display: flex; gap: 8px; margin-top: 10px; }
 .add-row .add-set { flex: 1; min-width: 0; }
@@ -1263,7 +1320,6 @@ html[data-theme="light"] :is(.sloth-tile, .sloth-cal, .sloth-bar) { filter: drop
 .mt-head span:not(:first-child) { text-align: right; }
 .mt-row { position: relative; width: 100%; min-height: 52px; padding-top: 8px; padding-bottom: 8px; text-align: left; }
 .mt-row::before { content: ""; position: absolute; top: 0; left: 14px; right: 0; height: 1px; background: var(--line); transform: scaleY(.6); transform-origin: top; }
-.mt-row:active { background: var(--card-2); }
 .mt-name { display: grid; min-width: 0; font-size: 15px; font-weight: 600; line-height: 1.25; }
 .mt-name small { margin-top: 1px; font-size: 12px; font-weight: 500; color: var(--text-2); }
 .mt-num { text-align: right; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -1279,9 +1335,15 @@ html[data-theme="light"] :is(.sloth-tile, .sloth-cal, .sloth-bar) { filter: drop
 .last-table .mt-head span:nth-child(2) { text-align: left; }
 
 /* ---------- Verlauf ---------- */
-.cal-card { padding: 8px 12px 14px; touch-action: pan-y; overflow: hidden; }
+.cal-card { position: relative; padding: 8px 12px 14px; touch-action: pan-y; overflow: hidden; }
+/* Die ganze Karte fuehrt aufs Jahr: der Link liegt unten, Kopf und Monate darueber lassen Tipps durch,
+   nur Pfeile und Trainingstage fangen sie selbst */
+.stretch-link { position: absolute; inset: 0; z-index: 0; border-radius: inherit; }
+.cal-card > :not(.stretch-link) { position: relative; z-index: 1; pointer-events: none; }
+.cal-card button { pointer-events: auto; }
 .cal-head { display: flex; align-items: center; justify-content: space-between; }
-.cal-range { font-size: 14px; font-weight: 650; color: var(--text-2); }
+.cal-range { display: inline-flex; align-items: center; gap: 2px; font-size: 14px; font-weight: 650; color: var(--accent-ink); }
+.cal-range svg { width: 13px; height: 13px; }
 .cal-head .icon-btn[disabled] { opacity: .25; pointer-events: none; }
 .cal-months { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 2px; }
 .cal-months.from-left { animation: calFromLeft 260ms var(--ease); }
@@ -1291,9 +1353,15 @@ html[data-theme="light"] :is(.sloth-tile, .sloth-cal, .sloth-bar) { filter: drop
 .cal-mt { margin-bottom: 8px; text-align: center; font-size: 13px; font-weight: 700; }
 .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 2px; }
 .cal-d { position: relative; aspect-ratio: 1; display: grid; place-items: center; }
-.cal-d i { width: 4px; height: 4px; border-radius: 50%; background: var(--text-2); opacity: .55; }
+.cal-d i { width: 5px; height: 5px; border-radius: 50%; background: var(--text-2); opacity: .55; }
 .cal-d.future i { opacity: .18; }
-.cal-d.on i { width: 8px; height: 8px; background: var(--accent); opacity: 1; }
+.cal-d.on i, .cal-d.sport i { width: 10px; height: 10px; background: var(--accent); opacity: 1; }
+.cal-d.sport i { background: var(--sport); }
+.cal-d.on.sport i { background: linear-gradient(90deg, var(--accent) 50%, var(--sport) 50%); }
+.cal-legend { display: flex; justify-content: center; gap: 16px; margin-top: 10px; font-size: 12px; font-weight: 600; color: var(--text-2); }
+.cal-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.cal-key { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
+.cal-key.sport { background: var(--sport); }
 .cal-d.today i { opacity: 1; box-shadow: 0 0 0 2px var(--card), 0 0 0 3.5px var(--text); }
 button.cal-d::after { content: ""; position: absolute; inset: -5px; }
 .cal-m { display: flex; flex-direction: column; }
@@ -1302,11 +1370,67 @@ button.cal-d::after { content: ""; position: absolute; inset: -5px; }
 .hist-date strong { font-family: var(--font-num); font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .hist-date small { font-size: 12px; font-weight: 600; color: var(--text-2); }
 
+/* Kalender, ganzes Jahr: 12 Monate im 3er-Raster */
+.year-nav { margin-top: 4px; }
+.year-nav .label strong { font-family: var(--font-num); font-size: 22px; font-variant-numeric: tabular-nums; }
+.year-body, .body-big.pageable { touch-action: pan-y; }
+.year-card { padding: 14px 12px 16px; }
+.year-months { row-gap: 18px; }
+
+/* Erholung: naechstes Training im Hauptsport */
+.sport-plan { display: flex; align-items: center; gap: 12px; padding: 12px 14px; color: var(--text); }
+.sport-plan .grow { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.sport-plan .row-sub { line-height: 1.35; }
+.sp-k { font-size: 13px; font-weight: 650; color: var(--sport); }
+.icon-disc.sport { background: var(--sport-soft); color: var(--sport); }
+.sport-plan .chev { flex: none; width: 16px; height: 16px; color: var(--text-2); }
+
+/* ---------- Hauptsport ---------- */
+/* Start-Karte: Kopf fuehrt zur Seite, darunter Frage und zwei Knoepfe */
+.sport-card { padding: 4px 14px 14px; }
+.sport-head {
+  display: flex; align-items: center; gap: 10px; min-height: 50px;
+  margin: 0 -14px; padding: 6px 14px; border-radius: var(--radius) var(--radius) 0 0;
+  font-size: 15px; font-weight: 650; color: var(--sport);
+}
+.sport-head .chev { width: 16px; height: 16px; flex: none; color: var(--text-2); }
+.sport-q { display: grid; gap: 2px; margin-top: 2px; }
+.sport-q strong, .sport-done strong { font-size: 17px; font-weight: 650; }
+.sport-q small, .sport-done small { font-size: 14px; color: var(--text-2); }
+.sport-actions { margin-top: 12px; }
+.sport-actions .btn-sm { width: 100%; min-height: 44px; }
+.sport-done { display: flex; align-items: center; gap: 12px; margin-top: 2px; }
+.sport-done .grow { display: grid; gap: 2px; min-width: 0; }
+.sport-check { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--good-soft); color: var(--good-ink); }
+.sport-check svg { width: 18px; height: 18px; stroke-width: 2.4; }
+.sport-done .btn-text { min-height: 40px; padding: 0 4px; }
+.tile-line .pt.sport { background: var(--sport); }
+
+/* Seite „Hauptsport“ */
+.stat-mini .v.sm { font-size: 16px; line-height: 24px; }
+.set-card .chips-scroll { margin: 0 -14px; padding: 4px 14px; }
+.set-card .chip:not(.on) { background: var(--card-2); }
+.sport-setup .icon-disc { margin: 0 auto 12px; }
+.slot-day {
+  width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex: none;
+  background: var(--sport-soft); color: var(--sport); font-size: 13px; font-weight: 700;
+}
+.slot-row .icon-btn { margin-right: -8px; }
+.add-row { color: var(--accent-ink); font-size: 16px; font-weight: 600; }
+.add-row svg { width: 20px; height: 20px; flex: none; }
+.log-dot { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; flex: none; box-shadow: inset 0 0 0 1.5px var(--line); }
+.log-dot.on { background: var(--sport-fill); color: #fff; box-shadow: none; }
+.log-dot svg { width: 15px; height: 15px; stroke-width: 2.6; }
+.log-row.skipped .row-title { color: var(--text-2); font-weight: 500; }
+.log-row .chev { width: 20px; height: 20px; }
+.day-chips { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.day-chips .chip { justify-content: center; height: 42px; padding: 0; background: var(--sheet-card); }
+.day-chips .chip.on { background: var(--accent-fill); }
+
 /* ---------- Workout-Detail ---------- */
 .sd-card { padding: 14px 14px 8px; }
 .sd-title { display: flex; align-items: center; }
 .sd-name { font-size: 17px; font-weight: 700; line-height: 1.25; color: var(--text); }
-a.sd-name:active { opacity: .6; }
 .sd-grid { display: grid; grid-template-columns: 46px minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: center; text-align: center; font-variant-numeric: tabular-nums; }
 .sd-head { margin-top: 10px; padding-bottom: 4px; font-size: 12px; font-weight: 700; color: var(--text-2); }
 .sd-row { min-height: 38px; font-size: 16px; font-weight: 650; box-shadow: inset 0 1px 0 var(--line); }
@@ -1443,9 +1567,8 @@ html[data-theme="light"] .bal-fig { --b-mid: #E9A23B; }
 .bal-act {
   display: flex; align-items: center; gap: 10px; width: 100%; min-height: 50px; padding: 7px 10px 7px 8px;
   border-radius: 14px; background: var(--card-2); text-align: left;
-  transition: transform var(--t) var(--ease);
+  --ink: var(--accent-soft);
 }
-button.bal-act:active { transform: scale(.985); }
 .bal-act-ic { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); }
 .bal-act-ic svg { width: 16px; height: 16px; }
 .bal-act-ex { display: block; font-size: 15px; font-weight: 650; line-height: 1.25; }
@@ -1492,3 +1615,15 @@ button.bal-act:active { transform: scale(.985); }
 .bal-info-body { display: grid; gap: 10px; padding: 0 16px 16px; font-size: 13px; line-height: 1.5; color: var(--text-2); -webkit-user-select: text; user-select: text; }
 .bal-info-body strong { font-weight: 650; color: var(--text); }
 .bal-src { padding-top: 10px; font-size: 12px; box-shadow: inset 0 1px 0 var(--line); }
+
+/* ---------- Seitenwechsel (View Transitions, router.js) ----------
+   Die Seite selbst bewegt router.js (Zoom aus der Kachel, Schieben, Ueberblenden). Tableiste und
+   Statusleisten-Abdeckung stehen still; verschwindet die Leiste (Workout, Editoren), taucht sie nach
+   unten ab und kommt federnd wieder. */
+::view-transition-group(tabbar), ::view-transition-group(scrim) { animation: none; }
+::view-transition-old(tabbar), ::view-transition-old(scrim) { display: none; }
+::view-transition-new(tabbar), ::view-transition-new(scrim) { animation: none; }
+::view-transition-old(tabbar):only-child { display: block; animation: vt-bar-out 260ms cubic-bezier(.4, 0, .6, 1) both; }
+::view-transition-new(tabbar):only-child { animation: vt-bar-in 480ms cubic-bezier(.3, 1.3, .5, 1) both; }
+@keyframes vt-bar-out { to { transform: translateY(150%); opacity: 0; } }
+@keyframes vt-bar-in { from { transform: translateY(150%); opacity: 0; } }

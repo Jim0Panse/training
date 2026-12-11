@@ -4,6 +4,7 @@ import * as db from '../db.js';
 import { MUSCLES } from '../data/muscles.js';
 import { startOfWeek, addDays } from './format.js';
 import { clamp } from './dom.js';
+import { sportSetsBetween, sportLoads } from './sport.js';
 
 const H = 3600e3;
 
@@ -37,7 +38,10 @@ function lastDoneAt(s) {
 /** Zeitpunkt, ab dem die Erholung einer Session zaehlt */
 export function sessionTime(s) { return new Date(s.endedAt || lastDoneAt(s) || s.startedAt); }
 
-/** Saetze pro Muskel in der Woche (Mo 00:00 – So 23:59), die das Datum enthaelt. opts wie sessionMuscleSets. */
+/**
+ * Saetze pro Muskel in der Woche (Mo 00:00 – So 23:59), die das Datum enthaelt. opts wie sessionMuscleSets,
+ * dazu sport: false laesst den Hauptsport weg (sonst zaehlt er mit, wenn er das soll, lib/sport.js).
+ */
 export function weekSets(date = new Date(), opts) {
   const from = startOfWeek(date).getTime();
   const to = addDays(new Date(from), 7).getTime();
@@ -47,6 +51,10 @@ export function weekSets(date = new Date(), opts) {
     if (t < from || t >= to) continue;
     const m = sessionMuscleSets(s, opts);
     for (const k in m) out[k] = (out[k] || 0) + m[k];
+  }
+  if (!opts || opts.sport !== false) {
+    const sp = sportSetsBetween(from, to);
+    for (const k in sp) out[k] = (out[k] || 0) + sp[k];
   }
   return out;
 }
@@ -65,6 +73,7 @@ export function weeklySeries(muscleId, n = 12, now = new Date(), opts) {
  *   rest_i  = max(0, 1 − Stunden_seit_i / dauer_i) × min(1, last_i / 6)
  *   ermuedung = min(1, Σ rest_i)
  * Status: >= 0,5 ermuedet, 0,15–0,5 fast erholt, < 0,15 erholt.
+ * Der Hauptsport zaehlt ab Trainingsende mit (lib/sport.js), ein Training, das noch laeuft, noch nicht.
  */
 export function recovery(now = new Date()) {
   const nowT = now.getTime();
@@ -75,6 +84,9 @@ export function recovery(now = new Date()) {
     if (t < since || t > nowT) continue;
     const m = sessionMuscleSets(s, { plyo: true });
     for (const k in m) (loads[k] = loads[k] || []).push({ load: m[k], t });
+  }
+  for (const { load, t } of sportLoads(since, nowT)) {
+    for (const k in load) (loads[k] = loads[k] || []).push({ load: load[k], t });
   }
   const result = {};
   for (const mu of MUSCLES) {

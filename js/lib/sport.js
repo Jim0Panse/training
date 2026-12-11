@@ -1,0 +1,232 @@
+// Hauptsport (z. B. Badminton): feste Trainingszeiten, eingetragene Trainings und ihre Belastung fuer
+// Erholung und Wochen-Saetze.
+//
+// Alles liegt in den Einstellungen und kommt so ohne Extra-Aufwand ins Backup:
+// - settings.sport: { name, primary, secondary, intensity, countWeek, schedule } oder null (kein Sport)
+//   schedule: [{ id, day (0 = Montag … 6 = Sonntag), start: 'HH:MM', end: 'HH:MM', from: 'YYYY-MM-DD' }]
+//   from: seit wann die Zeit gilt (fuer die Quote; fehlt bei der Vorgabe = schon immer)
+// - settings.sportLog: [{ id, date: 'YYYY-MM-DD', start: 'HH:MM', min, status: 'done' | 'skipped' }]
+//   Hoechstens ein Eintrag je Tag. 'skipped' merkt sich ein „Nein“, damit die Frage nicht wiederkommt.
+//
+// Belastung: Ein Training zaehlt wie Saetze einer Uebung, Hauptmuskeln voll, Nebenmuskeln halb. Wie
+// viele, haengt von Belastung und Dauer ab (sportLoad). Fuer die Erholung zaehlt es immer, ab dem
+// Trainingsende; fuer die Wochen-Saetze nur, wenn countWeek an ist.
+
+import * as db from '../db.js';
+import { dateKey, fromKey, addDays, startOfDay, dayDiff } from './format.js';
+import { uid, clamp } from './dom.js';
+
+export const WEEKDAYS = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
+export const WEEKDAYS_SHORT = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+export const INTENSITY = [['locker', 'Locker'], ['mittel', 'Mittel'], ['intensiv', 'Intensiv']];
+const BASE = { locker: 2, mittel: 3, intensiv: 4 }; // gleichwertige Saetze fuer Hauptmuskeln bei 90 min
+export const DEFAULT_MIN = 90;
+const ASK_DAYS = 2; // so viele Tage zurueck fragt die Start-Karte nach einem verpassten Eintrag
+
+export const sport = () => db.state.settings.sport || null;
+export const sportLog = () => (Array.isArray(db.state.settings.sportLog) ? db.state.settings.sportLog : []);
+
+// ---------- Zeiten ----------
+const pad = (n) => String(n).padStart(2, '0');
+export const toMin = (hhmm) => { const [h, m] = String(hhmm || '0:0').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
+export const fromMin = (min) => { const v = ((Math.round(min) % 1440) + 1440) % 1440; return `${pad(Math.floor(v / 60))}:${pad(v % 60)}`; };
+/** Dauer einer Trainingszeit in Minuten (ueber Mitternacht hinaus moeglich) */
+export const slotMin = (s) => { const d = toMin(s.end) - toMin(s.start); return d > 0 ? d : d + 1440; };
+export const weekdayIdx = (d) => (d.getDay() + 6) % 7; // Montag = 0
+const at = (date, hhmm) => { const d = startOfDay(date); d.setMinutes(toMin(hhmm)); return d; };
+
+/** Dauer, die ein Eintrag ohne passende Trainingszeit bekommt: die der ersten Trainingszeit, sonst 90 min */
+export function defaultMin(sp = sport()) {
+  const s = sp && sp.schedule && sp.schedule[0];
+  return s ? slotMin(s) : DEFAULT_MIN;
+}
+
+/** Beginn und Ende eines eingetragenen Trainings */
+export const entryStart = (e) => at(fromKey(e.date), e.start || '18:00');
+export const entryEnd = (e) => new Date(entryStart(e).getTime() + (e.min || DEFAULT_MIN) * 60000);
+
+// ---------- Belastung ----------
+/** Gleichwertige Saetze fuer die Hauptmuskeln eines Trainings (Nebenmuskeln die Haelfte) */
+export function sportLoad(min, sp = sport()) {
+  if (!sp) return 0;
+  return Math.round((BASE[sp.intensity] || BASE.mittel) * clamp(min / 90, 0.5, 1.6) * 10) / 10;
+}
+
+/** Saetze pro Muskel fuer ein erledigtes Training */
+export function entryMuscleSets(e, sp = sport()) {
+  const out = {};
+  if (!sp || !e || e.status !== 'done') return out;
+  const n = sportLoad(e.min || DEFAULT_MIN, sp);
+  (sp.primary || []).forEach((m) => { out[m] = (out[m] || 0) + n; });
+  (sp.secondary || []).forEach((m) => { if (!(sp.primary || []).includes(m)) out[m] = (out[m] || 0) + n * 0.5; });
+  return out;
+}
+
+/** Erledigte Trainings, deren Tag im Zeitraum [from, to) liegt (Zeitstempel in ms) */
+export function doneEntries(from = -Infinity, to = Infinity) {
+  if (!sport()) return [];
+  return sportLog().filter((e) => {
+    if (e.status !== 'done') return false;
+    const t = fromKey(e.date).getTime();
+    return t >= from && t < to;
+  });
+}
+
+/** Saetze pro Muskel aus dem Sport im Zeitraum, nur wenn er in den Wochen-Saetzen mitzaehlen soll */
+export function sportSetsBetween(from, to) {
+  const sp = sport();
+  const out = {};
+  if (!sp || !sp.countWeek) return out;
+  doneEntries(from, to).forEach((e) => {
+    const m = entryMuscleSets(e, sp);
+    for (const k in m) out[k] = (out[k] || 0) + m[k];
+  });
+  return out;
+}
+
+/** Fuer die Erholung: [{ load: { muskel: saetze }, t: Trainingsende in ms }] im Zeitraum (since, until] */
+export function sportLoads(since, until) {
+  const sp = sport();
+  if (!sp) return [];
+  return doneEntries().map((e) => ({ load: entryMuscleSets(e, sp), t: entryEnd(e).getTime() }))
+    .filter((x) => x.t > since && x.t <= until);
+}
+
+/** Tage mit erledigtem Training (dateKey), fuer die Kalender */
+export function sportDays() {
+  return new Set(doneEntries().map((e) => e.date));
+}
+
+// ---------- Trainingszeiten ----------
+export const entryOn = (key) => sportLog().find((e) => e.date === key) || null;
+
+/** Trainingszeiten an diesem Tag, nach Beginn sortiert; eine Zeit gilt erst ab dem Tag, an dem sie eingetragen wurde */
+export function slotsOn(date, sp = sport()) {
+  if (!sp || !Array.isArray(sp.schedule)) return [];
+  const i = weekdayIdx(date);
+  const key = dateKey(date);
+  return sp.schedule.filter((s) => s.day === i && (!s.from || s.from <= key)).sort((a, b) => toMin(a.start) - toMin(b.start));
+}
+
+/** Konkreter Termin einer Trainingszeit an einem Tag */
+export function occurrence(date, s) {
+  const start = at(date, s.start);
+  const min = slotMin(s);
+  return { date: dateKey(date), start: s.start, end: s.end, min, startAt: start, endAt: new Date(start.getTime() + min * 60000) };
+}
+
+/** Naechster Termin, der noch nicht vorbei ist (heute oder in den naechsten 7 Tagen); Tage mit Eintrag sind erledigt */
+export function nextSlot(now = new Date()) {
+  for (let i = 0; i <= 7; i++) {
+    const d = addDays(startOfDay(now), i);
+    if (entryOn(dateKey(d))) continue;
+    const o = slotsOn(d).map((s) => occurrence(d, s)).find((x) => x.endAt > now);
+    if (o) return o;
+  }
+  return null;
+}
+
+/** Juengster vergangener Termin ohne Eintrag (bis ASK_DAYS zurueck) – danach fragt die Start-Karte */
+export function dueSlot(now = new Date()) {
+  for (let i = 0; i <= ASK_DAYS; i++) {
+    const d = addDays(startOfDay(now), -i);
+    if (entryOn(dateKey(d))) continue;
+    const past = slotsOn(d).map((s) => occurrence(d, s)).filter((x) => x.endAt <= now);
+    if (past.length) return past[past.length - 1];
+  }
+  return null;
+}
+
+/** Letztes erledigtes Training */
+export function lastDone() {
+  const list = doneEntries();
+  return list.length ? list[list.length - 1] : null;
+}
+
+/**
+ * Quote im Zeitraum [from, to): Tage mit einem Termin, der schon begonnen hat (slotsOn: erst ab dem Tag, an dem
+ * die Zeit eingetragen wurde), und wie viele davon mit erledigtem Training. Extra-Trainings an anderen
+ * Tagen zaehlen hier nicht, so bleibt die Quote hoechstens 100 %.
+ */
+export function quoteBetween(from, to, now = new Date()) {
+  let planned = 0, attended = 0;
+  for (let d = startOfDay(from); d < to; d = addDays(d, 1)) {
+    const key = dateKey(d);
+    const due = slotsOn(d).some((s) => occurrence(d, s).startAt <= now);
+    if (!due) continue;
+    planned += 1;
+    const e = entryOn(key);
+    if (e && e.status === 'done') attended += 1;
+  }
+  return { planned, attended };
+}
+
+/**
+ * Was zeigt die Start-Karte?
+ * - done:  heute eingetragen (Rueckgaengig moeglich)
+ * - ask:   ein Termin ist vorbei, aber nicht beantwortet -> „Ja, war da“ / „Nein“. Kommt vor „today“:
+ *          Die Frage verfaellt nach ASK_DAYS, der heutige Termin wartet einen Tipp lang.
+ * - today: heute ist Training und noch nicht vorbei -> „Ich gehe hin“ / „Heute nicht“
+ * - idle:  sonst -> „War heute da“ / „Gehe jetzt hin“, dazu der naechste Termin
+ */
+export function cardState(now = new Date()) {
+  const sp = sport();
+  if (!sp) return null;
+  const today = dateKey(now);
+  const te = entryOn(today);
+  if (te && te.status === 'done') return { kind: 'done', entry: te };
+  const due = dueSlot(now);
+  if (due) return { kind: 'ask', occ: due };
+  if (!te) {
+    const o = slotsOn(now).map((s) => occurrence(now, s)).find((x) => x.endAt > now);
+    if (o) return { kind: 'today', occ: o };
+  }
+  return { kind: 'idle', next: nextSlot(now), last: lastDone() };
+}
+
+// ---------- Schreiben ----------
+const byTime = (a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : toMin(a.start) - toMin(b.start));
+
+/** Training eintragen bzw. ersetzen (ein Eintrag je Tag) */
+export async function logSport({ date, start, min, status = 'done' }) {
+  const list = sportLog().filter((e) => e.date !== date);
+  list.push({ id: uid(), date, start: start || '18:00', min: Math.max(5, Math.round(min || DEFAULT_MIN)), status });
+  await db.saveSettings({ sportLog: list.sort(byTime) });
+}
+
+export async function removeSportEntry(id) {
+  await db.saveSettings({ sportLog: sportLog().filter((e) => e.id !== id) });
+}
+
+/** Hauptsport aendern (patch) oder entfernen (null) */
+export async function saveSport(patch) {
+  if (patch === null) { await db.saveSettings({ sport: null }); return; }
+  await db.saveSettings({ sport: { ...(sport() || {}), ...patch } });
+}
+
+export async function addSlots(days, start, end) {
+  const sp = sport();
+  const from = dateKey(new Date());
+  const schedule = [...(sp.schedule || []), ...days.map((day) => ({ id: uid(), day, start, end, from }))]
+    .sort((a, b) => a.day - b.day || toMin(a.start) - toMin(b.start));
+  await saveSport({ schedule });
+}
+
+export async function removeSlot(id) {
+  await saveSport({ schedule: (sport().schedule || []).filter((s) => s.id !== id) });
+}
+
+/** Startzeit fuer „Gehe jetzt hin“ und „War heute da“: auf 5 Minuten gerundet */
+export function nowStart(now = new Date(), minus = 0) {
+  const m = now.getHours() * 60 + now.getMinutes() - minus;
+  return fromMin(Math.max(0, Math.round(m / 5) * 5));
+}
+
+/** Tag eines Termins kurz: „Heute“, „Morgen“, „Gestern“ oder der Wochentag */
+export function dayLabel(date, now = new Date()) {
+  const n = dayDiff(now, date);
+  if (n === 0) return 'Heute';
+  if (n === 1) return 'Morgen';
+  if (n === -1) return 'Gestern';
+  return WEEKDAYS[weekdayIdx(date)];
+}

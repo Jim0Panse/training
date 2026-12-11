@@ -14,9 +14,10 @@ import { fmtNum, fmtKg, fmtInt, fmtPct, fmtHours, fmtDM, isoWeek, addDays, start
 import { on, esc } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
+import { sport, sportSetsBetween } from '../lib/sport.js';
 
 const chosen = new Map(); // Muskel -> gewaehlte Uebung fuer den e1RM-Graphen
-const STRENGTH = { plyo: false };
+const STRENGTH = { plyo: false, sport: false }; // nur Kraftsaetze, vergleichbar mit dem Richtwert
 
 const dateLabel = (d) => (d.getFullYear() === new Date().getFullYear() ? fmtDateShort(d) : `${fmtDateShort(d)} ${d.getFullYear()}`);
 
@@ -62,7 +63,9 @@ export function render(root, { id }) {
     if (line) { line.destroy(); line = null; }
     const now = new Date();
     const week = weekSets(now, STRENGTH)[id] || 0;
-    const plyoWeek = Math.max(0, (weekSets(now, { plyo: true })[id] || 0) - week);
+    const plyoWeek = Math.max(0, (weekSets(now, { plyo: true, sport: false })[id] || 0) - week);
+    const sp = sport();
+    const sportWeek = sp && sp.countWeek ? (sportSetsBetween(startOfWeek(now).getTime(), addDays(startOfWeek(now), 7).getTime())[id] || 0) : 0;
     const rec = recovery(now)[id];
 
     // Uebungen fuer diesen Muskel
@@ -127,7 +130,7 @@ export function render(root, { id }) {
         <div class="card stat-tile">
           <div class="card-sub">Diese Woche</div>
           <div class="big-md">${esc(fmtNum(week, 1))}<span class="unit">${week === 1 ? 'Satz' : 'Sätze'}</span></div>
-          <div class="tile-sub">KW ${isoWeek(now).week}\u2003Ziel ${T.from}–${T.to}${plyoWeek > 0 ? `<br>zzgl. ${esc(fmtNum(plyoWeek, 1))} explosiv` : ''}</div>
+          <div class="tile-sub">KW ${isoWeek(now).week}\u2003Ziel ${T.from}–${T.to}${plyoWeek > 0 ? `<br>zzgl. ${esc(fmtNum(plyoWeek, 1))} explosiv` : ''}${sportWeek > 0 ? `<br>zzgl. ${esc(fmtNum(sportWeek, 1))} ${esc(sp.name)}` : ''}</div>
         </div>
         <div class="card stat-tile">
           <div class="card-sub md-rec-label">Erholung <button class="icon-btn plain sm md-info" type="button" data-info aria-label="Wie wird das berechnet?">${icon('info')}</button></div>

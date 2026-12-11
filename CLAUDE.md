@@ -81,6 +81,7 @@ A hash router that never creates browser-history entries, so iOS offers no swipe
 - Everything is loaded into `db.state` at start. Every change is written through at once.
 - Debounced writers, such as the running workout, register with `db.onFlush()`. `flushAll()` runs on hide, on pagehide and before an update reload.
 - Statistics are never stored. They are computed live in `lib/stats.js`, `lib/balance.js` and `lib/muscle-load.js`. Set counts use only strength (`kraft`) exercises; plyometrics count only for recovery.
+- The main sport (e.g. badminton) lives in the settings, so it needs no store of its own and travels with the backup: `settings.sport` (name, muscles, intensity, training times) and `settings.sportLog` (one entry per day, `done` or `skipped`). `lib/sport.js` turns it into loads: always for recovery, for weekly sets only with `countWeek`.
 
 ### Seed data and migrations
 

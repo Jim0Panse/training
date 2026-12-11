@@ -32,6 +32,9 @@ colors:
   alert-red-fill-dark: "#D6372D"
   pause-capsule-light: "#1C1C1E"
   pause-capsule-dark: "#2C2C2E"
+  sport-light: "#8E3FD0"
+  sport-dark: "#C77DFF"
+  sport-fill-dark: "#8E3FD0"
   white: "#FFFFFF"
 typography:
   display:
@@ -153,7 +156,8 @@ Abgelehnt wurde der halb eigene Look der Vorversion: blaustichiges Graphit, Scha
 - Ein Akzent (das App-Blau) für Aktionen und Auswahl, Grün nur für Erledigtes
 - Kennzahlen in SF Pro Rounded fett mit kleiner grauer Einheit
 - Abschnittstitel fett in Satzschreibung, Kartenköpfe wie in Health
-- Schwebend sind nur die Glas-Tab-Leiste, die Pausen-Leiste und die Sheets
+- Schwebend sind nur die Glas-Tab-Leiste, die Pausen-Leiste und die Sheets; die Segment-Umschalter sind die einzige Glasrinne im Inhalt
+- Knöpfe antworten auf den Finger: Ein Farbkreis breitet sich vom Berührpunkt aus, der Knopf gibt nach und federt zurück
 
 ## Colors
 
@@ -170,6 +174,7 @@ Neutrale iOS-Grautöne tragen alles; Farbe kommt nur dort hinzu, wo sie etwas be
 
 ### Tertiary
 - **Bernstein** (#C9800E hell, #FF9F0A dunkel): Aufwärmsätze, Rekorde, Erholung „fast“ und Hinweise. Für Schrift und Symbole auf hellem Grund gilt die dunklere Tinte #925900.
+- **Sport-Violett** (#8E3FD0 hell, #C77DFF dunkel): nur für den Hauptsport, also Punkte im Kalender, Kopf und Symbol der Sport-Karte und die Trainingstage. Hell ist es zugleich Tinte und Fläche; im Dunkeln steht weißer Haken auf dem Flächenton #8E3FD0. Knöpfe der Sport-Karte bleiben blau (The One Blue Rule).
 - **Warnrot** (#D9493D hell, #FF453A dunkel): Löschen, „müde“ in der Erholung, Fehler in Feldern. Für rote Schrift gelten die Tinten #C8352B (hell) und #FF6961 (dunkel). Hinter weißer Schrift (Lösch-Knöpfe, Wischen zum Löschen) steht der Flächenton #C8352B (hell) bzw. #D6372D (dunkel).
 
 ### Neutral
@@ -222,15 +227,16 @@ Die Fläche ist flach: Karten, Listen und Kacheln haben keinen Schatten und kein
 **Shadow Vocabulary**
 - **Schwebend** (`0 8px 28px rgba(0,0,0,.14)` hell, `0 10px 30px rgba(0,0,0,.5)` dunkel): Pausen-Kapsel, Sprechblase des Faultiers, angehobene Karte beim Sortieren.
 - **Glas** (`0 10px 28px rgba(0,0,0,.13)` hell, `0 10px 30px rgba(0,0,0,.45)` dunkel): schwebende Tab-Leiste.
-- **Schieber** (`0 3px 8px rgba(0,0,0,.12), 0 3px 1px rgba(0,0,0,.04)`): der Knopf im Segment-Umschalter.
+- **Glasrinne** (innen: Lichtkante oben, feiner heller Rand, Tiefe unten; außen `0 6px 18px -12px rgba(0,0,0,.3)`; Weichzeichnung 7px): die Spur der Segment-Umschalter.
+- **Schieber** (`0 2px 7px rgba(0,0,0,.13)` mit heller Innenkante hell, `0 2px 7px rgba(0,0,0,.35)` dunkel): die weiße Pille im Segment-Umschalter. Gedrückt wächst sie über die Rinne hinaus (`0 6px 16px rgba(0,0,0,.2)` hell, `0 6px 18px rgba(0,0,0,.55)` dunkel).
 
 ### Named Rules
-**The Flat Group Rule.** Was im Inhalt liegt, ist flach. Glas und Schatten gibt es nur für schwebende Leisten und Sheets.
+**The Flat Group Rule.** Was im Inhalt liegt, ist flach. Glas und Schatten gibt es nur für schwebende Leisten und Sheets. Einzige Ausnahme sind die Segment-Umschalter (Woche | Monat | Jahr): Sie liegen als durchsichtige Glasrinne über dem Hintergrund, die weiße Pille darin wächst beim Drücken wie ein Rahmen über die Rinne hinaus. Innerhalb einer Karte bleibt auch die Rinne flach.
 
 ## Shapes
 
 - Karten und Listen 14px, Knöpfe 12px, kleine Flächen 10px, sichtbare Eingabefelder 8px, Haken-Flächen 9px.
-- Segment-Umschalter: Spur 9px, Knopf 7px.
+- Segment-Umschalter: Rinne 14px, Pille 11px (gedrückt 15px).
 - Pillen (999px): Dauer, „Beenden“, Pausen-Kapsel, „Stopp“, Chips, Tab-Leiste.
 - Sheets haben oben 22px Rundung und einen Griff.
 - Symbole sind von Hand gezeichnete SVG-Linien (1,8px, runde Enden), keine Zeichen oder Emoji.
@@ -239,7 +245,8 @@ Die Fläche ist flach: Karten, Listen und Kacheln haben keinen Schatten und kein
 
 ### Buttons
 Vertraute iOS-Knöpfe, flach.
-- **Primär:** blaue Fläche (im Dunkeln der Flächenton #3176BA), weiße Schrift (17px, 600), 50px hoch, 12px Rundung. Gedrückt: auf 98 % verkleinert, 88 % Deckkraft. Gesperrt: 40 % Deckkraft.
+- **Gedrückt (alle Knöpfe, Karten und Zeilen):** Vom Finger aus breitet sich ein Farbkreis aus, bis er den Knopf füllt (auf Blau weiß, auf Grau und Karten blau getönt, bei Löschen rot getönt). Der Knopf gibt dabei etwas nach (kleine Knöpfe stärker, große Karten kaum) und federt beim Loslassen zurück (`press.js`). Ausgenommen ist alles, was von Feld zu Feld wechselt: Tab-Leiste und Segment-Umschalter haben ihre eigene Linse bzw. Pille.
+- **Primär:** blaue Fläche (im Dunkeln der Flächenton #3176BA), weiße Schrift (17px, 600), 50px hoch, 12px Rundung. Gesperrt: 40 % Deckkraft.
 - **Grau:** durchscheinendes Grau (Weiß mit Grau zu 12 % hell, 24 % dunkel), blaue Schrift (im Dunkeln die Tinte #5AA2EE). Im Sheet als eigene helle Gruppe („Abbrechen“).
 - **Löschen:** rote Fläche (#C8352B hell, #D6372D dunkel), weiße Schrift; nur in Rückfragen wie „Workout löschen?“.
 - **Auf Karte:** Kartenfläche, blaue Schrift („Übung hinzufügen“, „Neues Workout“).
@@ -256,7 +263,11 @@ Gruppenfläche, 14px Rundung, flach. Kartenköpfe wie in Health: Symbol und Name
 Graue Felder ohne Rahmen (50px, 10px Rundung, 17px Schrift); im Fokus ein blauer Rahmen, bei Fehlern ein roter. Die Satzfelder sind sichtbar 34px hoch (Tippfläche 44px), Platzhalter (der Vorschlag für heute) grau und dünner, eingetragene Werte schwarz und fett. In erledigten Zeilen verschwindet die Feldfläche.
 
 ### Navigation
-Schwebende Glas-Tab-Leiste als Pille mit federnder Linse unter dem aktiven Tab. Kopfleisten mit Weichzeichnung über dem Inhalt. Segment-Umschalter wie bei iOS, mit gleitendem Knopf.
+Schwebende Glas-Tab-Leiste als Pille mit federnder Linse unter dem aktiven Tab. Wechselt der Tab, dehnt sich die Linse unterwegs wie ein Tropfen; hält man den aktiven Tab gedrückt, lässt sie sich zum gewünschten Tab ziehen. Kopfleisten mit Weichzeichnung über dem Inhalt. Segment-Umschalter als Glasrinne mit gleitender, ziehbarer Pille.
+
+**Seitenwechsel:** Kacheln und Karten gehen in ihre Seite auf und schrumpfen beim Zurück wieder hinein. Andere Unterseiten schieben sich von rechts herein, die vorige weicht etwas nach links. Tabs blenden mit einem kurzen Zug zur Seite des neuen Tabs über. Tab-Leiste und Statusleiste bleiben dabei stehen.
+
+**Blättern:** Wochen (Muskeln) und Jahre (Kalender) folgen beim Wischen dem Finger und gleiten hinaus; die Pfeile lösen dieselbe Bewegung aus.
 
 ### Signature Component: Laufendes Workout
 - **Kopfleiste:** Zurück links, die Dauer als Pille mit Uhr-Symbol in der Mitte, „Beenden“ als getönte grüne Pille rechts. Darunter der Workout-Name groß und die Restzeit grau.

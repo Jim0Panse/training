@@ -5,6 +5,7 @@
 import { EXERCISES, RENAMED } from './data/exercises.js';
 import { TEMPLATES } from './data/templates.js';
 import { upgradeExerciseMuscles } from './data/muscles.js';
+import { DEFAULT_SPORT } from './data/sports.js';
 
 const DB_NAME = 'training';
 const DB_VERSION = 1;
@@ -19,6 +20,10 @@ export const DEFAULT_SETTINGS = {
   lastBackupAt: null,
   backupSnoozeUntil: null,
   weightGoal: null, // Zielgewicht { kg, date: 'YYYY-MM-DD' (bis wann), startKg (Bezugswert beim Festlegen) }
+  // Hauptsport und eingetragene Trainings (Aufbau in lib/sport.js). Vorbelegt mit Badminton ohne
+  // Trainingszeiten; null = kein Hauptsport (bleibt null, auch wenn hier etwas vorbelegt ist).
+  sport: DEFAULT_SPORT,
+  sportLog: [],
   seedVersion: SEED_VERSION,
   createdAt: null,
 };

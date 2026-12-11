@@ -1,12 +1,13 @@
-// Verlauf: Punkte-Kalender (3 Monate nebeneinander, wischen -> fruehere Monate) und Liste aller
-// Workouts (neueste oben). Tipp -> Workout-Detail.
+// Verlauf: Punkte-Kalender (3 Monate nebeneinander, wischen -> fruehere Monate; antippen -> ganzes
+// Jahr) und Liste aller Workouts (neueste oben). Tipp -> Workout-Detail.
 
 import * as db from '../db.js';
 import { pageHead } from '../components/header.js';
 import { actionSheet } from '../components/sheet.js';
 import { sloth } from '../components/sloth.js';
+import { sessionsByDay, calendarData, monthHTML, legendHTML } from '../components/calendar.js';
 import { sessionVolume, sessionWorkSets, sessionDuration } from '../lib/stats.js';
-import { fmtDuration, fmtVolume, fmtMonthShort, fmtMonthYear, fmtDateShort, fmtTime, fmtClock, dateKey, fromKey, addMonths, startOfMonth } from '../lib/format.js';
+import { fmtDuration, fmtVolume, fmtMonthShort, fmtMonthYear, fmtDateShort, fmtTime, fmtClock, fromKey, addMonths, startOfMonth } from '../lib/format.js';
 import { on, esc } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
@@ -14,55 +15,23 @@ import { navigate } from '../router.js';
 const WEEKDAY = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 let offset = 0; // Monate zurueck – bleibt beim Zurueckkehren aus dem Detail erhalten
 
-/** Trainingstage: dateKey -> [sessions] */
-function sessionsByDay() {
-  const map = new Map();
-  for (const s of db.doneSessions()) {
-    const k = dateKey(new Date(s.startedAt));
-    if (!map.has(k)) map.set(k, []);
-    map.get(k).push(s);
-  }
-  return map;
-}
-
-function monthHTML(m, byDay, todayKey) {
-  const year = m.getFullYear(), month = m.getMonth();
-  const days = new Date(year, month + 1, 0).getDate();
-  const lead = (new Date(year, month, 1).getDay() + 6) % 7;
-  let count = 0;
-  let cells = '';
-  for (let i = 0; i < lead; i++) cells += '<span class="cal-d blank"></span>';
-  for (let d = 1; d <= days; d++) {
-    const key = dateKey(new Date(year, month, d));
-    const list = byDay.get(key);
-    const cls = `${list ? 'on' : ''} ${key === todayKey ? 'today' : ''} ${key > todayKey ? 'future' : ''}`;
-    if (list) {
-      count += list.length;
-      cells += `<button class="cal-d ${cls}" type="button" data-day="${key}" aria-label="${esc(fmtDateShort(fromKey(key)))}: ${esc(list.map((s) => s.name).join(', '))}"><i></i></button>`;
-    } else cells += `<span class="cal-d ${cls}"><i></i></span>`;
-  }
-  const label = fmtMonthShort(m) + (year !== new Date().getFullYear() ? ` ’${String(year).slice(2)}` : '');
-  return `<div class="cal-m">
-    <div class="cal-mt">${esc(label)}</div>
-    <div class="cal-grid">${cells}</div>
-    <div class="cal-mc">${count ? `${count} ${count === 1 ? 'Workout' : 'Workouts'}` : '–'}</div>
-  </div>`;
-}
-
 function calendarHTML() {
   const now = new Date();
-  const byDay = sessionsByDay();
+  const data = calendarData();
   const last = addMonths(startOfMonth(now), -offset);
   const months = [addMonths(last, -2), addMonths(last, -1), last];
   const first = db.doneSessions()[0];
   const canBack = first ? startOfMonth(new Date(first.startedAt)) < months[0] : false;
   const range = `${fmtMonthShort(months[0])} – ${fmtMonthShort(months[2])} ${months[2].getFullYear()}`;
-  return `<div class="cal-head">
+  // Die ganze Karte ist ein Link aufs Jahr (unter den Knoepfen); Tage und Pfeile bleiben eigene Knoepfe
+  return `<a class="stretch-link" href="#/kalender/${months[2].getFullYear()}" aria-label="Ganzes Jahr ${months[2].getFullYear()} ansehen"></a>
+    <div class="cal-head">
       <button class="icon-btn plain sm" type="button" data-cal="1" ${canBack ? '' : 'disabled'} aria-label="Frühere Monate">${icon('chevronLeft')}</button>
-      <span class="cal-range">${esc(range)}</span>
+      <span class="cal-range">${esc(range)}${icon('chevronRight')}</span>
       <button class="icon-btn plain sm" type="button" data-cal="-1" ${offset > 0 ? '' : 'disabled'} aria-label="Spätere Monate">${icon('chevronRight')}</button>
     </div>
-    <div class="cal-months">${months.map((m) => monthHTML(m, byDay, dateKey(now))).join('')}</div>`;
+    <div class="cal-months">${months.map((m) => monthHTML(m, data)).join('')}</div>
+    ${legendHTML(data)}`;
 }
 
 function rowHTML(s) {
@@ -106,9 +75,9 @@ export function render(root) {
     // Banner) und nicht ohne Workouts (dann schlaeft es schon in der leeren Liste darunter).
     root.innerHTML = `
       ${pageHead({ title: 'Verlauf', subtitle: done.length ? `${done.length} ${done.length === 1 ? 'Workout' : 'Workouts'} insgesamt` : '' })}
-      ${active ? `<a class="banner mb-12" href="#/workout">${icon('timer')}<span class="grow">Workout läuft\u2003<span class="num" id="hist-clock">${fmtClock(Date.now() - new Date(active.startedAt))}</span><span class="banner-sub">${esc(active.name)}</span></span><span class="banner-action">Fortsetzen</span></a>` : ''}
+      ${active ? `<a class="banner mb-12" href="#/workout" data-zoom="workout">${icon('timer')}<span class="grow">Workout läuft\u2003<span class="num" id="hist-clock">${fmtClock(Date.now() - new Date(active.startedAt))}</span><span class="banner-sub">${esc(active.name)}</span></span><span class="banner-action">Fortsetzen</span></a>` : ''}
       <div class="cal-wrap">
-        <section class="card cal-card" id="cal">${calendarHTML()}</section>
+        <section class="card cal-card" id="cal" data-zoom="kalender">${calendarHTML()}</section>
         ${done.length && !active ? sloth('sit', { cls: 'sloth-cal' }) : ''}
       </div>
       <div id="hist-list">${listHTML()}</div>`;

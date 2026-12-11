@@ -1,11 +1,14 @@
 // Startseite: Hinweisleisten (laufendes Workout, Backup-Erinnerung), Kacheln Koerpergewicht
 // und Diese Woche (mit haengendem Faultier), „Workout starten“ (ohne Scrollen erreichbar),
-// Muskel-Mensch (Woche | Erholung).
+// Karte des Hauptsports (eintragen mit einem Tipp), Muskel-Mensch (Woche | Erholung).
+// Kacheln mit data-zoom gehen in ihre Seite auf und schrumpfen beim Zurueck wieder hinein (router.js).
 
 import { pageHead } from '../components/header.js';
 import { sloth } from '../components/sloth.js';
 import { bodyCardInner, getBodyMode, setBodyMode } from '../components/body-card.js';
 import { openBodyweight } from '../components/bodyweight-sheet.js';
+import { sportCardHTML, bindSportCard } from '../components/sport-card.js';
+import { sport, doneEntries } from '../lib/sport.js';
 import * as db from '../db.js';
 import { latest, avgChange } from '../lib/bodyweight.js';
 import { sessionVolume, sessionWorkSets } from '../lib/stats.js';
@@ -39,7 +42,7 @@ function bannersHTML() {
   let out = '';
   const a = db.activeSession();
   if (a) {
-    // Das Workout geht aus dieser Leiste auf und schrumpft beim Zurueck-Pfeil wieder hinein (router.js, ZOOM)
+    // Das Workout geht aus dieser Leiste auf und schrumpft beim Zurueck-Pfeil wieder hinein
     out += `<a class="banner" href="#/workout" data-zoom="workout">${icon('timer')}
       <span class="grow">Workout läuft\u2003<span class="num" id="run-clock">${fmtClock(Date.now() - new Date(a.startedAt))}</span>
         <span class="banner-sub">${esc(a.name)}</span></span>
@@ -72,6 +75,11 @@ function tilesHTML() {
     ? `${w.sets} ${w.sets === 1 ? 'Satz' : 'Sätze'}${w.volume > 0 ? `\u2003${esc(fmtVolume(w.volume))}` : ''}`
     : 'Noch kein Training';
 
+  // Hauptsport diese Woche als eigene Zeile, z. B. „2× Badminton“
+  const sp = sport();
+  const played = sp ? doneEntries(startOfWeek(new Date()).getTime(), addDays(startOfWeek(new Date()), 7).getTime()).length : 0;
+  const sportLine = played ? `<div class="tile-line"><i class="pt sport"></i><span>${played}× ${esc(sp.name)}</span></div>` : '';
+
   // Das Faultier liegt neben dem Link (Antippen = Spruch, nicht Statistik); ab 10 Workouts braucht die Zahl den Platz.
   return `
     <button class="card card-tap tile" type="button" data-bw>
@@ -80,10 +88,11 @@ function tilesHTML() {
       ${lines}
     </button>
     <div class="tile-wrap">
-      <a class="card card-tap tile" href="#/statistik/woche">
+      <a class="card card-tap tile" href="#/statistik/woche" data-zoom="woche">
         <span class="tile-head">${icon('calendar')}<span>Diese Woche</span></span>
         <span class="big-md">${w.count}<span class="unit">${w.count === 1 ? 'Workout' : 'Workouts'}</span></span>
         <div class="tile-line"><span>${weekLine}</span></div>
+        ${sportLine}
       </a>
       ${w.count < 10 ? sloth('hang', { cls: 'sloth-tile' }) : ''}
     </div>`;
@@ -93,6 +102,7 @@ export function render(root) {
   const now = new Date();
   let mode = getBodyMode();
   const active = db.activeSession();
+  let sportHTML = sportCardHTML(now);
   root.innerHTML = `
     ${pageHead({
       title: greeting(now),
@@ -103,6 +113,7 @@ export function render(root) {
       <div class="contents" id="home-banners">${bannersHTML()}</div>
       <div class="grid-2" id="home-tiles">${tilesHTML()}</div>
       <div class="contents" id="home-start">${startHTML(active)}</div>
+      <div class="contents" id="home-sport">${sportHTML}</div>
       <section class="card body-card" id="body-card" data-zoom="muskeln">${bodyCardInner(mode)}</section>
       <div class="contents" id="home-new">${newHTML(active)}</div>
     </div>`;
@@ -113,6 +124,7 @@ export function render(root) {
     root.querySelector('#home-banners').innerHTML = bannersHTML();
     root.querySelector('#home-tiles').innerHTML = tilesHTML();
     root.querySelector('#home-start').innerHTML = startHTML(a);
+    root.querySelector('#home-sport').innerHTML = sportHTML = sportCardHTML();
     root.querySelector('#home-new').innerHTML = newHTML(a);
     card.innerHTML = bodyCardInner(mode);
   };
@@ -121,10 +133,18 @@ export function render(root) {
   // oder die App aus dem Hintergrund zurueckkommt (iOS laedt sie dann nicht neu).
   const head = root.querySelector('.page-head');
   let headKey = `${dateKey(now)} ${now.getHours()}`;
+  let sportMin = Math.floor(Date.now() / 60000);
   const clock = setInterval(() => {
     const a = db.activeSession();
     const c = root.querySelector('#run-clock');
     if (a && c) c.textContent = fmtClock(Date.now() - new Date(a.startedAt));
+    // Die Sport-Karte wechselt mit der Uhr (Training beginnt, ist vorbei, neuer Tag): einmal pro Minute pruefen
+    if (Math.floor(Date.now() / 60000) !== sportMin) {
+      sportMin = Math.floor(Date.now() / 60000);
+      const box = root.querySelector('#home-sport');
+      const html = sportCardHTML();
+      if (box && html !== sportHTML) { box.innerHTML = html; sportHTML = html; }
+    }
     const d = new Date();
     const key = `${dateKey(d)} ${d.getHours()}`;
     if (key === headKey || !head) return;
@@ -195,6 +215,7 @@ export function render(root) {
       const r = await exportBackup();
       if (r.ok) toast(r.shared ? 'Backup erstellt' : `Backup gespeichert: ${r.name}`);
     }),
+    bindSportCard(root),
     db.subscribe(redraw),
   ];
   return () => {
@@ -208,7 +229,7 @@ export function render(root) {
 }
 
 // Laeuft ein Workout, uebernimmt die Leiste oben das „Fortsetzen“.
-// Die Auswahl geht aus dem Knopf auf und schrumpft beim Zurueck-Pfeil wieder hinein (router.js, ZOOM).
+// Die Auswahl geht aus dem Knopf auf und schrumpft beim Zurueck-Pfeil wieder hinein.
 function startHTML(active) {
   return active ? '' : `<a class="btn" href="#/workout-auswahl" data-zoom="workout-auswahl">${icon('play')}Workout starten</a>`;
 }

@@ -6,6 +6,7 @@ import { renderTabbar } from './components/tabbar.js';
 import { initSlothTalk } from './components/sloth-talk.js';
 import { initSlothMotion } from './components/sloth-motion.js';
 import { initSeg } from './components/seg.js';
+import { initPress } from './components/press.js';
 import { applyTheme, watchSystemTheme } from './lib/theme.js';
 import { el } from './lib/dom.js';
 import { icon } from './lib/icons.js';
@@ -17,6 +18,7 @@ import * as templateEdit from './views/template-edit.js';
 import * as activeWorkout from './views/active-workout.js';
 import * as summary from './views/summary.js';
 import * as historyView from './views/history.js';
+import * as calendarYear from './views/calendar-year.js';
 import * as sessionDetail from './views/session-detail.js';
 import * as stats from './views/stats.js';
 import * as balance from './views/balance.js';
@@ -25,6 +27,7 @@ import * as muscleDetail from './views/muscle-detail.js';
 import * as exercises from './views/exercises.js';
 import * as exerciseDetail from './views/exercise-detail.js';
 import * as exerciseEdit from './views/exercise-edit.js';
+import * as sport from './views/sport.js';
 
 export { APP_VERSION } from './version.js';
 
@@ -33,6 +36,7 @@ defineRoutes([
   { pattern: '/start', view: home, tab: 'start', root: true },
   { pattern: '/einstellungen', view: settings, tab: 'start' },
   { pattern: '/workout-auswahl', view: workoutSelect, tab: 'start' },
+  { pattern: '/sport', view: sport, tab: 'start' },
   { pattern: '/vorlage/:id', view: templateEdit, tabbar: false },
   { pattern: '/workout', view: activeWorkout, tabbar: false },
   { pattern: '/zusammenfassung/:id', view: summary, tabbar: false },
@@ -40,6 +44,8 @@ defineRoutes([
   { pattern: '/muskel/:id', view: muscleDetail },
   { pattern: '/verlauf', view: historyView, tab: 'verlauf', root: true },
   { pattern: '/verlauf/:id', view: sessionDetail, tab: 'verlauf' },
+  { pattern: '/kalender', view: calendarYear, tab: 'verlauf' },
+  { pattern: '/kalender/:year', view: calendarYear, tab: 'verlauf' },
   { pattern: '/statistik', view: stats, tab: 'statistik', root: true },
   { pattern: '/statistik/:period', view: stats, tab: 'statistik', root: true },
   { pattern: '/muskelbalance', view: balance, tab: 'statistik' },
@@ -64,6 +70,7 @@ async function main() {
   initSlothTalk(); // Faultier antippen -> Spruch
   initSlothMotion(); // Faultiere schwingen beim Scrollen mit
   initSeg(); // Segment-Umschalter: gleitender, ziehbarer Knopf
+  initPress(); // Tastenfeedback: nachgeben, zurueckfedern, Farbkreis vom Finger aus
 
   // Beim App-Start ein laufendes Workout direkt wieder oeffnen
   const h = location.hash;

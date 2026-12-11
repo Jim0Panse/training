@@ -1,5 +1,5 @@
-// Einstellungen: Darstellung, Pausen-Stoppuhr, Daten (Backup exportieren/importieren, alles
-// loeschen), Info. Mit ?dev=1 zusaetzlich Testdaten erzeugen/loeschen (nur fuer die Entwicklung).
+// Einstellungen: Darstellung, Hauptsport (-> eigene Seite), Pausen-Stoppuhr, Daten (Backup
+// exportieren/importieren, alles loeschen), Info. Mit ?dev=1 zusaetzlich Testdaten erzeugen/loeschen.
 
 import * as db from '../db.js';
 import { topbar } from '../components/header.js';
@@ -12,6 +12,7 @@ import { on, esc, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
 import { APP_VERSION } from '../version.js';
+import { sport, WEEKDAYS_SHORT } from '../lib/sport.js';
 
 const THEMES = [['system', 'System'], ['light', 'Hell'], ['dark', 'Dunkel']];
 const INTERVALS = [[30, '30 s'], [60, '60 s'], [90, '90 s'], [120, '120 s'], [0, 'Aus']];
@@ -24,6 +25,14 @@ function devMode() {
     if (p === '0') localStorage.removeItem('training-dev');
     return localStorage.getItem('training-dev') === '1';
   } catch (e) { return false; }
+}
+
+/** „Di, Do 19:00“ bzw. „Keine festen Zeiten“ */
+function slotText(sp) {
+  const list = sp.schedule || [];
+  if (!list.length) return 'Keine festen Trainingszeiten';
+  const days = [...new Set(list.map((s) => s.day))].map((d) => WEEKDAYS_SHORT[d]).join(', ');
+  return `Training ${days}`;
 }
 
 function lastBackupText() {
@@ -68,12 +77,20 @@ export function render(root) {
     const weights = db.state.bodyweight.length;
     const devS = db.state.sessions.filter((s) => s.dev).length;
     const devB = db.state.bodyweight.filter((b) => b.dev).length;
+    const sp = sport();
     root.innerHTML = `
       ${topbar({ title: 'Einstellungen', back: '#/start' })}
 
       <h2 class="section-title">Darstellung</h2>
       <div class="seg" role="tablist" aria-label="Darstellung">
         ${THEMES.map(([v, l]) => `<button type="button" data-theme-set="${v}" class="${st.theme === v ? 'on' : ''}" role="tab" aria-selected="${st.theme === v}">${l}</button>`).join('')}
+      </div>
+
+      <h2 class="section-title">Hauptsport</h2>
+      <div class="list">
+        <a class="row" href="#/sport" data-zoom="sport"><span class="icon-disc sport sm">${icon('sport')}</span>
+          <span class="grow"><span class="row-title">${sp ? esc(sp.name) : 'Nicht eingetragen'}</span>
+            <span class="row-sub">${sp ? esc(slotText(sp)) : 'Z. B. Badminton: Trainings mit einem Tipp festhalten'}</span></span>${icon('chevronRight', 'chev')}</a>
       </div>
 
       <h2 class="section-title">Pausen-Stoppuhr</h2>

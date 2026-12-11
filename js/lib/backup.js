@@ -59,6 +59,15 @@ export function validateBackup(d) {
     if (!Array.isArray(d[k])) fail('Das Backup ist unvollständig.');
   }
   if (d.settings != null && !isObj(d.settings)) fail('Die Einstellungen im Backup sind beschädigt.');
+  // Hauptsport (seit 1.13, lib/sport.js): eingetragene Trainings brauchen ein gueltiges Datum
+  const log = d.settings && d.settings.sportLog;
+  if (log != null && (!Array.isArray(log) || log.some((e) => !isObj(e) || !/^\d{4}-\d{2}-\d{2}$/.test(e.date)))) {
+    fail('Die Sport-Einträge im Backup sind beschädigt.');
+  }
+  const sp = d.settings && d.settings.sport;
+  if (sp != null && (!isObj(sp) || !Array.isArray(sp.primary) || !Array.isArray(sp.secondary) || !Array.isArray(sp.schedule))) {
+    fail('Der Hauptsport im Backup ist beschädigt.');
+  }
   d.bodyweight.forEach((b) => {
     if (!isObj(b) || !/^\d{4}-\d{2}-\d{2}$/.test(b.date) || typeof b.kg !== 'number' || !Number.isFinite(b.kg)) fail('Ein Gewichtseintrag im Backup ist beschädigt.');
   });

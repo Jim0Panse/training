@@ -23,21 +23,27 @@ let lastPath = null;
 const STORE = 'training-stack'; // sessionStorage: Stapel ueber ein Neuladen (z. B. Update) retten
 const SNAPS = 6;                // so viele Abzuege bleiben hoechstens im Speicher
 
-// Zoom-Uebergang: diese Ansichten gehen aus ihrem Knopf auf (data-zoom="…") und schrumpfen beim
-// Zurueck-Pfeil wieder hinein. Nur wenn genau diese Knoepfe getippt wurden: Das Wischen hat seine
-// eigene Bewegung, und ueber die Tableiste wird einfach umgeschaltet.
-// Runde Knoepfe (Zahnrad) oeffnen als Kreis, breite („Workout starten“, die Leiste „Workout läuft“)
-// aus ihrer eigenen Form. Der Knopf muss ein Link sein: Die Zoom-Absicht entsteht im Klick-Handler
-// unten, und ein eigener Handler der Ansicht liefe vorher. data-zoom darf auch an einer Karte um
-// den Link stehen: Die Muskelkarte auf Start waechst als Ganzes ins Menue Muskeln, getippt wird
-// ihre Figur.
+// Seitenwechsel (View Transitions, Safari 18+; ohne sie oder bei „Bewegung reduzieren“ ohne Bewegung):
+// - Kachel oder Knopf mit data-zoom="…": Die neue Seite geht aus der Kachel auf, und der Zurueck-Pfeil
+//   laesst sie wieder in die Kachel schrumpfen (die Seite merkt sich im Stapel, aus welcher Kachel sie
+//   kam). Runde Knoepfe (Zahnrad) oeffnen als Kreis, Kacheln aus ihrer eigenen Form. Gibt es die
+//   Kachel auf der vorigen Seite nicht mehr, schiebt sich die Seite stattdessen zurueck.
+// - Sonst Unterseite: schiebt sich von rechts herein wie unter iOS, die vorige Seite weicht etwas nach
+//   links und dunkelt ab (dasselbe Bild wie beim Zurueckwischen); zurueck genau umgekehrt.
+// - Tab-Wechsel: die Seiten blenden mit einem kurzen Zug zur Seite des neuen Tabs ueber.
+// - Nach dem Zurueckwischen keine zweite Bewegung: die Geste hat die Seite schon bewegt.
+// Tableiste und Statusleisten-Abdeckung haben eigene Namen und bleiben stehen (app.css).
+// Der Zoom-Knopf muss ein Link sein: Die Zoom-Absicht entsteht im Klick-Handler unten, und ein eigener
+// Handler der Ansicht liefe vorher. data-zoom darf auch an einer Karte um den Link stehen: Die
+// Muskelkarte auf Start waechst als Ganzes ins Menue Muskeln, getippt wird ihre Figur. Oeffnet eine
+// Ansicht die Seite selbst (z. B. eine Vorlagenkarte startet das Workout), ruft sie vorher zoomNext().
 // Fliegende Teile: Die Bilder in [data-zoom-hero="…"] (<figure> > <svg>, auf beiden Seiten gleich
 // viele, in derselben Reihenfolge) fliegen beim Zoom von ihrem alten an ihren neuen Platz, waehrend die
 // Seite um sie herum aus der Karte aufgeht. So wachsen die Figuren der Muskelkarte in die grossen auf
 // „Muskeln“ hinein; ihre Beschriftungen bleiben auf der Seite.
-// Ueber View Transitions (Safari 18+); ohne sie oder bei „Bewegung reduzieren“ kein Zoom.
-const ZOOM = { '/einstellungen': 'einstellungen', '/workout-auswahl': 'workout-auswahl', '/workout': 'workout', '/muskeln': 'muskeln' };
-let intent = null; // { mode: 'open' | 'close', key, t } – vom Klick gesetzt, beim naechsten Zeichnen verbraucht
+let intent = null; // { mode: 'open' | 'close', key, href, t } – vom Klick gesetzt, beim naechsten Zeichnen verbraucht
+let quiet = false;  // naechster Seitenwechsel ohne Bewegung (nach dem Zurueckwischen)
+const TAB_ORDER = ['start', 'verlauf', 'statistik', 'uebungen'];
 const zoomBtn = (key) => document.querySelector(`[data-zoom="${key}"]`);
 const heroesOf = (key) => [...document.querySelectorAll(`[data-zoom-hero="${key}"] figure > svg`)];
 /**
@@ -160,6 +166,53 @@ function zoomTo(mode, key, opts, box = null) {
   });
 }
 
+/** Bewegung fuer Schieben (push/back) und Tab-Wechsel (tab, dir = Richtung des neuen Tabs) */
+function slideCSS(kind, dir = 1) {
+  const pair = '::view-transition-old(root),::view-transition-new(root){mix-blend-mode:normal}';
+  if (kind === 'push') {
+    return `${pair}
+::view-transition-old(root){animation:vt-push-old 420ms cubic-bezier(.2,.8,.2,1) both}
+::view-transition-new(root){animation:vt-push-new 420ms cubic-bezier(.2,.8,.2,1) both}
+@keyframes vt-push-old{to{transform:translateX(-30%);filter:brightness(.9)}}
+@keyframes vt-push-new{from{transform:translateX(100%)}}`;
+  }
+  if (kind === 'back') {
+    return `${pair}
+::view-transition-old(root){z-index:1;animation:vt-back-old 380ms cubic-bezier(.3,.7,.2,1) both}
+::view-transition-new(root){animation:vt-back-new 380ms cubic-bezier(.3,.7,.2,1) both}
+@keyframes vt-back-old{to{transform:translateX(100%)}}
+@keyframes vt-back-new{from{transform:translateX(-30%);filter:brightness(.9)}}`;
+  }
+  // Tab-Wechsel und Ersetzen: ueberblenden, die neue Seite kommt mit einem kurzen Zug
+  const dx = kind === 'tab' ? 26 * dir : 0;
+  return `::view-transition-old(root){animation:vt-fade-old 200ms cubic-bezier(.4,0,1,1) both}
+::view-transition-new(root){animation:vt-fade-new 420ms cubic-bezier(.2,.8,.2,1) both}
+@keyframes vt-fade-old{to{opacity:0;transform:translateX(${-dx * 0.6}px) scale(.99)}}
+@keyframes vt-fade-new{from{opacity:0;transform:translateX(${dx}px) translateY(${dx ? 0 : 10}px)}}`;
+}
+
+let vtStyle = null;
+/** Neue Ansicht zeichnen und dabei mit der gegebenen Bewegung wechseln */
+function transit(css, opts) {
+  if (vtStyle) vtStyle.remove();
+  const style = document.createElement('style');
+  vtStyle = style;
+  style.textContent = css;
+  document.head.appendChild(style);
+  const vt = document.startViewTransition(() => draw(opts));
+  vt.ready.catch(() => {});
+  vt.finished.catch(() => {}).finally(() => { style.remove(); if (vtStyle === style) vtStyle = null; });
+  return vt.updateCallbackDone.catch(() => {});
+}
+
+const tabOf = (path) => { const m = match(path); return m && m.route.tab ? TAB_ORDER.indexOf(m.route.tab) : -1; };
+
+/**
+ * Fuer Ansichten, die selbst navigieren: Die naechste Seite soll aus dem Element mit data-zoom="key"
+ * aufgehen. Vor navigate() aufrufen.
+ */
+export function zoomNext(key) { intent = { mode: 'open', key, href: null, t: performance.now() }; }
+
 export function defineRoutes(list) {
   list.forEach((r) => {
     const keys = [];
@@ -219,11 +272,11 @@ function go(hash, mode) {
   }
   history.replaceState(null, '', hash); // kein neuer Verlaufseintrag
   save();
-  return render({ isBack: mode === 'back' });
+  return render({ isBack: mode === 'back', mode });
 }
 
 function save() {
-  try { sessionStorage.setItem(STORE, JSON.stringify(stack.map(({ hash, scroll }) => ({ hash, scroll })))); } catch (e) { /* egal */ }
+  try { sessionStorage.setItem(STORE, JSON.stringify(stack.map(({ hash, scroll, zoom }) => ({ hash, scroll, zoom })))); } catch (e) { /* egal */ }
 }
 
 function restore() {
@@ -232,7 +285,7 @@ function restore() {
   try { saved = JSON.parse(sessionStorage.getItem(STORE)); } catch (e) { /* egal */ }
   const ok = Array.isArray(saved) && saved.length && saved.every((e) => e && typeof e.hash === 'string')
     && saved[saved.length - 1].hash === hash;
-  stack = ok ? saved.map((e) => ({ hash: e.hash, scroll: +e.scroll || 0, snap: null })) : [entry(hash)];
+  stack = ok ? saved.map((e) => ({ hash: e.hash, scroll: +e.scroll || 0, snap: null, zoom: typeof e.zoom === 'string' ? e.zoom : undefined })) : [entry(hash)];
 }
 
 /**
@@ -258,19 +311,20 @@ export function startRouter(el) {
   window.addEventListener('popstate', onOutside);
   window.addEventListener('hashchange', onOutside);
   document.addEventListener('click', (e) => {
-    // Zurueck-Knoepfe ueberall: <button data-back="#/fallback">. Zahnrad und Zurueck-Pfeil merken
-    // sich ausserdem, dass der Zoom laufen soll (siehe ZOOM oben).
+    // Zurueck-Knoepfe ueberall: <button data-back="#/fallback">. Kam die Seite aus einer Kachel
+    // (Zoom), schrumpft sie wieder hinein; Kachel und Zurueck-Pfeil merken sich das hier.
     const b = e.target.closest('[data-back]');
     if (b) {
       e.preventDefault();
-      if (ZOOM[lastPath]) intent = { mode: 'close', key: ZOOM[lastPath], t: performance.now() };
+      const t = top();
+      if (t && t.zoom && stack.length > 1) intent = { mode: 'close', key: t.zoom, t: performance.now() };
       goBack(b.dataset.back || '#/start');
       return;
     }
-    const z = e.target.closest('[data-zoom]');
-    if (z) intent = { mode: 'open', key: z.dataset.zoom, t: performance.now() };
     // Interne Links selbst oeffnen, sonst entstuende ein Verlaufseintrag
     const a = e.target.closest('a[href^="#/"]');
+    const z = e.target.closest('[data-zoom]');
+    if (z && a) intent = { mode: 'open', key: z.dataset.zoom, href: a.getAttribute('href'), t: performance.now() };
     if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     navigate(a.getAttribute('href'));
@@ -286,12 +340,26 @@ function render(opts = {}) {
   if (opts.keepScroll) return draw(opts); // nur neu zeichnen: kein Uebergang, Klick-Absicht bleibt
   const want = intent && performance.now() - intent.t < 1500 ? intent : null;
   intent = null;
-  const animate = want && document.startViewTransition && from && from !== path
+  const still = quiet;
+  quiet = false;
+  const animate = !still && document.startViewTransition && from && from !== path
     && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const btn = animate && want.mode === 'open' && ZOOM[path] === want.key && zoomBtn(want.key);
-  if (btn) return zoomTo('open', want.key, opts, boxOf(btn));
-  if (animate && want.mode === 'close' && ZOOM[from] === want.key) return zoomTo('close', want.key, opts);
-  return draw(opts);
+  if (!animate) return draw(opts);
+  const btn = want && want.mode === 'open' && (want.href == null || want.href === currentHash()) && zoomBtn(want.key);
+  if (btn) {
+    if (opts.mode === 'push') { top().zoom = want.key; save(); }
+    return zoomTo('open', want.key, opts, boxOf(btn));
+  }
+  if (want && want.mode === 'close' && opts.mode === 'back' && hasTile(want.key)) return zoomTo('close', want.key, opts);
+  const kind = opts.mode === 'push' ? 'push' : opts.mode === 'back' ? 'back' : opts.mode === 'root' ? 'tab' : 'fade';
+  const a = tabOf(from), b = tabOf(path);
+  return transit(slideCSS(kind, b >= 0 && a >= 0 && b < a ? -1 : 1), opts);
+}
+
+/** Hat die Seite, zu der es zurueckgeht, die Kachel noch? (Abzug von beim Verlassen; ohne Abzug: ja) */
+function hasTile(key) {
+  const s = top() && top().snap;
+  return !s || !!s.el.querySelector(`[data-zoom="${key}"]`);
 }
 
 async function draw({ keepScroll = false, isBack = false } = {}) {
@@ -433,7 +501,7 @@ function finish(g, done) {
   setTimeout(async () => {
     try {
       // Neue Seite zeichnen, solange die alte noch rechts ausserhalb liegt und der Abzug alles zeigt
-      if (done) { await goBack(); stack[stack.length - 1].snap = null; }
+      if (done) { quiet = true; await goBack(); stack[stack.length - 1].snap = null; }
     } finally {
       resetSwipe(g);
       busy = false;

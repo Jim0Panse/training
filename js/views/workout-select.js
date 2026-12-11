@@ -11,7 +11,7 @@ import { fmtRelDay, fmtClock } from '../lib/format.js';
 import { templateMinutes, fmtEstimate } from '../lib/estimate.js';
 import { on, esc, uid, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
-import { navigate } from '../router.js';
+import { navigate, zoomNext } from '../router.js';
 
 function card(t, kind) {
   const last = lastSessionOfTemplate(t.id);
@@ -20,7 +20,7 @@ function card(t, kind) {
   // Angaben brechen nur zwischeneinander um, nie mitten in einer
   const sub = [`${n} ${n === 1 ? 'Übung' : 'Übungen'}`, est, last ? `zuletzt ${fmtRelDay(new Date(last.startedAt))}` : 'noch nie trainiert']
     .filter(Boolean).map((x) => `<span class="nowrap">${esc(x)}</span>`).join('\u2003');
-  return `<div class="card card-tap tpl-pick ${kind ? `kind-${kind}` : ''}" data-start="${esc(t.id)}" role="button" tabindex="0">
+  return `<div class="card card-tap tpl-pick ${kind ? `kind-${kind}` : ''}" data-start="${esc(t.id)}" data-zoom="tpl-${esc(t.id)}" role="button" tabindex="0">
     <div class="row-flex">
       <div class="grow">
         <div class="tpl-head">
@@ -117,6 +117,7 @@ export function render(root) {
       return;
     }
     starting = true;
+    zoomNext('tpl-' + t.id); // das Workout geht aus der angetippten Karte auf
     try { await startWorkout(t, { replace: true }); } finally { starting = false; }
   }
 

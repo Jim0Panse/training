@@ -20,6 +20,7 @@ import {
 import { on, esc } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
+import { sportSetsBetween } from '../lib/sport.js';
 
 const PERIODS = [['woche', 'Woche'], ['monat', 'Monat'], ['jahr', 'Jahr'], ['alle', 'Alle']];
 const WD_SHORT = ['So.', 'Mo.', 'Di.', 'Mi.', 'Do.', 'Fr.', 'Sa.'];
@@ -230,6 +231,9 @@ function bodyHTML(p, r, now, mode) {
         const m = sessionMuscleSets(s);
         for (const k in m) sum[k] = (sum[k] || 0) + m[k];
       }
+      // Hauptsport, wenn er in den Wochen-Saetzen mitzaehlen soll (lib/sport.js)
+      const sp = sportSetsBetween(t0, Infinity);
+      for (const k in sp) sum[k] = (sum[k] || 0) + sp[k];
       const weeks = Math.max(1, (now - r.from) / WEEK_MS);
       sets = {};
       for (const k in sum) sets[k] = sum[k] / weeks;
@@ -268,13 +272,13 @@ function balanceHTML(now) {
       ${icon('chevronRight', 'chev')}
     </div>`;
   if (!res.enough) {
-    return `<a class="card card-tap bal-card" href="#/muskelbalance">${head('Welche Muskeln kommen zu kurz?')}<p class="bal-wait">${esc(waitText(res))}</p></a>`;
+    return `<a class="card card-tap bal-card" href="#/muskelbalance" data-zoom="balance">${head('Welche Muskeln kommen zu kurz?')}<p class="bal-wait">${esc(waitText(res))}</p></a>`;
   }
   const ms = res.muscles.slice().sort(byNeed);
   const count = {};
   ms.forEach((m) => { count[m.status] = (count[m.status] || 0) + 1; });
   const finds = topFindings(res, 3);
-  return `<a class="card card-tap bal-card" href="#/muskelbalance">
+  return `<a class="card card-tap bal-card" href="#/muskelbalance" data-zoom="balance">
     ${head('Letzte 4 Wochen\u2003Ø Sätze pro Woche')}
     <div class="bal-strip" aria-hidden="true">${ms.map((m) => `<i class="b-${m.status}"></i>`).join('')}</div>
     <div class="bal-counts">${STATUS_KEYS.filter((k) => count[k]).map((k) => `<span><i class="bdot b-${k}"></i>${count[k]} ${STATUS_COUNT_LABEL[k]}</span>`).join('')}</div>
