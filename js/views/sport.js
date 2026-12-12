@@ -1,5 +1,5 @@
-// Hauptsport: Sportart (frei oder aus Vorlagen), feste Trainingszeiten, beanspruchte Muskeln,
-// Belastung, ob er in der Muskelübersicht mitzaehlt, und die eingetragenen Trainings.
+// Hauptsport: Sportart (Vorlage oder eigene, ueber „Anpassen“), feste Trainingszeiten, beanspruchte
+// Muskeln, Belastung, ob er in der Muskelübersicht mitzaehlt, und die eingetragenen Trainings.
 // Jede Aenderung gilt sofort (wie in den Einstellungen). Daten und Rechnungen: lib/sport.js.
 
 import * as db from '../db.js';
@@ -8,21 +8,20 @@ import { openSheet, confirmSheet, actionSheet } from '../components/sheet.js';
 import { bodyMapHTML, applyClasses, legendSelect } from '../components/body-map.js';
 import { openMusclePicker } from '../components/muscle-picker.js';
 import { MUSCLES, MUSCLE, MUSCLE_GROUPS } from '../data/muscles.js';
-import { SPORT_PRESETS, sportFromPreset } from '../data/sports.js';
+import { SPORT_PRESETS } from '../data/sports.js';
 import {
   sport, sportLog, saveSport, addSlots, removeSlot, logSport, removeSportEntry, doneEntries, quoteBetween,
   sportLoad, defaultMin, slotMin, toMin, fromMin, entryStart, entryEnd, WEEKDAYS, WEEKDAYS_SHORT, INTENSITY, DEFAULT_MIN,
+  customSports, presetOf, sportIcon, sportKey, chooseSport, addCustomSport, removeCustomSport, SPORT_ICONS,
 } from '../lib/sport.js';
 import { fmtDateShort, fmtRelDay, fmtTime, fmtNum, dateKey, fromKey, addDays, startOfMonth, startOfDay } from '../lib/format.js';
-import { on, esc, toast, debounce } from '../lib/dom.js';
+import { on, esc, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 
 const ORDERED = MUSCLE_GROUPS.flatMap((g) => g.muscles);
 const LOG_ROWS = 8;
-let figView = 'front';
+const FIG_HINT = 'Hintergrund der Figur antippen für Vollbild';
 let lastSlot = { start: '19:00', end: '21:00' }; // Vorschlag fuer die naechste Trainingszeit
-
-const sameSet = (a = [], b = []) => a.length === b.length && a.every((x) => b.includes(x));
 
 /** Kennzahlen oben: diesen Monat, Quote der letzten 4 Wochen, zuletzt */
 function statsHTML() {
@@ -77,15 +76,109 @@ function loadText(sp) {
   return `Ein Training (${defaultMin(sp)} min) zählt für die Hauptmuskeln wie etwa ${fmtNum(n, 1)} Sätze, für Nebenmuskeln halb so viel – das bestimmt, wie lange sie sich erholen.`;
 }
 
+const sameSet = (a = [], b = []) => a.length === b.length && a.every((x) => b.includes(x));
+const ICON_NAME = { sp_eigene: 'Allgemein', ...Object.fromEntries(SPORT_PRESETS.map((p) => [p.icon, p.name])) };
+
+/** Sportart-Karte: Bild, Name und „Anpassen“ */
+function kindHTML(sp) {
+  return `<span class="icon-disc sport">${icon(sportIcon(sp))}</span>
+    <span class="grow"><span class="row-title">${esc(sp.name)}</span>
+      <span class="row-sub">${sp.customId ? 'Eigene Sportart' : presetOf(sp) ? 'Aus den Vorlagen' : 'Sportart'}</span></span>
+    <button class="btn btn-secondary btn-sm" type="button" data-sport-change>Anpassen</button>`;
+}
+
+/** Liste zum Waehlen: Vorlagen, eigene Sportarten, „Eigene Sportart hinzufügen“ */
+function chooserHTML(cur) {
+  const row = (key, ic, name, del = '') => `<div class="row sk-row ${key === cur ? 'on' : ''}">
+      <button class="sk-main" type="button" data-choose="${esc(key)}" aria-pressed="${key === cur}">
+        <span class="icon-disc sport sm">${icon(ic)}</span><span class="grow row-title">${esc(name)}</span>${key === cur ? icon('check', 'sk-check') : ''}
+      </button>${del}</div>`;
+  const own = customSports();
+  return `<div class="list"><button class="row add-row" type="button" data-own-new>${icon('plus')}<span class="grow">Eigene Sportart hinzufügen</span></button></div>
+    ${own.length ? `<p class="sk-label">Eigene</p><div class="list">${own.map((c) => row(`c:${c.id}`, c.icon || 'sp_eigene', c.name,
+      `c:${c.id}` === cur ? '' : `<button class="icon-btn plain sm" type="button" data-own-del="${esc(c.id)}" aria-label="${esc(c.name)} löschen">${icon('trash')}</button>`)).join('')}</div>` : ''}
+    <p class="sk-label">Vorlagen</p>
+    <div class="list">${SPORT_PRESETS.map((p) => row(`p:${p.id}`, p.icon, p.name)).join('')}</div>`;
+}
+
+/** Formular „Eigene Sportart“: Name und Bild */
+function ownFormHTML(sel) {
+  return `<div class="stack">
+    <label class="field"><span class="field-label">Name</span>
+      <input class="input" id="own-name" type="text" maxlength="40" autocomplete="off" enterkeyhint="done" placeholder="z. B. Squash"></label>
+    <div class="field"><span class="field-label">Bild</span>
+      <div class="icon-pick">${SPORT_ICONS.map((ic) => `<button type="button" class="ip ${ic === sel ? 'on' : ''}" data-ic="${ic}" aria-pressed="${ic === sel}" aria-label="${esc(ICON_NAME[ic] || '')}">${icon(ic)}</button>`).join('')}</div></div>
+    <p class="field-hint">Muskeln und Belastung stellst du danach auf der Seite ein.</p>
+    <button class="btn" type="button" data-own-save disabled>Hinzufügen</button>
+    <button class="btn btn-secondary" type="button" data-own-back>Zurück</button>
+  </div>`;
+}
+
+/** Blatt „Sportart“: waehlen oder eigene anlegen */
+function openChooser({ form = false } = {}) {
+  const s = openSheet({ title: 'Sportart', cls: 'sk-sheet', body: chooserHTML(sportKey()) });
+  const head = s.el.querySelector('.sheet-head h2');
+  let sel = 'sp_eigene';
+  const showList = () => { head.textContent = 'Sportart'; s.body.innerHTML = chooserHTML(sportKey()); };
+  const showForm = () => {
+    head.textContent = 'Eigene Sportart';
+    sel = 'sp_eigene';
+    s.body.innerHTML = ownFormHTML(sel);
+    s.body.scrollTop = 0;
+    const inp = s.body.querySelector('#own-name');
+    const btn = s.body.querySelector('[data-own-save]');
+    inp.addEventListener('input', () => { btn.disabled = !inp.value.trim(); });
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') inp.blur(); });
+    inp.focus();
+  };
+  if (form) showForm();
+  s.body.addEventListener('click', async (e) => {
+    const t = (sel2) => e.target.closest(sel2);
+    if (t('[data-choose]')) {
+      const key = t('[data-choose]').dataset.choose;
+      if (key !== sportKey()) {
+        // Geaenderte Muskeln einer Vorlage gehen beim Wechsel verloren (eigene Sportarten merken sie sich)
+        const cur = sport();
+        const p = presetOf(cur);
+        if (p && (!sameSet(cur.primary, p.primary) || !sameSet(cur.secondary, p.secondary) || cur.intensity !== p.intensity)) {
+          const ok = await confirmSheet({ title: 'Sportart wechseln?', message: `Deine angepassten Muskeln für ${p.name} werden durch die der neuen Sportart ersetzt. Trainingszeiten und Einträge bleiben.`, confirm: 'Wechseln' });
+          if (!ok) return;
+        }
+        await chooseSport(key);
+        toast(`${sport().name} gewählt`);
+      }
+      s.close();
+    } else if (t('[data-own-del]')) {
+      const id = t('[data-own-del]').dataset.ownDel;
+      const c = customSports().find((x) => x.id === id);
+      if (!c) return;
+      const ok = await confirmSheet({ title: `„${c.name}“ löschen?`, message: 'Die eigene Sportart verschwindet aus der Liste. Eingetragene Trainings bleiben.', confirm: 'Löschen', danger: true });
+      if (ok) { await removeCustomSport(id); if (!s.closed) showList(); }
+    } else if (t('[data-own-new]')) {
+      showForm();
+    } else if (t('[data-own-back]')) {
+      showList();
+    } else if (t('[data-ic]')) {
+      sel = t('[data-ic]').dataset.ic;
+      s.body.querySelectorAll('[data-ic]').forEach((b) => { b.classList.toggle('on', b.dataset.ic === sel); b.setAttribute('aria-pressed', b.dataset.ic === sel); });
+    } else if (t('[data-own-save]')) {
+      const name = s.body.querySelector('#own-name').value.trim().replace(/\s+/g, ' ');
+      if (!name) return;
+      await addCustomSport({ name, icon: sel });
+      s.close();
+      toast(`„${name}“ angelegt – wähle jetzt die Muskeln`);
+    }
+  });
+}
+
 function setupHTML() {
   return `<div class="card empty sport-setup">
-      <span class="icon-disc sport">${icon('sport')}</span>
+      <span class="icon-disc sport">${icon('sp_eigene')}</span>
       <strong>Kein Hauptsport eingetragen</strong>
       Trag deinen Sport ein, z. B. Badminton, Fußball oder Laufen. Dann hältst du jedes Training mit einem Tipp fest, und es zählt für deine Erholung.
     </div>
-    <h2 class="section-title">Sport wählen</h2>
-    <div class="chips">${SPORT_PRESETS.map((p, i) => `<button type="button" class="chip" data-setup="${i}">${esc(p.name)}</button>`).join('')}
-      <button type="button" class="chip" data-setup="own">${icon('plus')}Eigener Sport</button></div>`;
+    <h2 class="section-title">Sportart wählen</h2>
+    <div class="sk-inline">${chooserHTML('')}</div>`;
 }
 
 export function render(root) {
@@ -118,21 +211,12 @@ export function render(root) {
       root.innerHTML = `${topbar({ title: 'Hauptsport', back: '#/start' })}${setupHTML()}`;
       return;
     }
-    const preset = SPORT_PRESETS.find((p) => p.name.toLowerCase() === (sp.name || '').trim().toLowerCase());
     root.innerHTML = `
       ${topbar({ title: 'Hauptsport', back: '#/start' })}
       <div id="sp-stats">${statsHTML()}</div>
 
       <h2 class="section-title">Sportart</h2>
-      <div class="card set-card">
-        <label class="field">
-          <span class="field-label">Name</span>
-          <input class="input" id="sp-name" type="text" autocomplete="off" enterkeyhint="done" maxlength="40" value="${esc(sp.name)}" placeholder="z. B. Badminton">
-        </label>
-        <div class="set-label mt-12">Vorlage übernehmen</div>
-        <div class="chips-scroll mt-8">${SPORT_PRESETS.map((p, i) => `<button type="button" class="chip ${preset === p ? 'on' : ''}" data-preset="${i}">${esc(p.name)}</button>`).join('')}</div>
-      </div>
-      <p class="field-hint set-hint">Eine Vorlage setzt typische Muskeln und Belastung. Danach kannst du alles anpassen.</p>
+      <section class="card sport-kind" id="sp-kind">${kindHTML(sp)}</section>
 
       <h2 class="section-title">Trainingszeiten</h2>
       <div id="sp-slots">${slotsHTML(sp)}</div>
@@ -143,12 +227,8 @@ export function render(root) {
           <div class="grow"><div class="card-title">Muskeln</div><div class="card-sub">1× tippen Haupt\u20032× Neben\u20033× entfernen</div></div>
           <button type="button" class="btn btn-secondary btn-sm mp-open" data-bigpick>${icon('expand')}Vollbild</button>
         </div>
-        <div class="seg sm mt-12" role="tablist" aria-label="Ansicht">
-          <button type="button" data-view="front" class="${figView === 'front' ? 'on' : ''}">Vorne</button>
-          <button type="button" data-view="back" class="${figView === 'back' ? 'on' : ''}">Hinten</button>
-        </div>
-        <div class="edit-fig mt-12">${bodyMapHTML({ classes: classes(), cls: 'tappable single', views: [figView], labels: false, hit: true })}</div>
-        <p class="tap-status" aria-live="polite">${esc(lastTap)}</p>
+        <div class="edit-fig sport-fig mt-12">${bodyMapHTML({ classes: classes(), cls: 'tappable', hit: true })}</div>
+        <p class="tap-status" aria-live="polite">${esc(lastTap || FIG_HINT)}</p>
         ${legendSelect()}
         <div class="chips m-chips mt-12">${muscleChips()}</div>
       </section>
@@ -171,13 +251,12 @@ export function render(root) {
       <button class="btn btn-text danger mt-16" type="button" data-sport-remove>${icon('trash')}Hauptsport entfernen</button>`;
   };
 
-  // Nach dem Speichern: nur neu zeichnen, was sich geaendert haben kann. Das Namensfeld bleibt,
-  // solange man darin tippt; Figur und Chips werden umgefaerbt statt neu gebaut.
+  // Nach dem Speichern: nur neu zeichnen, was sich geaendert haben kann. Figur und Chips werden
+  // umgefaerbt statt neu gebaut (sonst bricht das Antippen ab).
   const refresh = () => {
     const sp = sport();
-    const name = root.querySelector('#sp-name');
-    if (!sp || !name) { draw(); return; }
-    if (document.activeElement !== name && name.value !== sp.name) name.value = sp.name;
+    if (!sp || !root.querySelector('#sp-kind')) { draw(); return; }
+    root.querySelector('#sp-kind').innerHTML = kindHTML(sp);
     root.querySelector('#sp-stats').innerHTML = statsHTML();
     root.querySelector('#sp-slots').innerHTML = slotsHTML(sp);
     root.querySelector('#sp-log').innerHTML = logHTML(sp);
@@ -185,50 +264,25 @@ export function render(root) {
     root.querySelector('#sp-week').checked = !!sp.countWeek;
     applyClasses(root.querySelector('.edit-fig'), classes());
     root.querySelector('.m-chips').innerHTML = muscleChips();
-    root.querySelector('.tap-status').textContent = lastTap;
-    const preset = SPORT_PRESETS.find((p) => p.name.toLowerCase() === (sp.name || '').trim().toLowerCase());
-    root.querySelectorAll('[data-preset]').forEach((b) => b.classList.toggle('on', SPORT_PRESETS[b.dataset.preset] === preset));
+    root.querySelector('.tap-status').textContent = lastTap || FIG_HINT;
     root.querySelectorAll('[data-intensity]').forEach((b) => {
       const onNow = b.dataset.intensity === sp.intensity;
       if (b.classList.contains('on') !== onNow) { b.classList.toggle('on', onNow); b.setAttribute('aria-selected', onNow); }
     });
   };
 
-  const saveName = async () => {
-    const inp = root.querySelector('#sp-name');
-    if (!inp || !sport()) return;
-    const v = inp.value.trim().replace(/\s+/g, ' ');
-    if (v && v !== sport().name) await saveSport({ name: v });
-  };
-  const saveNameSoon = debounce(saveName, 500);
+  const bigPick = async (view = 'front') => { await openMusclePicker({ state, cycle, view }); refresh(); };
 
   draw();
 
   const offs = [
-    // Einrichten
-    on(root, 'click', '[data-setup]', async (e, b) => {
-      const k = b.dataset.setup;
-      const base = k === 'own'
-        ? { name: 'Mein Sport', primary: [], secondary: [], intensity: 'mittel', countWeek: true, schedule: [] }
-        : sportFromPreset(SPORT_PRESETS[Number(k)]);
-      await db.saveSettings({ sport: base });
-      if (k === 'own') { const inp = root.querySelector('#sp-name'); if (inp) { inp.focus(); inp.select(); } }
-    }),
     // Sportart
-    on(root, 'input', '#sp-name', () => saveNameSoon()),
-    on(root, 'change', '#sp-name', () => saveName()),
-    on(root, 'keydown', '#sp-name', (e, inp) => { if (e.key === 'Enter') inp.blur(); }),
-    on(root, 'click', '[data-preset]', async (e, b) => {
-      const p = SPORT_PRESETS[Number(b.dataset.preset)];
-      const sp = sport();
-      const changes = !sameSet(sp.primary, p.primary) || !sameSet(sp.secondary, p.secondary) || sp.intensity !== p.intensity;
-      if (changes && (sp.primary || []).length) {
-        const ok = await confirmSheet({ title: `Vorlage „${p.name}“ übernehmen?`, message: 'Name, Muskeln und Belastung werden ersetzt. Trainingszeiten und Einträge bleiben.', confirm: 'Übernehmen' });
-        if (!ok) return;
-      }
-      const f = sportFromPreset(p);
-      await saveSport({ name: f.name, primary: f.primary, secondary: f.secondary, intensity: f.intensity });
-      toast(`Vorlage „${p.name}“ übernommen`);
+    on(root, 'click', '[data-sport-change]', () => openChooser()),
+    on(root, 'click', '.sk-inline [data-choose]', (e, b) => chooseSport(b.dataset.choose)),
+    on(root, 'click', '.sk-inline [data-own-new]', () => openChooser({ form: true })),
+    on(root, 'click', '.sk-inline [data-own-del]', async (e, b) => {
+      const c = customSports().find((x) => x.id === b.dataset.ownDel);
+      if (c && await confirmSheet({ title: `„${c.name}“ löschen?`, confirm: 'Löschen', danger: true })) await removeCustomSport(c.id);
     }),
     // Trainingszeiten
     on(root, 'click', '[data-slot-add]', () => openSlotSheet()),
@@ -236,10 +290,15 @@ export function render(root) {
       await removeSlot(b.dataset.slotDel);
       toast('Trainingszeit entfernt');
     }),
-    // Muskeln
-    on(root, 'click', '[data-view]', (e, b) => { figView = b.dataset.view; draw(); }),
-    on(root, 'click', '[data-bigpick]', async () => { await openMusclePicker({ state, cycle, view: figView }); refresh(); }),
-    on(root, 'click', '.edit-fig [data-muscle]', (e, g) => cycle(g.dataset.muscle)),
+    // Muskeln: Muskel antippen schaltet um, der Hintergrund der Figur oeffnet das Vollbild
+    on(root, 'click', '[data-bigpick]', () => bigPick()),
+    on(root, 'click', '.edit-fig', (e) => {
+      const g = e.target.closest('[data-muscle]');
+      if (g) { cycle(g.dataset.muscle); return; }
+      // Vollbild mit der angetippten Seite (vorne links, hinten rechts)
+      const figs = [...root.querySelectorAll('.edit-fig figure')];
+      bigPick(figs.indexOf(e.target.closest('figure')) === 1 ? 'back' : 'front');
+    }),
     on(root, 'click', '[data-mchip]', (e, b) => cycle(b.dataset.mchip)),
     // Belastung
     on(root, 'click', '[data-intensity]', (e, b) => saveSport({ intensity: b.dataset.intensity })),
@@ -271,12 +330,19 @@ export function render(root) {
     }),
     db.subscribe(refresh),
   ];
-  return () => { offs.forEach((f) => f()); saveName(); };
+  return () => offs.forEach((f) => f());
 }
 
-/** Blatt „Trainingszeit hinzufügen“: Wochentage (mehrere moeglich), von, bis */
+/**
+ * Blatt „Trainingszeit hinzufügen“: Wochentage (mehrere moeglich), jeder mit eigener Uhrzeit. Der
+ * zuerst gewaehlte Tag gibt die Uhrzeit vor; bei den weiteren steht sie nur grau als Vorschlag im Feld
+ * und gilt, bis man dort eine eigene eintraegt.
+ */
 function openSlotSheet() {
-  const days = new Set();
+  const order = [];  // gewaehlte Tage in der Reihenfolge des Antippens; order[0] gibt die Zeit vor
+  const vals = {};   // Tag -> { start, end } ('' = Vorschlag des ersten Tags)
+  const TIME = /^\d\d:\d\d$/;
+  const lead = () => vals[order[0]];
   const s = openSheet({
     title: 'Trainingszeit',
     body: `<div class="stack">
@@ -284,45 +350,91 @@ function openSlotSheet() {
         <span class="field-label">Wochentage</span>
         <div class="day-chips">${WEEKDAYS_SHORT.map((d, i) => `<button type="button" class="chip" data-day-pick="${i}" aria-pressed="false" aria-label="${WEEKDAYS[i]}">${d}</button>`).join('')}</div>
       </div>
-      <div class="grid-2">
-        <label class="field"><span class="field-label">Von</span><input class="input" type="time" id="slot-from" value="${lastSlot.start}" step="300"></label>
-        <label class="field"><span class="field-label">Bis</span><input class="input" type="time" id="slot-to" value="${lastSlot.end}" step="300"></label>
+      <div class="field">
+        <span class="field-label">Uhrzeit</span>
+        <div class="slot-edits" id="slot-rows"></div>
       </div>
       <p class="field-hint" id="slot-info"></p>
       <button class="btn" type="button" data-slot-save disabled>Hinzufügen</button>
     </div>`,
   });
-  const from = s.body.querySelector('#slot-from');
-  const to = s.body.querySelector('#slot-to');
+  const rowsEl = s.body.querySelector('#slot-rows');
   const save = s.body.querySelector('[data-slot-save]');
   const info = s.body.querySelector('#slot-info');
-  const update = () => {
-    const ok = days.size && /^\d\d:\d\d$/.test(from.value) && /^\d\d:\d\d$/.test(to.value);
-    save.disabled = !ok;
-    save.textContent = days.size > 1 ? `${days.size} Trainingszeiten hinzufügen` : 'Hinzufügen';
-    const min = ok || (from.value && to.value) ? slotMin({ start: from.value, end: to.value }) : 0;
-    info.textContent = min ? `Dauer ${Math.floor(min / 60) ? `${Math.floor(min / 60)} h ` : ''}${min % 60 ? `${min % 60} min` : ''}`.trim() : '';
+
+  const field = (d, k, first) => {
+    const v = vals[d][k];
+    return `<label class="tfield ${first ? '' : 'sg'} ${v ? 'filled' : ''}"><input class="input" type="time" step="300" data-d="${d}" data-k="${k}" value="${esc(v)}"
+      aria-label="${WEEKDAYS[d]} ${k === 'start' ? 'von' : 'bis'}">${first ? '' : `<span class="sugg" aria-hidden="true">${esc(lead()[k])}</span>`}</label>`;
   };
+  const drawRows = () => {
+    rowsEl.innerHTML = order.length
+      ? order.map((d, i) => `<div class="slot-edit"><span class="slot-day">${WEEKDAYS_SHORT[d]}</span>${field(d, 'start', i === 0)}<span class="dash">–</span>${field(d, 'end', i === 0)}</div>`).join('')
+      : '<p class="slot-none">Wähle oben einen oder mehrere Tage.</p>';
+    update();
+  };
+  const update = () => {
+    const l = order.length ? lead() : null;
+    const ok = l && TIME.test(l.start) && TIME.test(l.end) && order.every((d) => ['start', 'end'].every((k) => !vals[d][k] || TIME.test(vals[d][k])));
+    save.disabled = !ok;
+    save.textContent = order.length > 1 ? `${order.length} Trainingszeiten hinzufügen` : 'Hinzufügen';
+    info.textContent = order.length > 1 ? `Die Uhrzeit von ${WEEKDAYS[order[0]]} gilt für die anderen Tage, bis du dort eine eigene einträgst.` : '';
+    rowsEl.querySelectorAll('.sugg').forEach((sp) => { sp.textContent = l ? l[sp.previousElementSibling.dataset.k] : ''; });
+  };
+
   s.body.addEventListener('click', async (e) => {
-    const d = e.target.closest('[data-day-pick]');
-    if (d) {
-      const i = Number(d.dataset.dayPick);
-      if (days.has(i)) days.delete(i); else days.add(i);
-      d.classList.toggle('on', days.has(i));
-      d.setAttribute('aria-pressed', days.has(i));
-      update();
+    const b = e.target.closest('[data-day-pick]');
+    if (b) {
+      const d = Number(b.dataset.dayPick);
+      const i = order.indexOf(d);
+      if (i >= 0) {
+        const old = lead();
+        order.splice(i, 1);
+        // Der erste Tag faellt weg: der naechste uebernimmt seine Zeit, wo er keine eigene hat
+        if (i === 0 && order.length) { const n = vals[order[0]]; n.start = n.start || old.start; n.end = n.end || old.end; }
+        delete vals[d];
+      } else {
+        order.push(d);
+        vals[d] = order.length === 1 ? { ...lastSlot } : { start: '', end: '' };
+      }
+      b.classList.toggle('on', i < 0);
+      b.setAttribute('aria-pressed', i < 0);
+      drawRows();
       return;
     }
     if (e.target.closest('[data-slot-save]') && !save.disabled) {
-      lastSlot = { start: from.value, end: to.value };
-      await addSlots([...days].sort(), from.value, to.value);
+      const l = lead();
+      lastSlot = { ...l };
+      const list = order.map((d) => ({ day: d, start: vals[d].start || l.start, end: vals[d].end || l.end }));
+      await addSlots(list);
       s.close();
-      toast(days.size > 1 ? 'Trainingszeiten hinzugefügt' : 'Trainingszeit hinzugefügt');
+      toast(list.length > 1 ? 'Trainingszeiten hinzugefügt' : 'Trainingszeit hinzugefügt');
     }
   });
-  from.addEventListener('input', update);
-  to.addEventListener('input', update);
-  update();
+  rowsEl.addEventListener('input', (e) => {
+    const inp = e.target.closest('input[data-d]');
+    if (!inp) return;
+    delete inp.dataset.auto;
+    vals[inp.dataset.d][inp.dataset.k] = inp.value;
+    inp.parentElement.classList.toggle('filled', !!inp.value);
+    update();
+  });
+  // Beim Antippen eines Vorschlags startet die Uhr bei ihm; wird nichts geaendert, bleibt es ein Vorschlag
+  rowsEl.addEventListener('focusin', (e) => {
+    const inp = e.target.closest('.sg input[data-d]');
+    if (!inp || inp.value || !order.length) return;
+    inp.value = lead()[inp.dataset.k];
+    inp.dataset.auto = '1';
+    inp.parentElement.classList.add('filled');
+  });
+  rowsEl.addEventListener('focusout', (e) => {
+    const inp = e.target.closest('input[data-auto]');
+    if (!inp) return;
+    delete inp.dataset.auto;
+    inp.value = '';
+    inp.parentElement.classList.remove('filled');
+  });
+  drawRows();
 }
 
 /** Blatt „Training nachtragen“: Datum, von, bis */

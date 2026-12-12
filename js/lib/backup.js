@@ -68,6 +68,10 @@ export function validateBackup(d) {
   if (sp != null && (!isObj(sp) || !Array.isArray(sp.primary) || !Array.isArray(sp.secondary) || !Array.isArray(sp.schedule))) {
     fail('Der Hauptsport im Backup ist beschädigt.');
   }
+  const own = d.settings && d.settings.sportCustom;
+  if (own != null && (!Array.isArray(own) || own.some((c) => !isObj(c) || !isStr(c.id) || typeof c.name !== 'string' || !Array.isArray(c.primary) || !Array.isArray(c.secondary)))) {
+    fail('Die eigenen Sportarten im Backup sind beschädigt.');
+  }
   d.bodyweight.forEach((b) => {
     if (!isObj(b) || !/^\d{4}-\d{2}-\d{2}$/.test(b.date) || typeof b.kg !== 'number' || !Number.isFinite(b.kg)) fail('Ein Gewichtseintrag im Backup ist beschädigt.');
   });

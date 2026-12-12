@@ -2,11 +2,14 @@
 // Erholung und Wochen-Saetze.
 //
 // Alles liegt in den Einstellungen und kommt so ohne Extra-Aufwand ins Backup:
-// - settings.sport: { name, primary, secondary, intensity, countWeek, schedule } oder null (kein Sport)
+// - settings.sport: { name, icon, preset | customId, primary, secondary, intensity, countWeek, schedule }
+//   oder null (kein Sport). preset: id einer Vorlage (data/sports.js), customId: eine eigene Sportart.
 //   schedule: [{ id, day (0 = Montag … 6 = Sonntag), start: 'HH:MM', end: 'HH:MM', from: 'YYYY-MM-DD' }]
 //   from: seit wann die Zeit gilt (fuer die Quote; fehlt bei der Vorgabe = schon immer)
 // - settings.sportLog: [{ id, date: 'YYYY-MM-DD', start: 'HH:MM', min, status: 'done' | 'skipped' }]
 //   Hoechstens ein Eintrag je Tag. 'skipped' merkt sich ein „Nein“, damit die Frage nicht wiederkommt.
+// - settings.sportCustom: eigene Sportarten [{ id, name, icon, primary, secondary, intensity }], damit
+//   ihre Muskeln beim Wechsel zu einer anderen Sportart nicht verloren gehen.
 //
 // Belastung: Ein Training zaehlt wie Saetze einer Uebung, Hauptmuskeln voll, Nebenmuskeln halb. Wie
 // viele, haengt von Belastung und Dauer ab (sportLoad). Fuer die Erholung zaehlt es immer, ab dem
@@ -15,6 +18,7 @@
 import * as db from '../db.js';
 import { dateKey, fromKey, addDays, startOfDay, dayDiff } from './format.js';
 import { uid, clamp } from './dom.js';
+import { SPORT_PRESETS, sportFromPreset } from '../data/sports.js';
 
 export const WEEKDAYS = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
 export const WEEKDAYS_SHORT = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
@@ -25,6 +29,23 @@ const ASK_DAYS = 2; // so viele Tage zurueck fragt die Start-Karte nach einem ve
 
 export const sport = () => db.state.settings.sport || null;
 export const sportLog = () => (Array.isArray(db.state.settings.sportLog) ? db.state.settings.sportLog : []);
+export const customSports = () => (Array.isArray(db.state.settings.sportCustom) ? db.state.settings.sportCustom : []);
+
+/** Vorlage, aus der der Sport stammt (auch fuer Staende vor 1.13.1 ohne preset: ueber den Namen) */
+export function presetOf(sp = sport()) {
+  if (!sp || sp.customId) return null;
+  return SPORT_PRESETS.find((p) => p.id === sp.preset) || SPORT_PRESETS.find((p) => p.name.toLowerCase() === String(sp.name || '').trim().toLowerCase()) || null;
+}
+
+/** Bild des Sports (icons.js): eigenes, das der Vorlage oder ein allgemeines */
+export function sportIcon(sp = sport()) {
+  if (sp && sp.icon) return sp.icon;
+  const p = presetOf(sp);
+  return p ? p.icon : 'sp_eigene';
+}
+
+/** Bilder zur Auswahl fuer eigene Sportarten */
+export const SPORT_ICONS = ['sp_eigene', ...SPORT_PRESETS.map((p) => p.icon)];
 
 // ---------- Zeiten ----------
 const pad = (n) => String(n).padStart(2, '0');
@@ -204,12 +225,66 @@ export async function saveSport(patch) {
   await db.saveSettings({ sport: { ...(sport() || {}), ...patch } });
 }
 
-export async function addSlots(days, start, end) {
+/** Trainingszeiten hinzufuegen: [{ day, start, end }], jeder Tag mit eigener Uhrzeit */
+export async function addSlots(list) {
   const sp = sport();
   const from = dateKey(new Date());
-  const schedule = [...(sp.schedule || []), ...days.map((day) => ({ id: uid(), day, start, end, from }))]
+  const schedule = [...(sp.schedule || []), ...list.map(({ day, start, end }) => ({ id: uid(), day, start, end, from }))]
     .sort((a, b) => a.day - b.day || toMin(a.start) - toMin(b.start));
   await saveSport({ schedule });
+}
+
+// ---------- Sportart wechseln ----------
+/** Schluessel der gerade gewaehlten Sportart: 'p:<vorlage>', 'c:<eigene>' oder '' */
+export function sportKey(sp = sport()) {
+  if (!sp) return '';
+  if (sp.customId) return `c:${sp.customId}`;
+  const p = presetOf(sp);
+  return p ? `p:${p.id}` : '';
+}
+
+/** Ist der aktuelle Sport eine eigene Sportart, merkt sie sich ihre Muskeln und Belastung */
+function keepCustom(list, sp) {
+  if (!sp || !sp.customId) return list;
+  return list.map((c) => (c.id === sp.customId
+    ? { ...c, name: sp.name, icon: sp.icon, primary: [...(sp.primary || [])], secondary: [...(sp.secondary || [])], intensity: sp.intensity }
+    : c));
+}
+
+/**
+ * Zu einer anderen Sportart wechseln ('p:<vorlage>' oder 'c:<eigene>'). Name, Bild, Muskeln und
+ * Belastung kommen von ihr; Trainingszeiten, Mitzaehlen und Eintraege bleiben.
+ */
+export async function chooseSport(key) {
+  const sp = sport();
+  let custom = keepCustom(customSports(), sp);
+  // Ein frei benannter Sport ohne Vorlage (aus 1.13.0) bleibt als eigene Sportart erhalten
+  if (sp && !sp.customId && !presetOf(sp) && (sp.name || '').trim()) {
+    custom = [...custom, { id: uid(), name: sp.name.trim(), icon: 'sp_eigene', primary: [...(sp.primary || [])], secondary: [...(sp.secondary || [])], intensity: sp.intensity || 'mittel' }];
+  }
+  let base = null;
+  if (key.startsWith('p:')) {
+    const p = SPORT_PRESETS.find((x) => x.id === key.slice(2));
+    if (p) { const f = sportFromPreset(p); base = { name: f.name, icon: f.icon, preset: f.preset, customId: null, primary: f.primary, secondary: f.secondary, intensity: f.intensity }; }
+  } else if (key.startsWith('c:')) {
+    const c = custom.find((x) => x.id === key.slice(2));
+    if (c) base = { name: c.name, icon: c.icon || 'sp_eigene', preset: null, customId: c.id, primary: [...c.primary], secondary: [...c.secondary], intensity: c.intensity || 'mittel' };
+  }
+  if (!base) return;
+  const keep = sp ? { countWeek: sp.countWeek, schedule: sp.schedule || [] } : { countWeek: true, schedule: [] };
+  await db.saveSettings({ sport: { ...keep, ...base }, sportCustom: custom });
+}
+
+/** Eigene Sportart anlegen und gleich waehlen; Muskeln waehlt man danach auf der Seite */
+export async function addCustomSport({ name, icon = 'sp_eigene' }) {
+  const c = { id: uid(), name, icon, primary: [], secondary: [], intensity: 'mittel' };
+  await db.saveSettings({ sportCustom: [...keepCustom(customSports(), sport()), c] });
+  await chooseSport(`c:${c.id}`);
+}
+
+/** Eigene Sportart loeschen (nicht die gerade gewaehlte) */
+export async function removeCustomSport(id) {
+  await db.saveSettings({ sportCustom: customSports().filter((c) => c.id !== id) });
 }
 
 export async function removeSlot(id) {

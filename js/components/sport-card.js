@@ -6,7 +6,7 @@
 // - heute eingetragen: Haekchen und „Rückgängig“
 // Der Kopf fuehrt zur Seite „Hauptsport“ (geht aus der Karte auf).
 
-import { sport, cardState, logSport, removeSportEntry, nowStart, defaultMin, dayLabel, entryStart, entryEnd } from '../lib/sport.js';
+import { sport, cardState, logSport, removeSportEntry, nowStart, defaultMin, dayLabel, entryStart, entryEnd, sportIcon } from '../lib/sport.js';
 import { fmtRelDay, fmtTime, fromKey, dateKey } from '../lib/format.js';
 import { on, esc, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
@@ -58,7 +58,7 @@ export function sportCardHTML(now = new Date()) {
 
 function headHTML(sp) {
   return `<a class="sport-head" href="#/sport" aria-label="${esc(sp.name)}: Hauptsport ansehen">
-    <span class="icon-disc sport sm">${icon('sport')}</span>
+    <span class="icon-disc sport sm">${icon(sportIcon(sp))}</span>
     <span class="grow">${esc(sp.name)}</span>${icon('chevronRight', 'chev')}
   </a>`;
 }

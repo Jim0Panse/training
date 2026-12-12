@@ -175,6 +175,7 @@ Neutrale iOS-Grautöne tragen alles; Farbe kommt nur dort hinzu, wo sie etwas be
 ### Tertiary
 - **Bernstein** (#C9800E hell, #FF9F0A dunkel): Aufwärmsätze, Rekorde, Erholung „fast“ und Hinweise. Für Schrift und Symbole auf hellem Grund gilt die dunklere Tinte #925900.
 - **Sport-Violett** (#8E3FD0 hell, #C77DFF dunkel): nur für den Hauptsport, also Punkte im Kalender, Kopf und Symbol der Sport-Karte und die Trainingstage. Hell ist es zugleich Tinte und Fläche; im Dunkeln steht weißer Haken auf dem Flächenton #8E3FD0. Knöpfe der Sport-Karte bleiben blau (The One Blue Rule).
+- **Sport-Bilder:** Jede Sportart hat ein eigenes schlichtes Linienbild im Stil der übrigen Icons (24er-Raster, Strich 1,8, runde Enden), z. B. einen Federball für Badminton. Es steht in einer violetten Scheibe. Eigene Sportarten wählen eines dieser Bilder oder das allgemeine Medaillen-Bild.
 - **Warnrot** (#D9493D hell, #FF453A dunkel): Löschen, „müde“ in der Erholung, Fehler in Feldern. Für rote Schrift gelten die Tinten #C8352B (hell) und #FF6961 (dunkel). Hinter weißer Schrift (Lösch-Knöpfe, Wischen zum Löschen) steht der Flächenton #C8352B (hell) bzw. #D6372D (dunkel).
 
 ### Neutral

@@ -216,9 +216,9 @@ body.no-tabbar .tabbar { display: none; }
 }
 .title-xl { font-size: 34px; line-height: 1.12; font-weight: 700; letter-spacing: -.005em; }
 .subtitle { margin-top: 4px; color: var(--text-2); font-size: 15px; font-weight: 500; }
-/* Start: Datum in derselben Zeile wie die Begruessung, auf der Grundlinie */
+/* Start: Datum in derselben Zeile wie die Begruessung, auf mittlerer Hoehe */
 .page-head.inline { align-items: center; padding-bottom: 14px; }
-.page-head.inline .grow { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 10px; min-width: 0; }
+.page-head.inline .grow { display: flex; align-items: center; flex-wrap: wrap; column-gap: 10px; min-width: 0; }
 .page-head.inline .title-xl { font-size: 30px; }
 .page-head.inline .subtitle { margin-top: 0; font-size: 16px; }
 .head-actions { display: flex; gap: 10px; flex: none; }
@@ -1431,6 +1431,35 @@ button.cal-d::after { content: ""; position: absolute; inset: -5px; }
 .day-chips { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .day-chips .chip { justify-content: center; height: 42px; padding: 0; background: var(--sheet-card); }
 .day-chips .chip.on { background: var(--accent-fill); }
+/* Sportart: Bild, Name und „Anpassen“; die Auswahl liegt in einem Blatt */
+.sport-kind { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.sport-kind .grow { min-width: 0; }
+.sport-kind .grow > span { display: block; }
+.sk-label { margin: 14px 4px 7px; font-size: 13px; font-weight: 600; color: var(--text-2); }
+.sk-label:first-child { margin-top: 2px; }
+.sk-sheet .list { background: var(--sheet-card); }
+.sk-row { padding: 0; gap: 0; }
+.sk-row + .sk-row::before { left: 64px; }
+.sk-main { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; min-height: 54px; padding: 8px 16px; text-align: left; color: var(--text); }
+.sk-row .icon-btn { margin-right: 6px; }
+.sk-check { width: 20px; height: 20px; flex: none; color: var(--accent-ink); stroke-width: 2.4; }
+.icon-pick { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.icon-pick .ip { aspect-ratio: 1; border-radius: 12px; display: grid; place-items: center; background: var(--sheet-card); color: var(--text); }
+.icon-pick .ip svg { width: 24px; height: 24px; }
+.icon-pick .ip.on { background: var(--sport-fill); color: #fff; }
+/* Muskeln: vorne und hinten zugleich; der Hintergrund oeffnet das Vollbild */
+.sport-fig { cursor: zoom-in; }
+.sport-fig .body-fig { max-height: 320px; }
+/* Trainingszeit: je Tag eine Zeile; weitere Tage zeigen die Zeit des ersten grau als Vorschlag */
+.slot-edits { display: grid; gap: 8px; }
+.slot-edit { display: flex; align-items: center; gap: 8px; }
+.slot-edit .dash { color: var(--text-2); flex: none; }
+.tfield { position: relative; flex: 1; min-width: 0; }
+.tfield .input { padding: 0 10px; font-variant-numeric: tabular-nums; background: var(--sheet-card); }
+.tfield .sugg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 17px; color: var(--text-2); opacity: .7; pointer-events: none; font-variant-numeric: tabular-nums; }
+.tfield.filled .sugg { display: none; }
+.tfield.sg:not(.filled) .input { color: transparent; }
+.slot-none { padding: 4px 2px; font-size: 15px; color: var(--text-2); }
 
 /* ---------- Workout-Detail ---------- */
 .sd-card { padding: 14px 14px 8px; }

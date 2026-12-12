@@ -24,6 +24,7 @@ export const DEFAULT_SETTINGS = {
   // Trainingszeiten; null = kein Hauptsport (bleibt null, auch wenn hier etwas vorbelegt ist).
   sport: DEFAULT_SPORT,
   sportLog: [],
+  sportCustom: [], // eigene Sportarten [{ id, name, icon, primary, secondary, intensity }]
   seedVersion: SEED_VERSION,
   createdAt: null,
 };

@@ -12,7 +12,7 @@ import { on, esc, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
 import { APP_VERSION } from '../version.js';
-import { sport, WEEKDAYS_SHORT } from '../lib/sport.js';
+import { sport, sportIcon, WEEKDAYS_SHORT } from '../lib/sport.js';
 
 const THEMES = [['system', 'System'], ['light', 'Hell'], ['dark', 'Dunkel']];
 const INTERVALS = [[30, '30 s'], [60, '60 s'], [90, '90 s'], [120, '120 s'], [0, 'Aus']];
@@ -88,7 +88,7 @@ export function render(root) {
 
       <h2 class="section-title">Hauptsport</h2>
       <div class="list">
-        <a class="row" href="#/sport" data-zoom="sport"><span class="icon-disc sport sm">${icon('sport')}</span>
+        <a class="row" href="#/sport" data-zoom="sport"><span class="icon-disc sport sm">${icon(sp ? sportIcon(sp) : 'sp_eigene')}</span>
           <span class="grow"><span class="row-title">${sp ? esc(sp.name) : 'Nicht eingetragen'}</span>
             <span class="row-sub">${sp ? esc(slotText(sp)) : 'Z. B. Badminton: Trainings mit einem Tipp festhalten'}</span></span>${icon('chevronRight', 'chev')}</a>
       </div>
