@@ -3,8 +3,8 @@
 import { esc } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 
-export function pageHead({ title, subtitle = '', actions = '' }) {
-  return `<header class="page-head">
+export function pageHead({ title, subtitle = '', actions = '', cls = '' }) {
+  return `<header class="page-head ${cls}">
     <div class="grow"><h1 class="title-xl">${esc(title)}</h1>${subtitle ? `<p class="subtitle">${subtitle}</p>` : ''}</div>
     ${actions ? `<div class="head-actions">${actions}</div>` : ''}
   </header>`;

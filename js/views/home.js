@@ -15,7 +15,7 @@ import { sessionVolume, sessionWorkSets } from '../lib/stats.js';
 import { exportBackup, backupDue, daysSinceBackup } from '../lib/backup.js';
 import { icon } from '../lib/icons.js';
 import { on, esc, toast } from '../lib/dom.js';
-import { fmtDayMonth, fmtKg, fmtNum, fmtVolume, fmtClock, dateKey, startOfWeek, addDays } from '../lib/format.js';
+import { fmtDayMonthShort, fmtKg, fmtNum, fmtVolume, fmtClock, dateKey, startOfWeek, addDays } from '../lib/format.js';
 
 /** Begruessung oben links nach Tageszeit: 4–11 Uhr Morgen, 11–17 Uhr Mittag, sonst Abend */
 export function greeting(d = new Date()) {
@@ -24,7 +24,7 @@ export function greeting(d = new Date()) {
   if (h >= 11 && h < 17) return 'Guten Mittag';
   return 'Guten Abend';
 }
-const headSub = (d) => fmtDayMonth(d);
+const headSub = (d) => fmtDayMonthShort(d); // kurz („12. Dez.“), damit es neben die Begruessung passt
 
 /** Abgeschlossene Workouts der aktuellen Woche (Mo–So) */
 export function weekSummary(now = new Date()) {
@@ -107,6 +107,7 @@ export function render(root) {
     ${pageHead({
       title: greeting(now),
       subtitle: headSub(now),
+      cls: 'inline', // Datum neben der Begruessung: spart eine Zeile
       actions: `<a class="icon-btn" href="#/einstellungen" aria-label="Einstellungen" data-zoom="einstellungen">${icon('gear')}</a>`,
     })}
     <div class="stack">

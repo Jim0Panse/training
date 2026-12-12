@@ -216,6 +216,11 @@ body.no-tabbar .tabbar { display: none; }
 }
 .title-xl { font-size: 34px; line-height: 1.12; font-weight: 700; letter-spacing: -.005em; }
 .subtitle { margin-top: 4px; color: var(--text-2); font-size: 15px; font-weight: 500; }
+/* Start: Datum in derselben Zeile wie die Begruessung, auf der Grundlinie */
+.page-head.inline { align-items: center; padding-bottom: 14px; }
+.page-head.inline .grow { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 10px; min-width: 0; }
+.page-head.inline .title-xl { font-size: 30px; }
+.page-head.inline .subtitle { margin-top: 0; font-size: 16px; }
 .head-actions { display: flex; gap: 10px; flex: none; }
 
 /* Kopfleiste fuer Unterseiten */
