@@ -1,13 +1,13 @@
 // Startseite: Hinweisleisten (laufendes Workout, Backup-Erinnerung), Kacheln Koerpergewicht
 // und Diese Woche (mit haengendem Faultier), „Workout starten“ (ohne Scrollen erreichbar),
-// Karte des Hauptsports (eintragen mit einem Tipp), Muskel-Mensch (Woche | Erholung).
+// Karte des Hauptsports (an Trainingstagen oben mit Frage, sonst unten), Muskel-Mensch (Woche | Erholung).
 // Kacheln mit data-zoom gehen in ihre Seite auf und schrumpfen beim Zurueck wieder hinein (router.js).
 
 import { pageHead } from '../components/header.js';
 import { sloth } from '../components/sloth.js';
 import { bodyCardInner, getBodyMode, setBodyMode } from '../components/body-card.js';
 import { openBodyweight } from '../components/bodyweight-sheet.js';
-import { sportCardHTML, bindSportCard } from '../components/sport-card.js';
+import { sportCard, bindSportCard } from '../components/sport-card.js';
 import { sport, doneEntries } from '../lib/sport.js';
 import * as db from '../db.js';
 import { latest, avgChange } from '../lib/bodyweight.js';
@@ -102,7 +102,7 @@ export function render(root) {
   const now = new Date();
   let mode = getBodyMode();
   const active = db.activeSession();
-  let sportHTML = sportCardHTML(now);
+  let sportKey = ''; // zuletzt gezeigte Karte (Lage + HTML), neu zeichnen nur bei Aenderung
   root.innerHTML = `
     ${pageHead({
       title: greeting(now),
@@ -114,18 +114,29 @@ export function render(root) {
       <div class="contents" id="home-banners">${bannersHTML()}</div>
       <div class="grid-2" id="home-tiles">${tilesHTML()}</div>
       <div class="contents" id="home-start">${startHTML(active)}</div>
-      <div class="contents" id="home-sport">${sportHTML}</div>
+      <div class="contents" id="home-sport"></div>
       <section class="card body-card" id="body-card" data-zoom="muskeln">${bodyCardInner(mode)}</section>
+      <div class="contents" id="home-sport-low"></div>
       <div class="contents" id="home-new">${newHTML(active)}</div>
     </div>`;
 
   const card = root.querySelector('#body-card');
+  // Sport-Karte oben (fragt heute etwas) oder unten unter der Muskelfigur
+  const drawSport = () => {
+    const c = sportCard();
+    const key = `${c.top}|${c.html}`;
+    if (key === sportKey) return;
+    sportKey = key;
+    root.querySelector('#home-sport').innerHTML = c.top ? c.html : '';
+    root.querySelector('#home-sport-low').innerHTML = c.top ? '' : c.html;
+  };
+  drawSport();
   const redraw = () => {
     const a = db.activeSession();
     root.querySelector('#home-banners').innerHTML = bannersHTML();
     root.querySelector('#home-tiles').innerHTML = tilesHTML();
     root.querySelector('#home-start').innerHTML = startHTML(a);
-    root.querySelector('#home-sport').innerHTML = sportHTML = sportCardHTML();
+    drawSport();
     root.querySelector('#home-new').innerHTML = newHTML(a);
     card.innerHTML = bodyCardInner(mode);
   };
@@ -142,9 +153,7 @@ export function render(root) {
     // Die Sport-Karte wechselt mit der Uhr (Training beginnt, ist vorbei, neuer Tag): einmal pro Minute pruefen
     if (Math.floor(Date.now() / 60000) !== sportMin) {
       sportMin = Math.floor(Date.now() / 60000);
-      const box = root.querySelector('#home-sport');
-      const html = sportCardHTML();
-      if (box && html !== sportHTML) { box.innerHTML = html; sportHTML = html; }
+      drawSport();
     }
     const d = new Date();
     const key = `${dateKey(d)} ${d.getHours()}`;

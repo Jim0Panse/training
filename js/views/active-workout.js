@@ -1,13 +1,15 @@
 // Laufendes Workout (wichtigster Screen): Aufwaermen (Cardio + Mobility-Routine zum Abhaken), Satz-Tabelle mit
 // Vorwerten als Platzhalter (Gewicht vom letzten Mal, Wiederholungen aus dem Ziel), „Letztes Mal“,
-// Steigerungshinweis, Aufwaermsaetze (bei Kraftuebungen mit Gewicht voreingestellt, Vorschlag halbes
-// Arbeitsgewicht bzw. ohne Zusatzgewicht), Supersaetze (abwechselnd), Notizen, Pausen-Stoppuhr, Wake Lock.
+// Steigerungshinweis, Aufwaermsaetze (bei Kraftuebungen mit Gewicht voreingestellt: Gewicht vom letzten
+// Aufwaermen, sonst halbes Arbeitsgewicht; Wdh. wie das Ziel; Hinweis zum Anpassen nach einer Steigerung),
+// gesteigertes Gewicht mit mehr als 6 Wdh. gilt fuer alle Arbeitssaetze, Supersaetze (abwechselnd),
+// Notizen, Pausen-Stoppuhr, Wake Lock.
 // Satznummer antippen: Satzart wechseln oder Satz loeschen (alternativ nach links wischen).
 // Uebungskarte gedrueckt halten: Karten werden kompakt und lassen sich per Ziehen umsortieren.
 // Fertige Uebungen klappen zu einer Zeile zusammen; Antippen klappt sie wieder auf.
 // Eigener Scrollbereich, damit Stoppuhr und „Beenden“ auf iOS fest unten bleiben.
 // Jede Eingabe wird entprellt (300 ms) gespeichert, zusaetzlich beim Verlassen/Sperren.
-// Oben unter dem Namen: Dauer bisher und voraussichtliche Restzeit (lib/estimate.js).
+// Oben in der Leiste: Dauer bisher und voraussichtliche Restzeit (lib/estimate.js).
 
 import * as db from '../db.js';
 import { openSheet, confirmSheet, actionSheet } from '../components/sheet.js';
@@ -16,7 +18,7 @@ import { stopwatchBar, unlockAudio } from '../components/stopwatch.js';
 import { lastPerformance, progressionHint, sessionRecords, setLabel } from '../lib/stats.js';
 import { sessionItem, newSet, groupInfo, normalizeGroups, moveItem, presetWarmup } from '../lib/workout.js';
 import { fmtClock, fmtKg, parseNum, numToInput } from '../lib/format.js';
-import { remainingMinutes, fmtEstimate } from '../lib/estimate.js';
+import { remainingMinutes } from '../lib/estimate.js';
 import { on, esc, debounce, toast } from '../lib/dom.js';
 import { swipeRows } from '../lib/swipe.js';
 import { holdSort } from '../lib/hold-sort.js';
@@ -60,19 +62,38 @@ function targetText(t, ex) {
 const REP_BASED = ['gewicht_wdh', 'zusatzgewicht_wdh', 'wdh'];
 const WARM_CATS = ['kraft', 'plyometrie'];
 
+// Gesteigertes Gewicht gilt als geschafft, wenn damit mehr als 6 Wiederholungen gelungen sind
+const RAISE_REPS = 7;
+const WEIGHTED = ['gewicht_wdh', 'zusatzgewicht_wdh'];
+
+/** Hoechstes Gewicht unter Arbeitssaetzen mit mehr als 6 Wdh. (null, wenn keiner) */
+function earnedKg(sets) {
+  let kg = null;
+  sets.forEach((x) => { if (!isWarm(x) && x.kg != null && (x.reps ?? 0) >= RAISE_REPS && (kg == null || x.kg > kg)) kg = x.kg; });
+  return kg;
+}
+
 /** Vorwert: letztes Mal (gleicher Index derselben Satzart) -> vorheriger Satz heute -> letzter Satz letztes Mal -> Plan */
 function previousValues(item, idx, last) {
   const warm = isWarm(item.sets[idx]);
   const k = item.sets.slice(0, idx).filter((x) => isWarm(x) === warm).length;
   const arr = last ? (warm ? last.warmup : last.work) : [];
-  if (arr[k]) return arr[k];
-  for (let j = idx - 1; j >= 0; j--) {
-    const p = item.sets[j];
-    if (isWarm(p) === warm && hasValue(p)) return p;
+  let v = arr[k] || null;
+  if (!v) {
+    for (let j = idx - 1; j >= 0 && !v; j--) {
+      const p = item.sets[j];
+      if (isWarm(p) === warm && hasValue(p)) v = p;
+    }
   }
-  if (!warm && last && last.work.length) return last.work[last.work.length - 1];
-  if (!warm) return { kg: item.target?.startKg ?? null, reps: null, seconds: null, km: null };
-  return null;
+  if (!v && !warm && last && last.work.length) v = last.work[last.work.length - 1];
+  if (!v && !warm) v = { kg: item.target?.startKg ?? null, reps: null, seconds: null, km: null };
+  if (warm || !v) return v;
+  // Mit mehr Gewicht mehr als 6 Wdh. geschafft (letztes Mal oder heute): gilt fuer alle Arbeitssaetze
+  const ex = db.exercise(item.exerciseId);
+  if (!ex || !WEIGHTED.includes(ex.tracking)) return v;
+  const done = item.sets.filter((x, j) => j !== idx && x.done);
+  const up = Math.max(earnedKg(last ? last.work : []) ?? -Infinity, earnedKg(done) ?? -Infinity);
+  return Number.isFinite(up) && (v.kg == null || up > v.kg) ? { ...v, kg: up } : v;
 }
 
 /** Ziel-Wiederholungen aus der Vorlage: obere Grenze des Bereichs (dort setzt auch der Steigerungshinweis an) */
@@ -83,31 +104,62 @@ function targetReps(item) {
   return t.repsMax ?? t.repsMin ?? null;
 }
 
-/**
- * Aufwaermsatz: halbes Arbeitsgewicht (abgerundet auf den Steigerungsschritt) × 10 Wdh.
- * Bezug ist der erste Arbeitssatz – eingetragenes Gewicht, sonst sein Vorschlag (letztes Mal / Plan).
- * Mit Zusatzgewicht (Klimmzuege, Dips): ohne Zusatzgewicht, Wiederholungen wie geplant.
- */
-function warmSuggestion(item, last) {
-  const ex = db.exercise(item.exerciseId);
-  if (ex && ex.tracking === 'zusatzgewicht_wdh') return { kg: 0, reps: targetReps(item) ?? 10, seconds: null, km: null };
-  if (!ex || ex.tracking !== 'gewicht_wdh') return null;
+/** Gewicht des ersten Arbeitssatzes: eingetragen, sonst sein Vorschlag (letztes Mal / Plan) */
+function workKg(item, last) {
   const w = item.sets.findIndex((x) => !isWarm(x));
-  const ref = w >= 0
-    ? (item.sets[w].kg ?? previousValues(item, w, last)?.kg)
-    : (last && last.work[0] ? last.work[0].kg : item.target?.startKg);
+  return w >= 0
+    ? (item.sets[w].kg ?? previousValues(item, w, last)?.kg ?? null)
+    : (last && last.work[0] ? last.work[0].kg : item.target?.startKg ?? null);
+}
+
+/** Halbes Arbeitsgewicht, abgerundet auf den Steigerungsschritt (null ohne Arbeitsgewicht) */
+function halfKg(ex, ref) {
   if (!(ref > 0)) return null;
   const step = ex.incrementKg || 2.5;
-  const kg = Math.max(step, Math.floor((ref * 0.5) / step + 1e-9) * step);
-  return { kg: Math.round(kg * 100) / 100, reps: 10, seconds: null, km: null };
+  return Math.round(Math.max(step, Math.floor((ref * 0.5) / step + 1e-9) * step) * 100) / 100;
 }
 
 /**
- * Platzhalter je Satz. Gewicht passt sich an (letztes Mal / vorheriger Satz), Wiederholungen der
- * Arbeitssaetze zeigen immer das Ziel aus der Vorlage, Aufwaermsaetze das halbe Arbeitsgewicht.
+ * Aufwaermsatz: Gewicht wie beim letzten Aufwaermen (die Geraete-Stufen gehen selten genau auf), gibt es
+ * keins, das halbe Arbeitsgewicht; mit Zusatzgewicht (Klimmzuege, Dips) ohne Zusatzgewicht.
+ * Wiederholungen: das Ziel der Arbeitssaetze.
+ */
+function warmSuggestion(item, idx, last) {
+  const ex = db.exercise(item.exerciseId);
+  const prev = previousValues(item, idx, last);
+  const reps = targetReps(item);
+  if (!ex || !WEIGHTED.includes(ex.tracking)) return prev && reps != null ? { ...prev, reps } : prev;
+  const kg = prev && prev.kg != null ? prev.kg
+    : ex.tracking === 'zusatzgewicht_wdh' ? 0 : halfKg(ex, workKg(item, last));
+  if (kg == null && !prev) return null;
+  return { kg, reps: reps ?? prev?.reps ?? 10, seconds: null, km: null };
+}
+
+/**
+ * Empfehlung, das Aufwaermgewicht anzupassen: Das Arbeitsgewicht liegt heute hoeher als zu Beginn des
+ * letzten Workouts (dort gesteigert, oder heute mehr eingetragen), das Aufwaermgewicht kommt aber noch
+ * von damals. -> vorgeschlagenes Gewicht (halbes Arbeitsgewicht) oder null
+ */
+function warmAdjust(item, last) {
+  const ex = db.exercise(item.exerciseId);
+  if (!ex || ex.tracking !== 'gewicht_wdh' || !last || !last.warmup.length || !last.work.length) return null;
+  if (item.sets.some((x) => !isWarm(x) && x.done)) return null; // Arbeitssaetze laufen schon
+  const ref = workKg(item, last);
+  if (!(ref > (last.work[0].kg ?? Infinity))) return null;
+  const kg = halfKg(ex, ref);
+  if (kg == null || !(kg > (last.warmup[0].kg ?? 0))) return null;
+  // Nur solange ein offener Aufwaermsatz darunter liegt
+  const open = item.sets.map((x, i) => [x, i]).filter(([x]) => isWarm(x) && !x.done);
+  if (!open.some(([x, i]) => (x.kg ?? warmSuggestion(item, i, last)?.kg ?? 0) < kg)) return null;
+  return kg;
+}
+
+/**
+ * Platzhalter je Satz. Gewicht passt sich an (letztes Mal / vorheriger Satz / gesteigertes Gewicht),
+ * Wiederholungen zeigen immer das Ziel aus der Vorlage, auch beim Aufwaermsatz.
  */
 function placeholderFor(item, idx, last) {
-  if (isWarm(item.sets[idx])) return warmSuggestion(item, last) || previousValues(item, idx, last);
+  if (isWarm(item.sets[idx])) return warmSuggestion(item, idx, last);
   const prev = previousValues(item, idx, last);
   const reps = targetReps(item);
   if (reps == null) return prev;
@@ -240,7 +292,21 @@ export function render(root, params, { isBack = false } = {}) {
       ${ex.id ? `<button class="ex-note ${ex.note ? '' : 'empty'}" type="button" data-ex-note>${icon('note')}<span>${ex.note ? esc(ex.note) : 'Notiz'}</span></button>` : ''}
       ${lastTxt ? `<p class="ex-last">${esc(lastTxt)}</p>` : ''}
       ${hint ? `<button class="chip chip-accent prog-chip ${applied ? 'applied' : ''}" type="button" data-prog="${hint.kg}">${icon(applied ? 'check' : 'arrowUp')}${esc(fmtKg(hint.kg))} kg ${applied ? 'eingetragen' : 'versuchen'}</button>` : ''}
+      <div class="warm-slot" data-item="${item.id}">${warmHintHTML(item)}</div>
     </div>`;
+  }
+
+  /** Empfehlung unter dem Kopf: Aufwaermgewicht ans gestiegene Arbeitsgewicht anpassen */
+  function warmHintHTML(item) {
+    const kg = warmAdjust(item, ctx.last.get(item.id));
+    if (kg == null) return '';
+    return `<button class="chip warm-chip" type="button" data-warm-adj="${kg}">${icon('flame')}<span>Mehr Gewicht – aufwärmen mit ${esc(fmtKg(kg))} kg?</span></button>`;
+  }
+  function refreshWarmHint(item) {
+    const slot = root.querySelector(`.warm-slot[data-item="${item.id}"]`);
+    if (!slot) return;
+    const html = warmHintHTML(item);
+    if (slot.innerHTML !== html) slot.innerHTML = html;
   }
 
   // Unter jeder Uebung: Aufwaermsatz (wird vor den Arbeitssaetzen eingefuegt) und Arbeitssatz
@@ -395,8 +461,14 @@ export function render(root, params, { isBack = false } = {}) {
   }
 
   const elapsed = () => fmtClock(Date.now() - new Date(s.startedAt));
-  // Restzeit: sinkt mit jedem abgehakten Satz und jeder Aufwaerm-Zeile; leer, wenn alles erledigt ist
-  function leftText() { const t = fmtEstimate(remainingMinutes(s)); return t ? `noch ${t}` : ''; }
+  // Restzeit neben der Dauer: sinkt mit jedem abgehakten Satz und jeder Aufwaerm-Zeile; leer, wenn alles
+  // erledigt ist. Kurz, damit die Pille auch auf schmalen iPhones zwischen die Knoepfe passt.
+  function leftText() {
+    const m = remainingMinutes(s);
+    if (!(m > 0)) return '';
+    const r = Math.max(1, Math.round(m));
+    return r < 60 ? `noch ${r} min` : `noch ${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')} h`;
+  }
   function updateLeft() {
     const el = root.querySelector('#wk-left');
     if (el) el.textContent = leftText();
@@ -412,10 +484,10 @@ export function render(root, params, { isBack = false } = {}) {
       <div class="wk-scroll"><div class="wk-inner">
       <header class="wk-head">
         <button class="icon-btn" data-back="#/start" aria-label="Zur Startseite – das Workout läuft weiter">${icon('chevronLeft')}</button>
-        <div class="wk-pill" role="timer" aria-label="Dauer">${icon('timer')}<span id="wk-clock">${elapsed()}</span></div>
+        <div class="wk-pill"><span class="wk-clock" role="timer" aria-label="Dauer">${icon('timer')}<span id="wk-clock">${elapsed()}</span></span><span class="wk-left" id="wk-left" aria-label="Voraussichtliche Restdauer">${leftText()}</span></div>
         <button class="wk-finish" type="button" data-finish>Beenden</button>
       </header>
-      <div class="wk-title"><h1 class="wk-name">${esc(s.name)}</h1><p class="wk-left" id="wk-left">${leftText()}</p></div>
+      <div class="wk-title"><h1 class="wk-name">${esc(s.name)}</h1></div>
       ${warmupHTML()}
       ${s.templateNote ? `<div class="info-note mb-12">${icon('info')}<span>${esc(s.templateNote)}</span></div>` : ''}
       ${s.items.length
@@ -450,6 +522,20 @@ export function render(root, params, { isBack = false } = {}) {
     });
   }
   const refreshPRsSoon = debounce(refreshPRs, 400);
+  // Platzhalter der anderen Saetze haengen evtl. von diesem Satz ab (Vorwerte ohne Verlauf, gesteigertes
+  // Gewicht mit mehr als 6 Wdh., Aufwaermsatz = halbes Gewicht des ersten Arbeitssatzes)
+  function refreshPlaceholders(item, idx) {
+    item.sets.forEach((x, j) => {
+      if (j === idx) return;
+      const ph = placeholderFor(item, j, ctx.last.get(item.id));
+      const r = root.querySelector(`.set-row[data-item="${item.id}"][data-idx="${j}"]`);
+      if (!r) return;
+      r.querySelectorAll('.set-in').forEach((el) => {
+        const t = fieldText(fieldValue(ph, el.dataset.f), el.dataset.f);
+        el.placeholder = t || (COLS[exOf(item).tracking] || COLS.gewicht_wdh).find(([f]) => f === el.dataset.f)?.[1] || '';
+      });
+    });
+  }
 
   // ---------- Aktionen ----------
   function check(item, idx) {
@@ -483,6 +569,8 @@ export function render(root, params, { isBack = false } = {}) {
     refreshPRs();
     save();
     syncFold(item, set.done);
+    refreshPlaceholders(item, idx);
+    refreshWarmHint(item);
   }
 
   function itemFor(exerciseId) {
@@ -754,18 +842,8 @@ export function render(root, params, { isBack = false } = {}) {
       else set[f] = v;
       save();
       if (set.done) refreshPRsSoon();
-      // Platzhalter der anderen Saetze haengen evtl. von diesem Satz ab
-      // (Vorwerte ohne Verlauf; Aufwaermsatz = halbes Gewicht des ersten Arbeitssatzes)
-      item.sets.forEach((x, j) => {
-        if (j === idx) return;
-        const ph = placeholderFor(item, j, ctx.last.get(item.id));
-        const r = root.querySelector(`.set-row[data-item="${item.id}"][data-idx="${j}"]`);
-        if (!r) return;
-        r.querySelectorAll('.set-in').forEach((el) => {
-          const t = fieldText(fieldValue(ph, el.dataset.f), el.dataset.f);
-          if (t) el.placeholder = t;
-        });
-      });
+      refreshPlaceholders(item, idx);
+      refreshWarmHint(item);
     }),
     on(root, 'change', '.set-in', (e, inp) => {
       const { set } = locate(inp);
@@ -819,6 +897,15 @@ export function render(root, params, { isBack = false } = {}) {
       item.sets.forEach((x) => { if (!x.done && !isWarm(x)) x.kg = kg; });
       save();
       draw();
+    }),
+    on(root, 'click', '[data-warm-adj]', (e, b) => {
+      const item = itemById(b.closest('[data-item]').dataset.item);
+      const kg = Number(b.dataset.warmAdj);
+      if (!item) return;
+      item.sets.forEach((x) => { if (!x.done && isWarm(x)) x.kg = kg; });
+      save();
+      draw();
+      toast(`Aufwärmsatz: ${fmtKg(kg)} kg`);
     }),
     on(root, 'click', '[data-ex-menu]', (e, b) => { const it = itemById(b.closest('[data-item]').dataset.item); if (it) itemMenu(it); }),
     on(root, 'click', '[data-ex-note]', (e, b) => { const it = itemById(b.closest('[data-item]').dataset.item); if (it && db.exercise(it.exerciseId)) editExerciseNote(db.exercise(it.exerciseId)); }),

@@ -48,7 +48,7 @@ html[data-theme="dark"] {
   --btn-hi: transparent;
   --float-shadow: 0 10px 30px rgba(0, 0, 0, .5);
   --backdrop: rgba(0, 0, 0, .55);
-  --bar-bg: rgba(0, 0, 0, .8);
+  --bar-bg: #000000; /* deckend, s. .topbar */
   --sheet-bg: #1C1C1E;
   --sheet-card: #2C2C2E; /* Gruppen im Sheet heben sich wie bei iOS eine Stufe heller ab */
   --sheet-card-2: #3A3A3C;
@@ -108,7 +108,7 @@ html[data-theme="light"] {
   --btn-hi: transparent;
   --float-shadow: 0 8px 28px rgba(0, 0, 0, .14);
   --backdrop: rgba(0, 0, 0, .3);
-  --bar-bg: rgba(242, 242, 247, .84);
+  --bar-bg: #F2F2F7;
   --sheet-bg: #F2F2F7;
   --sheet-card: #FFFFFF;
   --sheet-card-2: #EEEEF0;
@@ -223,15 +223,15 @@ body.no-tabbar .tabbar { display: none; }
 .page-head.inline .subtitle { margin-top: 0; font-size: 16px; }
 .head-actions { display: flex; gap: 10px; flex: none; }
 
-/* Kopfleiste fuer Unterseiten */
+/* Kopfleiste fuer Unterseiten. Deckend und ohne backdrop-filter: Eine durchscheinende Leiste am oberen
+   Rand behandelt iOS (Safari 26) wie Glas und legt seinen weichen Unschaerfe-Rand unter der Statusleiste
+   darueber, der die obere Kante der Knoepfe verwischt. Gilt ebenso fuer .wk-head. */
 .topbar {
   position: sticky; top: 0; z-index: 30;
   display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 8px;
   margin: 0 calc(-1 * var(--pad)) 6px;
   padding: calc(var(--safe-top) + 6px) var(--pad) 8px;
   background: var(--bar-bg);
-  -webkit-backdrop-filter: saturate(180%) blur(18px);
-  backdrop-filter: saturate(180%) blur(18px);
 }
 .topbar-title { font-size: 17px; font-weight: 650; letter-spacing: -.01em; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .topbar-right { display: flex; gap: 8px; justify-content: flex-end; min-width: 44px; }
@@ -879,23 +879,28 @@ html[data-theme="light"] {
 /* Kopfleiste wie bei Hevy: Zurueck links, Dauer als Pille in der Mitte, „Beenden“ rechts */
 .wk-head {
   position: sticky; top: 0; z-index: 30;
-  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px;
   margin: 0 calc(-1 * var(--pad));
   padding: calc(var(--safe-top) + 6px) var(--pad) 8px;
-  background: var(--bar-bg);
-  -webkit-backdrop-filter: saturate(180%) blur(18px);
-  backdrop-filter: saturate(180%) blur(18px);
+  background: var(--bar-bg); /* deckend wie .topbar: keine Unschaerfe am oberen Rand */
 }
 .wk-head .icon-btn { background: var(--card); justify-self: start; }
+/* Mitte: Dauer und Restzeit in einer Pille */
 .wk-pill {
-  display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px 0 11px;
+  justify-self: center; min-width: 0; max-width: 100%;
+  display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 12px 0 10px;
   border-radius: 999px; background: var(--card);
-  font-family: var(--font-num); font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums;
+  font-family: var(--font-num); font-variant-numeric: tabular-nums; white-space: nowrap;
 }
-.wk-pill svg { width: 17px; height: 17px; color: var(--accent); }
+.wk-clock { display: inline-flex; align-items: center; gap: 4px; font-size: 17px; font-weight: 600; }
+.wk-pill svg { width: 17px; height: 17px; color: var(--accent); flex: none; }
+/* Restzeit: durch einen feinen Strich von der Dauer getrennt, leiser */
+.wk-left { position: relative; min-width: 0; padding-left: 7px; font-size: 14px; font-weight: 500; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; }
+.wk-left::before { content: ""; position: absolute; left: 0; top: 2px; bottom: 2px; width: 1px; background: var(--line); }
+.wk-left:empty { display: none; }
 .wk-finish {
   position: relative; justify-self: end;
-  min-height: 34px; padding: 0 16px; border-radius: 999px;
+  min-height: 34px; padding: 0 14px; border-radius: 999px;
   background: var(--good-soft); color: var(--good-ink); /* gruen wie in der Skizze, aber lesbar (getoent statt weiss auf Gruen) */
   font-size: 16px; font-weight: 600;
   --ink: color-mix(in srgb, var(--good) 28%, transparent);
@@ -904,8 +909,6 @@ html[data-theme="light"] {
 /* Grosser Titel unter der Leiste, darunter die Restzeit */
 .wk-title { padding: 4px 2px 14px; }
 .wk-name { font-size: 34px; font-weight: 700; line-height: 1.12; letter-spacing: -.005em; overflow-wrap: anywhere; }
-.wk-left { margin-top: 3px; font-size: 15px; color: var(--text-2); }
-.wk-left:empty { display: none; }
 
 /* Aufwaermen: Cardio + Mobility-Routine zum Abhaken, klappt nach dem Erledigen zu */
 .wu-card { padding: 0; margin-bottom: var(--gap); }
@@ -946,6 +949,10 @@ html[data-theme="light"] {
 .prog-chip { margin-top: 8px; height: 32px; font-weight: 700; }
 .prog-chip svg { width: 15px; height: 15px; }
 .prog-chip.applied { background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent); }
+/* Empfehlung: Aufwaermgewicht nach einer Steigerung anpassen */
+.warm-slot:empty { display: none; }
+.warm-chip { margin-top: 8px; height: auto; min-height: 32px; padding: 6px 13px; white-space: normal; text-align: left; background: var(--card-2); font-weight: 600; box-shadow: none; }
+.warm-chip svg { width: 15px; height: 15px; flex: none; color: var(--warn-ink); }
 /* Satztabelle wie bei Hevy: Satz | Vorher | Werte | Haken. Zeilen reichen ueber die ganze Kartenbreite,
    erledigte sind gruen getoent. Eingabefelder und Haken sind 44 px hoch, sichtbar ist eine kleinere Flaeche. */
 .set-head, .set-main { display: grid; grid-template-columns: 30px minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr) 44px; gap: 6px; align-items: center; }
@@ -1003,7 +1010,7 @@ html[data-theme="light"] {
 .ex-grip svg { width: 20px; height: 20px; }
 .wk-view.reordering { -webkit-user-select: none; user-select: none; }
 .wk-view.reordering .ex-card { padding: 12px 8px 12px 14px; }
-.wk-view.reordering :is(.sets, .set-head, .add-row, .ex-plan-note, .ex-note, .ex-last, .prog-chip, .ex-target, [data-ex-menu]) { display: none; }
+.wk-view.reordering :is(.sets, .set-head, .add-row, .ex-plan-note, .ex-note, .ex-last, .prog-chip, .warm-slot, .ex-target, [data-ex-menu]) { display: none; }
 .wk-view.reordering .ex-title { align-items: center; }
 .wk-view.reordering .ex-grip { display: grid; margin: -4px 0; }
 .wk-view.reordering .ss-title { margin-bottom: 8px; }
@@ -1039,7 +1046,7 @@ html[data-theme="light"] {
   content: ""; position: absolute; top: 0; left: 14px; right: 0;
   height: 1px; background: var(--line); transform: scaleY(.6); transform-origin: top;
 }
-.ex-card.folded :is(.sets, .set-head, .add-row, .ex-plan-note, .ex-note, .ex-last, .prog-chip, .ex-target) { display: none; }
+.ex-card.folded :is(.sets, .set-head, .add-row, .ex-plan-note, .ex-note, .ex-last, .prog-chip, .warm-slot, .ex-target) { display: none; }
 .ex-card.folded .ex-sum { display: flex; }
 .ex-card.folded.ss-card .ss-sep { margin: 8px 0; }
 .ex-fold-btn { display: none; }
@@ -1420,7 +1427,11 @@ button.cal-d::after { content: ""; position: absolute; inset: -5px; }
   width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex: none;
   background: var(--sport-soft); color: var(--sport); font-size: 13px; font-weight: 700;
 }
-.slot-row .icon-btn { margin-right: -8px; }
+.slot-row .grow > span, .log-row .grow > span { display: block; }
+.slot-row .row-sub { line-height: 1.35; }
+/* Blatt „Trainingseinheit“ */
+.unit-form .list { background: var(--sheet-card); }
+.unit-form .seg { background-image: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .add-row { color: var(--accent-ink); font-size: 16px; font-weight: 600; }
 .add-row svg { width: 20px; height: 20px; flex: none; }
 .log-dot { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; flex: none; box-shadow: inset 0 0 0 1.5px var(--line); }

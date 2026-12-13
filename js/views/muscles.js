@@ -9,7 +9,7 @@ import { bodyModeSeg, getBodyMode, setBodyMode } from '../components/body-card.j
 import { weekSets, recovery, recoveryClasses, RECOVERY_LABEL } from '../lib/muscle-load.js';
 import { MUSCLES, MUSCLE, muscleName } from '../data/muscles.js';
 import { isoWeek, startOfWeek, addDays, fmtDayMonthShort, fmtNum, fmtHours } from '../lib/format.js';
-import { sport, nextSlot, dayLabel, sportLoad, defaultMin, sportIcon } from '../lib/sport.js';
+import { sport, nextSlot, dayLabel, sportLoad, defaultMin, sportIcon, slotMuscles } from '../lib/sport.js';
 import { on, esc } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
@@ -32,12 +32,14 @@ function sportPlanHTML(rec) {
   if (!sp) return '';
   const now = new Date();
   const n = nextSlot(now);
-  const pri = (sp.primary || []).filter((id) => MUSCLE[id]);
+  // Muskeln der naechsten Einheit (eigene oder die des Sports)
+  const pri = slotMuscles(n ? n.slot : null, sp).primary.filter((id) => MUSCLE[id]);
   let when = 'Noch keine Trainingszeit', msg = 'Trag deine Trainingszeiten ein, dann siehst du hier, ob deine Muskeln bis dahin erholt sind.';
   if (n) {
     const hrs = Math.max(0, (n.startAt - now) / 36e5);
     const late = pri.filter((id) => rec[id] && (rec[id].status === 'tired' || rec[id].status === 'almost') && rec[id].recoveredInH > hrs);
-    when = `${dayLabel(n.startAt, now)}, ${n.start}–${n.end} Uhr`;
+    const unit = (n.slot && (n.slot.name || '').trim()) || '';
+    when = `${dayLabel(n.startAt, now)}, ${n.start}–${n.end} Uhr${unit ? ` · ${unit}` : ''}`;
     msg = !pri.length ? 'Wähle unter „Hauptsport“, welche Muskeln es beansprucht.'
       : late.length ? `Bis dahin noch nicht erholt: ${late.map(muscleName).join(', ')}.`
       : `${pri.map(muscleName).join(', ')}: bis dahin erholt.`;

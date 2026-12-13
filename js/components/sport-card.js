@@ -1,59 +1,75 @@
-// Start-Karte des Hauptsports: mit einem Tipp eintragen, ob man beim Training war oder gerade hingeht.
-// Was sie fragt, entscheidet cardState() in lib/sport.js:
-// - heute Training, noch nicht vorbei: „Heute nicht“ | „Ich gehe hin“
-// - ein Termin ist vorbei und unbeantwortet: „Nein“ | „Ja, war da“
-// - sonst: „War heute da“ | „Gehe jetzt hin“, dazu der naechste Termin
-// - heute eingetragen: Haekchen und „Rückgängig“
-// Der Kopf fuehrt zur Seite „Hauptsport“ (geht aus der Karte auf).
+// Start-Karte des Hauptsports. Sie fragt nur an Tagen mit Training, dann steht sie oben (unter
+// „Workout starten“); sonst zeigt sie weiter unten nur den naechsten Termin. Was sie zeigt, entscheidet
+// cardState() in lib/sport.js:
+// - heute Training, noch nicht vorbei: „Heute nicht“ | „Ich gehe hin“                       (oben)
+// - ein Termin ist vorbei und unbeantwortet: „Nein“ | „Ja, war da“                          (oben)
+// - heute eingetragen: Haekchen und „Rückgängig“                                            (unten)
+// - sonst: naechster Termin und wann zuletzt, ohne Knoepfe                                  (unten)
+// Nachtragen geht auf der Seite „Hauptsport“. Der Kopf fuehrt dorthin (geht aus der Karte auf).
 
-import { sport, cardState, logSport, removeSportEntry, nowStart, defaultMin, dayLabel, entryStart, entryEnd, sportIcon } from '../lib/sport.js';
+import { sport, cardState, logSport, removeSportEntry, dayLabel, entryStart, entryEnd, sportIcon, occText, slotOf } from '../lib/sport.js';
 import { fmtRelDay, fmtTime, fromKey, dateKey } from '../lib/format.js';
 import { on, esc, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 
-const span = (o) => `${o.start}–${o.end} Uhr`;
-const btn = (act, label, primary, o) => `<button class="btn btn-sm ${primary ? '' : 'btn-secondary'}" type="button" data-sport="${act}"${o ? ` data-date="${o.date}" data-start="${o.start}" data-min="${o.min}"` : ''}>${esc(label)}</button>`;
+const btn = (act, label, primary, o) => `<button class="btn btn-sm ${primary ? '' : 'btn-secondary'}" type="button" data-sport="${act}" data-date="${o.date}" data-start="${o.start}" data-min="${o.min}" data-slot="${esc(o.slot ? o.slot.id : '')}">${esc(label)}</button>`;
+const unitName = (o) => (o.slot && (o.slot.name || '').trim()) || '';
 
-export function sportCardHTML(now = new Date()) {
+/** -> { top: true, wenn die Karte heute etwas fragt (steht dann oben), html } */
+export function sportCard(now = new Date()) {
   const sp = sport();
-  if (!sp) return '';
+  if (!sp) return { top: false, html: '' };
   const st = cardState(now);
-  let q, sub, actions;
+  let q, sub, actions = '', top = true;
   switch (st.kind) {
     case 'done': {
       const e = st.entry;
-      return `<section class="card sport-card" data-zoom="sport">
+      const name = (slotOf(e, sp) || {}).name || '';
+      return { top: false, html: `<section class="card sport-card" data-zoom="sport">
         ${headHTML(sp)}
         <div class="sport-done">
           <span class="sport-check">${icon('check')}</span>
-          <span class="grow"><strong>Heute beim Training</strong><small>${esc(fmtTime(entryStart(e)))}–${esc(fmtTime(entryEnd(e)))} Uhr · zählt für die Erholung</small></span>
+          <span class="grow"><strong>Heute beim Training</strong><small>${name.trim() ? `${esc(name.trim())} · ` : ''}${esc(fmtTime(entryStart(e)))}–${esc(fmtTime(entryEnd(e)))} Uhr · zählt für die Erholung</small></span>
           <button class="btn-text btn-sm" type="button" data-sport-undo="${esc(e.id)}">Rückgängig</button>
         </div>
-      </section>`;
+      </section>` };
     }
-    case 'today':
-      q = 'Heute ist Training';
-      sub = span(st.occ);
+    case 'today': {
+      const n = unitName(st.occ);
+      q = n ? `Heute: ${n}` : 'Heute ist Training';
+      sub = occText(st.occ);
       actions = btn('skip', 'Heute nicht', false, st.occ) + btn('go', 'Ich gehe hin', true, st.occ);
       break;
-    case 'ask':
+    }
+    case 'ask': {
+      const n = unitName(st.occ);
       q = 'Warst du beim Training?';
-      sub = `${dayLabel(st.occ.startAt, now)}, ${span(st.occ)}`;
+      sub = `${dayLabel(st.occ.startAt, now)}${n ? ` · ${n}` : ''}, ${occText(st.occ)}`;
       actions = btn('skip', 'Nein', false, st.occ) + btn('go', 'Ja, war da', true, st.occ);
       break;
+    }
     default: {
-      const n = st.next, l = st.last;
-      q = n ? `Nächstes Training: ${dayLabel(n.startAt, now)}` : 'Warst du heute beim Training?';
-      sub = n ? `${span(n)}${l ? ` · zuletzt ${fmtRelDay(fromKey(l.date), now)}` : ''}`
-        : l ? `Zuletzt ${fmtRelDay(fromKey(l.date), now)}` : 'Ein Tipp genügt zum Eintragen.';
-      actions = btn('was', 'War heute da', false) + btn('now', 'Gehe jetzt hin', true);
+      const nx = st.next, l = st.last;
+      top = false;
+      const last = l ? `zuletzt ${fmtRelDay(fromKey(l.date), now)}` : '';
+      if (nx) {
+        const n = unitName(nx);
+        q = `Nächstes Training: ${dayLabel(nx.startAt, now)}`;
+        sub = [n, occText(nx), last].filter(Boolean).join(' · ');
+      } else if ((sp.schedule || []).length) {
+        q = 'Kein Training in den nächsten Tagen';
+        sub = last ? last[0].toUpperCase() + last.slice(1) : '';
+      } else {
+        q = 'Noch keine Trainingszeiten';
+        sub = 'Trag sie ein, dann fragt die Startseite an Trainingstagen, ob du da warst.';
+      }
     }
   }
-  return `<section class="card sport-card" data-zoom="sport">
+  return { top, html: `<section class="card sport-card ${actions ? '' : 'quiet'}" data-zoom="sport">
     ${headHTML(sp)}
-    <div class="sport-q"><strong>${esc(q)}</strong><small>${esc(sub)}</small></div>
-    <div class="btn-row sport-actions">${actions}</div>
-  </section>`;
+    <div class="sport-q"><strong>${esc(q)}</strong>${sub ? `<small>${esc(sub)}</small>` : ''}</div>
+    ${actions ? `<div class="btn-row sport-actions">${actions}</div>` : ''}
+  </section>` };
 }
 
 function headHTML(sp) {
@@ -71,20 +87,13 @@ export function bindSportCard(root) {
       if (!sp) return;
       const now = new Date();
       const act = b.dataset.sport;
-      const today = dateKey(now);
+      const entry = { date: b.dataset.date, start: b.dataset.start, min: Number(b.dataset.min), slotId: b.dataset.slot || null };
       if (act === 'go') {
-        await logSport({ date: b.dataset.date, start: b.dataset.start, min: Number(b.dataset.min) });
-        toast(b.dataset.date === today && entryStart({ date: b.dataset.date, start: b.dataset.start }) > now ? 'Eingetragen – viel Spaß!' : `${sp.name} eingetragen`);
+        await logSport(entry);
+        toast(entry.date === dateKey(now) && entryStart(entry) > now ? 'Eingetragen – viel Spaß!' : `${sp.name} eingetragen`);
       } else if (act === 'skip') {
-        await logSport({ date: b.dataset.date, start: b.dataset.start, min: Number(b.dataset.min), status: 'skipped' });
+        await logSport({ ...entry, status: 'skipped' });
         toast('Okay, nicht eingetragen');
-      } else if (act === 'was') {
-        const min = defaultMin(sp);
-        await logSport({ date: today, start: nowStart(now, min), min });
-        toast(`${sp.name} eingetragen`);
-      } else if (act === 'now') {
-        await logSport({ date: today, start: nowStart(now), min: defaultMin(sp) });
-        toast('Eingetragen – viel Spaß!');
       }
     }),
     on(root, 'click', '[data-sport-undo]', async (e, b) => {
