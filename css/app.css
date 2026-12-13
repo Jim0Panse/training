@@ -14,6 +14,9 @@
   /* Kennzahlen wie in Apple Fitness: SF Pro Rounded (nur auf Apple-Geraeten, sonst die Systemschrift) */
   --font-num: ui-rounded, "SF Pro Rounded", var(--font);
   --safe-top: env(safe-area-inset-top, 0px);
+  /* Abstand der Kopfleisten unter der Statusleiste: iOS verwischt einen Streifen direkt darunter
+     (eigener Unschaerfe-Rand der Statusleiste), darum stehen die Knoepfe tiefer */
+  --bar-top: 18px;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --tabbar-h: 64px; /* schwebende Pille inkl. Abstand zum Rand */
   --kb: 0px;
@@ -230,7 +233,7 @@ body.no-tabbar .tabbar { display: none; }
   position: sticky; top: 0; z-index: 30;
   display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 8px;
   margin: 0 calc(-1 * var(--pad)) 6px;
-  padding: calc(var(--safe-top) + 6px) var(--pad) 8px;
+  padding: calc(var(--safe-top) + var(--bar-top)) var(--pad) 8px;
   background: var(--bar-bg);
 }
 .topbar-title { font-size: 17px; font-weight: 650; letter-spacing: -.01em; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -881,7 +884,7 @@ html[data-theme="light"] {
   position: sticky; top: 0; z-index: 30;
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px;
   margin: 0 calc(-1 * var(--pad));
-  padding: calc(var(--safe-top) + 6px) var(--pad) 8px;
+  padding: calc(var(--safe-top) + var(--bar-top)) var(--pad) 8px;
   background: var(--bar-bg); /* deckend wie .topbar: keine Unschaerfe am oberen Rand */
 }
 .wk-head .icon-btn { background: var(--card); justify-self: start; }
