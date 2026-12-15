@@ -168,10 +168,10 @@ export function occurrence(date, s) {
   return { date: dateKey(date), start: s.start, end: s.end, min, startAt: start, endAt: new Date(start.getTime() + min * 60000), slot: s };
 }
 
-/** Termin kurz: „19:00–21:00 Uhr · Halle Nord“ (Ort, wenn eingetragen) */
+/** Termin kurz: „19:00–21:00 Uhr  Halle Nord“ (Ort, wenn eingetragen; Geviert-Leerzeichen dazwischen) */
 export function occText(o) {
   const place = o.slot && (o.slot.place || '').trim();
-  return `${o.start}–${o.end} Uhr${place ? ` · ${place}` : ''}`;
+  return `${o.start}–${o.end} Uhr${place ? `\u2003${place}` : ''}`;
 }
 /** Name einer Einheit, sonst der Wochentag */
 export const slotTitle = (s) => ((s && (s.name || '').trim()) || WEEKDAYS[s ? s.day : 0]);

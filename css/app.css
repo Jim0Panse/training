@@ -1,6 +1,6 @@
 /* =========================================================
    Training – Stylesheet
-   Aufbau: Tokens · Basis · Layout · Bausteine · Ansichten
+   Aufbau: Tokens, Basis, Layout, Bausteine, Ansichten
    ========================================================= */
 
 /* ---------- Tokens ---------- */
@@ -75,7 +75,6 @@ html[data-theme="dark"] {
   --knob-shadow: 0 2px 7px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .14);
   --knob-shadow-up: 0 6px 18px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .16); /* gedrueckt: waechst ueber die Rinne */
   --ink: rgba(120, 170, 255, .18); /* Farbkreis beim Druecken (press.js) */
-  --pill: #2C2C2E; /* schwebende Pausen-Leiste */
   --switch-off: #39393D;
   --fill: rgba(118, 118, 128, .24); /* graue Knopfflaeche, durchscheinend wie bei iOS: sichtbar auf Karte und Grund */
   --good-soft: rgba(52, 199, 89, .2); /* getoente Flaeche fuer gruene Knoepfe (iOS „tinted“), Schrift --good-ink */
@@ -134,7 +133,6 @@ html[data-theme="light"] {
   --knob-shadow: 0 2px 7px rgba(0, 0, 0, .13), inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 0 0 .5px rgba(0, 0, 0, .04);
   --knob-shadow-up: 0 6px 16px rgba(0, 0, 0, .2), inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 0 0 .5px rgba(0, 0, 0, .05);
   --ink: rgba(21, 96, 194, .14);
-  --pill: #1C1C1E;
   --switch-off: #E3E3E8;
   --fill: rgba(118, 118, 128, .12);
   --good-soft: #E3F5E7;
@@ -228,7 +226,7 @@ body.no-tabbar .tabbar { display: none; }
 
 /* Kopfleiste fuer Unterseiten. Deckend und ohne backdrop-filter: Eine durchscheinende Leiste am oberen
    Rand behandelt iOS (Safari 26) wie Glas und legt seinen weichen Unschaerfe-Rand unter der Statusleiste
-   darueber, der die obere Kante der Knoepfe verwischt. Gilt ebenso fuer .wk-head. */
+   darueber, der die obere Kante der Knoepfe verwischt. */
 .topbar {
   position: sticky; top: 0; z-index: 30;
   display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 8px;
@@ -457,7 +455,7 @@ select.input {
 
 /* Glas: durchscheinend mit Unschaerfe, Lichtkante oben, feiner Rand und weicher Schatten.
    Nur wenige, kleine Flaechen, damit das Scrollen fluessig bleibt. */
-.glass, .tabbar, .toast {
+.glass, .tabbar, .toast, .wk-head, .sw-bar {
   background-color: var(--glass);
   background-image: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, 0) 55%);
   -webkit-backdrop-filter: blur(22px) saturate(190%);
@@ -879,37 +877,37 @@ html[data-theme="light"] {
 .view.wk-view { min-height: 0; padding: 0; }
 .wk-scroll { position: fixed; inset: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; }
 .wk-inner { max-width: 560px; margin: 0 auto; padding: 0 var(--pad) calc(var(--safe-bottom) + 104px); }
-/* Kopfleiste wie bei Hevy: Zurueck links, Dauer als Pille in der Mitte, „Beenden“ rechts */
+/* Kopfleiste wie bei Hevy: Zurueck links, Dauer und Restzeit in der Mitte, „Beenden“ rechts.
+   Schwebende Glas-Pille wie die Tab-Leiste; der Inhalt schimmert beim Scrollen durch. Sie haelt
+   --bar-top Abstand zur Statusleiste, damit iOS ihre obere Kante nicht verwischt. */
 .wk-head {
-  position: sticky; top: 0; z-index: 30;
+  position: sticky; top: calc(var(--safe-top) + var(--bar-top)); z-index: 30;
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px;
-  margin: 0 calc(-1 * var(--pad));
-  padding: calc(var(--safe-top) + var(--bar-top)) var(--pad) 8px;
-  background: var(--bar-bg); /* deckend wie .topbar: keine Unschaerfe am oberen Rand */
+  margin: calc(var(--safe-top) + var(--bar-top)) 0 10px;
+  padding: 4px;
+  border-radius: 999px;
 }
-.wk-head .icon-btn { background: var(--card); justify-self: start; }
-/* Mitte: Dauer und Restzeit in einer Pille */
+.wk-head .icon-btn { background: var(--fill); justify-self: start; }
+/* Mitte: Dauer und Restzeit */
 .wk-pill {
   justify-self: center; min-width: 0; max-width: 100%;
-  display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 12px 0 10px;
-  border-radius: 999px; background: var(--card);
+  display: inline-flex; align-items: center; gap: 7px; height: 34px;
   font-family: var(--font-num); font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 .wk-clock { display: inline-flex; align-items: center; gap: 4px; font-size: 17px; font-weight: 600; }
 .wk-pill svg { width: 17px; height: 17px; color: var(--accent); flex: none; }
 /* Restzeit: durch einen feinen Strich von der Dauer getrennt, leiser */
 .wk-left { position: relative; min-width: 0; padding-left: 7px; font-size: 14px; font-weight: 500; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; }
-.wk-left::before { content: ""; position: absolute; left: 0; top: 2px; bottom: 2px; width: 1px; background: var(--line); }
+.wk-left::before { content: ""; position: absolute; left: 0; top: 2px; bottom: 2px; width: 1px; background: currentColor; opacity: .4; }
 .wk-left:empty { display: none; }
 .wk-finish {
   position: relative; justify-self: end;
-  min-height: 34px; padding: 0 14px; border-radius: 999px;
+  min-height: 44px; padding: 0 15px; border-radius: 999px;
   background: var(--good-soft); color: var(--good-ink); /* gruen wie in der Skizze, aber lesbar (getoent statt weiss auf Gruen) */
   font-size: 16px; font-weight: 600;
   --ink: color-mix(in srgb, var(--good) 28%, transparent);
 }
-.wk-finish::after { content: ""; position: absolute; inset: -5px -4px; } /* Tippflaeche 44 px */
-/* Grosser Titel unter der Leiste, darunter die Restzeit */
+/* Grosser Titel unter der Leiste */
 .wk-title { padding: 4px 2px 14px; }
 .wk-name { font-size: 34px; font-weight: 700; line-height: 1.12; letter-spacing: -.005em; overflow-wrap: anywhere; }
 
@@ -1059,8 +1057,7 @@ html[data-theme="light"] {
 .wk-view.reordering :is(.ex-sum, .ex-fold-btn) { display: none; }
 .wk-view.reordering .ex-card.folded { padding-bottom: 12px; }
 
-/* Pausen-Stoppuhr: schwebende dunkle Leiste unten ueber die ganze Breite (mit dem Daumen erreichbar).
-   In beiden Modi dunkel, darum eigene helle Farben auf der Leiste. */
+/* Pausen-Stoppuhr: schwebende Glas-Leiste unten ueber die ganze Breite (mit dem Daumen erreichbar) */
 .sw-dock {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
   display: flex; align-items: stretch;
@@ -1073,37 +1070,35 @@ html[data-theme="light"] {
 .sw-host { flex: 1; min-width: 0; display: flex; }
 body.typing .sw-dock { transform: translateY(170%); }
 .sw-bar {
-  --on-pill: #FFFFFF; --on-pill-2: rgba(235, 235, 245, .62); --pill-accent: #5AA2EE;
   position: relative;
   display: flex; align-items: center; gap: 10px; width: 100%; min-height: 58px; padding: 0 8px 0 18px;
-  border-radius: 999px; color: var(--on-pill); background: var(--pill);
-  box-shadow: var(--float-shadow);
+  border-radius: 999px; color: var(--text);
   font-weight: 600; font-size: 16px; text-align: left;
   transition: scale 460ms cubic-bezier(.3, 1.3, .5, 1);
 }
 /* Gedrueckt (auch gehalten): etwas groesser, schnell hin und beim Loslassen zurueckfedernd wie der
    aktive Tab (stopwatch.js). Eigene scale-Eigenschaft, weil das Pulsieren schon transform nutzt. */
 .sw-bar.pressing { scale: var(--press, 1.04); transition-duration: 140ms; transition-timing-function: ease-out; }
-.sw-bar svg { width: 22px; height: 22px; flex: none; color: var(--pill-accent); }
+.sw-bar svg { width: 22px; height: 22px; flex: none; color: var(--accent); }
 .sw-text { display: flex; flex-direction: column; min-width: 0; padding-right: 10px; }
 .sw-title { font-size: 17px; font-weight: 600; line-height: 1.2; }
-.sw-hint { font-size: 13px; font-weight: 500; color: var(--on-pill-2); }
+.sw-hint { font-size: 13px; font-weight: 500; color: var(--text-2); }
 .sw-text .sw-hint { margin-top: 1px; }
 /* Laeuft: zarte Rahmenspur, darauf baut sich der Rahmen im eingestellten Takt einmal auf */
 .sw-stop {
   margin-left: auto; display: grid; place-items: center; min-height: 42px; padding: 0 18px;
-  border-radius: 999px; background: rgba(255, 255, 255, .14); font-size: 16px; font-weight: 600;
+  border-radius: 999px; background: var(--fill); font-size: 16px; font-weight: 600;
 }
 .sw-bar .sw-frame { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .sw-frame path { fill: none; stroke-width: 3; }
-.sw-frame .sw-track { stroke: rgba(255, 255, 255, .12); }
-.sw-frame .sw-prog { stroke: var(--pill-accent); stroke-linecap: butt; transition: stroke-dashoffset 250ms linear; }
-.sw-label { font-size: 15px; font-weight: 500; color: var(--on-pill-2); }
+.sw-frame .sw-track { stroke: var(--fill); }
+.sw-frame .sw-prog { stroke: var(--accent); stroke-linecap: butt; transition: stroke-dashoffset 250ms linear; }
+.sw-label { font-size: 15px; font-weight: 500; color: var(--text-2); }
 .sw-time { font-family: var(--font-num); font-size: 28px; font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
 .sw-bar.pulse { animation: swPulse 1.2s ease; }
 @keyframes swPulse {
   0% { transform: scale(1); }
-  18% { transform: scale(1.035); box-shadow: var(--float-shadow), 0 0 0 7px rgba(90, 162, 238, .35); }
+  18% { transform: scale(1.035); box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-hi), 0 0 0 7px color-mix(in srgb, var(--accent) 35%, transparent); }
   100% { transform: scale(1); }
 }
 
@@ -1351,11 +1346,11 @@ html[data-theme="light"] :is(.sloth-tile, .sloth-cal, .sloth-bar) { filter: drop
 
 /* ---------- Verlauf ---------- */
 .cal-card { position: relative; padding: 8px 12px 14px; touch-action: pan-y; overflow: hidden; }
-/* Die ganze Karte fuehrt aufs Jahr: der Link liegt unten, Kopf und Monate darueber lassen Tipps durch,
-   nur Pfeile und Trainingstage fangen sie selbst */
+/* Die ganze Karte fuehrt weiter (Kalender aufs Jahr, Sport-Karte zum Hauptsport): der Link liegt unten,
+   der Inhalt darueber laesst Tipps durch, nur Knoepfe fangen sie selbst */
 .stretch-link { position: absolute; inset: 0; z-index: 0; border-radius: inherit; }
-.cal-card > :not(.stretch-link) { position: relative; z-index: 1; pointer-events: none; }
-.cal-card button { pointer-events: auto; }
+:is(.cal-card, .sport-card) > :not(.stretch-link, .ink) { position: relative; z-index: 1; pointer-events: none; }
+:is(.cal-card, .sport-card) button { pointer-events: auto; }
 .cal-head { display: flex; align-items: center; justify-content: space-between; }
 .cal-range { display: inline-flex; align-items: center; gap: 2px; font-size: 14px; font-weight: 650; color: var(--accent-ink); }
 .cal-range svg { width: 13px; height: 13px; }

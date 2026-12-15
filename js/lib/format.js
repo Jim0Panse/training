@@ -7,7 +7,7 @@ function nf(min, max) {
   return nfCache.get(k);
 }
 
-/** Zahl de-DE, max. 2 Nachkommastellen: 82,4 · 3.200 */
+/** Zahl de-DE, max. 2 Nachkommastellen: 82,4 oder 3.200 */
 export function fmtNum(v, maxDec = 2, minDec = 0) {
   if (v == null || !Number.isFinite(v)) return '–';
   return nf(minDec, maxDec).format(v);
@@ -16,7 +16,7 @@ export const fmtKg = (v) => fmtNum(v, 2);
 export const fmtInt = (v) => (v == null || !Number.isFinite(v) ? '–' : nf(0, 0).format(Math.round(v)));
 export const fmtOne = (v) => fmtNum(v, 1);
 
-/** Mit Vorzeichen: +1,5 · −0,3 · ±0 */
+/** Mit Vorzeichen: +1,5, −0,3 oder ±0 */
 export function fmtSigned(v, maxDec = 1) {
   if (v == null || !Number.isFinite(v)) return '–';
   const r = Number(v.toFixed(maxDec));

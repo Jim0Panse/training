@@ -5,7 +5,7 @@
 // - ein Termin ist vorbei und unbeantwortet: „Nein“ | „Ja, war da“                          (oben)
 // - heute eingetragen: Haekchen und „Rückgängig“                                            (unten)
 // - sonst: naechster Termin und wann zuletzt, ohne Knoepfe                                  (unten)
-// Nachtragen geht auf der Seite „Hauptsport“. Der Kopf fuehrt dorthin (geht aus der Karte auf).
+// Nachtragen geht auf der Seite „Hauptsport“. Die ganze Karte fuehrt dorthin (geht aus der Karte auf).
 
 import { sport, cardState, logSport, removeSportEntry, dayLabel, entryStart, entryEnd, sportIcon, occText, slotOf } from '../lib/sport.js';
 import { fmtRelDay, fmtTime, fromKey, dateKey } from '../lib/format.js';
@@ -29,7 +29,7 @@ export function sportCard(now = new Date()) {
         ${headHTML(sp)}
         <div class="sport-done">
           <span class="sport-check">${icon('check')}</span>
-          <span class="grow"><strong>Heute beim Training</strong><small>${name.trim() ? `${esc(name.trim())} · ` : ''}${esc(fmtTime(entryStart(e)))}–${esc(fmtTime(entryEnd(e)))} Uhr · zählt für die Erholung</small></span>
+          <span class="grow"><strong>Heute beim Training</strong><small>${name.trim() ? `${esc(name.trim())}\u2003` : ''}${esc(fmtTime(entryStart(e)))}–${esc(fmtTime(entryEnd(e)))} Uhr\u2003zählt für die Erholung</small></span>
           <button class="btn-text btn-sm" type="button" data-sport-undo="${esc(e.id)}">Rückgängig</button>
         </div>
       </section>` };
@@ -44,7 +44,7 @@ export function sportCard(now = new Date()) {
     case 'ask': {
       const n = unitName(st.occ);
       q = 'Warst du beim Training?';
-      sub = `${dayLabel(st.occ.startAt, now)}${n ? ` · ${n}` : ''}, ${occText(st.occ)}`;
+      sub = `${dayLabel(st.occ.startAt, now)}${n ? `\u2003${n}` : ''}\u2003${occText(st.occ)}`;
       actions = btn('skip', 'Nein', false, st.occ) + btn('go', 'Ja, war da', true, st.occ);
       break;
     }
@@ -55,7 +55,7 @@ export function sportCard(now = new Date()) {
       if (nx) {
         const n = unitName(nx);
         q = `Nächstes Training: ${dayLabel(nx.startAt, now)}`;
-        sub = [n, occText(nx), last].filter(Boolean).join(' · ');
+        sub = [n, occText(nx), last].filter(Boolean).join('\u2003');
       } else if ((sp.schedule || []).length) {
         q = 'Kein Training in den nächsten Tagen';
         sub = last ? last[0].toUpperCase() + last.slice(1) : '';
@@ -73,10 +73,11 @@ export function sportCard(now = new Date()) {
 }
 
 function headHTML(sp) {
-  return `<a class="sport-head" href="#/sport" aria-label="${esc(sp.name)}: Hauptsport ansehen">
+  return `<a class="stretch-link" href="#/sport" aria-label="${esc(sp.name)}: Hauptsport ansehen"></a>
+  <div class="sport-head">
     <span class="icon-disc sport sm">${icon(sportIcon(sp))}</span>
     <span class="grow">${esc(sp.name)}</span>${icon('chevronRight', 'chev')}
-  </a>`;
+  </div>`;
 }
 
 /** Knoepfe der Karte verdrahten (einmal je Ansicht; die Karte darf neu gezeichnet werden) */

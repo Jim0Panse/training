@@ -39,14 +39,14 @@ function sportPlanHTML(rec) {
     const hrs = Math.max(0, (n.startAt - now) / 36e5);
     const late = pri.filter((id) => rec[id] && (rec[id].status === 'tired' || rec[id].status === 'almost') && rec[id].recoveredInH > hrs);
     const unit = (n.slot && (n.slot.name || '').trim()) || '';
-    when = `${dayLabel(n.startAt, now)}, ${n.start}–${n.end} Uhr${unit ? ` · ${unit}` : ''}`;
+    when = `${dayLabel(n.startAt, now)}, ${n.start}–${n.end} Uhr${unit ? `\u2003${unit}` : ''}`;
     msg = !pri.length ? 'Wähle unter „Hauptsport“, welche Muskeln es beansprucht.'
       : late.length ? `Bis dahin noch nicht erholt: ${late.map(muscleName).join(', ')}.`
       : `${pri.map(muscleName).join(', ')}: bis dahin erholt.`;
   }
   return `<a class="card card-tap sport-plan mt-12" href="#/sport" data-zoom="sport">
       <span class="icon-disc sport">${icon(sportIcon(sp))}</span>
-      <span class="grow"><span class="sp-k">${esc(sp.name)} · nächstes Training</span>
+      <span class="grow"><span class="sp-k">${esc(sp.name)}\u2003nächstes Training</span>
         <span class="row-title">${esc(when)}</span><span class="row-sub">${esc(msg)}</span></span>${icon('chevronRight', 'chev')}
     </a>`;
 }

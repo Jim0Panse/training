@@ -10,6 +10,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - The full spec is in `PLAN.md` (German). When you work on a feature, read the sections that cover it. It is git-ignored, like `design/` and `trainingsplan/`, which hold design references and the user's training plan.
 - The user works in German:
   - UI text is German, with umlauts and German quotes („…“).
+  - Never separate pieces of text with middle dots („ · “). Use an em space (`\u2003`) instead; the gap is enough.
   - Code comments are German but written without umlauts (ae, oe, ue, ss).
 
 ## Running and checking

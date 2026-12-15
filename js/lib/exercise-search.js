@@ -20,15 +20,15 @@ export function filterExercises({ q = '', group = null, cat = null, archived = f
     if (cat && ex.category !== cat) return false;
     if (g && !ex.primary.some((m) => g.muscles.includes(m))) return false;
     if (words.length) {
-      const hay = normalize(`${ex.name} ${ex.primary.map(muscleName).join(' ')} ${EQUIPMENT[ex.equipment] || ''}`);
+      const hay = normalize(`${ex.name} ${ex.aka || ''} ${ex.primary.map(muscleName).join(' ')} ${EQUIPMENT[ex.equipment] || ''}`);
       if (!words.every((w) => hay.includes(w))) return false;
     }
     return true;
   }).sort(byName);
 }
 
-/** Unterzeile: „Mobilität  Quadrizeps, Gesäß  Langhantel“ – Teile durch ein Geviert-Leerzeichen (U+2003) getrennt.
- *  Die Art steht nur bei Mobilitaet und Cardio da; Kraft und Plyometrie brauchen keine Kennzeichnung. */
+/** Unterzeile: „Stretching  Quadrizeps, Gesäß  Langhantel“ – Teile durch ein Geviert-Leerzeichen (U+2003) getrennt.
+ *  Die Art steht nur bei Stretching und Cardio da; Kraft und Plyometrie brauchen keine Kennzeichnung. */
 export function exerciseMeta(ex) {
   const parts = [];
   if (ex.category !== 'kraft' && ex.category !== 'plyometrie') parts.push(CATEGORIES[ex.category]);

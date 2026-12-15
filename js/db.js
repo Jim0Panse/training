@@ -11,7 +11,8 @@ const DB_NAME = 'training';
 const DB_VERSION = 1;
 const DATA_STORES = ['bodyweight', 'exercises', 'templates', 'sessions'];
 // 2: Trainingsplan Dezember 2026 (neue Uebungen, Vorlagen mit Aufwaermen + Mobility-Routine)
-export const SEED_VERSION = 2;
+// 3: Stretching-Uebungen aus dem Aufwaermen (Vorlagen bleiben unberuehrt)
+export const SEED_VERSION = 3;
 
 export const DEFAULT_SETTINGS = {
   theme: 'system',
@@ -134,7 +135,11 @@ async function loadAll() {
 
 /** Aeltere Datenstaende angleichen (z. B. „Bauch“ -> obere/untere Bauchmuskeln). Laeuft bei jedem Start, aendert nur Veraltetes. */
 async function upgradeData() {
-  const changed = state.exercises.map(upgradeExerciseMuscles).filter(Boolean);
+  const changed = state.exercises.map((ex) => {
+    const m = upgradeExerciseMuscles(ex);
+    // Die Kategorie „Mobilität“ heisst seit 1.15 „Stretching“
+    return ex.category === 'mobilitaet' ? { ...(m || ex), category: 'stretching' } : m;
+  }).filter(Boolean);
   if (!changed.length) return;
   const tx = idb.transaction('exercises', 'readwrite');
   changed.forEach((ex) => tx.objectStore('exercises').put(ex));
@@ -145,20 +150,23 @@ async function upgradeData() {
 }
 
 /**
- * Neuer Trainingsplan (einmal je SEED_VERSION, auch nach dem Import eines aelteren Backups):
- * fehlende vorgespeicherte Uebungen ergaenzen, unveraenderte Namen aus RENAMED anpassen und die
+ * Neue Seed-Daten (einmal je SEED_VERSION, auch nach dem Import eines aelteren Backups).
+ * Auf 3: nur die Stretching-Uebungen ergaenzen; Vorlagen und geloeschte Uebungen bleiben, wie sie sind.
+ * Auf 2 (Trainingsplan Dezember 2026): fehlende vorgespeicherte Uebungen ergaenzen, unveraenderte Namen aus RENAMED anpassen und die
  * Plan-Vorlagen ersetzen. Gleiche IDs, damit „letztes Mal“ und Verlauf weiter passen; Name,
  * Reihenfolge und Kartennotiz des Nutzers bleiben. Eigene Vorlagen werden nicht angefasst.
  */
 async function upgradePlan() {
-  if ((state.settings.seedVersion || 1) >= SEED_VERSION) return;
+  const from = state.settings.seedVersion || 1;
+  if (from >= SEED_VERSION) return;
+  const plan = from < 2;
   const known = new Set(state.exercises.map((e) => e.id));
-  const added = EXERCISES.filter((e) => !known.has(e.id)).map(clone);
-  const renamed = RENAMED.map(([id, from, to]) => {
+  const added = EXERCISES.filter((e) => !known.has(e.id) && (plan || e.category === 'stretching')).map(clone);
+  const renamed = (plan ? RENAMED : []).map(([id, oldName, to]) => {
     const e = exIndex.get(id);
-    return e && e.name === from ? { ...e, name: to } : null;
+    return e && e.name === oldName ? { ...e, name: to } : null;
   }).filter(Boolean);
-  const tpls = TEMPLATES.map((t) => {
+  const tpls = (plan ? TEMPLATES : []).map((t) => {
     const old = state.templates.find((x) => x.id === t.id);
     return old ? { ...clone(t), name: old.name, order: old.order ?? t.order, cardNote: old.cardNote || '' } : clone(t);
   });

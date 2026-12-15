@@ -109,7 +109,12 @@ export function render(root, { id }) {
         </div>
       </header>
 
-      <section class="card ex-muscles">
+      ${ex.effect ? `<section class="card ex-effect">
+        <div class="field-label">Wirkung</div><p class="mt-2">${esc(ex.effect)}</p>
+        ${ex.aka ? `<div class="field-label mt-12">Im Aufwärmen</div><p class="mt-2">${esc(ex.aka)}</p>` : ''}
+      </section>` : ''}
+
+      <section class="card ex-muscles ${ex.effect ? 'mt-12' : ''}">
         <div class="ex-fig">${bodyMapHTML({ classes, cls: 'small', labels: false })}</div>
         <div class="ex-muscle-text">
           <div class="field-label">Hauptmuskeln</div><div class="mt-2">${names(ex.primary) || '–'}</div>

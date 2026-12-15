@@ -45,7 +45,7 @@ function slotSub(s, sp) {
   if ((s.place || '').trim()) parts.push(s.place.trim());
   if ((s.focus || '').trim()) parts.push(s.focus.trim());
   parts.push(intensityLabel(slotIntensity(s, sp)));
-  return parts.join(' · ');
+  return parts.join('\u2003');
 }
 
 function slotsHTML(sp) {
@@ -72,7 +72,7 @@ function logHTML(sp) {
     return `<button class="row log-row ${done ? '' : 'skipped'}" type="button" data-log="${esc(e.id)}">
       <span class="log-dot ${done ? 'on' : ''}">${done ? icon('check') : ''}</span>
       <span class="grow"><span class="row-title">${esc(fmtDateShort(d))}${d.getFullYear() !== new Date().getFullYear() ? ` ${d.getFullYear()}` : ''}</span>
-        <span class="row-sub">${done ? `${esc(fmtTime(entryStart(e)))}–${esc(fmtTime(entryEnd(e)))} Uhr` : 'nicht dabei'}${unit.trim() ? ` · ${esc(unit.trim())}` : ''}</span></span>
+        <span class="row-sub">${done ? `${esc(fmtTime(entryStart(e)))}–${esc(fmtTime(entryEnd(e)))} Uhr` : 'nicht dabei'}${unit.trim() ? `\u2003${esc(unit.trim())}` : ''}</span></span>
       ${icon('more', 'chev')}
     </button>`;
   }).join('');
@@ -467,7 +467,7 @@ function openUnitSheet(id) {
   const musHTML = () => {
     const m = mus || slotMuscles(null, sp);
     const names = (ids) => ids.filter((x) => MUSCLE[x]).map((x) => MUSCLE[x].name).join(', ');
-    const sub = [m.primary.length ? `Haupt: ${names(m.primary)}` : '', m.secondary.length ? `Neben: ${names(m.secondary)}` : ''].filter(Boolean).join(' · ') || 'Keine gewählt';
+    const sub = [m.primary.length ? `Haupt: ${names(m.primary)}` : '', m.secondary.length ? `Neben: ${names(m.secondary)}` : ''].filter(Boolean).join('\u2003') || 'Keine gewählt';
     return `<button class="row" type="button" data-u-mus>
         <span class="grow"><span class="row-title">${mus ? 'Eigene Auswahl' : `Wie ${esc(sp.name)}`}</span><span class="row-sub">${esc(sub)}</span></span>${icon('chevronRight', 'chev')}
       </button>
@@ -573,7 +573,7 @@ function openLogSheet() {
     const u = ok ? unitOn(date.value) : null;
     if (u && !touched) { from.value = u.start; to.value = u.end; }
     const there = ok && sportLog().find((e) => e.date === date.value);
-    info.textContent = [u && (u.name || '').trim() ? `Einheit: ${u.name.trim()}` : '', there ? 'An diesem Tag gibt es schon einen Eintrag – er wird ersetzt.' : ''].filter(Boolean).join(' · ');
+    info.textContent = [u && (u.name || '').trim() ? `Einheit: ${u.name.trim()}` : '', there ? 'An diesem Tag gibt es schon einen Eintrag – er wird ersetzt.' : ''].filter(Boolean).join('\u2003');
   };
   date.addEventListener('input', update);
   [from, to].forEach((x) => x.addEventListener('input', () => { touched = true; }));

@@ -2,7 +2,7 @@
 // nie wieder ueberschrieben (Nutzer-Aenderungen bleiben erhalten). Neue Eintraege erreichen bestehende
 // Installationen ueber SEED_VERSION in db.js (fehlende IDs werden ergaenzt, RENAMED umbenannt).
 
-export const CATEGORIES = { kraft: 'Kraft', plyometrie: 'Plyometrie', mobilitaet: 'Mobilität', cardio: 'Cardio' };
+export const CATEGORIES = { kraft: 'Kraft', plyometrie: 'Plyometrie', stretching: 'Stretching', cardio: 'Cardio' };
 export const EQUIPMENT = {
   langhantel: 'Langhantel', kurzhantel: 'Kurzhantel', maschine: 'Maschine',
   kabel: 'Kabel', koerpergewicht: 'Körpergewicht', sonstiges: 'Sonstiges',
@@ -19,7 +19,7 @@ export const DEFAULT_INCREMENT = { langhantel: 2.5, kurzhantel: 2, maschine: 2.5
 /** Erfassungsart-Vorschlag aus Kategorie + Equipment (im Formular aenderbar). */
 export function suggestTracking(category, equipment) {
   if (category === 'cardio') return 'distanz_zeit';
-  if (category === 'mobilitaet') return 'zeit';
+  if (category === 'stretching') return 'zeit';
   if (category === 'plyometrie') return 'wdh';
   if (equipment === 'koerpergewicht') return 'zusatzgewicht_wdh';
   return 'gewicht_wdh';
@@ -33,6 +33,16 @@ function ex(id, name, primary, secondary, equipment, tracking = 'gewicht_wdh', c
     incrementKg: incrementKg ?? DEFAULT_INCREMENT[equipment],
     note: '', archived: false,
   };
+}
+
+/**
+ * Dehn- und Lockerungsuebung. effect: was sie bewirkt (Detailseite), aka: so heisst sie in der
+ * Aufwaerm-Routine (data/mobility.js), auch darueber findet sie die Suche. Muskeln = gedehnt bzw. bewegt,
+ * sie zaehlen weder fuer Wochen-Saetze noch fuer die Erholung. Der Hueftbeuger hat keine eigene
+ * Muskelgruppe und laeuft unter Quadrizeps (der gerade Oberschenkelmuskel beugt auch die Huefte).
+ */
+function stretch(id, name, aka, primary, secondary, tracking, effect, equipment = 'koerpergewicht') {
+  return { ...ex(id, name, primary, secondary, equipment, tracking, 'stretching'), aka, effect };
 }
 
 export const EXERCISES = [
@@ -104,6 +114,38 @@ export const EXERCISES = [
   ex('plank', 'Plank', ['bauch_oben', 'bauch_unten'], ['seitl_bauch'], 'koerpergewicht', 'zeit'),
   ex('russian-twists', 'Russian Twists', ['seitl_bauch'], ['bauch_oben', 'bauch_unten'], 'koerpergewicht', 'zusatzgewicht_wdh'),
   ex('box-jumps', 'Box Jumps', ['quadrizeps', 'gesaess'], ['waden'], 'koerpergewicht', 'wdh', 'plyometrie'),
+
+  // ---- Stretching: aus dem Aufwaermen des Nutzers (Seed-Version 3) ----
+  stretch('band-pass-through', 'Band Pass-Through', 'Schultermobilisation mit Band', ['schulter_vorne', 'brust'], ['schulter_hinten', 'latissimus'], 'wdh',
+    'Macht die Schultern beweglicher und dehnt Brust und vordere Schulter. Bereitet auf Drücken und Arbeit über Kopf vor.', 'sonstiges'),
+  stretch('arm-circles', 'Arm Circles', 'Armkreisen', ['schulter_seite', 'schulter_vorne'], ['schulter_hinten', 'trapez'], 'wdh',
+    'Wärmt Schultergelenke und Schultermuskeln auf und lockert den oberen Rücken.'),
+  stretch('arm-swings', 'Arm Swings', 'Armschwingen', ['brust', 'schulter_hinten'], ['schulter_vorne', 'trapez'], 'wdh',
+    'Dehnt Brust und hintere Schulter im Wechsel und bringt Schwung in Schultern und Schulterblätter.'),
+  stretch('torso-twist', 'Torso Twist', 'Rumpfrotation', ['seitl_bauch'], ['unterer_ruecken'], 'wdh',
+    'Mobilisiert vor allem die Brustwirbelsäule und wärmt die seitlichen Bauchmuskeln auf. Hilft bei allen Drehbewegungen.'),
+  stretch('hip-circles', 'Hip Circles', 'Hüftkreisen', ['gesaess'], ['adduktoren', 'unterer_ruecken'], 'wdh',
+    'Bewegt die Hüftgelenke in alle Richtungen und lockert Gesäß und unteren Rücken.'),
+  stretch('wrist-stretch', 'Wrist Stretch & Circles', 'Handgelenke dehnen und kreisen', ['unterarme'], [], 'zeit',
+    'Dehnt Beuger und Strecker der Unterarme und bereitet die Handgelenke auf Stützen, Greifen und Drücken vor.'),
+  stretch('wall-chest-stretch', 'Wall Chest Stretch', 'Brust und Schulter an der Wand dehnen', ['brust'], ['schulter_vorne', 'bizeps'], 'zeit',
+    'Dehnt Brust und vordere Schulter und öffnet den Oberkörper, besonders nach langem Sitzen.'),
+  stretch('wall-calf-stretch', 'Wall Calf Stretch', 'Wade an der Wand dehnen', ['waden'], [], 'zeit',
+    'Dehnt Wade und Achillessehne und verbessert die Beugung im Sprunggelenk. Das hilft bei tiefen Kniebeugen und Landungen.'),
+  stretch('leg-swings', 'Leg Swings', 'Beinschwingen', ['beinbeuger', 'quadrizeps'], ['gesaess', 'adduktoren'], 'wdh',
+    'Dehnt Beinrückseite und Hüftbeuger in der Bewegung und bereitet die Hüfte auf Sprünge und Sprints vor.'),
+  stretch('ankle-circles', 'Ankle Circles & Foot Stretch', 'Füße dehnen und kreisen', ['waden'], [], 'zeit',
+    'Lockert Sprunggelenke und Fußsohlen. Bereitet die Füße auf Sprünge und schnelle Richtungswechsel vor.'),
+  stretch('quad-stretch', 'Standing Quad Stretch', 'Oberschenkel vorne dehnen', ['quadrizeps'], [], 'zeit',
+    'Dehnt die Vorderseite des Oberschenkels und den Hüftbeuger und schult nebenbei das Gleichgewicht.'),
+  stretch('forward-fold', 'Standing Forward Fold', 'Vorbeuge im Stand – Hände zu den Füßen', ['beinbeuger'], ['waden', 'unterer_ruecken'], 'zeit',
+    'Dehnt die ganze Körperrückseite: Beinbeuger, Waden und unteren Rücken. Erleichtert das Hüftbeugen, z. B. beim Kreuzheben.'),
+  stretch('butterfly-stretch', 'Butterfly Stretch', 'Hüfte öffnen im Schneidersitz', ['adduktoren'], ['gesaess'], 'zeit',
+    'Dehnt die Innenseite der Oberschenkel und öffnet die Hüfte. Gut für tiefe Kniebeugen und seitliche Ausfallschritte.'),
+  stretch('hip-flexor-stretch', 'Kneeling Hip Flexor Stretch', 'Hüftbeuger dehnen im Ausfallschritt', ['quadrizeps'], ['gesaess'], 'zeit',
+    'Dehnt den Hüftbeuger, der durch langes Sitzen oft steif wird, und erleichtert die volle Hüftstreckung bei Sprüngen und beim Kreuzheben.'),
+  stretch('figure-four-stretch', 'Figure Four Stretch', 'Gesäß dehnen', ['gesaess'], [], 'zeit',
+    'Dehnt das Gesäß und die tiefen Hüftmuskeln (Außenrotatoren) und macht die Hüfte beweglicher.'),
 ];
 
 /** Umbenennungen fuer bestehende Installationen: [ID, alter Name, neuer Name] – nur wenn der Name unveraendert ist */

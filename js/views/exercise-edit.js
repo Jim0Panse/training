@@ -116,6 +116,11 @@ export function render(root, params) {
           <div class="input-unit"><input class="input" name="inc" type="text" inputmode="decimal" autocomplete="off" value="${esc(numToInput(d.incrementKg))}"><span>kg</span></div>
           <span class="field-hint">So viel schlägt die App vor draufzupacken, wenn du alle Sätze geschafft hast.</span>
         </label>` : ''}
+        ${d.category === 'stretching' ? `
+        <label class="field">
+          <span class="field-label">Wirkung</span>
+          <textarea class="input" name="effect" rows="3" placeholder="Was bewirkt die Übung?">${esc(d.effect || '')}</textarea>
+        </label>` : ''}
         <label class="field">
           <span class="field-label">Notiz</span>
           <textarea class="input" name="note" rows="2" placeholder="z. B. Sitz Stufe 4">${esc(d.note)}</textarea>
@@ -142,6 +147,7 @@ export function render(root, params) {
     const f = root.querySelector('form');
     d.name = f.elements.name.value;
     d.note = f.elements.note.value;
+    if (f.elements.effect && (d.effect || f.elements.effect.value)) d.effect = f.elements.effect.value;
     if (f.elements.inc) {
       const v = parseNum(f.elements.inc.value);
       if (v != null && v > 0) d.incrementKg = v;
@@ -170,6 +176,7 @@ export function render(root, params) {
       incrementKg: d.incrementKg,
       note: d.note.trim(),
     };
+    if (d.effect != null) ex.effect = d.effect.trim();
     await db.putExercise(ex);
     toast(existing ? 'Gespeichert' : 'Übung angelegt');
     if (onSaved) { onSaved(ex.id); goBack('#/uebungen'); return; }
