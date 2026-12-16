@@ -42,7 +42,6 @@ function prepare(shapes) {
   const seps = (list) => list.flatMap((p) => [p, mirrorD(p)]);
   return {
     outline: buildOutline(shapes.outline),
-    ears: seps([shapes.ear]),
     front: { muscles: muscles(shapes.front), seps: seps(shapes.frontSeps) },
     back: { muscles: muscles(shapes.back), seps: seps(shapes.backSeps) },
   };
@@ -78,11 +77,10 @@ function ensureDefs() {
  */
 export function figureSVG(view, classes = {}, { hit = false, sex = bodySex() } = {}) {
   ensureDefs();
-  const { outline, ears, [view]: v } = BODIES[sex];
+  const { outline, [view]: v } = BODIES[sex];
   const paths = (m, cls = '') => m.paths.map((p) => `<path${cls ? ` class="${cls}"` : ''} d="${p}"/>`).join('');
   return `<svg class="body-fig" data-view="${view}" viewBox="26 6 148 426" role="img" aria-label="Körper ${LABEL[view].toLowerCase()}">
     <ellipse class="floor" cx="100" cy="428.6" rx="38" ry="3.4"/>
-    ${ears.map((p) => `<path class="ear" d="${p}"/><path class="rim" d="${p}"/>`).join('')}
     <path class="silhouette" d="${outline}"/>
     ${hit ? `<g class="hits">${v.muscles.map((m) => `<g class="hit" data-muscle="${m.id}">${paths(m)}</g>`).join('')}</g>` : ''}
     ${v.muscles.map((m) => `<g class="m ${classes[m.id] || ''}" data-muscle="${m.id}"><title>${esc(MUSCLE[m.id].name)}</title>${paths(m)}${paths(m, 'sh')}</g>`).join('')}
