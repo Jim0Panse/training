@@ -78,9 +78,10 @@ async function main() {
   initSeg(); // Segment-Umschalter: gleitender, ziehbarer Knopf
   initPress(); // Tastenfeedback: nachgeben, zurueckfedern, Farbkreis vom Finger aus
 
-  // Beim App-Start ein laufendes Workout direkt wieder oeffnen
+  // Beim App-Start ein laufendes Workout direkt wieder oeffnen; ein pausiertes wartet auf Start
   const h = location.hash;
-  if (db.activeSession() && (!h || h === '#' || h === '#/' || h === '#/start')) {
+  const running = db.activeSession();
+  if (running && !running.pausedAt && (!h || h === '#' || h === '#/' || h === '#/start')) {
     history.replaceState(null, '', '#/workout');
   } else if (!h || h === '#' || h === '#/') {
     history.replaceState(null, '', '#/start');

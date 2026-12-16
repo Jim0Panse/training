@@ -79,6 +79,26 @@ export async function startWorkout(template = null, { replace = false } = {}) {
   return s;
 }
 
+// ---------- Pausieren ----------
+// Ein pausiertes Workout bleibt das aktive (es gibt weiter nur eines), seine Uhr steht: pausedAt haelt den
+// Beginn der Pause fest, pausedMs sammelt die vergangenen Pausen. sessionDuration() zieht beides ab.
+
+/** Uhr anhalten; auch die Pausen-Stoppuhr zwischen den Saetzen endet */
+export function pauseWorkout(s) {
+  if (!s.pausedAt) s.pausedAt = new Date().toISOString();
+  s.stopwatch = { startedAt: null };
+  return db.putSession(s);
+}
+/** Uhr laeuft weiter (beim Oeffnen eines pausierten Workouts) */
+export function resumeWorkout(s) {
+  if (s.pausedAt) s.pausedMs = (s.pausedMs || 0) + Math.max(0, Date.now() - new Date(s.pausedAt));
+  s.pausedAt = null;
+  return db.putSession(s, { silent: true });
+}
+/** Symbol und Anfang der Hinweisleiste auf Start, im Verlauf und in der Workout-Auswahl */
+export const runningIcon = (s) => (s.pausedAt ? 'pause' : 'timer');
+export const runningText = (s) => (s.pausedAt ? 'Workout pausiert' : 'Workout läuft');
+
 /** Letztes abgeschlossenes Workout einer Vorlage */
 export function lastSessionOfTemplate(templateId) {
   for (let i = db.state.sessions.length - 1; i >= 0; i--) {

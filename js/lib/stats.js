@@ -49,8 +49,10 @@ export function sessionVolume(session) {
   return v;
 }
 export const sessionWorkSets = (session) => session.items.reduce((n, it) => n + doneWorkSets(it).length, 0);
+/** Trainierte Zeit in ms: bis zum Ende (bzw. jetzt), ohne die Pausen (lib/workout.js, pauseWorkout) */
 export function sessionDuration(s) {
-  return Math.max(0, (s.endedAt ? new Date(s.endedAt) : new Date()) - new Date(s.startedAt));
+  const end = s.endedAt || s.pausedAt;
+  return Math.max(0, (end ? new Date(end) : new Date()) - new Date(s.startedAt) - (s.pausedMs || 0));
 }
 
 /** Alle Einheiten einer Uebung (aelteste zuerst): [{ session, sets }] – nur abgeschlossene Workouts */

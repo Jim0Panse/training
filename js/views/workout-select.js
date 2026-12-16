@@ -6,7 +6,8 @@ import * as db from '../db.js';
 import { topbar } from '../components/header.js';
 import { actionSheet, confirmSheet, openSheet } from '../components/sheet.js';
 import { sloth } from '../components/sloth.js';
-import { startWorkout, lastSessionOfTemplate, templateKind, KIND_LABEL } from '../lib/workout.js';
+import { startWorkout, lastSessionOfTemplate, templateKind, KIND_LABEL, runningText } from '../lib/workout.js';
+import { sessionDuration } from '../lib/stats.js';
 import { fmtRelDay, fmtClock } from '../lib/format.js';
 import { templateMinutes, fmtEstimate } from '../lib/estimate.js';
 import { planDays, todayPlan } from '../lib/plan.js';
@@ -92,7 +93,7 @@ export function render(root) {
     const active = db.activeSession();
     root.innerHTML = `
       ${topbar({ title: 'Workout starten', back: '#/start' })}
-      ${active ? `<button class="banner mb-12" data-resume>${icon('play')}<span class="grow">Workout läuft\u2003<span class="num" data-clock>${fmtClock(Date.now() - new Date(active.startedAt))}</span><span class="banner-sub">${esc(active.name)}</span></span><span class="banner-action">Fortsetzen</span></button>` : ''}
+      ${active ? `<button class="banner mb-12" data-resume>${icon(active.pausedAt ? 'pause' : 'play')}<span class="grow">${runningText(active)}\u2003<span class="num" data-clock>${fmtClock(sessionDuration(active))}</span><span class="banner-sub">${esc(active.name)}</span></span><span class="banner-action">Fortsetzen</span></button>` : ''}
       ${db.state.templates.length
         ? groupsHTML()
         : `<div class="card empty">${sloth('sleep', { cls: 'sloth-empty' })}<strong>Noch keine Workouts</strong>Lege dein erstes Workout an oder starte frei.</div>`}
@@ -105,7 +106,7 @@ export function render(root) {
     if (active) {
       timer = setInterval(() => {
         const c = root.querySelector('[data-clock]');
-        if (c) c.textContent = fmtClock(Date.now() - new Date(active.startedAt));
+        if (c) c.textContent = fmtClock(sessionDuration(active));
       }, 1000);
     }
   };
@@ -118,7 +119,7 @@ export function render(root) {
     if (starting) return;
     const active = db.activeSession();
     if (active) {
-      const ok = await confirmSheet({ title: 'Es läuft bereits ein Workout', message: `„${active.name}“ ist noch nicht beendet. Setze es fort oder beende es zuerst.`, confirm: 'Fortsetzen' });
+      const ok = await confirmSheet({ title: active.pausedAt ? 'Ein Workout ist noch pausiert' : 'Es läuft bereits ein Workout', message: `„${active.name}“ ist noch nicht beendet. Setze es fort oder beende es zuerst.`, confirm: 'Fortsetzen' });
       if (ok) toWorkout();
       return;
     }

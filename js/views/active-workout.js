@@ -10,20 +10,21 @@
 // Eigener Scrollbereich, damit Stoppuhr und „Beenden“ auf iOS fest unten bleiben.
 // Jede Eingabe wird entprellt (300 ms) gespeichert, zusaetzlich beim Verlassen/Sperren.
 // Oben in der Leiste: Dauer bisher und voraussichtliche Restzeit (lib/estimate.js).
+// „Beenden“ bietet auch „Pausieren“ an: Die Uhr steht, bis man das Workout wieder oeffnet.
 
 import * as db from '../db.js';
 import { openSheet, confirmSheet, actionSheet } from '../components/sheet.js';
 import { pickExercises } from '../components/exercise-picker.js';
 import { stopwatchBar, unlockAudio } from '../components/stopwatch.js';
-import { lastPerformance, progressionHint, sessionRecords, setLabel } from '../lib/stats.js';
-import { sessionItem, newSet, groupInfo, normalizeGroups, moveItem, presetWarmup } from '../lib/workout.js';
+import { lastPerformance, progressionHint, sessionRecords, sessionDuration, setLabel } from '../lib/stats.js';
+import { sessionItem, newSet, groupInfo, normalizeGroups, moveItem, presetWarmup, pauseWorkout, resumeWorkout } from '../lib/workout.js';
 import { fmtClock, fmtKg, parseNum, numToInput } from '../lib/format.js';
 import { remainingMinutes } from '../lib/estimate.js';
 import { on, esc, debounce, toast } from '../lib/dom.js';
 import { swipeRows } from '../lib/swipe.js';
 import { holdSort } from '../lib/hold-sort.js';
 import { icon } from '../lib/icons.js';
-import { navigate } from '../router.js';
+import { navigate, goBack } from '../router.js';
 import { prefill } from './exercise-edit.js';
 
 // Spalten je Erfassungsart: [Feld, Beschriftung]
@@ -190,6 +191,7 @@ export function render(root, params, { isBack = false } = {}) {
     return;
   }
   root.classList.add('wk-view');
+  if (s.pausedAt) resumeWorkout(s); // Oeffnen heisst weitermachen
 
   // Fertige Uebungen klappen zu einer Zeile zusammen (siehe „Einklappen“ unten)
   const unfolded = new Set(); // fertige Bloecke, die man wieder aufgeklappt hat (data-block)
@@ -460,7 +462,7 @@ export function render(root, params, { isBack = false } = {}) {
     card.querySelector('.wu-sub').textContent = wuSub(w);
   }
 
-  const elapsed = () => fmtClock(Date.now() - new Date(s.startedAt));
+  const elapsed = () => fmtClock(sessionDuration(s));
   // Restzeit neben der Dauer: sinkt mit jedem abgehakten Satz und jeder Aufwaerm-Zeile; leer, wenn alles
   // erledigt ist. Kurz, damit die Pille auch auf schmalen iPhones zwischen die Knoepfe passt.
   function leftText() {
@@ -721,11 +723,21 @@ export function render(root, params, { isBack = false } = {}) {
     return { ...tpl, items: normalizeGroups(items) };
   }
 
+  async function pause() {
+    save.flush();
+    finished = true; // die Ansicht speichert ab hier nichts mehr, sonst liefe eine spaete Eingabe in die Pause
+    await pauseWorkout(s);
+    goBack('#/start', { shrink: true });
+    toast('Workout pausiert');
+  }
+
   async function finish() {
     save.flush();
+    const alt = { label: 'Pausieren', value: 'pause', icon: 'pause' };
     const doneCount = s.items.reduce((n, it) => n + it.sets.filter((x) => x.done).length, 0);
     if (!doneCount) {
-      const ok = await confirmSheet({ title: 'Workout verwerfen?', message: 'Du hast noch keinen Satz abgehakt. Das Workout wird nicht gespeichert.', confirm: 'Verwerfen', cancel: 'Weiter trainieren', danger: true });
+      const ok = await confirmSheet({ title: 'Workout verwerfen?', message: 'Du hast noch keinen Satz abgehakt. Das Workout wird nicht gespeichert.', confirm: 'Verwerfen', cancel: 'Weiter trainieren', danger: true, alt });
+      if (ok === 'pause') return pause();
       if (!ok) return;
       finished = true;
       await db.deleteSession(s.id);
@@ -737,8 +749,9 @@ export function render(root, params, { isBack = false } = {}) {
     const ok = await confirmSheet({
       title: 'Workout beenden?',
       message: open ? `${open} ${open === 1 ? 'offener Satz wird' : 'offene Sätze werden'} verworfen.` : 'Alle Sätze sind abgehakt – stark!',
-      confirm: 'Beenden', cancel: 'Weiter trainieren',
+      confirm: 'Beenden', cancel: 'Weiter trainieren', tone: 'good', alt,
     });
+    if (ok === 'pause') return pause();
     if (!ok) return;
     const tpl = s.templateId ? db.template(s.templateId) : null;
     if (tpl && templateChanged(tpl)) {

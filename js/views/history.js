@@ -7,6 +7,7 @@ import { actionSheet } from '../components/sheet.js';
 import { sloth } from '../components/sloth.js';
 import { sessionsByDay, calendarData, monthHTML, legendHTML } from '../components/calendar.js';
 import { sessionVolume, sessionWorkSets, sessionDuration } from '../lib/stats.js';
+import { runningIcon, runningText } from '../lib/workout.js';
 import { fmtDuration, fmtVolume, fmtMonthShort, fmtMonthYear, fmtDateShort, fmtTime, fmtClock, fromKey, addMonths, startOfMonth } from '../lib/format.js';
 import { on, esc } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
@@ -75,7 +76,7 @@ export function render(root) {
     // Banner) und nicht ohne Workouts (dann schlaeft es schon in der leeren Liste darunter).
     root.innerHTML = `
       ${pageHead({ title: 'Verlauf', subtitle: done.length ? `${done.length} ${done.length === 1 ? 'Workout' : 'Workouts'} insgesamt` : '' })}
-      ${active ? `<a class="banner mb-12" href="#/workout" data-zoom="workout">${icon('timer')}<span class="grow">Workout läuft\u2003<span class="num" id="hist-clock">${fmtClock(Date.now() - new Date(active.startedAt))}</span><span class="banner-sub">${esc(active.name)}</span></span><span class="banner-action">Fortsetzen</span></a>` : ''}
+      ${active ? `<a class="banner mb-12" href="#/workout" data-zoom="workout">${icon(runningIcon(active))}<span class="grow">${runningText(active)}\u2003<span class="num" id="hist-clock">${fmtClock(sessionDuration(active))}</span><span class="banner-sub">${esc(active.name)}</span></span><span class="banner-action">Fortsetzen</span></a>` : ''}
       <div class="cal-wrap">
         <section class="card cal-card" id="cal" data-zoom="kalender">${calendarHTML()}</section>
         ${done.length && !active ? sloth('sit', { cls: 'sloth-cal' }) : ''}
@@ -119,7 +120,7 @@ export function render(root) {
   const clock = setInterval(() => {
     const a = db.activeSession();
     const c = root.querySelector('#hist-clock');
-    if (a && c) c.textContent = fmtClock(Date.now() - new Date(a.startedAt));
+    if (a && c) c.textContent = fmtClock(sessionDuration(a));
   }, 1000);
 
   const offs = [

@@ -1,7 +1,10 @@
 // Uebungen-Tab: Suche, Filter-Symbol oben (Muskelgruppe, Kategorie, Archivierte), alphabetische Liste.
+// Suche, Filter und „+“ bleiben beim Scrollen erreichbar: Die beiden Knoepfe kleben oben (.xd-acts), der
+// Titel wandert hinaus, und die Suche rueckt an seine Stelle neben die Knoepfe. Beim Hochrollen macht sie
+// ihnen Platz (.narrow), oben angekommen liegt unter der Reihe die Glasleiste (.docked). Gehalten wird
+// alles von position: sticky, also vom Scrollen selbst; hier kommen nur die Zustaende dazu.
 
 import * as db from '../db.js';
-import { pageHead } from '../components/header.js';
 import { sloth } from '../components/sloth.js';
 import { openSheet } from '../components/sheet.js';
 import { MUSCLE_GROUPS } from '../data/muscles.js';
@@ -91,18 +94,20 @@ function openFilters(onChange) {
 
 export function render(root) {
   if (!db.state.exercises.some((e) => e.archived)) ui.archived = false;
+  root.classList.add('xd-view');
   root.innerHTML = `
-    ${pageHead({
-      title: 'Übungen',
-      actions: `<span class="contents" id="ex-filter">${filterBtnHTML()}</span><a class="icon-btn" href="#/neue-uebung" aria-label="Neue Übung">${icon('plus')}</a>`,
-    })}
-    <div class="search-wrap">
-      <label class="search">${icon('search')}
-        <input class="input" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Übung suchen" value="${esc(ui.q)}" aria-label="Übung suchen">
-        <button class="search-clear ${ui.q ? '' : 'hidden'}" type="button" aria-label="Suche leeren">${icon('close')}</button>
-      </label>
-      ${sloth('pullup', { cls: 'sloth-bar' })}
-    </div>
+    <div class="xd-acts"><span class="contents" id="ex-filter">${filterBtnHTML()}</span><a class="icon-btn" href="#/neue-uebung" aria-label="Neue Übung">${icon('plus')}</a></div>
+    <header class="xd-head">
+      <div class="xd-glass" aria-hidden="true"></div>
+      <h1 class="title-xl xd-title">Übungen</h1>
+      <div class="search-wrap">
+        <label class="search">${icon('search')}
+          <input class="input" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Übung suchen" value="${esc(ui.q)}" aria-label="Übung suchen">
+          <button class="search-clear ${ui.q ? '' : 'hidden'}" type="button" aria-label="Suche leeren">${icon('close')}</button>
+        </label>
+        ${sloth('pullup', { cls: 'sloth-bar' })}
+      </div>
+    </header>
     <div id="ex-list">${listHTML()}</div>`;
 
   const input = root.querySelector('.search input');
@@ -112,20 +117,48 @@ export function render(root) {
   const refreshList = () => { listEl.innerHTML = listHTML(); };
   const refreshAll = () => { filterEl.innerHTML = filterBtnHTML(); refreshList(); };
 
+  // Andocken. way: so weit rollt die Suche, bis sie neben den Knoepfen steht (die Hoehe des Titels)
+  const way = parseFloat(getComputedStyle(root).getPropertyValue('--xd-way')) || 58;
+  let narrow = false;
+  const onScroll = () => {
+    const y = window.scrollY;
+    const p = Math.max(0, Math.min(1, y / way));
+    narrow = y > (narrow ? 3 : 8); // etwas Spiel, damit sie auf der Kante nicht hin und her springt
+    root.style.setProperty('--xd-p', p.toFixed(3));
+    root.classList.toggle('narrow', narrow);
+    root.classList.toggle('docked', y >= way - 1);
+  };
+  // Neue Treffer von oben zeigen; angedockt bleibt die Leiste dabei stehen
+  const toTop = () => { if (window.scrollY > way) window.scrollTo(0, way); };
+  onScroll();
+  window.addEventListener('scroll', onScroll, { passive: true });
+  // Erst nach dem Zeichnen bewegen: Beim Zurueckkehren steht die Leiste gleich fertig da
+  const ready = setTimeout(() => {
+    onScroll();
+    root.getBoundingClientRect(); // Zustand erst ohne Bewegung uebernehmen
+    root.classList.add('xd-ready');
+  }, 120);
+
   const offs = [
     on(root, 'input', '.search input', () => {
       ui.q = input.value;
       clearBtn.classList.toggle('hidden', !ui.q);
       refreshList();
+      toTop();
     }),
     on(root, 'keydown', '.search input', (e) => { if (e.key === 'Enter') input.blur(); }),
     on(root, 'click', '.search-clear', () => {
-      ui.q = ''; input.value = ''; clearBtn.classList.add('hidden'); refreshList(); input.focus();
+      ui.q = ''; input.value = ''; clearBtn.classList.add('hidden'); refreshList(); toTop(); input.focus();
     }),
-    on(root, 'click', '[data-filter]', () => openFilters(refreshAll)),
-    on(root, 'click', '[data-reset]', () => { resetFilters(); refreshAll(); }),
+    on(root, 'click', '[data-filter]', () => openFilters(() => { refreshAll(); toTop(); })),
+    on(root, 'click', '[data-reset]', () => { resetFilters(); refreshAll(); toTop(); }),
     on(root, 'click', '[data-new]', () => { prefill.name = ui.q.trim(); navigate('#/neue-uebung'); }),
     db.subscribe(refreshAll),
   ];
-  return () => offs.forEach((f) => f());
+  return () => {
+    offs.forEach((f) => f());
+    clearTimeout(ready);
+    window.removeEventListener('scroll', onScroll);
+    root.style.removeProperty('--xd-p');
+  };
 }

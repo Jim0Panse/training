@@ -156,7 +156,7 @@ Abgelehnt wurde der halb eigene Look der Vorversion: blaustichiges Graphit, Scha
 - Ein Akzent (das App-Blau) für Aktionen und Auswahl, Grün nur für Erledigtes
 - Kennzahlen in SF Pro Rounded fett mit kleiner grauer Einheit
 - Abschnittstitel fett in Satzschreibung, Kartenköpfe wie in Health
-- Schwebend sind nur die Glas-Tab-Leiste, die Pausen-Leiste und die Sheets; die Segment-Umschalter sind die einzige Glasrinne im Inhalt
+- Schwebend sind nur die Glas-Tab-Leiste, die gläsernen Kopfleisten, die Pausen-Leiste und die Sheets; die Segment-Umschalter sind die einzige Glasrinne im Inhalt
 - Knöpfe antworten auf den Finger: Ein Farbkreis breitet sich vom Berührpunkt aus, der Knopf gibt nach und federt zurück
 
 ## Colors
@@ -170,7 +170,7 @@ Neutrale iOS-Grautöne tragen alles; Farbe kommt nur dort hinzu, wo sie etwas be
 
 ### Secondary
 - **Erledigt-Grün** (#28A745 hell, #34C759 dunkel): abgehakte Sätze (gefüllter Haken, grün getönte Zeile), der Haken fertiger Übungen und gute Trends in der Statistik.
-- **Getöntes Grün** (Fläche #E3F5E7 mit Schrift #1A7431 hell; Grün zu 20 % mit Schrift #34C759 dunkel): der Knopf „Beenden“.
+- **Getöntes Grün** (Fläche #E3F5E7 mit Schrift #1A7431 hell; Grün zu 20 % mit Schrift #34C759 dunkel): der Knopf „Beenden“, in der Leiste und im Blatt (dort über die ganze Breite im Hellen etwas kräftiger, Grün zu 22 % auf Weiß).
 
 ### Tertiary
 - **Bernstein** (#C9800E hell, #FF9F0A dunkel): Aufwärmsätze, Rekorde, Erholung „fast“ und Hinweise. Für Schrift und Symbole auf hellem Grund gilt die dunklere Tinte #925900.
@@ -264,7 +264,11 @@ Gruppenfläche, 14px Rundung, flach. Kartenköpfe wie in Health: Symbol und Name
 Graue Felder ohne Rahmen (50px, 10px Rundung, 17px Schrift); im Fokus ein blauer Rahmen, bei Fehlern ein roter. Die Satzfelder sind sichtbar 34px hoch (Tippfläche 44px), Platzhalter (der Vorschlag für heute) grau und dünner, eingetragene Werte schwarz und fett. In erledigten Zeilen verschwindet die Feldfläche.
 
 ### Navigation
-Schwebende Glas-Tab-Leiste als Pille mit federnder Linse unter dem aktiven Tab. Wechselt der Tab, dehnt sich die Linse unterwegs wie ein Tropfen; hält man den aktiven Tab gedrückt, lässt sie sich zum gewünschten Tab ziehen. Kopfleisten mit Weichzeichnung über dem Inhalt. Segment-Umschalter als Glasrinne mit gleitender, ziehbarer Pille.
+Schwebende Glas-Tab-Leiste als Pille mit federnder Linse unter dem aktiven Tab. Wechselt der Tab, dehnt sich die Linse unterwegs wie ein Tropfen; hält man den aktiven Tab gedrückt, lässt sie sich zum gewünschten Tab ziehen. Segment-Umschalter als Glasrinne mit gleitender, ziehbarer Pille.
+
+**Kopfleisten:** überall dasselbe Glas wie im Workout: randlos, stark durchscheinend, 3px Weichzeichnung, der Inhalt schimmert beim Scrollen durch. Zurück-Pfeil, Titel und Knöpfe sitzen darauf auf eigenen, dichteren Flächen (Gruppenfläche zu 68 %), der Titel als 34px-Pille wie die Uhr im Workout. Nie deckend, nie mit Trennlinie.
+
+**Übungen:** Filter und „+“ bleiben beim Scrollen oben stehen. Der Titel wandert hinaus, die Suche rollt an seine Stelle, macht den Knöpfen federnd Platz und bildet mit ihnen eine Reihe auf dem Glas der Kopfleisten. Das Faultier verschwindet, bevor sie andockt.
 
 **Seitenwechsel:** Kacheln und Karten gehen in ihre Seite auf und schrumpfen beim Zurück wieder hinein. Andere Unterseiten schieben sich von rechts herein, die vorige weicht etwas nach links. Tabs blenden mit einem kurzen Zug zur Seite des neuen Tabs über. Tab-Leiste und Statusleiste bleiben dabei stehen.
 

@@ -7,17 +7,17 @@
 import { pageHead } from '../components/header.js';
 import { sloth } from '../components/sloth.js';
 import { bodyCardInner, getBodyMode, setBodyMode } from '../components/body-card.js';
-import { openBodyweight } from '../components/bodyweight-sheet.js';
+import { openBodyweight, openQuickWeight } from '../components/bodyweight-sheet.js';
 import { sportCard, bindSportCard } from '../components/sport-card.js';
 import { planCard } from '../components/plan-parts.js';
 import { todayPlan, hasPlan } from '../lib/plan.js';
-import { startWorkout } from '../lib/workout.js';
+import { startWorkout, runningIcon, runningText } from '../lib/workout.js';
 import { templateMinutes, fmtEstimate } from '../lib/estimate.js';
 import { sport, doneEntries, eventKind, weekdayIdx, WEEKDAYS } from '../lib/sport.js';
 import { zoomNext } from '../router.js';
 import * as db from '../db.js';
 import { latest, avgChange } from '../lib/bodyweight.js';
-import { sessionVolume, sessionWorkSets } from '../lib/stats.js';
+import { sessionVolume, sessionWorkSets, sessionDuration } from '../lib/stats.js';
 import { exportBackup, backupDue, daysSinceBackup } from '../lib/backup.js';
 import { icon } from '../lib/icons.js';
 import { on, esc, toast } from '../lib/dom.js';
@@ -49,8 +49,8 @@ function bannersHTML() {
   const a = db.activeSession();
   if (a) {
     // Das Workout geht aus dieser Leiste auf und schrumpft beim Zurueck-Pfeil wieder hinein
-    out += `<a class="banner" href="#/workout" data-zoom="workout">${icon('timer')}
-      <span class="grow">Workout läuft\u2003<span class="num" id="run-clock">${fmtClock(Date.now() - new Date(a.startedAt))}</span>
+    out += `<a class="banner" href="#/workout" data-zoom="workout">${icon(runningIcon(a))}
+      <span class="grow">${runningText(a)}\u2003<span class="num" id="run-clock">${fmtClock(sessionDuration(a))}</span>
         <span class="banner-sub">${esc(a.name)}</span></span>
       <span class="banner-action">Fortsetzen</span></a>`;
   }
@@ -69,12 +69,12 @@ function tilesHTML() {
   const l = latest();
   const ch = avgChange(7);
   let lines = '';
+  let enter = ''; // heute noch nichts eingetragen: eigener Knopf in der Kachel, ohne Umweg ueber das Menue
   if (ch != null) {
     const r = Math.round(ch * 10) / 10;
     lines += `<div class="tile-line">${icon(r < 0 ? 'arrowDown' : r > 0 ? 'arrowUp' : 'minus')}<span>${r === 0 ? '±0 kg' : `${esc(fmtNum(Math.abs(r), 1))} kg`} in 7 Tagen</span></div>`;
   }
-  if (!l) lines += '<div class="tile-line"><span>Tippen zum Eintragen</span></div>';
-  else if (l.date !== dateKey(new Date())) lines += '<div class="tile-line"><i class="pt"></i><span>Heute eintragen</span></div>';
+  if (!l || l.date !== dateKey(new Date())) enter = `<button class="bw-today" type="button" data-bw-today>${icon('plus')}Heute eintragen</button>`;
 
   const w = weekSummary();
   const weekLine = w.count
@@ -88,11 +88,12 @@ function tilesHTML() {
 
   // Das Faultier liegt neben dem Link (Antippen = Spruch, nicht Statistik); ab 10 Workouts braucht die Zahl den Platz.
   return `
-    <button class="card card-tap tile" type="button" data-bw>
+    <div class="card tile bw-tile">
+      <button class="stretch-link" type="button" data-bw aria-label="Körpergewicht öffnen"></button>
       <span class="tile-head">${icon('scale')}<span>Körpergewicht</span></span>
       <span class="big-md">${l ? esc(fmtKg(l.kg)) : '–'}<span class="unit">kg</span></span>
-      ${lines}
-    </button>
+      ${lines}${enter}
+    </div>
     <div class="tile-wrap">
       <a class="card card-tap tile" href="#/statistik/woche" data-zoom="woche">
         <span class="tile-head">${icon('calendar')}<span>Diese Woche</span></span>
@@ -158,7 +159,7 @@ export function render(root) {
   const clock = setInterval(() => {
     const a = db.activeSession();
     const c = root.querySelector('#run-clock');
-    if (a && c) c.textContent = fmtClock(Date.now() - new Date(a.startedAt));
+    if (a && c) c.textContent = fmtClock(sessionDuration(a));
     // Die Sport-Karte wechselt mit der Uhr (Training beginnt, ist vorbei, neuer Tag): einmal pro Minute pruefen
     if (Math.floor(Date.now() / 60000) !== sportMin) {
       sportMin = Math.floor(Date.now() / 60000);
@@ -230,6 +231,7 @@ export function render(root) {
       card.innerHTML = bodyCardInner(mode);
     }),
     on(root, 'click', '[data-bw]', () => openBodyweight()),
+    on(root, 'click', '[data-bw-today]', () => openQuickWeight()),
     on(root, 'click', '[data-start-today]', async (e, b) => {
       const t = db.template(b.dataset.startToday);
       if (!t || starting) return;

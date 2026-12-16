@@ -245,7 +245,10 @@ export function navigate(hash, { replace = false } = {}) {
   return go(hash, isRoot(hash) ? 'root' : replace ? 'replace' : 'push');
 }
 
-export function goBack(fallback = '#/start') {
+/** Eine Seite zurueck. shrink: Kam die Seite aus einer Kachel (Zoom), schrumpft sie wieder hinein. */
+export function goBack(fallback = '#/start', { shrink = false } = {}) {
+  const t = top();
+  if (shrink && t && t.zoom && stack.length > 1) intent = { mode: 'close', key: t.zoom, t: performance.now() };
   if (stack.length > 1) return go(stack[stack.length - 2].hash, 'back');
   return navigate(fallback, { replace: true });
 }
@@ -314,14 +317,11 @@ export function startRouter(el) {
   window.addEventListener('popstate', onOutside);
   window.addEventListener('hashchange', onOutside);
   document.addEventListener('click', (e) => {
-    // Zurueck-Knoepfe ueberall: <button data-back="#/fallback">. Kam die Seite aus einer Kachel
-    // (Zoom), schrumpft sie wieder hinein; Kachel und Zurueck-Pfeil merken sich das hier.
+    // Zurueck-Knoepfe ueberall: <button data-back="#/fallback">
     const b = e.target.closest('[data-back]');
     if (b) {
       e.preventDefault();
-      const t = top();
-      if (t && t.zoom && stack.length > 1) intent = { mode: 'close', key: t.zoom, t: performance.now() };
-      goBack(b.dataset.back || '#/start');
+      goBack(b.dataset.back || '#/start', { shrink: true });
       return;
     }
     // Interne Links selbst oeffnen, sonst entstuende ein Verlaufseintrag
@@ -468,8 +468,11 @@ function engage(g) {
   Object.assign(ghost.style, { position: 'fixed', inset: '0', zIndex: '0', overflow: 'hidden', pointerEvents: 'none', background: 'var(--bg)', willChange: 'transform' });
   const s = stack[stack.length - 2].snap;
   if (s) {
-    Object.assign(s.el.style, { position: 'absolute', left: '0', right: '0', top: -s.y + 'px' });
-    ghost.append(s.el);
+    // Eigener Scrollbereich auf der alten Position: So kleben auch im Abzug die Kopfleisten oben
+    const page = document.createElement('div');
+    Object.assign(page.style, { position: 'absolute', inset: '0', zIndex: '0', overflow: 'hidden' });
+    page.append(s.el);
+    ghost.append(page);
     // Hatte die vorige Seite die Tableiste und die gezeigte nicht, gehoert die Leiste zum Abzug
     if (s.bar && document.body.classList.contains('no-tabbar')) ghost.append(s.bar);
   }
@@ -478,6 +481,7 @@ function engage(g) {
   ghost.append(shade);
   document.body.append(ghost);
   if (s) {
+    s.el.parentElement.scrollTop = s.y;
     const all = s.el.querySelectorAll('*');
     s.offs.forEach(([i, top, left]) => { const n = all[i]; if (n) { n.scrollTop = top; n.scrollLeft = left; } });
   }

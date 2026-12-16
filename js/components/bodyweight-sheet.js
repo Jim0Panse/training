@@ -1,6 +1,6 @@
 // Koerpergewicht (Bottom-Sheet, fast vollflaechig): Kennzahlen, Graph mit 7-Tage-Mittel und goldener
 // Ziellinie, Zielgewicht mit Datum, Eingabe mit Nachtragen und Liste aller Eintraege
-// (Tippen: bearbeiten/loeschen, Wischen: loeschen).
+// (Tippen: bearbeiten/loeschen, Wischen: loeschen). Dazu das kleine Blatt „Heute eintragen“ (openQuickWeight).
 
 import * as db from '../db.js';
 import { openSheet, actionSheet } from './sheet.js';
@@ -41,6 +41,42 @@ function sameDayIn(months, from = new Date()) {
   const x = addMonths(from, months);
   x.setDate(Math.min(from.getDate(), new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate()));
   return x;
+}
+
+/** Eingabe pruefen -> { kg } oder { error } */
+function readKg(text) {
+  const v = parseNum(text);
+  if (v == null) return { error: 'Bitte Gewicht eingeben, z. B. 82,4' };
+  if (v < MIN_KG || v > MAX_KG) return { error: `Bitte ein Gewicht zwischen ${MIN_KG} und ${MAX_KG} kg eingeben` };
+  return { kg: Math.round(v * 100) / 100 };
+}
+
+/** „Heute eintragen“ auf der Startseite: kleines Blatt nur mit dem Gewicht von heute, die Tastatur ist gleich offen */
+export function openQuickWeight() {
+  const l = latest();
+  const s = openSheet({
+    title: 'Gewicht heute',
+    body: `
+      <div class="bw-entry-row">
+        <div class="input-unit bw-num"><input class="input" inputmode="decimal" enterkeyhint="done" autocomplete="off" aria-label="Gewicht in kg" placeholder="${l ? esc(numToInput(l.kg)) : '0,0'}"><span>kg</span></div>
+        <button class="btn bw-save" type="button" data-save>Speichern</button>
+      </div>
+      <div class="bw-hint" aria-live="polite"></div>`,
+  });
+  const input = s.body.querySelector('input'), hint = s.body.querySelector('.bw-hint');
+  // Noch im Tipp selbst fokussieren: Nur dann oeffnet iOS die Tastatur. Nicht scrollen, das Blatt faehrt erst hoch.
+  input.focus({ preventScroll: true });
+  const save = async () => {
+    const { kg, error } = readKg(input.value);
+    if (error) { hint.textContent = error; hint.classList.add('err'); input.classList.add('invalid'); input.focus(); return; }
+    s.close();
+    await db.putBodyweight({ date: today(), kg });
+    toast(`${fmtKg(kg)} kg gespeichert`);
+  };
+  input.addEventListener('input', () => { hint.textContent = ''; hint.classList.remove('err'); input.classList.remove('invalid'); });
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); save(); } });
+  s.body.querySelector('[data-save]').addEventListener('click', save);
+  return s;
 }
 
 /** Zielgewicht festlegen, aendern oder entfernen (eigenes kleines Sheet ueber dem Gewichts-Sheet) */
@@ -221,10 +257,8 @@ export function openBodyweight() {
     kgIn.classList.add('invalid');
   }
   async function save() {
-    const v = parseNum(kgIn.value);
-    if (v == null) { showError('Bitte Gewicht eingeben, z. B. 82,4'); kgIn.focus(); return; }
-    if (v < MIN_KG || v > MAX_KG) { showError(`Bitte ein Gewicht zwischen ${MIN_KG} und ${MAX_KG} kg eingeben`); kgIn.focus(); return; }
-    const kg = Math.round(v * 100) / 100;
+    const { kg, error } = readKg(kgIn.value);
+    if (error) { showError(error); kgIn.focus(); return; }
     const key = date;
     kgIn.value = '';
     kgIn.blur();
