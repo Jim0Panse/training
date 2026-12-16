@@ -300,6 +300,12 @@ Ein männlicher und ein weiblicher Körper im gleichen Stil: gleiche Muskeln, Li
 ### Maskottchen
 Das Faultier hängt an der Kachel „Diese Woche“, sitzt auf dem Kalender im Verlauf und spricht in einer blauen Sprechblase. Es bleibt in jeder Überarbeitung.
 
+### Bild zum Teilen
+Nach dem Workout entsteht ein Bild im Story-Format (1080 × 1920). Es wirbt für die App, darum gehören das Faultier, das App-Icon und der Name „Training“ immer dazu, Icon und Name in beiden Designs an derselben Stelle.
+- **Hantel (wie viel?):** das App-Logo als Datenbild auf dem Blau des Icons. Das Faultier hängt an der Hantel, jede Übung ist eine Scheibe: Höhe = schwerster Satz, Dicke = Sätze, Gold (#FFC94D) = Rekord. Darunter das Gesamtgewicht als größte Zahl, umgerechnet in Faultiere (5 kg).
+- **Muskeln (was?):** beide Körperansichten auf Nachtblau (#13315C bis #081B36), die trainierten Muskeln leuchten blau, dazwischen stemmt das Faultier mit. Die Überschrift nennt die Muskelgruppen.
+- Höchstens drei Angaben in einer Zeile, die Einheit klein dahinter, keine Beschriftung darunter. Alles in der runden Schrift, flach, ohne Schatten.
+
 ## Do's and Don'ts
 
 ### Do:

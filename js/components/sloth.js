@@ -234,6 +234,12 @@ export function sloth(pose = 'hang', { cls = '', quotes = pose === 'lift' ? 'rew
     aria-label="Faultier – antippen für einen Spruch" data-sloth="${pose}" data-quotes="${quotes}">${p.draw()}</svg>`;
 }
 
+/** Nur die Zeichnung einer Haltung, ohne <svg> drumherum (App-Icon, Bild zum Teilen).
+ *  band: andere Farbe fuers Stirnband (und in „lift“ fuer die Hantelscheiben), z. B. auf blauem Grund */
+export function slothArt(pose, { band = C.band } = {}) {
+  return POSES[pose].draw().replaceAll(`fill="${C.band}"`, `fill="${band}"`);
+}
+
 /**
  * Fuer die Sprechblase, in Bildschirmkoordinaten: Kopfmitte (x, y), Kopfradius r und die oberste
  * Stelle (top), ueber der eine Blase beginnen darf. Ohne bekannte Haltung (z. B. Logo) die Bildmitte.
@@ -261,7 +267,7 @@ export function logoSVG({ maskable = false } = {}) {
     + rr(116, bar - 62, 32, 124, 14) + rr(364, bar - 62, 32, 124, 14);
   // Faultier: Griffhoehe (y = 0 der Haltung) auf die Stange, Haende greifen zwischen den Scheiben
   const s = 3.2;
-  const sl = POSES.hang.draw().replace(`fill="${C.band}"`, 'fill="#1B4F93"');
+  const sl = slothArt('hang', { band: '#1B4F93' });
   const art = `${dumbbell}<g transform="translate(256 ${bar - 1}) scale(${s})">${sl}</g>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
   <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A97E0"/><stop offset="1" stop-color="#2C77C8"/></linearGradient></defs>

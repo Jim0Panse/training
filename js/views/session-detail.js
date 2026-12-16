@@ -1,12 +1,14 @@
 // Workout-Detail (aus dem Verlauf): alle Uebungen und Saetze, Notiz, Rekorde.
 // Bearbeiten: Werte korrigieren, Saetze hinzufuegen/loeschen, Satzart wechseln, Uebungen
-// hinzufuegen/entfernen, Name und Notiz. Loeschen mit Bestaetigung. Beide Knoepfe stehen in der Kopfleiste.
+// hinzufuegen/entfernen, Name und Notiz. Loeschen mit Bestaetigung. Beide Knoepfe stehen in der Kopfleiste,
+// davor „Teilen“ (Bild des Workouts, components/share-sheet.js).
 // Statistiken und Rekorde werden immer live berechnet und passen sich danach automatisch an.
 
 import * as db from '../db.js';
 import { topbar } from '../components/header.js';
 import { confirmSheet, actionSheet } from '../components/sheet.js';
 import { pickExercises } from '../components/exercise-picker.js';
+import { openShareSheet } from '../components/share-sheet.js';
 import { sessionVolume, sessionWorkSets, sessionDuration, sessionRecords } from '../lib/stats.js';
 import { groupInfo, newSet, sessionItem, normalizeGroups, takeItem } from '../lib/workout.js';
 import { undoBar } from '../components/undo.js';
@@ -52,7 +54,7 @@ export function render(root, { id }) {
     const groups = groupInfo(s.items);
     const vol = sessionVolume(s);
     return `
-      ${topbar({ title: '', back: '#/verlauf', right: `<button class="icon-btn" type="button" data-edit aria-label="Workout bearbeiten">${icon('pencil')}</button><button class="icon-btn danger" type="button" data-delete aria-label="Workout löschen">${icon('trash')}</button>` })}
+      ${topbar({ title: '', back: '#/verlauf', right: `${sessionWorkSets(s) ? `<button class="icon-btn" type="button" data-share aria-label="Workout teilen">${icon('share')}</button>` : ''}<button class="icon-btn" type="button" data-edit aria-label="Workout bearbeiten">${icon('pencil')}</button><button class="icon-btn danger" type="button" data-delete aria-label="Workout löschen">${icon('trash')}</button>` })}
       <header class="detail-head">
         <h1 class="title-lg">${esc(s.name)}</h1>
         <p class="subtitle">${esc(fmtDateFull(start))}\u2003${esc(fmtTime(start))}${end ? `–${esc(fmtTime(end))}` : ''} Uhr</p>
@@ -256,6 +258,7 @@ export function render(root, { id }) {
 
   draw();
   const offs = [
+    on(root, 'click', '[data-share]', () => openShareSheet(session())),
     on(root, 'click', '[data-edit]', startEdit),
     on(root, 'click', '[data-delete]', removeSession),
     on(root, 'click', '[data-cancel]', cancelEdit),

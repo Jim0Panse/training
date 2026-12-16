@@ -1,9 +1,11 @@
 // Zusammenfassung nach „Beenden“: Dauer, Arbeitssaetze, Volumen, neue Rekorde,
 // Vergleich mit dem letzten Mal derselben Vorlage, Mini-Figur der trainierten Muskeln.
+// „Teilen“ macht daraus ein Bild (components/share-sheet.js).
 
 import * as db from '../db.js';
 import { bodyMapHTML } from '../components/body-map.js';
 import { sloth } from '../components/sloth.js';
+import { openShareSheet } from '../components/share-sheet.js';
 import { sessionVolume, sessionWorkSets, sessionDuration, sessionRecords, setLabel, fmtSec, RECORD_LABEL, doneWorkSets } from '../lib/stats.js';
 import { sessionMuscleSets } from '../lib/muscle-load.js';
 import { fmtDuration, fmtVolume, fmtInt, fmtKg, fmtNum, fmtPct, fmtDateShort, fmtTime, fmtDayMonthShort } from '../lib/format.js';
@@ -105,8 +107,14 @@ export function render(root, { id }) {
         <span class="row-value">${work} ${work === 1 ? 'Satz' : 'Sätze'}</span></div>`;
     }).join('')}</div>
     ${s.note ? `<div class="info-note mt-12">${icon('note')}<span>${esc(s.note)}</span></div>` : ''}
-    <div class="sticky-actions"><button class="btn" data-done>${icon('check')}Fertig</button></div>`;
+    <div class="sticky-actions btn-row">
+      ${sets ? `<button class="btn btn-card" type="button" data-share>${icon('share')}Teilen</button>` : ''}
+      <button class="btn" type="button" data-done>${icon('check')}Fertig</button>
+    </div>`;
 
-  const off = on(root, 'click', '[data-done]', () => navigate('#/start', { replace: true }));
-  return off;
+  const offs = [
+    on(root, 'click', '[data-done]', () => navigate('#/start', { replace: true })),
+    on(root, 'click', '[data-share]', () => openShareSheet(s)),
+  ];
+  return () => offs.forEach((f) => f());
 }

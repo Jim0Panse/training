@@ -1,0 +1,269 @@
+// Bild zum Teilen nach dem Workout (Story-Format 1080 × 1920), in zwei Designs:
+//
+//   hantel   Wie viel? Das App-Logo, beladen mit dem eigenen Workout: Das Faultier haengt an einer Hantel,
+//            auf der jede Uebung eine Scheibe ist (innen die erste). Hoehe = schwerster Satz, Dicke = Zahl
+//            der Saetze, Gold = neuer Rekord. So sieht jedes Workout anders aus. Dazu das Gesamtgewicht,
+//            umgerechnet in Faultiere.
+//   muskeln  Was? Die Koerperfigur von vorne und hinten mit den trainierten Muskeln, dazwischen stemmt
+//            das Faultier mit.
+//
+// Das Bild ist ein SVG-String; renderShareImage() zeichnet ihn auf ein Canvas und macht ein PNG daraus.
+// Alles passiert auf dem Geraet, es gibt keine Anfrage nach aussen. Was zaehlt, steht zwischen y 170 und 1780:
+// Darueber und darunter legen Instagram und WhatsApp ihre eigenen Knoepfe, und in Chats
+// zeigt die Vorschau nur die Mitte.
+
+import * as db from '../db.js';
+import { slothArt, logoSVG } from '../components/sloth.js';
+import { figureArt } from '../components/body-map.js';
+import { MUSCLE_GROUPS } from '../data/muscles.js';
+import { sessionVolume, sessionWorkSets, sessionDuration, sessionRecords, doneWorkSets, setLoad } from './stats.js';
+import { sessionMuscleSets } from './muscle-load.js';
+import { fmtVolume, fmtInt, fmtNum, fmtDayMonth, fmtWeekday, dateKey } from './format.js';
+import { esc } from './dom.js';
+
+const W = 1080, H = 1920;
+
+const DESIGNS = [
+  { id: 'hantel', label: 'Hantel' },
+  { id: 'muskeln', label: 'Muskeln' },
+];
+/** Designs, die zu diesem Workout passen: ohne trainierte Muskeln (nur Cardio) bleibt die Figur leer */
+export const shareDesigns = (d) => DESIGNS.filter((x) => x.id !== 'muskeln' || Object.keys(d.muscles).length);
+
+const SLOTH_KG = 5; // so viel wiegt ein Faultier ungefaehr
+
+const FONT = "ui-rounded, 'SF Pro Rounded', -apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', Roboto, sans-serif";
+const GOLD = '#FFC94D';
+
+// ---------- Daten ----------
+/** Alles, was auf den Bildern steht – live aus der Session berechnet */
+export function shareData(s) {
+  // Je Uebung eine Scheibe; taucht eine Uebung zweimal auf, zaehlt sie zusammen
+  const recordIds = new Set(sessionRecords(s).list.map((r) => r.exerciseId));
+  const byEx = new Map();
+  for (const it of s.items) {
+    const ex = db.exercise(it.exerciseId);
+    const sets = doneWorkSets(it);
+    if (!ex || !sets.length) continue;
+    const p = byEx.get(ex.id) || { sets: 0, load: 0, record: recordIds.has(ex.id) };
+    p.sets += sets.length;
+    p.load = Math.max(p.load, ...sets.map((x) => setLoad(x, ex, s.startedAt)));
+    p.km = (p.km || 0) + sets.reduce((n, x) => n + (x.km || 0), 0);
+    byEx.set(ex.id, p);
+  }
+  const plates = [...byEx.values()];
+  // Wie in der Zusammenfassung nur Kraftsaetze; war alles Sprungtraining, zaehlt das
+  let muscles = sessionMuscleSets(s);
+  if (!Object.keys(muscles).length) muscles = sessionMuscleSets(s, { plyo: true });
+  // Muskelgruppen, staerkste zuerst; Gruppen, die nur nebenbei mitgearbeitet haben, fallen weg
+  const groups = MUSCLE_GROUPS
+    .map((g) => ({ name: g.name, sets: Math.max(0, ...g.muscles.map((m) => muscles[m] || 0)) }))
+    .filter((g) => g.sets > 0)
+    .sort((a, b) => b.sets - a.sets);
+  const top = groups.filter((g) => g.sets >= groups[0].sets * 0.4).slice(0, 3).map((g) => g.name);
+  return {
+    name: s.name,
+    date: new Date(s.startedAt),
+    ms: sessionDuration(s),
+    sets: sessionWorkSets(s),
+    volume: sessionVolume(s),
+    km: plates.reduce((n, p) => n + p.km, 0),
+    records: recordIds.size,
+    plates,
+    muscles,
+    groups: top,
+  };
+}
+
+export const shareFileName = (s) => `training-workout-${dateKey(new Date(s.startedAt))}.png`;
+
+/** Bildbeschreibung fuer die Vorschau */
+export function shareAlt(d, design) {
+  const list = (facts) => facts.map((f) => f.map(([t]) => t).join(' ')).join(', ');
+  if (design === 'muskeln') return `${muscleTitle(d)}: Körperfigur mit den trainierten Muskeln, ${list(muskelFacts(d))}`;
+  return `${d.name}: Faultier an der beladenen Hantel, ${list([bigText(d), ...hantelFacts(d)])}`;
+}
+
+const listText = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} und ${a[a.length - 1]}`);
+const dateText = (d) => `${fmtWeekday(d)}, ${fmtDayMonth(d)}`;
+const muscleTitle = (d) => listText(d.groups) || d.name;
+
+// ---------- Text ----------
+// Ein Textstueck ist [text, Groesse, { weight, fill }]; mehrere stehen auf einer Grundlinie nebeneinander.
+let ctx = null;
+function textWidth(text, size, weight = 700) {
+  ctx = ctx || document.createElement('canvas').getContext('2d');
+  ctx.font = `${weight} ${size}px ${FONT}`;
+  return ctx.measureText(text).width;
+}
+/** Groesste Schrift zwischen min und max, mit der der Text in die Breite passt */
+function fit(text, width, max, min, weight = 700) {
+  return Math.max(min, Math.min(max, Math.floor((max * width) / textWidth(text, max, weight))));
+}
+/** Zu lang, auch in der kleinsten Schrift: kuerzen */
+function clip(text, width, size, weight = 700) {
+  if (textWidth(text, size, weight) <= width) return text;
+  let t = text;
+  while (t.length > 1 && textWidth(`${t}…`, size, weight) > width) t = t.slice(0, -1);
+  return `${t.trimEnd()}…`;
+}
+const text = (x, y, str, size, { weight = 700, fill = '#fff', opacity = 1, anchor = 'middle' } = {}) =>
+  `<text x="${x}" y="${y}" font-size="${size}" font-weight="${weight}" fill="${fill}"${opacity < 1 ? ` opacity="${opacity}"` : ''} text-anchor="${anchor}">${esc(str)}</text>`;
+
+/** Textstuecke mittig nebeneinander: parts = [[text, size, { weight, fill, gap }], …] (gap: Abstand davor) */
+function row(cx, y, parts) {
+  const ws = parts.map(([t, size, o = {}]) => textWidth(t, size, o.weight));
+  const total = ws.reduce((n, w, i) => n + w + ((parts[i][2] || {}).gap || 0), 0);
+  let x = cx - total / 2;
+  return parts.map(([t, size, o = {}], i) => {
+    x += o.gap || 0;
+    const out = text(x, y, t, size, { ...o, anchor: 'start' });
+    x += ws[i];
+    return out;
+  }).join('');
+}
+
+/** Dauer in Stuecken: [['1','n'],['h','u'],['12','n'],['min','u']] */
+function durationParts(ms) {
+  const min = Math.max(1, Math.round(ms / 60000));
+  const h = Math.floor(min / 60), m = min % 60;
+  return [...(h ? [[String(h), 'n'], ['h', 'u']] : []), ...(m || !h ? [[String(m), 'n'], ['min', 'u']] : [])];
+}
+/** Die grosse Zahl: bewegtes Gewicht, sonst Strecke, sonst Dauer */
+function bigText(d) {
+  if (d.volume > 0) { const [v, u] = fmtVolume(d.volume).split(' '); return [[v, 'n'], [u, 'u']]; }
+  if (d.km > 0) return [[fmtNum(d.km, 1), 'n'], ['km', 'u']];
+  return durationParts(d.ms);
+}
+// Die kleinen Angaben darunter: Dauer, Saetze und je nach Design Rekorde oder Gewicht
+const setsFact = (d) => [[fmtInt(d.sets), 'n'], [d.sets === 1 ? 'Satz' : 'Sätze', 'u']];
+const exFact = (d) => (d.plates.length ? [[[fmtInt(d.plates.length), 'n'], [d.plates.length === 1 ? 'Übung' : 'Übungen', 'u']]] : []);
+const hantelFacts = (d) => [
+  ...(d.volume > 0 || d.km > 0 ? [durationParts(d.ms)] : []), // sonst steht die Dauer schon gross da
+  setsFact(d),
+  ...(d.records ? [[[fmtInt(d.records), 'n', GOLD], [d.records === 1 ? 'Rekord' : 'Rekorde', 'u', GOLD]]] : exFact(d)),
+];
+const muskelFacts = (d) => [durationParts(d.ms), setsFact(d), ...(d.volume > 0 ? [bigText(d)] : exFact(d))];
+function factsRow(y, facts, muted) {
+  const parts = facts.flatMap((f, fi) => f.map(([t, kind, color], i) => [t, kind === 'n' ? 62 : 42, {
+    weight: kind === 'n' ? 700 : 600,
+    fill: color || (kind === 'n' ? '#fff' : muted),
+    gap: i ? 11 : fi ? 58 : 0,
+  }]));
+  return row(W / 2, y, parts);
+}
+
+// ---------- Marke ----------
+/** App-Icon und Name, in beiden Designs an derselben Stelle */
+function brand(y, tile) {
+  const size = 112, gap = 28, fs = 70;
+  const w = size + gap + textWidth('Training', fs, 700);
+  const x = (W - w) / 2;
+  const icon = logoSVG().replace(/^<svg [^>]*>/, '').replace('</svg>', '').replaceAll('id="bg"', 'id="icon-bg"').replaceAll('url(#bg)', tile);
+  return `<clipPath id="tile"><rect width="512" height="512" rx="116"/></clipPath>
+    <g transform="translate(${x} ${y}) scale(${size / 512})"><g clip-path="url(#tile)">${icon}</g></g>
+    ${text(x + size + gap, y + size / 2 + fs * 0.35, 'Training', fs, { anchor: 'start' })}`;
+}
+
+const svg = (defs, body) => `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${FONT}">
+  <defs>${defs}</defs>${body}</svg>`;
+
+// ---------- Design „Hantel“ ----------
+function plateRects(plates, bar, inner, outer) {
+  const maxLoad = Math.max(...plates.map((p) => p.load), 0);
+  const room = outer - inner;
+  let gap = 9;
+  let ws = plates.map((p) => 24 + Math.min(p.sets, 6) * 13);
+  const need = ws.reduce((a, b) => a + b, 0) + gap * (ws.length - 1);
+  // Viele Uebungen: schmaler, damit alle auf die Stange passen. Wenige: dicker, damit sie beladen aussieht
+  const k = need > room ? room / need : Math.min(2, Math.max(1, (room * 0.7) / need));
+  ws = ws.map((w) => w * k);
+  if (k < 1) gap *= k;
+  let x = inner, out = '';
+  plates.forEach((p, i) => {
+    // Wurzel: sonst waeren neben der Beinpresse alle anderen Scheiben gleich klein
+    const h = 150 + 370 * (maxLoad > 0 ? Math.sqrt(p.load / maxLoad) : 0.5);
+    const w = ws[i], r = Math.min(w / 2, 20);
+    for (const left of [x, -x - w]) {
+      out += `<rect x="${(W / 2 + left).toFixed(1)}" y="${(bar - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${r.toFixed(1)}" fill="${p.record ? GOLD : '#fff'}"/>`;
+    }
+    x += w + gap;
+  });
+  return { out, end: x - gap };
+}
+
+function hantel(d) {
+  const bar = 632, s = 5.5; // Hoehe der Stange, Groesse des Faultiers
+  const { out, end } = plateRects(d.plates, bar, 172, 484);
+  const half = end + 32;
+  const thick = 42;
+  const name = clip(d.name, 940, 60);
+  const nameSize = fit(name, 940, 92, 60);
+  const big = bigText(d);
+  const bigSize = fit(big.map(([t]) => t).join(' '), 900, 230, 120);
+  const line = d.volume > 0
+    ? `gestemmt, so viel wie ${fmtInt(Math.max(1, d.volume / SLOTH_KG))} Faultiere`
+    : 'durchgezogen';
+  return svg(
+    `<linearGradient id="ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4692DC"/><stop offset="1" stop-color="#1F66B6"/></linearGradient>`,
+    `<rect width="${W}" height="${H}" fill="url(#ground)"/>
+    ${text(W / 2, 246, name, nameSize)}
+    ${text(W / 2, 312, dateText(d.date), 42, { weight: 600, opacity: 0.85 })}
+    <rect x="${W / 2 - half}" y="${bar - thick / 2}" width="${half * 2}" height="${thick}" rx="${thick / 2}" fill="#fff"/>
+    ${out}
+    <g transform="translate(${W / 2} ${bar - 2}) scale(${s})">${slothArt('hang', { band: '#154685' })}</g>
+    ${row(W / 2, 1382, big.map(([t, k], i) => [t, k === 'n' ? bigSize : Math.round(bigSize * 0.46), { weight: k === 'n' ? 800 : 700, gap: i ? 26 : 0 }]))}
+    ${text(W / 2, 1458, line, fit(line, 940, 46, 34, 600), { weight: 600, opacity: 0.92 })}
+    ${factsRow(1586, hantelFacts(d), 'rgba(255,255,255,.88)')}
+    ${brand(1662, '#1B5CA8')}`,
+  );
+}
+
+// ---------- Design „Muskeln“ ----------
+const LEVELS = ['#2C4A73', '#3D78BE', '#58A6F7', '#A5D0FF'];
+/** Saetze in dieser Einheit -> Stufe 0–4, dieselben Grenzen wie in der Zusammenfassung */
+export const sessionLevel = (sets) => (!sets ? 0 : sets >= 6 ? 4 : sets >= 4 ? 3 : sets >= 2 ? 2 : 1);
+
+function muskeln(d) {
+  const paint = {
+    skin: 'url(#skin)', line: '#33507A', crease: '#0A1B33', rim: 'rgba(255,255,255,.14)', dome: 'url(#dome)',
+    muscle: (id) => { const l = sessionLevel(d.muscles[id]); return l ? LEVELS[l - 1] : '#243A5C'; },
+  };
+  const title = clip(muscleTitle(d), 960, 56);
+  const sub = clip(d.groups.length ? `${d.name} ${dateText(d.date)}` : dateText(d.date), 960, 42, 600);
+  const k = 2.42, top = 404; // Groesse und Scheitel der Figuren
+  const fig = (view, cx) => `<g transform="translate(${cx - 100 * k} ${top - 11 * k}) scale(${k})"><ellipse cx="100" cy="428.6" rx="44" ry="4" fill="#000" opacity=".35"/>${figureArt(view, paint)}</g>`;
+  return svg(
+    `<linearGradient id="ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#13315C"/><stop offset="1" stop-color="#081B36"/></linearGradient>
+    <radialGradient id="skin" cx=".5" cy=".28" r=".8"><stop offset="0" stop-color="#2A426A"/><stop offset="1" stop-color="#172C4E"/></radialGradient>
+    <radialGradient id="dome" cx=".5" cy=".42" r=".66" fx=".5" fy=".18"><stop offset="0" stop-color="#fff" stop-opacity=".24"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset=".8" stop-color="#000" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".34"/></radialGradient>`,
+    `<rect width="${W}" height="${H}" fill="url(#ground)"/>
+    ${text(W / 2, 246, title, fit(title, 960, 84, 56))}
+    ${text(W / 2, 312, sub, 42, { weight: 600, fill: '#A9C3E6' })}
+    ${fig('front', 270)}${fig('back', 810)}
+    <g transform="translate(540 1082) scale(3.7)">${slothArt('lift')}</g>
+    ${factsRow(1562, muskelFacts(d), '#A9C3E6')}
+    ${brand(1662, 'url(#icon-bg)')}`,
+  );
+}
+
+const DRAW = { hantel, muskeln };
+export const shareSVG = (d, design) => DRAW[design](d);
+
+// ---------- PNG ----------
+/** Zeichnet das Design und liefert ein PNG (Blob) */
+export async function renderShareImage(d, design) {
+  const img = new Image(W, H);
+  await new Promise((resolve, reject) => {
+    img.onload = resolve;
+    img.onerror = () => reject(new Error('Das Bild ließ sich nicht zeichnen.'));
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(shareSVG(d, design))}`;
+  });
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  canvas.getContext('2d').drawImage(img, 0, 0, W, H);
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Das Bild ließ sich nicht speichern.'))), 'image/png');
+  });
+}

@@ -3,20 +3,9 @@
 
 import * as db from '../db.js';
 import { dateKey, fmtDateNum } from './format.js';
+import { shareFile } from './share-file.js';
 
 export const backupFileName = (d = new Date()) => `training-backup-${dateKey(d)}.json`;
-
-function download(blob, name) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  a.rel = 'noopener';
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 5000);
-}
 
 /**
  * Muss direkt aus einem Tipp heraus aufgerufen werden (vor dem ersten await),
@@ -25,22 +14,8 @@ function download(blob, name) {
  */
 export async function exportBackup() {
   const name = backupFileName();
-  const json = JSON.stringify(db.exportData());
-  const blob = new Blob([json], { type: 'application/json' });
-  let shared = false;
-  let file = null;
-  try { file = new File([blob], name, { type: 'application/json' }); } catch (e) { file = null; }
-  const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-  if (file && coarse && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file] });
-      shared = true;
-    } catch (e) {
-      if (e && e.name === 'AbortError') return { ok: false, cancelled: true, name };
-      // Teilen nicht moeglich -> Download
-    }
-  }
-  if (!shared) download(blob, name);
+  const { shared, cancelled } = await shareFile(new Blob([JSON.stringify(db.exportData())], { type: 'application/json' }), name);
+  if (cancelled) return { ok: false, cancelled: true, name };
   await db.saveSettings({ lastBackupAt: new Date().toISOString(), backupSnoozeUntil: null });
   return { ok: true, shared, name };
 }

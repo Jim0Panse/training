@@ -101,7 +101,12 @@ A hash router that never creates browser-history entries, so iOS offers no swipe
 ### Other pieces
 
 - **Undo** (`components/undo.js`): every deletion ends with `undoBar(text, restore)` instead of a toast, so a new way to delete needs one too. The bar lives outside the views and survives page changes and sheets. If the undo only makes sense inside a view (a draft, the running workout), keep the returned handle and `close()` it in the view's cleanup. `takeItem()` in `lib/workout.js` removes an exercise and returns the function that puts it back, superset included.
-- **Backup** (`lib/backup.js`): JSON export and import. This is the only way data leaves the device.
+- **Backup** (`lib/backup.js`): JSON export and import.
+- **Share image** (`components/share-sheet.js`, `lib/share-image.js`): „Teilen“ in the summary and in the workout detail turns a workout into a 1080 × 1920 PNG, in two designs.
+  - `hantel` is the app logo loaded with the workout: one plate per exercise, height = heaviest set, thickness = number of sets, gold = record. `muskeln` shows both body figures.
+  - The image is an SVG string drawn to a canvas, so CSS does not reach it: colours stand in the SVG, the sloth comes from `slothArt()` and the figures from `figureArt()`. Keep text between y 170 and 1780, where Instagram and WhatsApp put no controls.
+  - The preview already is the finished PNG, because iOS only opens the share menu directly from a tap.
+- **Data leaves the device** only through `shareFile()` in `lib/share-file.js` (backup and share image), and only when the user taps.
 - **Styles:** everything is in `css/app.css`. Design tokens are CSS variables, switched between dark and light by `html[data-theme]`.
 - **iOS rules** (PLAN.md §2 lists more):
   - Inputs need a font size of at least 16 px.

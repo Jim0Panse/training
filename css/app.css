@@ -1231,6 +1231,22 @@ body.typing .sw-dock { transform: translateY(170%); }
 .rec-row .row-value strong { font-size: 14px; }
 .card.empty.small { padding: 18px 16px; font-size: 14px; }
 
+/* ---------- Workout teilen (components/share-sheet.js) ----------
+   Die Bilder sind 9 : 16 und so gross, wie das Blatt es zulaesst; das andere schaut am Rand hervor. */
+.share-track {
+  --share-w: min(68vw, 300px, calc((100vh - var(--safe-top) - var(--safe-bottom) - 250px) * 9 / 16));
+  position: relative; display: flex; gap: 14px; margin: 14px -16px;
+  padding: 0 calc(50% + 16px - var(--share-w) / 2); /* 50 % zaehlt ohne die 16 px Ueberstand je Seite */
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
+}
+.share-track::-webkit-scrollbar { display: none; }
+.share-card { flex: none; display: grid; place-items: center; width: var(--share-w); aspect-ratio: 9 / 16; overflow: hidden; border-radius: 18px; scroll-snap-align: center; background: #2F7ACB; }
+.share-muskeln { background: #0E264A; }
+.share-card img { width: 100%; height: 100%; animation: share-in 240ms ease-out; }
+.share-card img[hidden] { display: none; }
+.share-card p { padding: 20px; color: #fff; font-size: 15px; text-align: center; }
+@keyframes share-in { from { opacity: 0; } }
+
 /* ---------- Start: laufendes Workout ---------- */
 .banner .num { font-variant-numeric: tabular-nums; }
 .set-row:not(.open):not(.swiping) .set-del { visibility: hidden; }
