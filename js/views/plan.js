@@ -1,6 +1,6 @@
 // Wochenplan: eine Woche von Montag bis Sonntag, Workouts mit festem Tag und die Trainingszeiten, Spiele und
 // Turniere des Hauptsports zusammen; Pfeile oder Wischen fuehren in spaetere Wochen. Tipp auf einen Tag oeffnet
-// sein Blatt zum Planen. Darunter Spiele und Turniere und die Bewertung: in normalen Wochen nach der
+// sein Blatt zum Planen. Darunter Spiele und Turniere und, sobald ein Workout eingeplant ist, die Bewertung: in normalen Wochen nach der
 // Muskelbalance (lib/plan.js), vor einem Spiel oder Turnier die Frage, ob man bis dahin erholt ist.
 
 import * as db from '../db.js';
@@ -63,9 +63,6 @@ function eventsHTML(now) {
 
 // ---------- Bewertung ----------
 function ratingHTML(res) {
-  if (!res.enough) {
-    return `<div class="card empty bal-empty">${icon('balance')}<strong>Noch keine Workouts im Plan</strong>Tippe oben auf einen Tag und wähle ein Workout. Dann siehst du hier, ob dein Plan Muskeln vernachlässigt oder überlastet.</div>`;
-  }
   const ms = res.muscles.slice().sort((a, b) => (isOver(a) ? 1 : 0) - (isOver(b) ? 1 : 0) || byNeed(a, b));
   const finds = topFindings({ ...res, muscles: res.muscles.filter((m) => !isOver(m)) }, 4);
   const classes = Object.fromEntries(res.muscles.map((m) => [m.id, `b-${planStatus(m)}`]));
@@ -90,7 +87,7 @@ function ratingHTML(res) {
 }
 
 /** Woche mit Spiel oder Turnier: Ist man bis dahin erholt? */
-function freshHTML(wk) {
+function freshHTML(wk, rated) {
   const names = nameList([...new Set(wk.events.map((s) => ((s.event.name || '').trim() ? `„${s.name}“` : `zum ${s.name}`)))], 3);
   const tired = [...new Set(wk.tired.flatMap((c) => c.muscles.map((m) => m.name)))];
   const conf = conflictsHTML({ conflicts: wk.conflicts, move: null, hint: 'Lege das Workout auf einen anderen Tag oder lass ein paar Sätze weg, wenn du noch müde bist.' });
@@ -101,7 +98,7 @@ function freshHTML(wk) {
     </section>
     <div class="mt-12">${adviceHTML()}</div>
     ${conf ? `<h3 class="plan-h3">Zu wenig Erholung</h3>${conf}` : ''}
-    <a class="btn btn-text mt-8" href="#/muskelbalance/plan">Muskelbalance des normalen Plans${icon('chevronRight')}</a>`;
+    ${rated ? `<a class="btn btn-text mt-8" href="#/muskelbalance/plan">Muskelbalance des normalen Plans${icon('chevronRight')}</a>` : ''}`;
 }
 
 // ---------- Seite ----------
@@ -120,7 +117,11 @@ export function render(root, params, { isBack } = {}) {
     const wp = weekPlan(week, now);
     const wk = wp.events.length ? analyzeWeek(wp, now) : null;
     const fresh = wk && wk.events.length;
-    res = fresh ? null : analyzePlan();
+    res = analyzePlan();
+    // Ohne eingeplantes Workout gibt es nichts zu bewerten
+    const rating = fresh
+      ? (res.enough || wp.slots.length || wk.tired.length ? `<h2 class="section-title">Erholung bis zum Termin</h2>${freshHTML(wk, res.enough)}` : '')
+      : (res.enough ? `<h2 class="section-title">Bewertung</h2>${ratingHTML(res)}` : '');
     root.innerHTML = `
       ${topbar({ title: 'Wochenplan', back: '#/start' })}
       <div class="week-nav">
@@ -134,8 +135,7 @@ export function render(root, params, { isBack } = {}) {
       <p class="field-hint set-hint">${hasPlan() ? 'Tippe auf einen Tag, um ihn zu planen. ' + (wp.mode === 'event' ? 'Die Workouts gelten dann in jeder Turnierwoche.' : 'Workouts und Trainingszeiten gelten jede Woche.') : 'Tippe auf einen Tag und wähle, was du dann trainierst. Der Plan gilt jede Woche.'}</p>
       <h2 class="section-title">Spiele und Turniere</h2>
       ${eventsHTML(now)}
-      <h2 class="section-title">${fresh ? 'Erholung bis zum Termin' : 'Bewertung'}</h2>
-      ${fresh ? freshHTML(wk) : ratingHTML(res)}`;
+      ${rating}`;
   };
   // Nur die Seite selbst neu zeichnen, die Scrollposition bleibt
   const redraw = () => { const y = window.scrollY; draw(); window.scrollTo(0, y); };

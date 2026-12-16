@@ -1,15 +1,14 @@
-// Muskelbalance (unter Statistik): Welche Muskeln kommen zu kurz – und wie gleicht man das aus?
+// Muskelbalance, der Abschnitt „Balance“ der Seite „Muskeln“ (views/muscles.js): Welche Muskeln kommen zu
+// kurz – und wie gleicht man das aus?
 // Figur nach Status, Vorschlaege passend zu den genutzten Workouts, Verhaeltnisse (Druck/Zug …),
 // alle Muskeln mit Richtwert, Haeufigkeit und Kraftverlauf, dazu die Berechnung mit Quellen.
-// Dritter Zeitraum „Wochenplan“ (#/muskelbalance/plan): dieselbe Analyse fuer die geplante Woche
+// Dritter Zeitraum „Wochenplan“: dieselbe Analyse fuer die geplante Woche
 // (lib/plan.js), dazu die Einheiten mit zu wenig Erholung.
 
-import * as db from '../db.js';
-import { topbar } from '../components/header.js';
-import { bodyMapHTML, legendBalance } from '../components/body-map.js';
+import { bodyMapHTML, legendBalance } from './body-map.js';
 import { analyzeBalance, byNeed, ratioText, waitText, STATUS_LABEL, PAIR_LABEL } from '../lib/balance.js';
 import { analyzePlan, planStatus } from '../lib/plan.js';
-import { conflictsHTML, adviceHTML, takeMove } from '../components/plan-parts.js';
+import { conflictsHTML, adviceHTML, takeMove } from './plan-parts.js';
 import { sport } from '../lib/sport.js';
 import { MUSCLES } from '../data/muscles.js';
 import { fmtNum, fmtPct, fmtDayMonthShort } from '../lib/format.js';
@@ -18,7 +17,6 @@ import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
 
 const RANGES = [['4', '4 Wochen'], ['12', '12 Wochen'], ['plan', 'Wochenplan']];
-let range = '4';        // bleibt beim Hin- und Herwechseln erhalten
 let showInfo = false;
 
 const trendHTML = (v) => `<span class="trend ${Math.round(v * 100) > 0 ? 'up' : 'down'}">${esc(fmtPct(v))}</span>`;
@@ -191,47 +189,31 @@ function contentHTML(res) {
     ${musclesHTML(res)}`;
 }
 
-// ---------- Seite ----------
-export function render(root, params = {}, { isBack } = {}) {
-  root.classList.add('has-topbar');
-  // Von der Statistik aus der zuletzt gewaehlte Zeitraum, vom Wochenplan aus der Plan; kommt man von einem
-  // Muskel zurueck, bleibt der gezeigte
-  const fromPlan = params.range === 'plan';
-  if (!isBack) {
-    if (RANGES.some(([k]) => k === params.range)) range = params.range;
-    else if (range === 'plan') range = '4';
-  }
-  let res = null;
-
-  const draw = () => {
-    res = range === 'plan' ? analyzePlan() : analyzeBalance({ weeks: Number(range) });
-    root.innerHTML = `
-      ${topbar({ title: 'Muskelbalance', back: fromPlan ? '#/wochenplan' : '#/statistik' })}
-      <div class="seg" role="tablist" aria-label="Zeitraum">
+// ---------- Abschnitt ----------
+/** range: '4' | '12' | 'plan' -> { html, res } */
+export function balanceSection(range) {
+  const res = range === 'plan' ? analyzePlan() : analyzeBalance({ weeks: Number(range) });
+  const html = `
+      <div class="seg sm mt-12" role="tablist" aria-label="Zeitraum">
         ${RANGES.map(([k, l]) => `<button type="button" data-range="${k}" class="${k === range ? 'on' : ''}" role="tab" aria-selected="${k === range}">${l}</button>`).join('')}
       </div>
       <p class="st-period">${esc(periodText(res))}</p>
       <div class="mt-12">${res.enough ? contentHTML(res) : emptyHTML(res)}</div>
       <div class="mt-24">${infoHTML()}</div>`;
-  };
+  return { html, res };
+}
 
-  draw();
-  const offs = [
-    on(root, 'click', '[data-range]', (e, b) => {
-      if (b.dataset.range === range) return;
-      range = b.dataset.range;
-      draw();
-    }),
-    on(root, 'click', '[data-plan-move]', () => takeMove(res.move)),
+/** Klicks im Abschnitt. res(): die gezeigte Auswertung, setRange(range): Zeitraum wechseln, draw(): neu zeichnen */
+export function bindBalance(root, { res, setRange, draw }) {
+  return [
+    on(root, 'click', '[data-range]', (e, b) => { if (!b.classList.contains('on')) setRange(b.dataset.range); }),
+    on(root, 'click', '[data-plan-move]', () => takeMove(res() && res().move)),
     on(root, 'click', '[data-info]', () => {
       showInfo = !showInfo;
       const y = window.scrollY;
       draw();
       window.scrollTo(0, y);
     }),
-    on(root, 'click', '[data-muscle]', (e, b) => navigate('#/muskel/' + b.dataset.muscle)),
     on(root, 'click', '[data-tpl]', (e, b) => navigate('#/vorlage/' + b.dataset.tpl)),
-    db.subscribe(draw),
   ];
-  return () => offs.forEach((f) => f());
 }

@@ -1,6 +1,6 @@
 // Workout-Detail (aus dem Verlauf): alle Uebungen und Saetze, Notiz, Rekorde.
 // Bearbeiten: Werte korrigieren, Saetze hinzufuegen/loeschen, Satzart wechseln, Uebungen
-// hinzufuegen/entfernen, Name und Notiz. Loeschen mit Bestaetigung.
+// hinzufuegen/entfernen, Name und Notiz. Loeschen mit Bestaetigung. Beide Knoepfe stehen in der Kopfleiste.
 // Statistiken und Rekorde werden immer live berechnet und passen sich danach automatisch an.
 
 import * as db from '../db.js';
@@ -52,7 +52,7 @@ export function render(root, { id }) {
     const groups = groupInfo(s.items);
     const vol = sessionVolume(s);
     return `
-      ${topbar({ title: '', back: '#/verlauf', right: `<button class="icon-btn" type="button" data-menu aria-label="Mehr">${icon('more')}</button>` })}
+      ${topbar({ title: '', back: '#/verlauf', right: `<button class="icon-btn" type="button" data-edit aria-label="Workout bearbeiten">${icon('pencil')}</button><button class="icon-btn danger" type="button" data-delete aria-label="Workout löschen">${icon('trash')}</button>` })}
       <header class="detail-head">
         <h1 class="title-lg">${esc(s.name)}</h1>
         <p class="subtitle">${esc(fmtDateFull(start))}\u2003${esc(fmtTime(start))}${end ? `–${esc(fmtTime(end))}` : ''} Uhr</p>
@@ -91,11 +91,7 @@ export function render(root, { id }) {
           </section>`;
         }).join('')}
       </div>
-      ${s.note ? `<h2 class="section-title">Notiz</h2><div class="card sd-note">${esc(s.note)}</div>` : ''}
-      <div class="stack mt-24">
-        <button class="btn btn-secondary" type="button" data-edit>${icon('pencil')}Bearbeiten</button>
-        <button class="btn btn-text danger" type="button" data-delete>${icon('trash')}Workout löschen</button>
-      </div>`;
+      ${s.note ? `<h2 class="section-title">Notiz</h2><div class="card sd-note">${esc(s.note)}</div>` : ''}`;
   }
 
   // ---------- Bearbeiten ----------
@@ -262,14 +258,6 @@ export function render(root, { id }) {
   const offs = [
     on(root, 'click', '[data-edit]', startEdit),
     on(root, 'click', '[data-delete]', removeSession),
-    on(root, 'click', '[data-menu]', async () => {
-      const r = await actionSheet({ actions: [
-        { label: 'Bearbeiten', value: 'edit', icon: 'pencil' },
-        { label: 'Workout löschen', value: 'del', icon: 'trash', danger: true },
-      ] });
-      if (r === 'edit') startEdit();
-      if (r === 'del') removeSession();
-    }),
     on(root, 'click', '[data-cancel]', cancelEdit),
     on(root, 'click', '[data-save]', saveEdit),
     on(root, 'input', '#sd-name', (e, inp) => { if (draft) draft.name = inp.value; }),

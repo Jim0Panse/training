@@ -9,10 +9,11 @@ const KEY = 'training-bodymode';
 export function getBodyMode() { try { return localStorage.getItem(KEY) === 'recovery' ? 'recovery' : 'week'; } catch (e) { return 'week'; } }
 export function setBodyMode(m) { try { localStorage.setItem(KEY, m); } catch (e) { /* egal */ } }
 
-export function bodyModeSeg(mode) {
-  return `<div class="seg sm" role="tablist" aria-label="Ansicht">
-    <button data-bodymode="week" class="${mode === 'week' ? 'on' : ''}" role="tab" aria-selected="${mode === 'week'}">Woche</button>
-    <button data-bodymode="recovery" class="${mode === 'recovery' ? 'on' : ''}" role="tab" aria-selected="${mode === 'recovery'}">Erholung</button>
+/** balance: dritte Ansicht „Balance“ und volle Groesse, nur auf der Seite „Muskeln“ */
+export function bodyModeSeg(mode, { balance = false } = {}) {
+  const modes = [['week', 'Woche'], ['recovery', 'Erholung'], ...(balance ? [['balance', 'Balance']] : [])];
+  return `<div class="seg${balance ? '' : ' sm'}" role="tablist" aria-label="Ansicht">
+    ${modes.map(([k, l]) => `<button type="button" data-bodymode="${k}" class="${mode === k ? 'on' : ''}" role="tab" aria-selected="${mode === k}">${l}</button>`).join('')}
   </div>`;
 }
 

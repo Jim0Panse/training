@@ -7,7 +7,7 @@ import { topbar } from '../components/header.js';
 import { openSheet, confirmSheet, actionSheet } from '../components/sheet.js';
 import { bodyMapHTML, applyClasses, legendSelect } from '../components/body-map.js';
 import { openMusclePicker } from '../components/muscle-picker.js';
-import { MUSCLES, MUSCLE, MUSCLE_GROUPS } from '../data/muscles.js';
+import { MUSCLES, MUSCLE } from '../data/muscles.js';
 import { SPORT_PRESETS } from '../data/sports.js';
 import {
   sport, sportLog, saveSport, addSlots, removeSlot, logSport, removeSportEntry, restoreSportEntry, doneEntries, quoteBetween,
@@ -20,7 +20,6 @@ import { on, esc, toast } from '../lib/dom.js';
 import { undoBar } from '../components/undo.js';
 import { icon } from '../lib/icons.js';
 
-const ORDERED = MUSCLE_GROUPS.flatMap((g) => g.muscles);
 const LOG_ROWS = 8;
 const FIG_HINT = 'Hintergrund der Figur antippen für Vollbild';
 let lastSlot = { start: '19:00', end: '21:00' }; // Vorschlag fuer die naechste Trainingszeit
@@ -215,10 +214,6 @@ export function render(root) {
     lastTap = `${MUSCLE[m].name}: ${now === 'pri' ? 'Hauptmuskel' : now === 'sec' ? 'Nebenmuskel' : 'entfernt'}`;
     return lastTap;
   };
-  const muscleChips = () => ORDERED.map((m) => {
-    const s = state(m);
-    return `<button type="button" class="chip m-chip ${s}" data-mchip="${m}" aria-pressed="${!!s}">${esc(MUSCLE[m].name)}${s ? `<small>${s === 'pri' ? 'Haupt' : 'Neben'}</small>` : ''}</button>`;
-  }).join('');
 
   const draw = () => {
     const sp = sport();
@@ -245,7 +240,6 @@ export function render(root) {
         <div class="edit-fig sport-fig mt-12">${bodyMapHTML({ classes: classes(), cls: 'tappable', hit: true })}</div>
         <p class="tap-status" aria-live="polite">${esc(lastTap || FIG_HINT)}</p>
         ${legendSelect()}
-        <div class="chips m-chips mt-12">${muscleChips()}</div>
       </section>
 
       <h2 class="section-title">Belastung</h2>
@@ -266,7 +260,7 @@ export function render(root) {
       <button class="btn btn-text danger mt-16" type="button" data-sport-remove>${icon('trash')}Hauptsport entfernen</button>`;
   };
 
-  // Nach dem Speichern: nur neu zeichnen, was sich geaendert haben kann. Figur und Chips werden
+  // Nach dem Speichern: nur neu zeichnen, was sich geaendert haben kann. Die Figur wird
   // umgefaerbt statt neu gebaut (sonst bricht das Antippen ab).
   const refresh = () => {
     const sp = sport();
@@ -278,7 +272,6 @@ export function render(root) {
     root.querySelector('#sp-load').textContent = loadText(sp);
     root.querySelector('#sp-week').checked = !!sp.countWeek;
     applyClasses(root.querySelector('.edit-fig'), classes());
-    root.querySelector('.m-chips').innerHTML = muscleChips();
     root.querySelector('.tap-status').textContent = lastTap || FIG_HINT;
     root.querySelectorAll('[data-intensity]').forEach((b) => {
       const onNow = b.dataset.intensity === sp.intensity;
@@ -311,7 +304,6 @@ export function render(root) {
       const figs = [...root.querySelectorAll('.edit-fig figure')];
       bigPick(figs.indexOf(e.target.closest('figure')) === 1 ? 'back' : 'front');
     }),
-    on(root, 'click', '[data-mchip]', (e, b) => cycle(b.dataset.mchip)),
     // Belastung
     on(root, 'click', '[data-intensity]', (e, b) => saveSport({ intensity: b.dataset.intensity })),
     on(root, 'change', '#sp-week', (e, inp) => saveSport({ countWeek: inp.checked })),

@@ -323,6 +323,7 @@ html[data-theme="light"] .btn-good { background: color-mix(in srgb, var(--good) 
 }
 .icon-btn svg { width: 22px; height: 22px; }
 .icon-btn.plain { background: none; box-shadow: none; color: var(--text-2); }
+.icon-btn.danger { color: var(--bad-ink); }
 .icon-btn.sm { width: 36px; height: 36px; }
 .icon-btn.sm svg { width: 18px; height: 18px; }
 
@@ -611,8 +612,10 @@ select.input {
   transform: translateY(24px); opacity: 0; pointer-events: none;
   transition: transform 280ms var(--ease), opacity 220ms;
   view-transition-name: undo; /* steht beim Seitenwechsel still */
+  touch-action: none; /* laesst sich nach unten wegwischen */
 }
 .undo-bar.show { transform: none; opacity: 1; pointer-events: auto; }
+.undo-bar.dragging { transition: none; }
 body.no-tabbar .undo-bar { left: 16px; right: 16px; bottom: max(calc(var(--safe-bottom) + 78px), calc(var(--kb) + 10px)); }
 body.sheet-open .undo-bar { bottom: max(calc(var(--safe-bottom) + 14px), calc(var(--kb) + 10px)); }
 .undo-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1059,6 +1062,17 @@ html[data-theme="light"] {
 .set-row { position: relative; overflow: hidden; touch-action: pan-y; }
 .set-main { position: relative; z-index: 1; min-height: 46px; padding: 0 14px; background: var(--card); transition: transform 200ms var(--ease), background 200ms; }
 .set-row.swiping .set-main { transition: none; }
+/* Beim Druecken auf den Haken hebt sich die ganze Zeile etwas heraus und federt beim Loslassen zurueck.
+   press-down und press-release setzt components/press.js am Haken. */
+.set-row { transition: scale 460ms var(--spring), border-radius 300ms var(--ease), box-shadow 300ms var(--ease); }
+.set-row:has(.set-check:is(.press-down, .press-release)) { z-index: 2; }
+.set-row:has(.set-check.press-down) {
+  scale: 1.04; border-radius: 14px; box-shadow: 0 6px 22px rgba(0, 0, 0, .45);
+  transition: scale 120ms ease-out, border-radius 120ms ease-out, box-shadow 120ms ease-out;
+}
+html[data-theme="light"] .set-row:has(.set-check.press-down) { box-shadow: 0 5px 18px rgba(0, 0, 0, .16); }
+.set-row:has(.set-check.press-down) .set-main { --lift: color-mix(in srgb, var(--text) 7%, transparent); background-image: linear-gradient(var(--lift), var(--lift)); }
+html[data-theme="light"] .set-row:has(.set-check.press-down) .set-main { --lift: transparent; }
 .set-row.done .set-main { background: color-mix(in srgb, var(--good) 14%, var(--card)); }
 /* Naechster offener Satz: zart im App-Blau, damit man nach der Pause gleich weiss, wo es weitergeht */
 .set-row.next .set-main { background: color-mix(in srgb, var(--accent) 16%, var(--card)); }

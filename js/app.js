@@ -22,7 +22,6 @@ import * as historyView from './views/history.js';
 import * as calendarYear from './views/calendar-year.js';
 import * as sessionDetail from './views/session-detail.js';
 import * as stats from './views/stats.js';
-import * as balance from './views/balance.js';
 import * as muscles from './views/muscles.js';
 import * as muscleDetail from './views/muscle-detail.js';
 import * as exercises from './views/exercises.js';
@@ -53,8 +52,9 @@ defineRoutes([
   { pattern: '/kalender/:year', view: calendarYear, tab: 'verlauf' },
   { pattern: '/statistik', view: stats, tab: 'statistik', root: true },
   { pattern: '/statistik/:period', view: stats, tab: 'statistik', root: true },
-  { pattern: '/muskelbalance', view: balance, tab: 'statistik' },
-  { pattern: '/muskelbalance/:range', view: balance }, // vom Wochenplan aus: der Tab bleibt, wo er ist
+  // Dieselbe Seite „Muskeln“, gleich mit der Balance: aus der Statistik und vom Wochenplan (der Tab bleibt, wo er ist)
+  { pattern: '/muskelbalance', view: { render: (root, params, o) => muscles.render(root, { range: 'balance' }, o) }, tab: 'statistik' },
+  { pattern: '/muskelbalance/:range', view: muscles },
   { pattern: '/uebungen', view: exercises, tab: 'uebungen', root: true },
   { pattern: '/neue-uebung', view: exerciseEdit, tabbar: false },
   { pattern: '/uebung/:id', view: exerciseDetail, tab: 'uebungen' },

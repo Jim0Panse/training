@@ -270,7 +270,7 @@ Schwebende Glas-Tab-Leiste als Pille mit federnder Linse unter dem aktiven Tab. 
 
 **Übungen:** Filter und „+“ bleiben beim Scrollen oben stehen. Der Titel wandert hinaus, die Suche rollt an seine Stelle, macht den Knöpfen federnd Platz und bildet mit ihnen eine Reihe auf dem Glas der Kopfleisten. Dort hängt kein Faultier, es würde den Effekt stören.
 
-**Rückgängig:** Nach jedem Löschen steht sieben Sekunden lang eine Glas-Pille unten über der Tab-Leiste, der Pausen-Kapsel oder dem offenen Sheet. Links steht, was gelöscht wurde, rechts „Rückgängig“ als graue Kapsel mit blauer Schrift. Andere Meldungen kommen weiter von oben.
+**Rückgängig:** Nach jedem Löschen steht sieben Sekunden lang eine Glas-Pille unten über der Tab-Leiste, der Pausen-Kapsel oder dem offenen Sheet. Links steht, was gelöscht wurde, rechts „Rückgängig“ als graue Kapsel mit blauer Schrift. Stört die Pille, wischt man sie nach unten weg; sie folgt dabei dem Finger. Andere Meldungen kommen weiter von oben.
 
 **Seitenwechsel:** Kacheln und Karten gehen in ihre Seite auf und schrumpfen beim Zurück wieder hinein. Andere Unterseiten schieben sich von rechts herein, die vorige weicht etwas nach links. Tabs blenden mit einem kurzen Zug zur Seite des neuen Tabs über. Tab-Leiste und Statusleiste bleiben dabei stehen.
 
@@ -281,6 +281,7 @@ Schwebende Glas-Tab-Leiste als Pille mit federnder Linse unter dem aktiven Tab. 
 - **Satztabelle:** „Satz | Vorher | kg | Wdh. | ✓“. Aufwärmsätze heißen „A“ (Bernstein). Der Haken ist eine graue 32px-Fläche; erledigt wird er grün mit weißem Haken, und die Zeile wird grün getönt. Wischen nach links zeigt „Löschen“ auf dem roten Flächenton.
 - **Spalte „Vorher“:** Werte und Überschrift stehen mittig, ruhig und grau.
 - **Aufwärmen:** „Alle abhaken“ als graue Pille im Kopf der Karte, solange sie offen und nicht erledigt ist.
+- **Abhaken:** Solange der Finger auf dem Haken liegt, hebt sich die ganze Zeile heraus (4 % größer, runde Ecken, Schatten, im Dunkeln etwas heller) und federt beim Loslassen zurück.
 - **Nächster Satz:** Die Zeile, die als Nächstes dran ist, ist zart blau getönt (Akzent zu 16 % im Dunkeln, 10 % im Hellen). Es ist immer höchstens eine.
 - **Fertige Übungen:** kompakte Zeilen (Name, grüner Haken, Sätze), grün getönt wie die erledigten Sätze und zu einer Gruppe verbunden; Antippen klappt sie wieder auf.
 - **Satz-Knöpfe:** „Aufwärmsatz“ und „Satz“ als graue Knöpfe über die ganze Breite.
@@ -291,7 +292,7 @@ Schwebende Glas-Tab-Leiste als Pille mit federnder Linse unter dem aktiven Tab. 
 - **Spiel und Turnier:** weißer Pokal auf vollem Violett, damit sie sich vom normalen Training abheben. In Turnierwochen steht über der Woche eine Karte, die sagt, welcher Plan gilt.
 - **Wechsel:** In der Woche steht immer nur das Workout, das dran ist, darunter klein „im Wechsel mit Lower A“. Den Umschalter „Im Wechsel | Beide“ zeigt das Blatt eines Tages erst ab zwei Workouts.
 - **Startknopf:** Mit Plan nennt er das Workout von heute, darunter eine kleinere Zeile („Heute dran“, Dauer). Daneben „Andere“ als graue Karte.
-- **Bewertung:** Urteil, Balkenstreifen und Figur wie in der Muskelbalance. Direkt dabei steht immer der Hinweis „Nur eine Empfehlung: Dein Körpergefühl geht vor.“
+- **Bewertung:** Sie erscheint erst, wenn ein Workout eingeplant ist. Urteil, Balkenstreifen und Figur wie in der Muskelbalance. Direkt dabei steht immer der Hinweis „Nur eine Empfehlung: Dein Körpergefühl geht vor.“
 
 ### Körperfigur
 Ein männlicher und ein weiblicher Körper im gleichen Stil: gleiche Muskeln, Linienstärken, Verläufe und Größe. Der weibliche hat eigene, fließende Linien (schmale runde Schultern, schlanke Glieder, weicher Schwung von Taille zu Hüfte) und rundere Muskelformen. Beide sind sachlich und anatomisch, ohne Gesicht, Ohren und Haare.
