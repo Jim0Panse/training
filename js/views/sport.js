@@ -229,7 +229,7 @@ export function render(root) {
       <h2 class="section-title">Sportart</h2>
       <section class="card sport-kind" id="sp-kind">${kindHTML(sp)}</section>
 
-      <h2 class="section-title">Trainingszeiten</h2>
+      <h2 class="section-title">Trainingszeiten<a class="link" href="#/wochenplan">Wochenplan</a></h2>
       <div id="sp-slots">${slotsHTML(sp)}</div>
 
       <h2 class="section-title">Beanspruchte Muskeln</h2>
@@ -344,9 +344,9 @@ export function render(root) {
 /**
  * Blatt „Trainingszeit hinzufügen“: Wochentage (mehrere moeglich), jeder mit eigener Uhrzeit. Der
  * zuerst gewaehlte Tag gibt die Uhrzeit vor; bei den weiteren steht sie nur grau als Vorschlag im Feld
- * und gilt, bis man dort eine eigene eintraegt.
+ * und gilt, bis man dort eine eigene eintraegt. day: schon gewaehlter Tag (vom Wochenplan aus).
  */
-function openSlotSheet() {
+export function openSlotSheet({ day = null } = {}) {
   const order = [];  // gewaehlte Tage in der Reihenfolge des Antippens; order[0] gibt die Zeit vor
   const vals = {};   // Tag -> { start, end } ('' = Vorschlag des ersten Tags)
   const TIME = /^\d\d:\d\d$/;
@@ -442,6 +442,13 @@ function openSlotSheet() {
     inp.value = '';
     inp.parentElement.classList.remove('filled');
   });
+  if (day != null) {
+    order.push(day);
+    vals[day] = { ...lastSlot };
+    const b = s.body.querySelector(`[data-day-pick="${day}"]`);
+    b.classList.add('on');
+    b.setAttribute('aria-pressed', true);
+  }
   drawRows();
 }
 
@@ -450,7 +457,7 @@ function openSlotSheet() {
  * Trainingszeit; dazu Löschen. Belastung und Muskeln gelten fuer Erholung und Wochen-Saetze, ohne
  * eigene Wahl die des Sports. Gespeichert wird erst mit „Speichern“.
  */
-function openUnitSheet(id) {
+export function openUnitSheet(id) {
   const sp = sport();
   const slot = sp && (sp.schedule || []).find((x) => x.id === id);
   if (!slot) return;

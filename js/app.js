@@ -1,12 +1,13 @@
 // Start der App: Datenbank, Theme, Tab-Leiste, Faultier-Sprueche, Router, Service Worker.
 
 import * as db from './db.js';
-import { defineRoutes, startRouter, navigate } from './router.js';
+import { defineRoutes, startRouter, navigate, eachSnapshot } from './router.js';
 import { renderTabbar } from './components/tabbar.js';
 import { initSlothTalk } from './components/sloth-talk.js';
 import { initSlothMotion } from './components/sloth-motion.js';
 import { initSeg } from './components/seg.js';
 import { initPress } from './components/press.js';
+import { bodySex, swapFigures } from './components/body-map.js';
 import { applyTheme, watchSystemTheme } from './lib/theme.js';
 import { el } from './lib/dom.js';
 import { icon } from './lib/icons.js';
@@ -28,6 +29,7 @@ import * as exercises from './views/exercises.js';
 import * as exerciseDetail from './views/exercise-detail.js';
 import * as exerciseEdit from './views/exercise-edit.js';
 import * as sport from './views/sport.js';
+import * as plan from './views/plan.js';
 
 export { APP_VERSION } from './version.js';
 
@@ -37,6 +39,7 @@ defineRoutes([
   { pattern: '/einstellungen', view: settings, tab: 'start' },
   { pattern: '/workout-auswahl', view: workoutSelect, tab: 'start' },
   { pattern: '/sport', view: sport, tab: 'start' },
+  { pattern: '/wochenplan', view: plan, tab: 'start' },
   { pattern: '/vorlage/:id', view: templateEdit, tabbar: false },
   { pattern: '/workout', view: activeWorkout, tabbar: false },
   { pattern: '/zusammenfassung/:id', view: summary, tabbar: false },
@@ -49,6 +52,7 @@ defineRoutes([
   { pattern: '/statistik', view: stats, tab: 'statistik', root: true },
   { pattern: '/statistik/:period', view: stats, tab: 'statistik', root: true },
   { pattern: '/muskelbalance', view: balance, tab: 'statistik' },
+  { pattern: '/muskelbalance/:range', view: balance }, // vom Wochenplan aus: der Tab bleibt, wo er ist
   { pattern: '/uebungen', view: exercises, tab: 'uebungen', root: true },
   { pattern: '/neue-uebung', view: exerciseEdit, tabbar: false },
   { pattern: '/uebung/:id', view: exerciseDetail, tab: 'uebungen' },
@@ -80,6 +84,15 @@ async function main() {
     history.replaceState(null, '', '#/start');
   }
   startRouter(document.getElementById('view'));
+
+  // Anderer Koerper gewaehlt (Einstellungen oder Import): Die gezeigte Seite zeichnet sich selbst neu,
+  // die Abzuege der Seiten darunter (Zurueckwischen) brauchen den neuen Koerper auch.
+  let sex = bodySex();
+  db.subscribe(() => {
+    if (bodySex() === sex) return;
+    sex = bodySex();
+    eachSnapshot(swapFigures);
+  });
 
   // Vor dem Verlassen ausstehende Speichervorgaenge erledigen
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') db.flushAll(); });

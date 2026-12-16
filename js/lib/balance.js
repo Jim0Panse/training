@@ -18,7 +18,7 @@
 
 import * as db from '../db.js';
 import { MUSCLES, MUSCLE, muscleTarget } from '../data/muscles.js';
-import { sessionMuscleSets, doneWorkSets } from './muscle-load.js';
+import { muscleSets, doneWorkSets } from './muscle-load.js';
 import { exerciseSeries, exerciseUseCount, isWeighted } from './stats.js';
 import { templateKind } from './workout.js';
 import { startOfDay, addDays, dayDiff, dateKey, fromKey, fmtNum } from './format.js';
@@ -193,14 +193,86 @@ function suggestFor(m, used, exSets, high) {
   return { muscle: m, step: r1(step), gain: r1(gain), after: r1(m.perWeek + gain), actions, generic };
 }
 
-function buildSuggestions(muscles, exSets, tplFreq) {
+function buildSuggestions(muscles, exSets, tplFreq, skip) {
   const used = [...tplFreq].map(([id, f]) => ({ t: db.template(id), f })).filter((x) => x.t);
   const high = new Set(muscles.filter((m) => m.status === 'high').map((m) => m.id));
   return muscles
-    .filter((m) => RANK[m.status] < RANK.ok && m.target.from - m.perWeek >= 1)
+    .filter((m) => RANK[m.status] < RANK.ok && m.target.from - m.perWeek >= 1 && !(skip && skip.has(m.id)))
     .sort(byNeed)
     .slice(0, 3)
     .map((m) => suggestFor(m, used, exSets, high));
+}
+
+// ---------- Zaehlwerk ----------
+// Gemeinsam fuer den Rueckblick (analyzeBalance: erledigte Saetze) und den Wochenplan (lib/plan.js:
+// geplante Saetze), damit beide gleich rechnen.
+export function newTally() {
+  return {
+    sum: {}, freq: {}, maxS: {},   // je Muskel: Saetze, Einheiten mit mind. 1 Satz, meiste Saetze in einer Einheit
+    push: 0, pull: 0, upper: 0, lower: 0, plyo: { push: 0, pull: 0 },
+    exSets: new Map(),             // Uebung -> Arbeitssaetze
+  };
+}
+
+/** Eine Einheit mit fertigen Saetzen je Muskel dazuzaehlen (z. B. der Hauptsport) */
+export function tallyLoad(t, per) {
+  for (const m in per) {
+    t.sum[m] = (t.sum[m] || 0) + per[m];
+    if (per[m] >= 1) t.freq[m] = (t.freq[m] || 0) + 1;
+    if (per[m] > (t.maxS[m] || 0)) t.maxS[m] = per[m];
+  }
+}
+
+/** Ein Workout dazuzaehlen: [[uebung, saetze], …] */
+export function tallyWorkout(t, entries) {
+  tallyLoad(t, muscleSets(entries));
+  for (const [ex, n] of entries) {
+    if (!ex || !n) continue;
+    const p = pattern(ex);
+    if (ex.category === 'plyometrie') { if (p) t.plyo[p] += n; continue; }
+    if (ex.category !== 'kraft') continue;
+    t.exSets.set(ex.id, (t.exSets.get(ex.id) || 0) + n);
+    if (p) t[p] += n;
+    if (ex.primary.length) {
+      const w = n / ex.primary.length; // Satz anteilig auf die Hauptmuskeln
+      for (const m of ex.primary) {
+        const r = MUSCLE[m]?.region;
+        if (r === 'upper' || r === 'lower') t[r] += w;
+      }
+    }
+  }
+}
+
+/**
+ * Zaehlwerk auswerten: Wochenwert und Status je Muskel, Verhaeltnisse und Vorschlaege. wk: Wochen, die
+ * es umfasst; tplFreq: Vorlage -> Workouts pro Woche; skip: Muskeln ohne Vorschlag.
+ */
+export function evaluateTally(t, wk, { trend = {}, tplFreq = new Map(), skip = null } = {}) {
+  const muscles = MUSCLES.map((m) => {
+    const target = muscleTarget(m.id);
+    const v = r1((t.sum[m.id] || 0) / wk);
+    return {
+      id: m.id, name: m.name, region: m.region, tier: m.tier, target,
+      perWeek: v,
+      status: statusOf(v, target),
+      freq: (t.freq[m.id] || 0) / wk,      // Workouts pro Woche mit mind. 1 effektiven Satz
+      maxSession: t.maxS[m.id] || 0,
+      trend: trend[m.id] || null,
+    };
+  });
+  const byId = Object.fromEntries(muscles.map((m) => [m.id, m]));
+  const pairs = PAIRS.map((d) => {
+    if (d.ma) return evalPair(d, byId[d.ma].perWeek, byId[d.mb].perWeek);
+    if (d.id === 'pushpull') return { ...evalPair(d, t.push / wk, t.pull / wk), plyo: { push: r1(t.plyo.push / wk), pull: r1(t.plyo.pull / wk) } };
+    return evalPair(d, t.upper / wk, t.lower / wk);
+  });
+  return { muscles, pairs, suggestions: buildSuggestions(muscles, t.exSets, tplFreq, skip) };
+}
+
+/** Hinweis „insgesamt eher wenig Volumen“, wenn sehr viele Muskeln unter dem Ziel liegen */
+export function volumeNote(muscles) {
+  const below = muscles.filter((m) => RANK[m.status] < RANK.ok).length;
+  return below >= LOW_VOLUME ? { type: 'volume', below } : null;
 }
 
 /**
@@ -217,75 +289,32 @@ export function analyzeBalance({ weeks = 4, now = new Date(), trends = true } = 
   const t0 = from.getTime(), tn = now.getTime();
   const list = done.filter((s) => { const t = new Date(s.startedAt).getTime(); return t >= t0 && t <= tn; });
 
-  const sum = {}, freq = {}, maxS = {};
-  let push = 0, pull = 0, upper = 0, lower = 0;
-  const plyo = { push: 0, pull: 0 };
-  const exSets = new Map();     // Uebung -> Arbeitssaetze im Zeitraum
+  const tally = newTally();
   const tplCount = new Map();   // Vorlage -> Workouts im Zeitraum
   const dayKeys = new Set();
-
   for (const s of list) {
     dayKeys.add(dateKey(new Date(s.startedAt)));
     if (s.templateId) tplCount.set(s.templateId, (tplCount.get(s.templateId) || 0) + 1);
-    const per = sessionMuscleSets(s, { plyo: false });
-    for (const m in per) {
-      sum[m] = (sum[m] || 0) + per[m];
-      if (per[m] >= 1) freq[m] = (freq[m] || 0) + 1;
-      if (per[m] > (maxS[m] || 0)) maxS[m] = per[m];
-    }
-    for (const it of s.items) {
-      const ex = db.exercise(it.exerciseId);
-      const n = ex ? doneWorkSets(it).length : 0;
-      if (!n) continue;
-      const p = pattern(ex);
-      if (ex.category === 'plyometrie') { if (p) plyo[p] += n; continue; }
-      if (ex.category !== 'kraft') continue;
-      exSets.set(ex.id, (exSets.get(ex.id) || 0) + n);
-      if (p === 'push') push += n; else if (p === 'pull') pull += n;
-      if (ex.primary.length) {
-        const w = n / ex.primary.length; // Satz anteilig auf die Hauptmuskeln
-        for (const m of ex.primary) {
-          const r = MUSCLE[m]?.region;
-          if (r === 'upper') upper += w; else if (r === 'lower') lower += w;
-        }
-      }
-    }
+    tallyWorkout(tally, s.items.map((it) => [db.exercise(it.exerciseId), doneWorkSets(it).length]));
   }
-
-  const trend = trends && list.length ? muscleTrends(exSets, now, weeks) : {};
-  const muscles = MUSCLES.map((m) => {
-    const target = muscleTarget(m.id);
-    const v = r1((sum[m.id] || 0) / wk);
-    return {
-      id: m.id, name: m.name, region: m.region, tier: m.tier, target,
-      perWeek: v,
-      status: statusOf(v, target),
-      freq: (freq[m.id] || 0) / wk,      // Workouts pro Woche mit mind. 1 effektiven Satz
-      maxSession: maxS[m.id] || 0,
-      trend: trend[m.id] || null,
-    };
-  });
-  const byId = Object.fromEntries(muscles.map((m) => [m.id, m]));
-  const pairs = PAIRS.map((d) => {
-    if (d.ma) return evalPair(d, byId[d.ma].perWeek, byId[d.mb].perWeek);
-    if (d.id === 'pushpull') return { ...evalPair(d, push / wk, pull / wk), plyo: { push: r1(plyo.push / wk), pull: r1(plyo.pull / wk) } };
-    return evalPair(d, upper / wk, lower / wk);
+  const tplFreq = new Map([...tplCount].map(([id, c]) => [id, c / wk]));
+  const { muscles, pairs, suggestions } = evaluateTally(tally, wk, {
+    trend: trends && list.length ? muscleTrends(tally.exSets, now, weeks) : {}, tplFreq,
   });
 
   const notes = [];
   if (list.length) {
     const gap = longestGap(dayKeys, from, now);
     if (gap >= PAUSE_DAYS) notes.push({ type: 'pause', days: gap });
-    const below = muscles.filter((m) => RANK[m.status] < RANK.ok).length;
-    if (below >= LOW_VOLUME) notes.push({ type: 'volume', below });
+    const vol = volumeNote(muscles);
+    if (vol) notes.push(vol);
   }
 
-  const tplFreq = new Map([...tplCount].map(([id, c]) => [id, c / wk]));
   return {
     weeks, from, days, weeksEff: wk, first, sessions: list.length,
     enough: days >= MIN_DAYS && list.length >= MIN_SESSIONS,
     muscles, pairs, notes, tplFreq,
-    suggestions: list.length ? buildSuggestions(muscles, exSets, tplFreq) : [],
+    suggestions: list.length ? suggestions : [],
   };
 }
 

@@ -1,6 +1,7 @@
 // Startseite: Hinweisleisten (laufendes Workout, Backup-Erinnerung), Kacheln Koerpergewicht
-// und Diese Woche (mit haengendem Faultier), „Workout starten“ (ohne Scrollen erreichbar),
-// Karte des Hauptsports (an Trainingstagen oben mit Frage, sonst unten), Muskel-Mensch (Woche | Erholung).
+// und Diese Woche (mit haengendem Faultier), Startknopf (ohne Scrollen erreichbar; laut Wochenplan gleich mit
+// dem Workout, das heute dran ist), Karte des Hauptsports (an Trainingstagen oben mit Frage, sonst unten),
+// Wochenplan auf einen Blick, Muskel-Mensch (Woche | Erholung).
 // Kacheln mit data-zoom gehen in ihre Seite auf und schrumpfen beim Zurueck wieder hinein (router.js).
 
 import { pageHead } from '../components/header.js';
@@ -8,7 +9,12 @@ import { sloth } from '../components/sloth.js';
 import { bodyCardInner, getBodyMode, setBodyMode } from '../components/body-card.js';
 import { openBodyweight } from '../components/bodyweight-sheet.js';
 import { sportCard, bindSportCard } from '../components/sport-card.js';
-import { sport, doneEntries } from '../lib/sport.js';
+import { planCard } from '../components/plan-parts.js';
+import { todayPlan, hasPlan } from '../lib/plan.js';
+import { startWorkout } from '../lib/workout.js';
+import { templateMinutes, fmtEstimate } from '../lib/estimate.js';
+import { sport, doneEntries, WEEKDAYS } from '../lib/sport.js';
+import { zoomNext } from '../router.js';
 import * as db from '../db.js';
 import { latest, avgChange } from '../lib/bodyweight.js';
 import { sessionVolume, sessionWorkSets } from '../lib/stats.js';
@@ -115,12 +121,14 @@ export function render(root) {
       <div class="grid-2" id="home-tiles">${tilesHTML()}</div>
       <div class="contents" id="home-start">${startHTML(active)}</div>
       <div class="contents" id="home-sport"></div>
+      <div class="contents" id="home-plan">${planCard(now)}</div>
       <section class="card body-card" id="body-card" data-zoom="muskeln">${bodyCardInner(mode)}</section>
       <div class="contents" id="home-sport-low"></div>
       <div class="contents" id="home-new">${newHTML(active)}</div>
     </div>`;
 
   const card = root.querySelector('#body-card');
+  let starting = false;
   // Sport-Karte oben (fragt heute etwas) oder unten unter der Muskelfigur
   const drawSport = () => {
     const c = sportCard();
@@ -137,6 +145,7 @@ export function render(root) {
     root.querySelector('#home-tiles').innerHTML = tilesHTML();
     root.querySelector('#home-start').innerHTML = startHTML(a);
     drawSport();
+    root.querySelector('#home-plan').innerHTML = planCard();
     root.querySelector('#home-new').innerHTML = newHTML(a);
     card.innerHTML = bodyCardInner(mode);
   };
@@ -158,6 +167,7 @@ export function render(root) {
     const d = new Date();
     const key = `${dateKey(d)} ${d.getHours()}`;
     if (key === headKey || !head) return;
+    if (key.split(' ')[0] !== headKey.split(' ')[0]) redraw(); // neuer Tag: anderes Workout dran
     headKey = key;
     head.querySelector('h1').textContent = greeting(d);
     head.querySelector('.subtitle').textContent = headSub(d);
@@ -220,6 +230,13 @@ export function render(root) {
       card.innerHTML = bodyCardInner(mode);
     }),
     on(root, 'click', '[data-bw]', () => openBodyweight()),
+    on(root, 'click', '[data-start-today]', async (e, b) => {
+      const t = db.template(b.dataset.startToday);
+      if (!t || starting) return;
+      starting = true; // Doppeltipp: nur ein Workout anlegen
+      zoomNext('workout'); // das Workout geht aus dem Knopf auf
+      try { await startWorkout(t); } finally { starting = false; }
+    }),
     on(root, 'click', '[data-snooze]', snooze),
     on(root, 'click', '[data-backup]', async () => {
       const r = await exportBackup();
@@ -238,10 +255,25 @@ export function render(root) {
   };
 }
 
-// Laeuft ein Workout, uebernimmt die Leiste oben das „Fortsetzen“.
-// Die Auswahl geht aus dem Knopf auf und schrumpft beim Zurueck-Pfeil wieder hinein.
+/**
+ * Startknopf. Laeuft ein Workout, uebernimmt die Leiste oben das „Fortsetzen“.
+ * - Laut Wochenplan ist heute ein Workout offen: Der Knopf nennt und startet es direkt, daneben geht es zur Auswahl.
+ * - Sonst fuehrt er zur Auswahl (sie geht aus dem Knopf auf und schrumpft beim Zurueck-Pfeil wieder hinein);
+ *   mit Plan steht darunter, ob heute alles erledigt oder frei ist und was als Naechstes kommt.
+ */
 function startHTML(active) {
-  return active ? '' : `<a class="btn" href="#/workout-auswahl" data-zoom="workout-auswahl">${icon('play')}Workout starten</a>`;
+  if (active) return '';
+  const { items, open, next } = hasPlan() ? todayPlan() : { items: [], open: null, next: null };
+  if (open) {
+    const sub = ['Heute dran', fmtEstimate(templateMinutes(open))].filter(Boolean).map((x) => `<span class="nowrap">${esc(x)}</span>`).join('\u2003');
+    return `<div class="start-row">
+        <button class="btn start-btn" type="button" data-start-today="${esc(open.id)}" data-zoom="workout">${icon('play')}<span class="start-txt"><strong>${esc(open.name)} starten</strong><small>${sub}</small></span></button>
+        <a class="btn btn-card start-other" href="#/workout-auswahl" data-zoom="workout-auswahl" aria-label="Anderes Workout wählen">${icon('list')}<small>Andere</small></a>
+      </div>`;
+  }
+  const when = next && (next.inDays === 1 ? 'Morgen' : next.inDays === 7 ? `Nächsten ${WEEKDAYS[next.day]}` : WEEKDAYS[next.day]);
+  const sub = next ? `${items.length ? 'Schon erledigt' : 'Heute frei'}\u2003${when}: ${next.t.name}` : '';
+  return `<a class="btn ${sub ? 'start-btn' : ''}" href="#/workout-auswahl" data-zoom="workout-auswahl">${icon('play')}${sub ? `<span class="start-txt"><strong>Workout starten</strong><small>${esc(sub)}</small></span>` : 'Workout starten'}</a>`;
 }
 
 function newHTML(active) {

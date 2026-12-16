@@ -1,4 +1,4 @@
-// Workout-Vorlage anlegen / bearbeiten: Name, Hinweis, Uebungen (Ziehgriff sortieren),
+// Workout-Vorlage anlegen / bearbeiten: Name, Hinweis, feste Wochentage (Wochenplan), Uebungen (Ziehgriff sortieren),
 // pro Uebung Saetze, Wdh. von–bis, Notiz; Supersatz zwischen zwei Uebungen verbinden/loesen.
 
 import * as db from '../db.js';
@@ -11,6 +11,8 @@ import { icon } from '../lib/icons.js';
 import { navigate, goBack } from '../router.js';
 import { prefill } from './exercise-edit.js';
 import { MOBILITY, MOBILITY_OPTIONS } from '../data/mobility.js';
+import { planDays } from '../lib/plan.js';
+import { dayChipsHTML, busyText } from '../components/plan-parts.js';
 
 // Entwurf bleibt erhalten, waehrend man zwischendurch eine neue Uebung anlegt
 let draft = null;
@@ -48,6 +50,7 @@ export function render(root, params, { isBack } = {}) {
       ? JSON.parse(JSON.stringify(existing))
       : { id: uid(), name: '', builtIn: false, order: Math.max(-1, ...db.state.templates.map((x) => x.order ?? 0)) + 1, note: '', cardNote: '', items: [] };
     t.cardNote = t.cardNote || '';
+    t.days = planDays(t);
     t.warmup = t.warmup || '';
     t.mobility = MOBILITY[t.mobility] ? t.mobility : '';
     t.items.forEach((it) => { it.note = it.note || ''; });
@@ -112,6 +115,11 @@ export function render(root, params, { isBack } = {}) {
           <span class="field-label">Notiz auf der Auswahlkarte (optional)</span>
           <input class="input" name="cardNote" type="text" autocomplete="off" enterkeyhint="done" maxlength="80" value="${esc(t.cardNote)}" placeholder="z. B. Fokus: Beinpresse steigern">
         </label>
+        <div class="field">
+          <span class="field-label">Feste Wochentage (optional)</span>
+          ${dayChipsHTML(t.days, 'tday')}
+          ${busyText(t.id) ? `<span class="field-hint">${esc(busyText(t.id))}</span>` : ''}
+        </div>
         <label class="field">
           <span class="field-label">Aufwärmen (optional)</span>
           <input class="input" name="warmup" type="text" autocomplete="off" enterkeyhint="done" maxlength="160" value="${esc(t.warmup)}" placeholder="z. B. 3–5 min Crosstrainer">
@@ -244,6 +252,12 @@ export function render(root, params, { isBack } = {}) {
     on(root, 'input', 'input[name="cardNote"]', (e, n) => { t.cardNote = n.value; }),
     on(root, 'input', 'input[name="warmup"]', (e, n) => { t.warmup = n.value; }),
     on(root, 'click', '[data-mob]', (e, b) => { readTop(); t.mobility = b.dataset.mob; draw(); }),
+    on(root, 'click', '[data-tday]', (e, b) => {
+      const d = Number(b.dataset.tday);
+      t.days = planDays({ days: t.days.includes(d) ? t.days.filter((x) => x !== d) : [...t.days, d] });
+      b.classList.toggle('on', t.days.includes(d));
+      b.setAttribute('aria-pressed', t.days.includes(d));
+    }),
     on(root, 'input', '[data-reps]', (e, inp) => {
       const clean = inp.value.replace(/\D/g, '').slice(0, 3);
       if (clean !== inp.value) inp.value = clean;

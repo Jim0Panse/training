@@ -9,22 +9,27 @@ import { sloth } from '../components/sloth.js';
 import { startWorkout, lastSessionOfTemplate, templateKind, KIND_LABEL } from '../lib/workout.js';
 import { fmtRelDay, fmtClock } from '../lib/format.js';
 import { templateMinutes, fmtEstimate } from '../lib/estimate.js';
+import { planDays, todayPlan } from '../lib/plan.js';
+import { openDaysSheet } from '../components/plan-parts.js';
+import { WEEKDAYS, WEEKDAYS_SHORT } from '../lib/sport.js';
 import { on, esc, uid, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate, zoomNext } from '../router.js';
 
-function card(t, kind) {
+function card(t, kind, isToday) {
   const last = lastSessionOfTemplate(t.id);
   const n = t.items.length;
   const est = fmtEstimate(templateMinutes(t)); // voraussichtliche Dauer (lib/estimate.js)
   // Angaben brechen nur zwischeneinander um, nie mitten in einer
-  const sub = [`${n} ${n === 1 ? 'Übung' : 'Übungen'}`, est, last ? `zuletzt ${fmtRelDay(new Date(last.startedAt))}` : 'noch nie trainiert']
+  const pd = planDays(t);
+  const days = pd.length === 1 ? WEEKDAYS[pd[0]] : pd.map((d) => WEEKDAYS_SHORT[d]).join(', ');
+  const sub = [days, `${n} ${n === 1 ? 'Übung' : 'Übungen'}`, est, last ? `zuletzt ${fmtRelDay(new Date(last.startedAt))}` : 'noch nie trainiert']
     .filter(Boolean).map((x) => `<span class="nowrap">${esc(x)}</span>`).join('\u2003');
   return `<div class="card card-tap tpl-pick ${kind ? `kind-${kind}` : ''}" data-start="${esc(t.id)}" data-zoom="tpl-${esc(t.id)}" role="button" tabindex="0">
     <div class="row-flex">
       <div class="grow">
         <div class="tpl-head">
-          <span class="card-title">${esc(t.name)}</span>
+          <span class="card-title">${esc(t.name)}</span>${isToday ? '<span class="chip-sm chip-accent">Heute dran</span>' : ''}
         </div>
         <div class="card-sub">${sub}</div>
       </div>
@@ -48,9 +53,10 @@ function groupsHTML() {
   });
   groups.sort((a, b) => (a.kind ? 0 : 1) - (b.kind ? 0 : 1));
   const named = groups.some((g) => g.kind);
+  const open = todayPlan().open; // laut Wochenplan heute dran
   return groups.map((g) => `<section class="tpl-group">
       ${named ? `<h2 class="kind-head ${g.kind ? `kind-${g.kind}` : ''}">${g.kind ? `<i></i>${KIND_LABEL[g.kind]}` : 'Weitere'}</h2>` : ''}
-      <div class="stack">${g.list.map((t) => card(t, g.kind)).join('')}</div>
+      <div class="stack">${g.list.map((t) => card(t, g.kind, t === open)).join('')}</div>
     </section>`).join('');
 }
 
@@ -128,6 +134,7 @@ export function render(root) {
       title: t.name,
       actions: [
         { label: t.cardNote ? 'Notiz ändern' : 'Notiz hinzufügen', value: 'note', icon: 'note' },
+        { label: planDays(t).length ? 'Wochentage ändern' : 'Wochentage festlegen', value: 'days', icon: 'calendar' },
         { label: 'Bearbeiten', value: 'edit', icon: 'pencil' },
         { label: 'Duplizieren', value: 'dup', icon: 'layers' },
         { label: 'Löschen', value: 'del', icon: 'trash', danger: true },
@@ -140,10 +147,11 @@ export function render(root) {
         toast(txt ? 'Notiz gespeichert' : 'Notiz entfernt');
       }
     }
+    if (v === 'days') openDaysSheet(t.id);
     if (v === 'edit') navigate(`#/vorlage/${t.id}`);
     if (v === 'dup') {
       const order = Math.max(-1, ...db.state.templates.map((x) => x.order ?? 0)) + 1;
-      const copy = { ...JSON.parse(JSON.stringify(t)), id: uid(), name: `${t.name} (Kopie)`, builtIn: false, order };
+      const copy = { ...JSON.parse(JSON.stringify(t)), id: uid(), name: `${t.name} (Kopie)`, builtIn: false, order, days: [] };
       await db.putTemplate(copy);
       toast('Dupliziert');
     }

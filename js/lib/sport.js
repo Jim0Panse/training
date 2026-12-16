@@ -105,10 +105,14 @@ export function sportLoad(min, sp = sport(), intensity = null) {
 
 /** Saetze pro Muskel fuer ein erledigtes Training: Belastung und Muskeln seiner Einheit */
 export function entryMuscleSets(e, sp = sport()) {
+  if (!sp || !e || e.status !== 'done') return {};
+  return unitMuscleSets(slotOf(e, sp), e.min || DEFAULT_MIN, sp);
+}
+
+/** Saetze pro Muskel fuer eine Einheit dieser Dauer (slot null = wie der Sport), auch fuer den Wochenplan */
+export function unitMuscleSets(slot, min, sp = sport()) {
   const out = {};
-  if (!sp || !e || e.status !== 'done') return out;
-  const slot = slotOf(e, sp);
-  const n = sportLoad(e.min || DEFAULT_MIN, sp, slotIntensity(slot, sp));
+  const n = sportLoad(min, sp, slotIntensity(slot, sp));
   const { primary, secondary } = slotMuscles(slot, sp);
   primary.forEach((m) => { out[m] = (out[m] || 0) + n; });
   secondary.forEach((m) => { if (!primary.includes(m)) out[m] = (out[m] || 0) + n * 0.5; });

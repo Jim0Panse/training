@@ -17,13 +17,15 @@ export const doneWorkSets = (item) => item.sets.filter((s) => s.type !== 'warmup
  * vergleichbar (die beziehen sich auf Kraftsaetze, nicht auf Spruenge). plyo: true zaehlt
  * Sprung- und Explosivsaetze mit – das nutzt nur die Erholung, denn ermuedend sind sie trotzdem.
  */
-export function sessionMuscleSets(session, { plyo = false } = {}) {
+export function sessionMuscleSets(session, opts) {
+  return muscleSets(session.items.map((item) => [db.exercise(item.exerciseId), doneWorkSets(item).length]), opts);
+}
+
+/** Dasselbe fuer eine Liste [[uebung, saetze], …], z. B. die geplanten Saetze einer Vorlage (lib/plan.js) */
+export function muscleSets(entries, { plyo = false } = {}) {
   const out = {};
-  for (const item of session.items) {
-    const ex = db.exercise(item.exerciseId);
-    if (!ex || !(ex.category === 'kraft' || (plyo && ex.category === 'plyometrie'))) continue;
-    const n = doneWorkSets(item).length;
-    if (!n) continue;
+  for (const [ex, n] of entries) {
+    if (!n || !ex || !(ex.category === 'kraft' || (plyo && ex.category === 'plyometrie'))) continue;
     ex.primary.forEach((m) => { out[m] = (out[m] || 0) + n; });
     ex.secondary.forEach((m) => { if (!ex.primary.includes(m)) out[m] = (out[m] || 0) + n * 0.5; });
   }
@@ -67,6 +69,16 @@ export function weeklySeries(muscleId, n = 12, now = new Date(), opts) {
   return weeks.map((w) => ({ week: w, sets: weekSets(w, opts)[muscleId] || 0 }));
 }
 
+// Ab dieser Restermuedung gilt ein Muskel als ermuedet bzw. fast erholt
+export const TIRED = 0.5;
+const ALMOST = 0.15;
+
+/** Restermuedung (0 … 1) eines Muskels (Eintrag aus MUSCLES) so viele Stunden nach einer Belastung in effektiven Saetzen */
+export function fatigueAfter(mu, load, hours) {
+  const dur = mu.recoveryH * clamp(load / 6, 0.75, 1.5);
+  return Math.max(0, 1 - hours / dur) * Math.min(1, load / 6);
+}
+
 /**
  * Erholung pro Muskel:
  *   dauer_i = Basis × clamp(last_i / 6, 0,75, 1,5)
@@ -91,19 +103,15 @@ export function recovery(now = new Date()) {
   const result = {};
   for (const mu of MUSCLES) {
     const mine = loads[mu.id] || [];
-    const fatigueAt = (T) => Math.min(1, mine.reduce((sum, l) => {
-      const dur = mu.recoveryH * clamp(l.load / 6, 0.75, 1.5);
-      const hours = (T - l.t) / H;
-      return sum + Math.max(0, 1 - hours / dur) * Math.min(1, l.load / 6);
-    }, 0));
+    const fatigueAt = (T) => Math.min(1, mine.reduce((sum, l) => sum + fatigueAfter(mu, l.load, (T - l.t) / H), 0));
     const f = fatigueAt(nowT);
-    const status = f >= 0.5 ? 'tired' : f >= 0.15 ? 'almost' : mine.length ? 'fresh' : 'none';
+    const status = f >= TIRED ? 'tired' : f >= ALMOST ? 'almost' : mine.length ? 'fresh' : 'none';
     let recoveredInH = 0;
-    if (f >= 0.15) {
+    if (f >= ALMOST) {
       let lo = 0, hi = 24 * 10;
       while (hi - lo > 0.25) {
         const mid = (lo + hi) / 2;
-        if (fatigueAt(nowT + mid * H) < 0.15) hi = mid; else lo = mid;
+        if (fatigueAt(nowT + mid * H) < ALMOST) hi = mid; else lo = mid;
       }
       recoveredInH = hi;
     }

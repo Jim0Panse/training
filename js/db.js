@@ -16,6 +16,7 @@ export const SEED_VERSION = 3;
 
 export const DEFAULT_SETTINGS = {
   theme: 'system',
+  sex: 'm', // Koerperfigur: 'm' maennlich, 'w' weiblich (components/body-map.js)
   stopwatchIntervalSec: 60,
   stopwatchAutoStart: false,
   lastBackupAt: null,

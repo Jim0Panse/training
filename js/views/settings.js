@@ -1,9 +1,10 @@
-// Einstellungen: Darstellung, Hauptsport (-> eigene Seite), Pausen-Stoppuhr, Daten (Backup
+// Einstellungen: Darstellung, Geschlecht (Koerperfigur), Hauptsport (-> eigene Seite), Pausen-Stoppuhr, Daten (Backup
 // exportieren/importieren, alles loeschen), Info. Mit ?dev=1 zusaetzlich Testdaten erzeugen/loeschen.
 
 import * as db from '../db.js';
 import { topbar } from '../components/header.js';
 import { confirmSheet, openSheet } from '../components/sheet.js';
+import { bodyMapHTML, bodySex } from '../components/body-map.js';
 import { unlockAudio, beep } from '../components/stopwatch.js';
 import { applyTheme } from '../lib/theme.js';
 import { exportBackup, readBackupFile, summaryText } from '../lib/backup.js';
@@ -15,6 +16,7 @@ import { APP_VERSION } from '../version.js';
 import { sport, sportIcon, WEEKDAYS_SHORT } from '../lib/sport.js';
 
 const THEMES = [['system', 'System'], ['light', 'Hell'], ['dark', 'Dunkel']];
+const SEXES = [['m', 'Männlich'], ['w', 'Weiblich']];
 const INTERVALS = [[30, '30 s'], [60, '60 s'], [90, '90 s'], [120, '120 s'], [0, 'Aus']];
 
 /** Entwicklungsmodus: einmal mit ?dev=1 aufrufen (bleibt gemerkt), ?dev=0 schaltet ab. */
@@ -85,6 +87,15 @@ export function render(root) {
       <div class="seg" role="tablist" aria-label="Darstellung">
         ${THEMES.map(([v, l]) => `<button type="button" data-theme-set="${v}" class="${st.theme === v ? 'on' : ''}" role="tab" aria-selected="${st.theme === v}">${l}</button>`).join('')}
       </div>
+
+      <h2 class="section-title">Geschlecht</h2>
+      <div class="card set-card">
+        <div class="seg" role="tablist" aria-label="Geschlecht">
+          ${SEXES.map(([v, l]) => `<button type="button" data-sex="${v}" class="${bodySex() === v ? 'on' : ''}" role="tab" aria-selected="${bodySex() === v}">${l}</button>`).join('')}
+        </div>
+        ${bodyMapHTML({ cls: 'set-body' })}
+      </div>
+      <p class="field-hint set-hint">Bestimmt, welcher Körper in allen Muskelansichten erscheint. Deine Daten und die Bewertungen bleiben gleich.</p>
 
       <h2 class="section-title">Hauptsport</h2>
       <div class="list">
@@ -184,10 +195,10 @@ export function render(root) {
     });
     if (!ok || !(await typedConfirm())) return;
     const st = db.state.settings;
-    const keep = { theme: st.theme, stopwatchIntervalSec: st.stopwatchIntervalSec, stopwatchAutoStart: st.stopwatchAutoStart };
+    const keep = { theme: st.theme, sex: st.sex, stopwatchIntervalSec: st.stopwatchIntervalSec, stopwatchAutoStart: st.stopwatchAutoStart };
     await db.flushAll();
     await db.wipeAll();
-    await db.saveSettings(keep); // Darstellung und Stoppuhr bleiben wie eingestellt
+    await db.saveSettings(keep); // Darstellung, Koerper und Stoppuhr bleiben wie eingestellt
     applyTheme(keep.theme);
     toast('Alle Daten gelöscht');
     navigate('#/start', { replace: true });
@@ -200,6 +211,7 @@ export function render(root) {
       applyTheme(v);
       await db.saveSettings({ theme: v });
     }),
+    on(root, 'click', '[data-sex]', (e, b) => db.saveSettings({ sex: b.dataset.sex })),
     on(root, 'click', '[data-interval]', (e, b) => db.saveSettings({ stopwatchIntervalSec: Number(b.dataset.interval) })),
     on(root, 'change', '#sw-auto', (e, inp) => db.saveSettings({ stopwatchAutoStart: inp.checked })),
     on(root, 'click', '[data-test-tone]', () => { unlockAudio(); beep(); }),

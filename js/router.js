@@ -250,6 +250,9 @@ export function goBack(fallback = '#/start') {
   return navigate(fallback, { replace: true });
 }
 
+/** Fuer jeden Abzug einer Seite im Stapel fn(element): z. B. um die Koerperfigur darin zu tauschen. */
+export function eachSnapshot(fn) { stack.forEach((e) => { if (e.snap) fn(e.snap.el); }); }
+
 /** Aktuelle Ansicht neu zeichnen (z. B. nach Datenimport). */
 export function rerender() { render({ keepScroll: true }); }
 

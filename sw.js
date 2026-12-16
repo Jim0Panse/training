@@ -1,6 +1,6 @@
 // Service Worker: haelt die komplette App offline verfuegbar (Cache zuerst).
 // WICHTIG: Bei jeder Aenderung an App-Dateien CACHE_VERSION erhoehen!
-const CACHE_VERSION = 'training-v28';
+const CACHE_VERSION = 'training-v29';
 
 const FILES = [
   './',
@@ -17,6 +17,7 @@ const FILES = [
   'js/router.js',
   'js/db.js',
   'js/data/muscles.js',
+  'js/data/body-shapes.js',
   'js/data/sports.js',
   'js/data/exercises.js',
   'js/data/templates.js',
@@ -31,6 +32,7 @@ const FILES = [
   'js/lib/sport.js',
   'js/lib/pager.js',
   'js/lib/balance.js',
+  'js/lib/plan.js',
   'js/lib/exercise-search.js',
   'js/lib/workout.js',
   'js/lib/estimate.js',
@@ -56,6 +58,8 @@ const FILES = [
   'js/components/press.js',
   'js/components/calendar.js',
   'js/components/sport-card.js',
+  'js/components/balance-parts.js',
+  'js/components/plan-parts.js',
   'js/views/home.js',
   'js/views/settings.js',
   'js/views/workout-select.js',
@@ -68,6 +72,7 @@ const FILES = [
   'js/views/balance.js',
   'js/views/muscles.js',
   'js/views/sport.js',
+  'js/views/plan.js',
   'js/views/calendar-year.js',
   'js/views/muscle-detail.js',
   'js/views/exercises.js',

@@ -81,8 +81,10 @@ A hash router that never creates browser-history entries, so iOS offers no swipe
 - IndexedDB `training` with the stores `settings`, `bodyweight`, `exercises`, `templates` and `sessions`.
 - Everything is loaded into `db.state` at start. Every change is written through at once.
 - Debounced writers, such as the running workout, register with `db.onFlush()`. `flushAll()` runs on hide, on pagehide and before an update reload.
-- Statistics are never stored. They are computed live in `lib/stats.js`, `lib/balance.js` and `lib/muscle-load.js`. Set counts use only strength (`kraft`) exercises; plyometrics count only for recovery.
+- Statistics are never stored. They are computed live in `lib/stats.js`, `lib/balance.js`, `lib/plan.js` and `lib/muscle-load.js`. Set counts use only strength (`kraft`) exercises; plyometrics count only for recovery.
 - The main sport (e.g. badminton) lives in the settings, so it needs no store of its own and travels with the backup: `settings.sport` (name, icon, preset or custom sport, muscles, intensity, training times), `settings.sportLog` (one entry per day, `done` or `skipped`) and `settings.sportCustom` (the user's own sports, so their muscles survive a switch). `lib/sport.js` turns it into loads: always for recovery, for weekly sets only with `countWeek`.
+- The weekly plan is `template.days` (0 = Monday … 6 = Sunday). Together with the training times in `settings.sport` it makes the whole week at `#/wochenplan`; the start button and the card on Start read it too. `analyzePlan()` in `lib/plan.js` rates a typical planned week with the same rules as the real weeks (`tallyWorkout`/`tallyLoad`/`evaluateTally` from `lib/balance.js`) and adds recovery conflicts and a suggested move. Muskelbalance shows it as the range `plan` (`#/muskelbalance/plan`). Always present it as a recommendation: the user's body feeling comes first.
+- `settings.sex` (`'m'` or `'w'`) picks the body figure. Both bodies are in `js/data/body-shapes.js` with the same muscle IDs and viewBox. Draw every figure through `components/body-map.js`, so all views change together. `app.js` also swaps the figures in the router's page snapshots.
 
 ### Seed data and migrations
 

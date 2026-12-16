@@ -277,6 +277,14 @@ Schwebende Glas-Tab-Leiste als Pille mit federnder Linse unter dem aktiven Tab. 
 - **Satz-Knöpfe:** „Aufwärmsatz“ und „Satz“ als graue Knöpfe über die ganze Breite.
 - **Pausen-Kapsel:** dunkle Pille unten (58px): im Ruhezustand „Pause starten“ mit Ton-Hinweis, laufend „Pause“, die Zeit groß und „Stopp“ als helle Pille. Ein blauer Rahmen läuft im eingestellten Takt einmal um die Kapsel. Beim Tippen ins Feld gleitet sie weg.
 
+### Wochenplan
+- **Kästchen je Termin:** Hantel auf blauem Grund für Workouts, Sportbild auf Violett für den Hauptsport, grüner Haken für Erledigtes. Dieselben Kästchen stehen auf der Startkarte und in der Wochenliste; heute ist hinterlegt.
+- **Startknopf:** Mit Plan nennt er das Workout von heute, darunter eine kleinere Zeile („Heute dran“, Dauer). Daneben „Andere“ als graue Karte.
+- **Bewertung:** Urteil, Balkenstreifen und Figur wie in der Muskelbalance. Direkt dabei steht immer der Hinweis „Nur eine Empfehlung: Dein Körpergefühl geht vor.“
+
+### Körperfigur
+Ein männlicher und ein weiblicher Körper im gleichen Stil: gleiche Muskeln, Linien, Verläufe und Größe, nur anderer Körperbau. Beide sind sachlich und anatomisch, ohne Gesicht und Haare.
+
 ### Maskottchen
 Das Faultier hängt an Kacheln und an der Suchleiste und spricht in einer blauen Sprechblase. Es bleibt in jeder Überarbeitung.
 

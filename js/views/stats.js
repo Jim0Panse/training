@@ -12,7 +12,8 @@ import { bodyMapHTML, weekClasses, legendWeek, legendRecovery } from '../compone
 import { getBodyMode, setBodyMode } from '../components/body-card.js';
 import { weekSets, sessionMuscleSets, recovery, recoveryClasses, doneWorkSets } from '../lib/muscle-load.js';
 import { sessionVolume, sessionWorkSets, sessionDuration, exerciseSeries, e1rmTrend, isWeighted } from '../lib/stats.js';
-import { analyzeBalance, topFindings, ratioText, waitText, byNeed, STATUS_KEYS, STATUS_COUNT_LABEL } from '../lib/balance.js';
+import { analyzeBalance, topFindings, waitText, byNeed } from '../lib/balance.js';
+import { findingHTML, stripHTML } from '../components/balance-parts.js';
 import {
   fmtNum, fmtInt, fmtVolume, fmtDuration, fmtPct, fmtDayMonth, fmtDayMonthShort, fmtMonthShort, fmtMonthLong,
   fmtMonthYear, isoWeek, startOfWeek, startOfMonth, startOfYear, addDays, addMonths,
@@ -255,15 +256,6 @@ function bodyHTML(p, r, now, mode) {
 }
 
 // ---------- Muskelbalance (Kurzansicht, Details unter #/muskelbalance) ----------
-function findingHTML(f) {
-  if (f.type === 'muscle') {
-    const m = f.m;
-    return `<li><i class="bdot b-${m.status}"></i><span class="grow">${esc(m.name)}</span><b>${esc(fmtNum(m.perWeek, 1))} von ${m.target.from}</b></li>`;
-  }
-  const p = f.p;
-  return `<li><i class="bdot p-${p.level}"></i><span class="grow">${esc(p.a)} : ${esc(p.b)}</span><b>${esc(ratioText(p))}</b></li>`;
-}
-
 function balanceHTML(now) {
   const res = analyzeBalance({ weeks: 4, now, trends: false });
   const head = (sub) => `<div class="bal-head">
@@ -275,13 +267,10 @@ function balanceHTML(now) {
     return `<a class="card card-tap bal-card" href="#/muskelbalance" data-zoom="balance">${head('Welche Muskeln kommen zu kurz?')}<p class="bal-wait">${esc(waitText(res))}</p></a>`;
   }
   const ms = res.muscles.slice().sort(byNeed);
-  const count = {};
-  ms.forEach((m) => { count[m.status] = (count[m.status] || 0) + 1; });
   const finds = topFindings(res, 3);
   return `<a class="card card-tap bal-card" href="#/muskelbalance" data-zoom="balance">
     ${head('Letzte 4 Wochen\u2003Ø Sätze pro Woche')}
-    <div class="bal-strip" aria-hidden="true">${ms.map((m) => `<i class="b-${m.status}"></i>`).join('')}</div>
-    <div class="bal-counts">${STATUS_KEYS.filter((k) => count[k]).map((k) => `<span><i class="bdot b-${k}"></i>${count[k]} ${STATUS_COUNT_LABEL[k]}</span>`).join('')}</div>
+    ${stripHTML(ms)}
     ${finds.length ? `<ul class="bal-find">${finds.map(findingHTML).join('')}</ul>` : '<p class="bal-wait">Gut verteilt – kein Muskel kommt zu kurz.</p>'}
   </a>`;
 }
