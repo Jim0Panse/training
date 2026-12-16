@@ -635,6 +635,7 @@ html[data-theme="light"] {
 .body-map figcaption { font-size: 12px; font-weight: 600; color: var(--text-2); letter-spacing: .02em; }
 .body-fig { width: 100%; height: auto; max-height: 360px; overflow: visible; }
 .body-fig .floor { fill: url(#bf-floor); }
+.body-fig .ear { fill: var(--body-lo); stroke: var(--body-line); stroke-width: 1; stroke-linejoin: round; } /* hinter dem Kopf */
 .body-fig .silhouette { fill: url(#bf-skin); stroke: var(--body-line); stroke-width: 1; stroke-linejoin: round; }
 .body-fig .m { fill: var(--muscle-0); stroke: var(--body-crease); stroke-width: .6; stroke-linejoin: round; transition: fill .25s ease; }
 .body-fig .m .sh { fill: url(#bf-dome); stroke: none; pointer-events: none; }
