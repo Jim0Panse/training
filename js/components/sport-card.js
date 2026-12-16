@@ -7,9 +7,10 @@
 // - sonst: naechster Termin und wann zuletzt, ohne Knoepfe                                  (unten)
 // Nachtragen geht auf der Seite „Hauptsport“. Die ganze Karte fuehrt dorthin (geht aus der Karte auf).
 
-import { sport, cardState, logSport, removeSportEntry, dayLabel, entryStart, entryEnd, sportIcon, occText, slotOf, eventKind } from '../lib/sport.js';
+import { sport, sportLog, cardState, logSport, removeSportEntry, restoreSportEntry, dayLabel, entryStart, entryEnd, sportIcon, occText, slotOf, eventKind } from '../lib/sport.js';
 import { fmtRelDay, fmtTime, fromKey, dateKey } from '../lib/format.js';
 import { on, esc, toast } from '../lib/dom.js';
+import { undoBar } from './undo.js';
 import { icon } from '../lib/icons.js';
 
 const btn = (act, label, primary, o) => `<button class="btn btn-sm ${primary ? '' : 'btn-secondary'}" type="button" data-sport="${act}" data-date="${o.date}" data-start="${o.start}" data-min="${o.min}" data-slot="${esc(o.slot ? o.slot.id : '')}">${esc(label)}</button>`;
@@ -101,8 +102,9 @@ export function bindSportCard(root) {
       }
     }),
     on(root, 'click', '[data-sport-undo]', async (e, b) => {
+      const old = sportLog().find((x) => x.id === b.dataset.sportUndo);
       await removeSportEntry(b.dataset.sportUndo);
-      toast('Eintrag entfernt');
+      if (old) undoBar('Eintrag entfernt', () => restoreSportEntry(old));
     }),
   ];
   return () => offs.forEach((f) => f());

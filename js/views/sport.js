@@ -10,13 +10,14 @@ import { openMusclePicker } from '../components/muscle-picker.js';
 import { MUSCLES, MUSCLE, MUSCLE_GROUPS } from '../data/muscles.js';
 import { SPORT_PRESETS } from '../data/sports.js';
 import {
-  sport, sportLog, saveSport, addSlots, removeSlot, logSport, removeSportEntry, doneEntries, quoteBetween,
+  sport, sportLog, saveSport, addSlots, removeSlot, logSport, removeSportEntry, restoreSportEntry, doneEntries, quoteBetween,
   sportLoad, defaultMin, slotMin, toMin, fromMin, entryStart, entryEnd, WEEKDAYS, WEEKDAYS_SHORT, INTENSITY, DEFAULT_MIN,
   customSports, presetOf, sportIcon, sportKey, chooseSport, addCustomSport, removeCustomSport, SPORT_ICONS,
   updateSlot, slotOf, slotTitle, slotIntensity, slotMuscles, ownMuscles, intensityLabel, weekdayIdx,
 } from '../lib/sport.js';
 import { fmtDateShort, fmtRelDay, fmtTime, fmtNum, dateKey, fromKey, addDays, startOfMonth, startOfDay } from '../lib/format.js';
 import { on, esc, toast } from '../lib/dom.js';
+import { undoBar } from '../components/undo.js';
 import { icon } from '../lib/icons.js';
 
 const ORDERED = MUSCLE_GROUPS.flatMap((g) => g.muscles);
@@ -164,7 +165,10 @@ function openChooser({ form = false } = {}) {
       const c = customSports().find((x) => x.id === id);
       if (!c) return;
       const ok = await confirmSheet({ title: `„${c.name}“ löschen?`, message: 'Die eigene Sportart verschwindet aus der Liste. Eingetragene Trainings bleiben.', confirm: 'Löschen', danger: true });
-      if (ok) { await removeCustomSport(id); if (!s.closed) showList(); }
+      if (!ok) return;
+      const putBack = await removeCustomSport(id);
+      if (!s.closed) showList();
+      undoBar(`„${c.name}“ gelöscht`, async () => { await putBack(); if (!s.closed && s.body.querySelector('[data-own-new]')) showList(); });
     } else if (t('[data-own-new]')) {
       showForm();
     } else if (t('[data-own-back]')) {
@@ -293,7 +297,7 @@ export function render(root) {
     on(root, 'click', '.sk-inline [data-own-new]', () => openChooser({ form: true })),
     on(root, 'click', '.sk-inline [data-own-del]', async (e, b) => {
       const c = customSports().find((x) => x.id === b.dataset.ownDel);
-      if (c && await confirmSheet({ title: `„${c.name}“ löschen?`, confirm: 'Löschen', danger: true })) await removeCustomSport(c.id);
+      if (c && await confirmSheet({ title: `„${c.name}“ löschen?`, confirm: 'Löschen', danger: true })) undoBar(`„${c.name}“ gelöscht`, await removeCustomSport(c.id));
     }),
     // Trainingszeiten
     on(root, 'click', '[data-slot-add]', () => openSlotSheet()),
@@ -324,7 +328,7 @@ export function render(root) {
           { label: 'Eintrag löschen', value: 'del', icon: 'trash', danger: true },
         ],
       });
-      if (act === 'del') { await removeSportEntry(entry.id); toast('Eintrag gelöscht'); }
+      if (act === 'del') { await removeSportEntry(entry.id); undoBar('Eintrag gelöscht', () => restoreSportEntry(entry)); }
       else if (act === 'skip' || act === 'done') await logSport({ ...entry, status: act === 'skip' ? 'skipped' : 'done' });
     }),
     // Entfernen
@@ -334,7 +338,10 @@ export function render(root) {
         message: 'Die Startseite zeigt dann keine Sport-Karte mehr, und Trainings zählen nicht mehr für die Erholung. Eingetragene Trainings bleiben gespeichert.',
         confirm: 'Entfernen', danger: true,
       });
-      if (ok) await saveSport(null);
+      if (!ok) return;
+      const old = sport();
+      await saveSport(null);
+      undoBar(`${old.name || 'Hauptsport'} entfernt`, () => db.saveSettings({ sport: old }));
     }),
     db.subscribe(refresh),
   ];
@@ -543,9 +550,9 @@ export function openUnitSheet(id) {
     } else if (t('[data-u-del]')) {
       const ok = await confirmSheet({ title: 'Trainingszeit löschen?', message: `${(slot.name || '').trim() ? `${slot.name.trim()}, ` : ''}${WEEKDAYS[slot.day]} ${slot.start}–${slot.end}. Eingetragene Trainings bleiben gespeichert.`, confirm: 'Löschen', danger: true });
       if (!ok) return;
-      await removeSlot(id);
+      const putBack = await removeSlot(id);
       s.close();
-      toast('Trainingszeit gelöscht');
+      undoBar('Trainingszeit gelöscht', putBack);
     }
   });
 }

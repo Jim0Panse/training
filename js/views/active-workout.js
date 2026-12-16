@@ -6,7 +6,9 @@
 // Notizen, Pausen-Stoppuhr, Wake Lock.
 // Satznummer antippen: Satzart wechseln oder Satz loeschen (alternativ nach links wischen).
 // Uebungskarte gedrueckt halten: Karten werden kompakt und lassen sich per Ziehen umsortieren.
-// Fertige Uebungen klappen zu einer Zeile zusammen; Antippen klappt sie wieder auf.
+// Der naechste offene Satz ist zart blau hinterlegt (nextSet).
+// Fertige Uebungen klappen zu einer gruen getoenten Zeile zusammen; Antippen klappt sie wieder auf.
+// Geloeschte Saetze und Uebungen holt die Leiste unten zurueck (components/undo.js).
 // Eigener Scrollbereich, damit Stoppuhr und „Beenden“ auf iOS fest unten bleiben.
 // Jede Eingabe wird entprellt (300 ms) gespeichert, zusaetzlich beim Verlassen/Sperren.
 // Oben in der Leiste: Dauer bisher und voraussichtliche Restzeit (lib/estimate.js).
@@ -14,10 +16,11 @@
 
 import * as db from '../db.js';
 import { openSheet, confirmSheet, actionSheet } from '../components/sheet.js';
+import { undoBar } from '../components/undo.js';
 import { pickExercises } from '../components/exercise-picker.js';
 import { stopwatchBar, unlockAudio } from '../components/stopwatch.js';
 import { lastPerformance, progressionHint, sessionRecords, sessionDuration, setLabel } from '../lib/stats.js';
-import { sessionItem, newSet, groupInfo, normalizeGroups, moveItem, presetWarmup, pauseWorkout, resumeWorkout } from '../lib/workout.js';
+import { sessionItem, newSet, groupInfo, normalizeGroups, moveItem, takeItem, presetWarmup, pauseWorkout, resumeWorkout } from '../lib/workout.js';
 import { fmtClock, fmtKg, parseNum, numToInput } from '../lib/format.js';
 import { remainingMinutes } from '../lib/estimate.js';
 import { on, esc, debounce, toast } from '../lib/dom.js';
@@ -224,7 +227,32 @@ export function render(root, params, { isBack = false } = {}) {
       if (h) c.hints.set(it.id, h);
     });
     sessionRecords(s).bySet.forEach((v, set) => c.prs.add(set));
+    c.next = nextSet();
     return c;
+  }
+
+  /**
+   * Der Satz, der als Naechstes dran ist: der erste offene nach dem zuletzt abgehakten, erst im selben
+   * Block (Supersatz: abwechselnd), dann in den folgenden, zuletzt von vorn. Noch nichts abgehakt: der erste.
+   * Offene Aufwaermsaetze zaehlen nicht mehr, sobald ein Arbeitssatz der Uebung geschafft ist.
+   */
+  function nextSet() {
+    const rows = blocks().map((b) => blockRows(b).map(([it, i]) => [it, it.sets[i]]));
+    const open = ([it, x]) => !x.done && !(isWarm(x) && it.sets.some((y) => !isWarm(y) && y.done));
+    let b = 0, r = -1, at = '';
+    rows.forEach((list, bi) => list.forEach(([, x], ri) => { if (x.done && (x.doneAt || '') >= at) { at = x.doneAt || ''; b = bi; r = ri; } }));
+    const order = rows.length ? [...rows[b].slice(r + 1), ...rows[b].slice(0, r + 1), ...rows.slice(b + 1).flat(), ...rows.slice(0, b).flat()] : [];
+    const hit = order.find(open);
+    return hit ? hit[1] : null;
+  }
+  function refreshNext() {
+    const next = nextSet();
+    root.querySelectorAll('.set-row').forEach((row) => {
+      const item = itemById(row.dataset.item);
+      const on = !!next && !!item && item.sets[Number(row.dataset.idx)] === next;
+      row.classList.toggle('next', on);
+      if (on) row.setAttribute('aria-current', 'step'); else row.removeAttribute('aria-current');
+    });
   }
 
   const setHeader = (tracking) => {
@@ -258,7 +286,7 @@ export function render(root, params, { isBack = false } = {}) {
       return `<input class="set-in" data-f="${f}" type="text" inputmode="${mode}" autocomplete="off" enterkeyhint="${n < inputs ? 'next' : 'done'}"
         value="${esc(fieldText(fieldValue(set, f), f))}" placeholder="${esc(phv || label)}" aria-label="${esc(label)}">`;
     };
-    return `<div class="set-row ${set.done ? 'done' : ''} ${warm ? 'warm' : ''} ${ctx.prs.has(set) ? 'pr' : ''}" data-item="${item.id}" data-idx="${idx}">
+    return `<div class="set-row ${set.done ? 'done' : ''} ${warm ? 'warm' : ''} ${ctx.prs.has(set) ? 'pr' : ''} ${ctx.next === set ? 'next' : ''}" ${ctx.next === set ? 'aria-current="step" ' : ''}data-item="${item.id}" data-idx="${idx}">
       <button class="set-del" type="button" data-del tabindex="-1">${icon('trash')}Löschen</button>
       <div class="set-main">
         <button class="set-no" type="button" data-type aria-label="Satz-Optionen: Satzart wechseln oder löschen">${badge ? `<small>${badge}</small>` : ''}${no}</button>
@@ -383,6 +411,14 @@ export function render(root, params, { isBack = false } = {}) {
     later();
   }
 
+  /** Satzzeilen eines Blocks von oben nach unten: [[Uebung, Satz-Index]]; im Supersatz abwechselnd */
+  function blockRows(block) {
+    const rows = [];
+    const max = Math.max(...block.map((it) => it.sets.length));
+    for (let r = 0; r < max; r++) block.forEach((it) => { if (it.sets[r]) rows.push([it, r]); });
+    return rows;
+  }
+
   // data-block = erste Uebung des Blocks (Kennung beim Umsortieren per Gedrueckthalten)
   function blockHTML(block) {
     if (block.length === 1) {
@@ -395,9 +431,7 @@ export function render(root, params, { isBack = false } = {}) {
       </section>`;
     }
     const letter = block[0].supersetGroup;
-    const rows = [];
-    const max = Math.max(...block.map((it) => it.sets.length));
-    for (let r = 0; r < max; r++) block.forEach((it, k) => { if (it.sets[r]) rows.push(rowHTML(it, r, exOf(it), `${letter}${k + 1}`)); });
+    const rows = blockRows(block).map(([it, r]) => rowHTML(it, r, exOf(it), `${letter}${block.indexOf(it) + 1}`));
     const tr = exOf(block[0]).tracking;
     const same = block.every((it) => exOf(it).tracking === tr);
     return `<section class="card ex-card ss-card ${foldClass(block)}" data-block="${block[0].id}">
@@ -539,6 +573,29 @@ export function render(root, params, { isBack = false } = {}) {
     });
   }
 
+  // ---------- Loeschen mit „Rückgängig“ ----------
+  let undo = null;
+  const offerUndo = (text, restore) => {
+    undo = undoBar(text, () => {
+      if (finished) return false;
+      restore();
+      swiper.forget();
+      save();
+      draw();
+      return true;
+    });
+  };
+  function removeSet(item, idx) {
+    const set = item.sets[idx];
+    if (!set) return;
+    const nr = item.sets.slice(0, idx + 1).filter((x) => !isWarm(x)).length;
+    item.sets.splice(idx, 1);
+    swiper.forget();
+    save();
+    draw();
+    offerUndo(isWarm(set) ? 'Aufwärmsatz gelöscht' : `Satz ${nr} gelöscht`, () => item.sets.splice(Math.min(idx, item.sets.length), 0, set));
+  }
+
   // ---------- Aktionen ----------
   function check(item, idx) {
     const set = item.sets[idx];
@@ -568,6 +625,7 @@ export function render(root, params, { isBack = false } = {}) {
       if (sw && (db.state.settings.stopwatchAutoStart || sw.running())) sw.restart();
     }
     refreshRow(item, idx);
+    refreshNext();
     refreshPRs();
     save();
     syncFold(item, set.done);
@@ -608,6 +666,7 @@ export function render(root, params, { isBack = false } = {}) {
     const warm = item.sets.filter(isWarm).length;
     const work = Math.max(1, item.sets.length - warm);
     const w = presetWarmup(ex) ? Math.max(1, warm) : (ex && WARM_CATS.includes(ex.category) ? warm : 0);
+    if (undo) undo.close(); // ein geloeschter Satz der alten Uebung passt nicht mehr
     item.exerciseId = id;
     item.sets = [...Array.from({ length: w }, () => newSet('warmup')), ...Array.from({ length: work }, () => newSet())];
     item.note = '';
@@ -645,12 +704,12 @@ export function render(root, params, { isBack = false } = {}) {
     });
     const k = item.sets.indexOf(set);
     if (!v || k < 0) return;
-    if (v === 'del') item.sets.splice(k, 1);
-    else set.type = v;
+    if (v === 'del') { removeSet(item, k); return; }
+    set.type = v;
     swiper.forget();
     save();
     draw();
-    if (v !== 'del') toast(v === 'warmup' ? 'Aufwärmsatz – zählt nicht für die Statistik' : 'Arbeitssatz');
+    toast(v === 'warmup' ? 'Aufwärmsatz – zählt nicht für die Statistik' : 'Arbeitssatz');
   }
 
   async function itemMenu(item) {
@@ -673,17 +732,18 @@ export function render(root, params, { isBack = false } = {}) {
     if (v === 'swap') return swap(item);
     if (v === 'up' || v === 'down') { moveItem(s.items, i, v === 'up' ? i - 1 : i + 1); save(); draw(); }
     if (v === 'history') { save.flush(); navigate(`#/uebung/${ex.id}`); }
-    if (v === 'delwarm') { item.sets.splice(warmIdx, 1); swiper.forget(); save(); draw(); }
-    if (v === 'delset') { item.sets.pop(); swiper.forget(); save(); draw(); }
+    if (v === 'delwarm') removeSet(item, warmIdx);
+    if (v === 'delset') removeSet(item, item.sets.length - 1);
     if (v === 'remove') {
       if (item.sets.some((x) => x.done)) {
         const ok = await confirmSheet({ title: 'Übung entfernen?', message: 'Abgehakte Sätze dieser Übung gehen verloren.', confirm: 'Entfernen', danger: true });
         if (!ok) return;
       }
-      s.items.splice(s.items.indexOf(item), 1);
-      normalizeGroups(s.items);
+      const putBack = takeItem(() => s.items, s.items.indexOf(item));
+      swiper.forget();
       save();
       draw();
+      offerUndo(`${ex.name} entfernt`, putBack);
     }
   }
 
@@ -742,6 +802,11 @@ export function render(root, params, { isBack = false } = {}) {
       finished = true;
       await db.deleteSession(s.id);
       navigate('#/start', { replace: true });
+      undoBar('Workout verworfen', async () => {
+        if (db.activeSession()) { toast('Es läuft schon ein anderes Workout'); return false; }
+        await db.putSession(s);
+        return true;
+      });
       return;
     }
     // Offene Aufwaermsaetze fallen still weg – sie zaehlen ohnehin nicht
@@ -878,11 +943,7 @@ export function render(root, params, { isBack = false } = {}) {
     on(root, 'click', '[data-type]', (e, b) => { const { item, set } = locate(b); if (set) setMenu(item, set); }),
     on(root, 'click', '[data-del]', (e, b) => {
       const { item, idx } = locate(b);
-      if (!item) return;
-      item.sets.splice(idx, 1);
-      swiper.forget();
-      save();
-      draw();
+      if (item) removeSet(item, idx);
     }),
     on(root, 'click', '[data-add-set]', (e, b) => {
       b.dataset.addSet.split(',').forEach((id) => {
@@ -953,6 +1014,7 @@ export function render(root, params, { isBack = false } = {}) {
     if (scroller()) scrollMemory.set(s.id, scroller().scrollTop);
     offs.forEach((f) => f());
     offHold();
+    if (undo) undo.close(); // gilt nur hier; „Workout verworfen“ bleibt stehen
     clearTimeout(wuTimer);
     foldTimers.forEach((t) => clearTimeout(t));
     root.classList.remove('reordering');

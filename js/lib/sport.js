@@ -304,6 +304,11 @@ export async function removeSportEntry(id) {
   await db.saveSettings({ sportLog: sportLog().filter((e) => e.id !== id) });
 }
 
+/** Geloeschten Eintrag unveraendert zurueckholen (ersetzt einen neueren desselben Tags) */
+export async function restoreSportEntry(entry) {
+  await db.saveSettings({ sportLog: [...sportLog().filter((e) => e.date !== entry.date), entry].sort(byTime) });
+}
+
 /** Hauptsport aendern (patch) oder entfernen (null) */
 export async function saveSport(patch) {
   if (patch === null) { await db.saveSettings({ sport: null }); return; }
@@ -367,13 +372,27 @@ export async function addCustomSport({ name, icon = 'sp_eigene' }) {
   await chooseSport(`c:${c.id}`);
 }
 
-/** Eigene Sportart loeschen (nicht die gerade gewaehlte) */
+/** Eigene Sportart loeschen (nicht die gerade gewaehlte) -> Funktion, die sie zurueckholt */
 export async function removeCustomSport(id) {
+  const i = customSports().findIndex((c) => c.id === id);
+  const old = customSports()[i];
   await db.saveSettings({ sportCustom: customSports().filter((c) => c.id !== id) });
+  return async () => {
+    const list = [...customSports()];
+    if (old) list.splice(Math.min(i, list.length), 0, old);
+    await db.saveSettings({ sportCustom: list });
+  };
 }
 
+/** Trainingszeit loeschen -> Funktion, die sie zurueckholt (false, wenn es keinen Hauptsport mehr gibt) */
 export async function removeSlot(id) {
+  const old = (sport().schedule || []).find((s) => s.id === id);
   await saveSport({ schedule: (sport().schedule || []).filter((s) => s.id !== id) });
+  return async () => {
+    if (!sport() || !old) return false;
+    await saveSport({ schedule: [...(sport().schedule || []), old].sort((a, b) => a.day - b.day || toMin(a.start) - toMin(b.start)) });
+    return true;
+  };
 }
 
 /** Einheit aendern (Name, Ort, Schwerpunkt, Zeit, Belastung, Muskeln); null-Werte entfernen das Feld */

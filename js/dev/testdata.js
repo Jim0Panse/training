@@ -133,8 +133,8 @@ function makeSession(t, start, kgOf) {
 }
 
 export async function removeTestData() {
-  const sessions = db.state.sessions.filter((s) => s.dev).map((s) => s.id);
-  const bodyweight = db.state.bodyweight.filter((b) => b.dev).map((b) => b.date);
-  await db.bulkDelete({ sessions, bodyweight });
-  return { sessions: sessions.length, bodyweight: bodyweight.length };
+  const sessions = db.state.sessions.filter((s) => s.dev);
+  const bodyweight = db.state.bodyweight.filter((b) => b.dev);
+  await db.bulkDelete({ sessions: sessions.map((s) => s.id), bodyweight: bodyweight.map((b) => b.date) });
+  return { undo: () => db.bulkPut({ sessions, bodyweight }) };
 }

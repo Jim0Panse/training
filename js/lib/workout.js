@@ -162,6 +162,24 @@ export function normalizeGroups(items) {
   return items;
 }
 
+/**
+ * Eintrag entfernen und Gruppen aufraeumen -> Funktion, die ihn samt Supersatz wieder einsetzt.
+ * get liefert die Liste (sie kann bis dahin durch eine neue ersetzt sein, z. B. nach dem Umsortieren).
+ */
+export function takeItem(get, i) {
+  const items = get();
+  const g = items[i].supersetGroup;
+  const group = g ? items.filter((it) => it.supersetGroup === g) : [];
+  const [x] = items.splice(i, 1);
+  normalizeGroups(items);
+  return () => {
+    const list = get();
+    list.splice(Math.min(i, list.length), 0, x);
+    group.forEach((it) => { it.supersetGroup = '~undo'; }); // Buchstaben vergibt normalizeGroups neu
+    normalizeGroups(list);
+  };
+}
+
 /** Verbindung zwischen Eintrag i und i+1 umschalten (verbinden bzw. Gruppe dort teilen) */
 export function toggleLink(items, i) {
   const a = items[i], b = items[i + 1];

@@ -8,7 +8,8 @@ import { topbar } from '../components/header.js';
 import { confirmSheet, actionSheet } from '../components/sheet.js';
 import { pickExercises } from '../components/exercise-picker.js';
 import { sessionVolume, sessionWorkSets, sessionDuration, sessionRecords } from '../lib/stats.js';
-import { groupInfo, newSet, sessionItem, normalizeGroups } from '../lib/workout.js';
+import { groupInfo, newSet, sessionItem, normalizeGroups, takeItem } from '../lib/workout.js';
+import { undoBar } from '../components/undo.js';
 import { fmtDuration, fmtVolume, fmtDateFull, fmtTime, parseNum } from '../lib/format.js';
 import { on, esc, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
@@ -160,6 +161,28 @@ export function render(root, { id }) {
     root.classList.toggle('editing', !!draft);
     document.body.classList.toggle('no-tabbar', !!draft);
     root.innerHTML = draft ? editHTML() : viewHTML(s);
+    if (!draft) closeUndo();
+  }
+
+  // Loeschen im Entwurf: „Rückgängig“ gilt, solange man ihn bearbeitet
+  let undo = null;
+  function closeUndo() { if (undo) undo.close(); undo = null; }
+  function offerUndo(text, restore) {
+    const d = draft;
+    undo = undoBar(text, () => {
+      if (!d || draft !== d) return false;
+      restore();
+      errors = new Set();
+      draw();
+      return true;
+    });
+  }
+  /** Das ganze Workout loeschen; die Leiste bleibt auch im Verlauf stehen */
+  async function deleteWorkout() {
+    const old = session();
+    await db.deleteSession(id);
+    goBack('#/verlauf');
+    if (old) undoBar('Workout gelöscht', () => db.putSession(old));
   }
 
   function startEdit() {
@@ -202,9 +225,7 @@ export function render(root, { id }) {
       const ok = await confirmSheet({ title: 'Keine Sätze mehr', message: 'Ein Workout ohne Sätze wird gelöscht. Stattdessen löschen?', confirm: 'Workout löschen', cancel: 'Zurück', danger: true });
       if (!ok) return;
       draft = null;
-      await db.deleteSession(id);
-      toast('Workout gelöscht');
-      goBack('#/verlauf');
+      await deleteWorkout();
       return;
     }
     d.items = normalizeGroups(items);
@@ -230,14 +251,11 @@ export function render(root, { id }) {
     if (!s) return;
     const ok = await confirmSheet({
       title: 'Workout löschen?',
-      message: `„${s.name}“ vom ${fmtDateFull(new Date(s.startedAt))} wird endgültig gelöscht. Statistiken und Rekorde werden neu berechnet.`,
+      message: `„${s.name}“ vom ${fmtDateFull(new Date(s.startedAt))} wird gelöscht. Statistiken und Rekorde werden neu berechnet.`,
       confirm: 'Löschen',
       danger: true,
     });
-    if (!ok) return;
-    await db.deleteSession(id);
-    toast('Workout gelöscht');
-    goBack('#/verlauf');
+    if (ok) await deleteWorkout();
   }
 
   draw();
@@ -279,9 +297,10 @@ export function render(root, { id }) {
     on(root, 'click', '[data-del-set]', (e, b) => {
       const { it, si } = locate(b);
       if (!it) return;
-      it.sets.splice(si, 1);
+      const [set] = it.sets.splice(si, 1);
       errors = new Set();
       draw();
+      offerUndo(isWarm(set) ? 'Aufwärmsatz gelöscht' : 'Satz gelöscht', () => it.sets.splice(Math.min(si, it.sets.length), 0, set));
     }),
     on(root, 'click', '[data-add-set]', (e, b) => {
       const { it, ii } = itemOf(b);
@@ -298,7 +317,13 @@ export function render(root, { id }) {
       const { ii } = itemOf(b);
       if (ii == null) return;
       const r = await actionSheet({ title: exOf(draft.items[ii]).name, actions: [{ label: 'Übung entfernen', value: 'rm', icon: 'trash', danger: true }] });
-      if (r === 'rm' && draft) { draft.items.splice(ii, 1); errors = new Set(); draw(); }
+      if (r === 'rm' && draft) {
+        const { name } = exOf(draft.items[ii]);
+        const putBack = takeItem(() => draft.items, ii);
+        errors = new Set();
+        draw();
+        offerUndo(`${name} entfernt`, putBack);
+      }
     }),
     on(root, 'click', '[data-add-ex]', async () => {
       const { ids, create } = await pickExercises({ title: 'Übung hinzufügen' });
@@ -315,6 +340,7 @@ export function render(root, { id }) {
   ];
   return () => {
     offs.forEach((f) => f());
+    closeUndo();
     document.body.classList.remove('no-tabbar');
   };
 }

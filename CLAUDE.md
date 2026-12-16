@@ -100,6 +100,7 @@ A hash router that never creates browser-history entries, so iOS offers no swipe
 
 ### Other pieces
 
+- **Undo** (`components/undo.js`): every deletion ends with `undoBar(text, restore)` instead of a toast, so a new way to delete needs one too. The bar lives outside the views and survives page changes and sheets. If the undo only makes sense inside a view (a draft, the running workout), keep the returned handle and `close()` it in the view's cleanup. `takeItem()` in `lib/workout.js` removes an exercise and returns the function that puts it back, superset included.
 - **Backup** (`lib/backup.js`): JSON export and import. This is the only way data leaves the device.
 - **Styles:** everything is in `css/app.css`. Design tokens are CSS variables, switched between dark and light by `html[data-theme]`.
 - **iOS rules** (PLAN.md §2 lists more):

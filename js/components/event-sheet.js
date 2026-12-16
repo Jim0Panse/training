@@ -6,6 +6,7 @@ import { sport, sportEvents, saveEvent, removeEvent, eventTitle, eventKind, week
 import { hasEventPlan, sportUnitsOn } from '../lib/plan.js';
 import { dateKey, fromKey, addDays, fmtDateShort } from '../lib/format.js';
 import { esc, toast } from '../lib/dom.js';
+import { undoBar } from './undo.js';
 import { icon } from '../lib/icons.js';
 
 const TIMES = { spiel: ['19:00', '21:00'], turnier: ['09:00', '17:00'] };
@@ -97,7 +98,7 @@ export function openEventSheet({ id = null, date = null, onSaved = null } = {}) 
       if (!ok) return;
       await removeEvent(old.id);
       s.close();
-      toast(`${eventKind(old)} gelöscht`);
+      undoBar(`${eventKind(old)} gelöscht`, () => saveEvent(old));
     }
   });
   update();

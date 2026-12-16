@@ -10,6 +10,7 @@ import { applyTheme } from '../lib/theme.js';
 import { exportBackup, readBackupFile, summaryText } from '../lib/backup.js';
 import { fmtDateNum, fmtRelDay } from '../lib/format.js';
 import { on, esc, toast } from '../lib/dom.js';
+import { undoBar } from '../components/undo.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
 import { APP_VERSION } from '../version.js';
@@ -197,11 +198,12 @@ export function render(root) {
     const st = db.state.settings;
     const keep = { theme: st.theme, sex: st.sex, stopwatchIntervalSec: st.stopwatchIntervalSec, stopwatchAutoStart: st.stopwatchAutoStart };
     await db.flushAll();
+    const before = db.exportData();
     await db.wipeAll();
     await db.saveSettings(keep); // Darstellung, Koerper und Stoppuhr bleiben wie eingestellt
     applyTheme(keep.theme);
-    toast('Alle Daten gelöscht');
     navigate('#/start', { replace: true });
+    undoBar('Alle Daten gelöscht', () => db.replaceAll(before), { ms: 12000 });
   }
 
   draw();
@@ -229,7 +231,7 @@ export function render(root) {
     on(root, 'click', '[data-dev-del]', async () => {
       const t = await import('../dev/testdata.js');
       const r = await t.removeTestData();
-      toast(`${r.sessions} Workouts und ${r.bodyweight} Gewichtswerte gelöscht`);
+      undoBar('Testdaten gelöscht', r.undo);
     }),
     db.subscribe(draw),
   ];

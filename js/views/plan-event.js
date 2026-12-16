@@ -8,7 +8,8 @@ import { confirmSheet } from '../components/sheet.js';
 import { dayRowHTML, slotHTML, unitHTML, openDaySheet } from '../components/plan-parts.js';
 import { hasEventPlan, createEventPlan, removeEventPlan, daySlots, sportUnitsOn, planDays } from '../lib/plan.js';
 import { WEEKDAYS } from '../lib/sport.js';
-import { on, toast } from '../lib/dom.js';
+import { on } from '../lib/dom.js';
+import { undoBar } from '../components/undo.js';
 import { icon } from '../lib/icons.js';
 
 export function render(root) {
@@ -34,8 +35,7 @@ export function render(root) {
     on(root, 'click', '[data-ep-del]', async () => {
       const ok = await confirmSheet({ title: 'Plan für Turnierwochen löschen?', message: 'In Turnierwochen gilt dann wieder dein normaler Plan. Deine Workouts, Spiele und Turniere bleiben.', confirm: 'Löschen', danger: true });
       if (!ok) return;
-      await removeEventPlan();
-      toast('Plan gelöscht');
+      undoBar('Plan gelöscht', await removeEventPlan());
     }),
     db.subscribe(redraw),
   ];

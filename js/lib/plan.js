@@ -110,9 +110,16 @@ export async function createEventPlan(copy) {
   }
   await db.saveSettings({ plan: { ...planCfg(), event: true, eventAlt: copy ? cleanDays(planCfg().alt) : [] } });
 }
+/** Plan fuer Turnierwochen loeschen -> Funktion, die ihn zurueckholt */
 export async function removeEventPlan() {
+  const { eventAlt } = planCfg();
+  const days = db.state.templates.map((t) => [t.id, planDays(t, 'event')]).filter(([, d]) => d.length);
   await db.saveSettings({ plan: { ...planCfg(), event: false, eventAlt: [] } });
   for (const t of db.state.templates) if (planDays(t, 'event').length) await setDays(t.id, [], 'event');
+  return async () => {
+    for (const [id, d] of days) if (db.template(id)) await setDays(id, d, 'event');
+    await db.saveSettings({ plan: { ...planCfg(), event: true, eventAlt: eventAlt || [] } });
+  };
 }
 
 // ---------- Eine bestimmte Woche ----------

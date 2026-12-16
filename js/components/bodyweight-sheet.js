@@ -8,6 +8,7 @@ import { lineChart } from './chart.js';
 import { latest, entryFor, avg7, avgChange, weightSeries, rangeDomain, weightGoal, goalBase, goalStatus } from '../lib/bodyweight.js';
 import { fmtKg, fmtNum, fmtSigned, parseNum, numToInput, dateKey, fromKey, addDays, addMonths, fmtDateShort, fmtDayMonth, fmtRelDay } from '../lib/format.js';
 import { esc, on, toast, flash } from '../lib/dom.js';
+import { undoBar } from './undo.js';
 import { swipeRows } from '../lib/swipe.js';
 import { icon } from '../lib/icons.js';
 
@@ -132,7 +133,7 @@ function editGoal() {
     if (e.target.closest('[data-goal-del]')) {
       s.close();
       await db.saveSettings({ weightGoal: null });
-      toast('Ziel entfernt');
+      undoBar('Ziel entfernt', () => db.saveSettings({ weightGoal: g }));
     }
   });
   update();
@@ -280,8 +281,8 @@ export function openBodyweight() {
     if (!e) return;
     swiper.forget();
     await db.deleteBodyweight(key);
-    toast(`${fmtKg(e.kg)} kg vom ${dayTitle(key)} gelöscht`);
     if (date === key) updateHint();
+    undoBar(`${fmtKg(e.kg)} kg gelöscht`, async () => { await db.putBodyweight(e); if (!s.closed && date === key) updateHint(); });
   }
 
   // ---------- Liste ----------

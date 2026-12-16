@@ -12,6 +12,7 @@ import { exerciseSeries, exerciseRecords, exerciseUseCount, e1rmTrend, setLabel,
 import { normalizeGroups } from '../lib/workout.js';
 import { fmtKg, fmtNum, fmtInt, fmtDateShort, fmtDayMonthShort, fmtPct, fmtRelDay } from '../lib/format.js';
 import { on, esc, toast } from '../lib/dom.js';
+import { undoBar } from '../components/undo.js';
 import { icon } from '../lib/icons.js';
 import { goBack } from '../router.js';
 
@@ -172,11 +173,13 @@ export function render(root, { id }) {
     }
   };
 
+  /** -> Funktion, die die Uebung wieder in diese Workouts setzt */
   async function removeFromTemplates(exId) {
     const tpls = db.state.templates.filter((t) => t.items.some((it) => it.exerciseId === exId));
     for (const t of tpls) {
       await db.putTemplate({ ...t, items: normalizeGroups(t.items.filter((it) => it.exerciseId !== exId).map((it) => ({ ...it }))) });
     }
+    return async () => { for (const t of tpls) if (db.template(t.id)) await db.putTemplate(t); };
   }
 
   draw();
@@ -195,16 +198,16 @@ export function render(root, { id }) {
       if (used) {
         const ok = await confirmSheet({ title: 'Übung archivieren?', message: `Sie verschwindet aus der Auswahl, dein Verlauf bleibt vollständig erhalten.${tplNote}`, confirm: 'Archivieren', danger: true });
         if (!ok) return;
-        await removeFromTemplates(id);
+        const putBack = await removeFromTemplates(id);
         await db.putExercise({ ...ex, archived: true });
-        toast('Archiviert');
+        undoBar(`${ex.name} archiviert`, async () => { await db.putExercise(ex); await putBack(); });
       } else {
-        const ok = await confirmSheet({ title: 'Übung löschen?', message: `Sie wurde noch nie trainiert und wird endgültig gelöscht.${tplNote}`, confirm: 'Löschen', danger: true });
+        const ok = await confirmSheet({ title: 'Übung löschen?', message: `Sie wurde noch nie trainiert und wird gelöscht.${tplNote}`, confirm: 'Löschen', danger: true });
         if (!ok) return;
-        await removeFromTemplates(id);
+        const putBack = await removeFromTemplates(id);
         await db.deleteExercise(id);
-        toast('Gelöscht');
         goBack('#/uebungen');
+        undoBar(`${ex.name} gelöscht`, async () => { await db.putExercise(ex); await putBack(); });
       }
     }),
     db.subscribe(() => { if (db.exercise(id)) draw(); }),

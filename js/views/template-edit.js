@@ -4,7 +4,8 @@
 import * as db from '../db.js';
 import { actionSheet, confirmSheet } from '../components/sheet.js';
 import { pickExercises } from '../components/exercise-picker.js';
-import { groupInfo, toggleLink, moveItem, normalizeGroups } from '../lib/workout.js';
+import { groupInfo, toggleLink, moveItem, normalizeGroups, takeItem } from '../lib/workout.js';
+import { undoBar } from '../components/undo.js';
 import { sortable } from '../lib/sortable.js';
 import { on, esc, uid, toast, clamp } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
@@ -178,6 +179,7 @@ export function render(root, params, { isBack } = {}) {
     }
   }
 
+  let undo = null; // „Rückgängig“ im Entwurf, gilt nur auf dieser Seite
   async function itemMenu(i) {
     readTop();
     const it = t.items[i];
@@ -205,7 +207,11 @@ export function render(root, params, { isBack } = {}) {
     }
     if (v === 'up') { moveItem(t.items, i, i - 1); draw(); }
     if (v === 'down') { moveItem(t.items, i, i + 1); draw(); }
-    if (v === 'remove') { t.items.splice(i, 1); normalizeGroups(t.items); draw(); }
+    if (v === 'remove') {
+      const putBack = takeItem(() => t.items, i);
+      draw();
+      undo = undoBar(`${ex ? ex.name : 'Übung'} entfernt`, () => { readTop(); putBack(); draw(); });
+    }
   }
 
   async function save() {
@@ -288,10 +294,11 @@ export function render(root, params, { isBack } = {}) {
     on(root, 'click', '[data-delete]', async () => {
       const ok = await confirmSheet({ title: `„${existing.name}“ löschen?`, message: 'Deine bisherigen Workouts bleiben im Verlauf erhalten.', confirm: 'Löschen', danger: true });
       if (!ok) return;
+      const old = db.template(existing.id) || existing;
       await db.deleteTemplate(existing.id);
       draft = null;
-      toast('Gelöscht');
       goBack('#/workout-auswahl');
+      undoBar(`„${old.name}“ gelöscht`, () => db.putTemplate(old));
     }),
     on(root, 'click', '[data-cancel]', async () => {
       if (isDirty() && !(await confirmSheet({ title: 'Änderungen verwerfen?', confirm: 'Verwerfen', cancel: 'Weiter bearbeiten', danger: true }))) return;
@@ -299,5 +306,5 @@ export function render(root, params, { isBack } = {}) {
       goBack('#/workout-auswahl');
     }),
   ];
-  return () => { offs.forEach((f) => f()); if (offSort) offSort(); };
+  return () => { offs.forEach((f) => f()); if (offSort) offSort(); if (undo) undo.close(); };
 }

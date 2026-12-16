@@ -270,6 +270,8 @@ Schwebende Glas-Tab-Leiste als Pille mit federnder Linse unter dem aktiven Tab. 
 
 **Übungen:** Filter und „+“ bleiben beim Scrollen oben stehen. Der Titel wandert hinaus, die Suche rollt an seine Stelle, macht den Knöpfen federnd Platz und bildet mit ihnen eine Reihe auf dem Glas der Kopfleisten. Dort hängt kein Faultier, es würde den Effekt stören.
 
+**Rückgängig:** Nach jedem Löschen steht sieben Sekunden lang eine Glas-Pille unten über der Tab-Leiste, der Pausen-Kapsel oder dem offenen Sheet. Links steht, was gelöscht wurde, rechts „Rückgängig“ als graue Kapsel mit blauer Schrift. Andere Meldungen kommen weiter von oben.
+
 **Seitenwechsel:** Kacheln und Karten gehen in ihre Seite auf und schrumpfen beim Zurück wieder hinein. Andere Unterseiten schieben sich von rechts herein, die vorige weicht etwas nach links. Tabs blenden mit einem kurzen Zug zur Seite des neuen Tabs über. Tab-Leiste und Statusleiste bleiben dabei stehen.
 
 **Blättern:** Wochen (Muskeln) und Jahre (Kalender) folgen beim Wischen dem Finger und gleiten hinaus; die Pfeile lösen dieselbe Bewegung aus.
@@ -277,7 +279,8 @@ Schwebende Glas-Tab-Leiste als Pille mit federnder Linse unter dem aktiven Tab. 
 ### Signature Component: Laufendes Workout
 - **Kopfleiste:** Zurück links, die Dauer als Pille mit Uhr-Symbol in der Mitte, „Beenden“ als getönte grüne Pille rechts. Darunter der Workout-Name groß und die Restzeit grau.
 - **Satztabelle:** „Satz | Vorher | kg | Wdh. | ✓“. Aufwärmsätze heißen „A“ (Bernstein). Der Haken ist eine graue 32px-Fläche; erledigt wird er grün mit weißem Haken, und die Zeile wird grün getönt. Wischen nach links zeigt „Löschen“ auf dem roten Flächenton.
-- **Fertige Übungen:** kompakte Zeilen (Name, grüner Haken, Sätze), zu einer Gruppe verbunden; Antippen klappt sie wieder auf.
+- **Nächster Satz:** Die Zeile, die als Nächstes dran ist, ist zart blau getönt (Akzent zu 16 % im Dunkeln, 10 % im Hellen). Es ist immer höchstens eine.
+- **Fertige Übungen:** kompakte Zeilen (Name, grüner Haken, Sätze), grün getönt wie die erledigten Sätze und zu einer Gruppe verbunden; Antippen klappt sie wieder auf.
 - **Satz-Knöpfe:** „Aufwärmsatz“ und „Satz“ als graue Knöpfe über die ganze Breite.
 - **Pausen-Kapsel:** dunkle Pille unten (58px): im Ruhezustand „Pause starten“ mit Ton-Hinweis, laufend „Pause“, die Zeit groß und „Stopp“ als helle Pille. Ein blauer Rahmen läuft im eingestellten Takt einmal um die Kapsel. Beim Tippen ins Feld gleitet sie weg.
 

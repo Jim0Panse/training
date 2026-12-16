@@ -14,6 +14,7 @@ import { planDays, todayPlan } from '../lib/plan.js';
 import { openDaysSheet } from '../components/plan-parts.js';
 import { WEEKDAYS, WEEKDAYS_SHORT } from '../lib/sport.js';
 import { on, esc, uid, toast } from '../lib/dom.js';
+import { undoBar } from '../components/undo.js';
 import { icon } from '../lib/icons.js';
 import { navigate, zoomNext } from '../router.js';
 
@@ -145,7 +146,8 @@ export function render(root) {
       const txt = await noteSheet(t);
       if (txt != null && txt !== (t.cardNote || '')) {
         await db.putTemplate({ ...db.template(t.id), cardNote: txt });
-        toast(txt ? 'Notiz gespeichert' : 'Notiz entfernt');
+        if (txt) toast('Notiz gespeichert');
+        else undoBar('Notiz entfernt', () => { const now = db.template(t.id); return now ? db.putTemplate({ ...now, cardNote: t.cardNote }) : false; });
       }
     }
     if (v === 'days') openDaysSheet(t.id);
@@ -158,7 +160,10 @@ export function render(root) {
     }
     if (v === 'del') {
       const ok = await confirmSheet({ title: `„${t.name}“ löschen?`, message: 'Deine bisherigen Workouts bleiben im Verlauf erhalten.', confirm: 'Löschen', danger: true });
-      if (ok) { await db.deleteTemplate(t.id); toast('Gelöscht'); }
+      if (!ok) return;
+      const old = db.template(t.id) || t;
+      await db.deleteTemplate(t.id);
+      undoBar(`„${old.name}“ gelöscht`, () => db.putTemplate(old));
     }
   }
 

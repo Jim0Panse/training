@@ -44,6 +44,7 @@ const FILES = [
   'js/components/header.js',
   'js/components/tabbar.js',
   'js/components/sheet.js',
+  'js/components/undo.js',
   'js/components/body-map.js',
   'js/components/body-card.js',
   'js/components/chart.js',

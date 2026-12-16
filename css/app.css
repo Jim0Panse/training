@@ -476,7 +476,7 @@ select.input {
 
 /* Glas: durchscheinend mit Unschaerfe, Lichtkante oben, feiner Rand und weicher Schatten.
    Nur wenige, kleine Flaechen, damit das Scrollen fluessig bleibt. */
-.glass, .tabbar, .toast, .sw-bar {
+.glass, .tabbar, .toast, .undo-bar, .sw-bar {
   background-color: var(--glass);
   background-image: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, 0) 55%);
   -webkit-backdrop-filter: blur(22px) saturate(190%);
@@ -591,6 +591,26 @@ select.input {
   pointer-events: none;
 }
 .toast.show { transform: translate(-50%, 0); opacity: 1; }
+
+/* Leiste „Rueckgaengig“ nach dem Loeschen (components/undo.js): unten in Daumenreichweite, ueber der
+   Tab-Leiste bzw. der Pausen-Stoppuhr, auch ueber offenen Sheets */
+.undo-bar {
+  position: fixed; left: 14px; right: 14px; z-index: 290;
+  bottom: max(calc(var(--tabbar-h) + var(--safe-bottom) + 10px), calc(var(--kb) + 10px));
+  max-width: 420px; margin: 0 auto;
+  display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 18px; border-radius: 999px;
+  background-color: var(--glass-strong); color: var(--text); /* Glas, siehe .glass */
+  font-size: 15px; font-weight: 600;
+  transform: translateY(24px); opacity: 0; pointer-events: none;
+  transition: transform 280ms var(--ease), opacity 220ms;
+  view-transition-name: undo; /* steht beim Seitenwechsel still */
+}
+.undo-bar.show { transform: none; opacity: 1; pointer-events: auto; }
+body.no-tabbar .undo-bar { left: 16px; right: 16px; bottom: max(calc(var(--safe-bottom) + 78px), calc(var(--kb) + 10px)); }
+body.sheet-open .undo-bar { bottom: max(calc(var(--safe-bottom) + 14px), calc(var(--kb) + 10px)); }
+.undo-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.undo-btn { flex: none; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: 999px; background: var(--fill); color: var(--accent-ink); font-weight: 600; }
+.undo-btn svg { width: 18px; height: 18px; stroke-width: 2.2; }
 
 /* Update-Hinweis */
 .update-bar {
@@ -1028,6 +1048,9 @@ html[data-theme="light"] {
 .set-main { position: relative; z-index: 1; min-height: 46px; padding: 0 14px; background: var(--card); transition: transform 200ms var(--ease), background 200ms; }
 .set-row.swiping .set-main { transition: none; }
 .set-row.done .set-main { background: color-mix(in srgb, var(--good) 14%, var(--card)); }
+/* Naechster offener Satz: zart im App-Blau, damit man nach der Pause gleich weiss, wo es weitergeht */
+.set-row.next .set-main { background: color-mix(in srgb, var(--accent) 16%, var(--card)); }
+html[data-theme="light"] .set-row.next .set-main { background: color-mix(in srgb, var(--accent) 10%, var(--card)); }
 .set-no {
   height: 44px; background: none;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -1090,12 +1113,12 @@ html[data-theme="light"] {
 
 /* Fertige Uebung klappt zu einer Zeile zusammen: gruener Haken und die abgehakten Saetze.
    Antippen klappt sie auf, der Pfeil einer fertigen Karte wieder zu.
-   Zugeklappt ist die ganze Karte gruen getoent wie die abgehakten Saetze, mit feinem Rahmen im Gruen
-   des Hakens; die Farbe kommt mit dem Zuklappen und geht beim Aufklappen wieder. */
+   Zugeklappt ist die ganze Karte gruen getoent wie die abgehakten Saetze; die Farbe kommt mit dem
+   Zuklappen und geht beim Aufklappen wieder. */
 .ex-card { transition: background-color 280ms var(--ease), box-shadow 280ms var(--ease); }
 .ex-sum { display: none; align-items: flex-start; gap: 6px; margin-top: 3px; font-size: 14px; line-height: 1.35; color: var(--text-2); font-variant-numeric: tabular-nums; }
 .ex-sum svg { width: 16px; height: 16px; flex: none; margin-top: 1px; color: var(--good); stroke-width: 2.6; }
-.ex-card.folded { padding: 10px 14px 11px; cursor: pointer; }
+.ex-card.folded { padding: 10px 14px 11px; cursor: pointer; background: color-mix(in srgb, var(--good) 14%, var(--card)); }
 .ex-card.folded .ex-name { font-size: 16px; }
 /* Kompakte Zeile: der Menueknopf ragt in den Rand, damit die Namenszeile nur so hoch ist wie der Text */
 .ex-card.folded .ex-title .icon-btn { margin: -8px -8px -8px 0; }
@@ -1824,9 +1847,9 @@ html[data-theme="light"] .bal-fig { --b-mid: #E9A23B; }
    Die Seite selbst bewegt router.js (Zoom aus der Kachel, Schieben, Ueberblenden). Tableiste und
    Statusleisten-Abdeckung stehen still; verschwindet die Leiste (Workout, Editoren), taucht sie nach
    unten ab und kommt federnd wieder. */
-::view-transition-group(tabbar), ::view-transition-group(scrim) { animation: none; }
-::view-transition-old(tabbar), ::view-transition-old(scrim) { display: none; }
-::view-transition-new(tabbar), ::view-transition-new(scrim) { animation: none; }
+::view-transition-group(tabbar), ::view-transition-group(scrim), ::view-transition-group(undo) { animation: none; }
+::view-transition-old(tabbar), ::view-transition-old(scrim), ::view-transition-old(undo) { display: none; }
+::view-transition-new(tabbar), ::view-transition-new(scrim), ::view-transition-new(undo) { animation: none; }
 ::view-transition-old(tabbar):only-child { display: block; animation: vt-bar-out 260ms cubic-bezier(.4, 0, .6, 1) both; }
 ::view-transition-new(tabbar):only-child { animation: vt-bar-in 480ms cubic-bezier(.3, 1.3, .5, 1) both; }
 @keyframes vt-bar-out { to { transform: translateY(150%); opacity: 0; } }
