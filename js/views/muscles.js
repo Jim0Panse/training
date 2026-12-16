@@ -9,7 +9,7 @@ import { bodyModeSeg, getBodyMode, setBodyMode } from '../components/body-card.j
 import { weekSets, recovery, recoveryClasses, RECOVERY_LABEL } from '../lib/muscle-load.js';
 import { MUSCLES, MUSCLE, muscleName } from '../data/muscles.js';
 import { isoWeek, startOfWeek, addDays, fmtDayMonthShort, fmtNum, fmtHours } from '../lib/format.js';
-import { sport, nextSlot, dayLabel, sportLoad, defaultMin, sportIcon, slotMuscles } from '../lib/sport.js';
+import { sport, nextSlot, dayLabel, sportLoad, defaultMin, sportIcon, slotMuscles, eventKind } from '../lib/sport.js';
 import { on, esc } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
@@ -46,7 +46,7 @@ function sportPlanHTML(rec) {
   }
   return `<a class="card card-tap sport-plan mt-12" href="#/sport" data-zoom="sport">
       <span class="icon-disc sport">${icon(sportIcon(sp))}</span>
-      <span class="grow"><span class="sp-k">${esc(sp.name)}\u2003nächstes Training</span>
+      <span class="grow"><span class="sp-k">${esc(sp.name)}\u2003nächstes ${n && n.slot.event ? eventKind(n.slot.event) : 'Training'}</span>
         <span class="row-title">${esc(when)}</span><span class="row-sub">${esc(msg)}</span></span>${icon('chevronRight', 'chev')}
     </a>`;
 }

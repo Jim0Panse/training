@@ -13,6 +13,9 @@
 // - settings.sportLog: [{ id, date: 'YYYY-MM-DD', start: 'HH:MM', min, status: 'done' | 'skipped', slotId }]
 //   Hoechstens ein Eintrag je Tag. 'skipped' merkt sich ein „Nein“, damit die Frage nicht wiederkommt.
 //   slotId: die Einheit, zu der der Eintrag gehoert (fehlt sie, gilt die Einheit am selben Wochentag).
+// - settings.sportEvents: Spiele und Turniere [{ id, kind: 'spiel' | 'turnier', name, place, date: 'YYYY-MM-DD',
+//   days (1-3), start, end, week }]. week: die Woche gilt als Turnierwoche (lib/plan.js). An ihren Tagen
+//   ersetzen sie die festen Trainingszeiten (slotsOn), auch fuer Start-Karte und Erholung.
 // - settings.sportCustom: eigene Sportarten [{ id, name, icon, primary, secondary, intensity }], damit
 //   ihre Muskeln beim Wechsel zu einer anderen Sportart nicht verloren gehen.
 //
@@ -83,10 +86,41 @@ export function slotMuscles(s, sp = sport()) {
 }
 export const intensityLabel = (v) => (INTENSITY.find(([k]) => k === v) || INTENSITY[1])[1];
 
-/** Einheit eines Eintrags: ueber slotId, sonst die am selben Wochentag mit der naechstgelegenen Startzeit */
+// ---------- Spiele und Turniere ----------
+export const EVENT_KIND = { spiel: 'Spiel', turnier: 'Turnier' };
+export const eventKind = (e) => EVENT_KIND[e.kind] || EVENT_KIND.turnier;
+const savedEvents = () => (Array.isArray(db.state.settings.sportEvents) ? db.state.settings.sportEvents : []);
+/** Alle Termine, der frueheste zuerst; ohne Hauptsport keine (sie bleiben aber gespeichert) */
+export function sportEvents() {
+  if (!sport()) return [];
+  return [...savedEvents()].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : toMin(a.start) - toMin(b.start)));
+}
+export const eventTitle = (e) => (e.name || '').trim() || eventKind(e);
+/** Letzter Tag eines Termins (dateKey) */
+export const eventEnd = (e) => dateKey(addDays(fromKey(e.date), (e.days || 1) - 1));
+export const eventsOn = (key) => sportEvents().filter((e) => e.date <= key && key <= eventEnd(e));
+/** Termin in der Form einer Trainingseinheit: zaehlt als intensives Training mit den Muskeln des Sports */
+export const eventSlot = (e, key) => ({
+  id: `ev:${e.id}`, event: e, first: key === e.date, day: weekdayIdx(fromKey(key)), start: e.start, end: e.end,
+  name: eventTitle(e), place: e.place || '', intensity: 'intensiv',
+});
+
+/** Termin anlegen (ohne id) oder aendern */
+export async function saveEvent(ev) {
+  const e = { ...ev, id: ev.id || uid() };
+  await db.saveSettings({ sportEvents: [...savedEvents().filter((x) => x.id !== e.id), e] });
+  return e;
+}
+export async function removeEvent(id) {
+  await db.saveSettings({ sportEvents: savedEvents().filter((x) => x.id !== id) });
+}
+
+/** Einheit eines Eintrags: ueber slotId, sonst Spiel oder Turnier des Tags, sonst die am selben Wochentag mit der naechstgelegenen Startzeit */
 export function slotOf(e, sp = sport()) {
   if (!sp || !e || !Array.isArray(sp.schedule)) return null;
   if (e.slotId) { const s = sp.schedule.find((x) => x.id === e.slotId); if (s) return s; }
+  const evs = eventsOn(e.date);
+  if (evs.length) return eventSlot(evs.find((x) => `ev:${x.id}` === e.slotId) || evs[0], e.date);
   const day = weekdayIdx(fromKey(e.date));
   const t = toMin(e.start || '18:00');
   let best = null;
@@ -157,11 +191,16 @@ export function sportDays() {
 // ---------- Trainingszeiten ----------
 export const entryOn = (key) => sportLog().find((e) => e.date === key) || null;
 
-/** Trainingszeiten an diesem Tag, nach Beginn sortiert; eine Zeit gilt erst ab dem Tag, an dem sie eingetragen wurde */
+/**
+ * Trainingszeiten an diesem Tag, nach Beginn sortiert; eine Zeit gilt erst ab dem Tag, an dem sie eingetragen
+ * wurde. Ein Spiel oder Turnier ersetzt sie.
+ */
 export function slotsOn(date, sp = sport()) {
   if (!sp || !Array.isArray(sp.schedule)) return [];
   const i = weekdayIdx(date);
   const key = dateKey(date);
+  const evs = eventsOn(key);
+  if (evs.length) return evs.map((e) => eventSlot(e, key));
   return sp.schedule.filter((s) => s.day === i && (!s.from || s.from <= key)).sort((a, b) => toMin(a.start) - toMin(b.start));
 }
 

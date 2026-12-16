@@ -1,60 +1,64 @@
-// Wochenplan: die ganze Woche von Montag bis Sonntag, Workouts mit festem Tag und die Trainingszeiten des
-// Hauptsports zusammen. Tipp auf einen Tag oeffnet sein Blatt zum Planen. Darunter die Bewertung nach
-// der Muskelbalance (lib/plan.js): welche Muskeln der Plan vernachlaessigt oder ueberlastet.
+// Wochenplan: eine Woche von Montag bis Sonntag, Workouts mit festem Tag und die Trainingszeiten, Spiele und
+// Turniere des Hauptsports zusammen; Pfeile oder Wischen fuehren in spaetere Wochen. Tipp auf einen Tag oeffnet
+// sein Blatt zum Planen. Darunter Spiele und Turniere und die Bewertung: in normalen Wochen nach der
+// Muskelbalance (lib/plan.js), vor einem Spiel oder Turnier die Frage, ob man bis dahin erholt ist.
 
 import * as db from '../db.js';
 import { topbar } from '../components/header.js';
-import { openSheet } from '../components/sheet.js';
 import { bodyMapHTML, legendBalance } from '../components/body-map.js';
 import { findingHTML, stripHTML } from '../components/balance-parts.js';
-import { planDay, boxHTML, conflictsHTML, adviceHTML, takeMove } from '../components/plan-parts.js';
-import { analyzePlan, planDays, planStatus, isOver, hasPlan, sportUnitsOn, toggleDay, weekDone, PLAN_COUNT_LABEL } from '../lib/plan.js';
+import { boxHTML, bits, slotHTML, unitHTML, dayRowHTML, openDaySheet, conflictsHTML, adviceHTML, takeMove } from '../components/plan-parts.js';
+import { openEventSheet } from '../components/event-sheet.js';
+import { analyzePlan, analyzeWeek, weekPlan, planStatus, isOver, hasPlan, hasEventPlan, workoutsOn, nameList, PLAN_COUNT_LABEL } from '../lib/plan.js';
 import { byNeed, topFindings } from '../lib/balance.js';
-import { sport, sportIcon, weekdayIdx, WEEKDAYS, WEEKDAYS_SHORT } from '../lib/sport.js';
-import { templateKind, KIND_LABEL } from '../lib/workout.js';
-import { templateMinutes, fmtEstimate } from '../lib/estimate.js';
-import { isoWeek, dateKey } from '../lib/format.js';
-import { on, esc } from '../lib/dom.js';
+import { sport, sportEvents, eventTitle, eventEnd, weekdayIdx, WEEKDAYS } from '../lib/sport.js';
+import { isoWeek, dateKey, fromKey, startOfWeek, addDays, dayDiff, fmtDateShort, fmtDayMonthShort } from '../lib/format.js';
+import { pager } from '../lib/pager.js';
+import { on, esc, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
-import { openSlotSheet, openUnitSheet } from './sport.js';
 
-const bits = (list) => list.filter(Boolean).map((x) => `<span class="nowrap">${esc(x)}</span>`).join('\u2003');
-const workoutSub = (t) => bits([KIND_LABEL[templateKind(t)], fmtEstimate(templateMinutes(t))]);
-
-/** Zeile unter der Kopfleiste: „KW 51  4 Workouts  2× Badminton  1 Tag frei“ */
-function summaryText(res) {
-  const sp = sport();
-  return [`KW ${isoWeek(new Date()).week}`, res.workouts ? `${res.workouts} ${res.workouts === 1 ? 'Workout' : 'Workouts'}` : 'Noch kein Workout', res.units ? `${res.units}× ${sp.name}` : '',
-    res.freeDays ? `${res.freeDays} ${res.freeDays === 1 ? 'Tag' : 'Tage'} frei` : 'Kein Tag frei'].filter(Boolean).join('\u2003');
-}
+const MAX_WEEKS = 52; // so weit voraus laesst sich blaettern
+let rememberedWeek = null;
 
 // ---------- Woche ----------
-function itemHTML(kind, title, sub, done, on = null) {
-  return `<span class="plan-item">${boxHTML(kind, done)}
-      <span class="grow"><span class="row-title">${esc(title)}</span><span class="row-sub">${sub}</span></span>
-      ${done ? `<span class="plan-ok">${on == null ? '' : `${WEEKDAYS_SHORT[on]} `}erledigt</span>` : ''}</span>`;
+/** Zeile ueber der Woche: „4 Workouts  2× Badminton  1 Tag frei“ */
+function summaryText(wp) {
+  const n = wp.slots.length;
+  const units = wp.days.reduce((a, d) => a + d.units.filter((u) => !u.s.event).length, 0);
+  const free = wp.days.filter((d) => !d.slots.length && !d.units.length).length;
+  return [n ? `${n} ${n === 1 ? 'Workout' : 'Workouts'}` : 'Noch kein Workout', units ? `${units}× ${sport().name}` : '',
+    free ? `${free} ${free === 1 ? 'Tag' : 'Tage'} frei` : 'Kein Tag frei'].filter(Boolean).join('\u2003');
 }
 
-function dayHTML(i, now, done) {
-  const sp = sport();
-  const d = planDay(i, now, done);
-  const items = [
-    ...d.workouts.map((w) => itemHTML('gym', w.t.name, workoutSub(w.t), w.done, w.on === i ? null : w.on)), // an einem anderen Tag gemacht: „Mo erledigt“
-    ...d.units.map(({ s, done: ok, skipped }) => itemHTML('sport', (s.name || '').trim() || sp.name,
-      bits([`${s.start}–${s.end} Uhr`, (s.name || '').trim() ? sp.name : '', (s.place || '').trim(), skipped ? 'nicht dabei' : '']), ok)),
-  ];
-  const today = i === weekdayIdx(now);
-  return `<button class="row plan-day ${today ? 'today' : ''}" type="button" data-day="${i}">
-      <span class="plan-date"><small>${WEEKDAYS_SHORT[i]}</small><strong>${d.date.getDate()}</strong></span>
-      <span class="plan-items">${items.join('') || '<span class="plan-free">Frei</span>'}</span>
-      ${icon('chevronRight', 'chev')}
-    </button>`;
+const inWeeks = (week) => { const n = dayDiff(startOfWeek(new Date()), week) / 7; return n === 0 ? 'Diese Woche' : n === 1 ? 'Nächste Woche' : `In ${n} Wochen`; };
+
+/** Turnierwoche: welcher Plan gilt, mit Weg zum Festlegen */
+function eventWeekHTML(wp) {
+  if (!wp.eventWeek) return '';
+  const own = hasEventPlan();
+  return `<a class="card card-tap plan-ev" href="#/wochenplan/turnier">${boxHTML('event', false)}
+      <span class="grow"><span class="row-title">Turnierwoche</span><span class="row-sub">${own ? 'Es gilt dein Plan für Turnierwochen.' : 'Noch gilt dein normaler Plan.'}</span></span>
+      <span class="plan-take">${own ? 'Ändern' : 'Festlegen'}</span></a>`;
 }
 
-function weekHTML(now) {
-  const done = weekDone(now);
-  return `<div class="list plan-week">${WEEKDAYS.map((_, i) => dayHTML(i, now, done)).join('')}</div>`;
+function weekHTML(wp, now) {
+  return WEEKDAYS.map((_, i) => dayRowHTML(i, [...wp.days[i].slots.map(slotHTML), ...wp.days[i].units.map(unitHTML)],
+    { date: wp.days[i].date, today: wp.current && i === weekdayIdx(now) })).join('');
+}
+
+// ---------- Spiele und Turniere ----------
+function eventsHTML(now) {
+  const list = sportEvents().filter((e) => eventEnd(e) >= dateKey(now));
+  const rows = list.map((e) => `<button class="row" type="button" data-event="${esc(e.id)}">${boxHTML('event', false)}
+      <span class="grow"><span class="row-title">${esc(eventTitle(e))}</span><span class="row-sub">${bits([
+    `${fmtDateShort(fromKey(e.date))}${e.days > 1 ? ` bis ${fmtDateShort(fromKey(eventEnd(e)))}` : ''}`, `${e.start}–${e.end} Uhr`, (e.place || '').trim()])}</span></span>${icon('chevronRight', 'chev')}</button>`).join('');
+  const days = WEEKDAYS.filter((_, i) => workoutsOn(i, 'event').length);
+  return `<div class="list">${rows}
+      <button class="row add-row" type="button" data-event-add>${icon('plus')}<span class="grow">Spiel oder Turnier eintragen</span></button>
+      <a class="row" href="#/wochenplan/turnier"><span class="grow"><span class="row-title">Plan für Turnierwochen</span><span class="row-sub">${
+  !hasEventPlan() ? 'Noch nicht festgelegt' : days.length ? `Workouts am ${nameList(days, 7)}` : 'Ohne Workouts'}</span></span>${icon('chevronRight', 'chev')}</a>
+    </div>`;
 }
 
 // ---------- Bewertung ----------
@@ -82,78 +86,85 @@ function ratingHTML(res) {
       <div class="mt-12">${legendBalance({ plan: true })}</div>
       <p class="st-hint">Muskel antippen für Details</p>
     </section>
-    <p class="st-foot">Gezählt werden die geplanten Sätze deiner Kraftübungen${res.sportCounts ? ` und ${esc(sport().name)}` : ''} in einer Woche. „Überlastet“ heißt: kommt noch müde wieder dran oder liegt über dem Zielbereich.</p>`;
+    <p class="st-foot">Gezählt werden die geplanten Sätze deiner Kraftübungen${res.sportCounts ? ` und ${esc(sport().name)}` : ''} in einer ${res.weeks > 1 ? 'typischen Woche, bei Workouts im Wechsel im Schnitt' : 'Woche'}. „Überlastet“ heißt: kommt noch müde wieder dran oder liegt über dem Zielbereich.</p>`;
 }
 
-// ---------- Blatt eines Tages ----------
-/** Workouts an- und abwaehlen (gilt sofort), Trainingszeiten des Hauptsports oeffnen oder hinzufuegen */
-function openDaySheet(day) {
-  const s = openSheet({ title: WEEKDAYS[day], cls: 'plan-sheet', onClose: () => off() });
-  const draw = () => {
-    if (s.closed) return;
-    const sp = sport();
-    const rows = db.state.templates.map((t) => {
-      const days = planDays(t);
-      const isOn = days.includes(day);
-      const other = days.filter((d) => d !== day).map((d) => WEEKDAYS_SHORT[d]);
-      return `<button class="row pick-row" type="button" data-pick="${esc(t.id)}" aria-pressed="${isOn}">
-          <span class="pick-dot ${isOn ? 'on' : ''}">${isOn ? icon('check') : ''}</span>
-          <span class="grow"><span class="row-title">${esc(t.name)}</span><span class="row-sub">${workoutSub(t)}${other.length ? `\u2003<span class="nowrap">${isOn ? 'auch' : 'am'} ${other.join(', ')}</span>` : ''}</span></span>
-        </button>`;
-    }).join('');
-    const units = sp ? sportUnitsOn(day).map((u) => `<button class="row" type="button" data-unit="${esc(u.id)}">
-          <span class="pbox sport">${icon(sportIcon(sp))}</span>
-          <span class="grow"><span class="row-title">${esc((u.name || '').trim() || sp.name)}</span><span class="row-sub">${bits([`${u.start}–${u.end} Uhr`, (u.place || '').trim()])}</span></span>${icon('chevronRight', 'chev')}
-        </button>`).join('') : '';
-    const y = s.body.scrollTop;
-    s.body.innerHTML = `
-      <p class="sk-label">Workouts</p>
-      <div class="list">${rows || `<button class="row add-row" type="button" data-new>${icon('plus')}<span class="grow">Neues Workout anlegen</span></button>`}</div>
-      ${sp ? `<p class="sk-label">${esc(sp.name)}</p>
-        <div class="list">${units}<button class="row add-row" type="button" data-unit-add>${icon('plus')}<span class="grow">Trainingszeit hinzufügen</span></button></div>` : ''}
-      <button class="btn mt-16" type="button" data-ok>Fertig</button>`;
-    s.body.scrollTop = y;
-  };
-  const off = db.subscribe(draw);
-  draw();
-  s.body.addEventListener('click', (e) => {
-    const t = (q) => e.target.closest(q);
-    if (t('[data-pick]')) toggleDay(t('[data-pick]').dataset.pick, day);
-    else if (t('[data-unit]')) openUnitSheet(t('[data-unit]').dataset.unit);
-    else if (t('[data-unit-add]')) openSlotSheet({ day });
-    else if (t('[data-new]')) { s.close(); navigate('#/vorlage/neu'); }
-    else if (t('[data-ok]')) s.close();
-  });
+/** Woche mit Spiel oder Turnier: Ist man bis dahin erholt? */
+function freshHTML(wk) {
+  const names = nameList([...new Set(wk.events.map((s) => ((s.event.name || '').trim() ? `„${s.name}“` : `zum ${s.name}`)))], 3);
+  const tired = [...new Set(wk.tired.flatMap((c) => c.muscles.map((m) => m.name)))];
+  const conf = conflictsHTML({ conflicts: wk.conflicts, move: null, hint: 'Lege das Workout auf einen anderen Tag oder lass ein paar Sätze weg, wenn du noch müde bist.' });
+  return `<section class="card plan-fresh">
+      <span class="pbox ${tired.length ? 'warn' : 'done'}" aria-hidden="true">${icon(tired.length ? 'warn' : 'check')}</span>
+      <span class="grow"><span class="card-title">${tired.length ? 'Vielleicht noch nicht erholt' : 'Rechtzeitig erholt'}</span>
+        <span class="card-sub">${tired.length ? `Bis ${esc(names)} könnten noch müde sein: ${esc(nameList(tired))}` : `Nach Plan sind deine Muskeln bis ${esc(names)} erholt.`}</span></span>
+    </section>
+    <div class="mt-12">${adviceHTML()}</div>
+    ${conf ? `<h3 class="plan-h3">Zu wenig Erholung</h3>${conf}` : ''}
+    <a class="btn btn-text mt-8" href="#/muskelbalance/plan">Muskelbalance des normalen Plans${icon('chevronRight')}</a>`;
 }
 
 // ---------- Seite ----------
-export function render(root) {
+export function render(root, params, { isBack } = {}) {
   root.classList.add('has-topbar');
   let res = null;
   let dayKey = dateKey(new Date());
+  const thisWeek = () => startOfWeek(new Date());
+  let week = isBack && rememberedWeek && rememberedWeek >= thisWeek() ? rememberedWeek : thisWeek();
+  const canGo = (dir) => (dir < 0 ? week > thisWeek() : week < addDays(thisWeek(), 7 * MAX_WEEKS));
 
   const draw = () => {
     const now = new Date();
-    res = analyzePlan();
+    if (week < thisWeek()) week = thisWeek();
+    rememberedWeek = week;
+    const wp = weekPlan(week, now);
+    const wk = wp.events.length ? analyzeWeek(wp, now) : null;
+    const fresh = wk && wk.events.length;
+    res = fresh ? null : analyzePlan();
     root.innerHTML = `
       ${topbar({ title: 'Wochenplan', back: '#/start' })}
-      <p class="st-period">${esc(summaryText(res))}</p>
-      <div class="mt-12">${weekHTML(now)}</div>
-      <p class="field-hint set-hint">${hasPlan() ? 'Tippe auf einen Tag, um ihn zu planen. Der Haken zeigt, was du diese Woche schon gemacht hast.' : 'Tippe auf einen Tag und wähle, was du dann trainierst. Der Plan gilt jede Woche.'}</p>
-      <h2 class="section-title">Bewertung</h2>
-      ${ratingHTML(res)}`;
+      <div class="week-nav">
+        <button class="icon-btn" data-week="-1" ${canGo(-1) ? '' : 'disabled'} aria-label="Vorherige Woche">${icon('chevronLeft')}</button>
+        <div class="label"><strong>${inWeeks(week)}</strong><span>KW ${isoWeek(week).week}\u2003${fmtDayMonthShort(week)} – ${fmtDayMonthShort(addDays(week, 6))}</span></div>
+        <button class="icon-btn" data-week="1" ${canGo(1) ? '' : 'disabled'} aria-label="Nächste Woche">${icon('chevronRight')}</button>
+      </div>
+      ${eventWeekHTML(wp)}
+      <div class="list plan-week">${weekHTML(wp, now)}</div>
+      <p class="st-period plan-sum">${esc(summaryText(wp))}</p>
+      <p class="field-hint set-hint">${hasPlan() ? 'Tippe auf einen Tag, um ihn zu planen. ' + (wp.mode === 'event' ? 'Die Workouts gelten dann in jeder Turnierwoche.' : 'Workouts und Trainingszeiten gelten jede Woche.') : 'Tippe auf einen Tag und wähle, was du dann trainierst. Der Plan gilt jede Woche.'}</p>
+      <h2 class="section-title">Spiele und Turniere</h2>
+      ${eventsHTML(now)}
+      <h2 class="section-title">${fresh ? 'Erholung bis zum Termin' : 'Bewertung'}</h2>
+      ${fresh ? freshHTML(wk) : ratingHTML(res)}`;
   };
   // Nur die Seite selbst neu zeichnen, die Scrollposition bleibt
   const redraw = () => { const y = window.scrollY; draw(); window.scrollTo(0, y); };
+  /** Nach dem Eintragen die Woche des Termins zeigen */
+  const showEvent = (e) => { const w = startOfWeek(fromKey(e.date)); if (w >= thisWeek() && w.getTime() !== week.getTime()) { week = w; draw(); window.scrollTo(0, 0); } };
 
   draw();
+  const pg = pager(root, {
+    el: () => root.querySelector('.plan-week'),
+    canGo,
+    go: (dir) => { week = addDays(week, 7 * dir); redraw(); },
+    also: () => [root.querySelector('.week-nav .label')],
+  });
   // Neuer Tag, waehrend die Seite offen ist: „heute“ zieht mit
   const clock = setInterval(() => { if (dateKey(new Date()) !== dayKey) { dayKey = dateKey(new Date()); redraw(); } }, 30000);
   const offs = [
-    on(root, 'click', '[data-day]', (e, b) => openDaySheet(Number(b.dataset.day))),
-    on(root, 'click', '[data-plan-move]', () => takeMove(res.move)),
+    on(root, 'click', '[data-week]', (e, b) => pg.slide(Number(b.dataset.week))),
+    on(root, 'click', '[data-day]', (e, b) => {
+      const day = Number(b.dataset.day);
+      openDaySheet(day, { mode: weekPlan(week).mode, date: addDays(week, day), onEvent: showEvent });
+    }),
+    on(root, 'click', '[data-event]', (e, b) => openEventSheet({ id: b.dataset.event, onSaved: showEvent })),
+    on(root, 'click', '[data-event-add]', () => {
+      if (!sport()) { toast('Wähle zuerst deinen Hauptsport'); navigate('#/sport'); return; }
+      openEventSheet({ date: dateKey(addDays(week, 5)), onSaved: showEvent }); // meist am Samstag
+    }),
+    on(root, 'click', '[data-plan-move]', () => takeMove(res && res.move)),
     on(root, 'click', '[data-muscle]', (e, b) => navigate('#/muskel/' + b.dataset.muscle)),
     db.subscribe(redraw),
   ];
-  return () => { clearInterval(clock); offs.forEach((f) => f()); };
+  return () => { clearInterval(clock); pg.destroy(); offs.forEach((f) => f()); };
 }

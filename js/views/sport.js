@@ -60,7 +60,7 @@ function slotsHTML(sp) {
     </div>
     <p class="field-hint set-hint">${list.length
       ? 'An Trainingstagen fragt die Startseite, ob du hingehst bzw. da warst. Tipp eine Einheit an, um sie zu benennen und Ort, Schwerpunkt, Belastung und Muskeln einzutragen.'
-      : 'Mit festen Zeiten fragt dich die Startseite an Trainingstagen, ob du da warst. Ohne Zeiten trägst du Trainings unten unter „Eingetragen“ nach.'}</p>`;
+      : 'Mit festen Zeiten fragt dich die Startseite an Trainingstagen, ob du da warst. Ohne Zeiten trägst du Trainings unten unter „Eingetragen“ nach.'} Spiele und Turniere trägst du im Wochenplan ein.</p>`;
 }
 
 function logHTML(sp) {

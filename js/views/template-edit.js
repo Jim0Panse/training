@@ -11,7 +11,7 @@ import { icon } from '../lib/icons.js';
 import { navigate, goBack } from '../router.js';
 import { prefill } from './exercise-edit.js';
 import { MOBILITY, MOBILITY_OPTIONS } from '../data/mobility.js';
-import { planDays } from '../lib/plan.js';
+import { planDays, altNewDays } from '../lib/plan.js';
 import { dayChipsHTML, busyText } from '../components/plan-parts.js';
 
 // Entwurf bleibt erhalten, waehrend man zwischendurch eine neue Uebung anlegt
@@ -228,6 +228,7 @@ export function render(root, params, { isBack } = {}) {
     t.cardNote = (t.cardNote || '').trim().replace(/\s+/g, ' ');
     t.warmup = (t.warmup || '').trim().replace(/\s+/g, ' ');
     const before = db.template(t.id);
+    await altNewDays(t.id, planDays(before), planDays(t));
     await db.putTemplate(t);
     // Umbenannt: bisherige Workouts aus dieser Vorlage zeigen im Verlauf den neuen Namen
     // (nur die, deren Name nicht von Hand geaendert wurde)

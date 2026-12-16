@@ -64,6 +64,11 @@ export function validateBackup(d) {
   if (log != null && (!Array.isArray(log) || log.some((e) => !isObj(e) || !/^\d{4}-\d{2}-\d{2}$/.test(e.date)))) {
     fail('Die Sport-Einträge im Backup sind beschädigt.');
   }
+  // Spiele und Turniere (seit 1.17)
+  const evs = d.settings && d.settings.sportEvents;
+  if (evs != null && (!Array.isArray(evs) || evs.some((e) => !isObj(e) || !isStr(e.id) || !/^\d{4}-\d{2}-\d{2}$/.test(e.date) || !isStr(e.start) || !isStr(e.end)))) {
+    fail('Die Spiele und Turniere im Backup sind beschädigt.');
+  }
   const sp = d.settings && d.settings.sport;
   if (sp != null && (!isObj(sp) || !Array.isArray(sp.primary) || !Array.isArray(sp.secondary) || !Array.isArray(sp.schedule))) {
     fail('Der Hauptsport im Backup ist beschädigt.');

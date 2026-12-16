@@ -279,6 +279,8 @@ Schwebende Glas-Tab-Leiste als Pille mit federnder Linse unter dem aktiven Tab. 
 
 ### Wochenplan
 - **Kästchen je Termin:** Hantel auf blauem Grund für Workouts, Sportbild auf Violett für den Hauptsport, grüner Haken für Erledigtes. Dieselben Kästchen stehen auf der Startkarte und in der Wochenliste; heute ist hinterlegt.
+- **Spiel und Turnier:** weißer Pokal auf vollem Violett, damit sie sich vom normalen Training abheben. In Turnierwochen steht über der Woche eine Karte, die sagt, welcher Plan gilt.
+- **Wechsel:** In der Woche steht immer nur das Workout, das dran ist, darunter klein „im Wechsel mit Lower A“. Den Umschalter „Im Wechsel | Beide“ zeigt das Blatt eines Tages erst ab zwei Workouts.
 - **Startknopf:** Mit Plan nennt er das Workout von heute, darunter eine kleinere Zeile („Heute dran“, Dauer). Daneben „Andere“ als graue Karte.
 - **Bewertung:** Urteil, Balkenstreifen und Figur wie in der Muskelbalance. Direkt dabei steht immer der Hinweis „Nur eine Empfehlung: Dein Körpergefühl geht vor.“
 

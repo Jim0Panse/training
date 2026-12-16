@@ -30,6 +30,7 @@ import * as exerciseDetail from './views/exercise-detail.js';
 import * as exerciseEdit from './views/exercise-edit.js';
 import * as sport from './views/sport.js';
 import * as plan from './views/plan.js';
+import * as planEvent from './views/plan-event.js';
 
 export { APP_VERSION } from './version.js';
 
@@ -40,6 +41,7 @@ defineRoutes([
   { pattern: '/workout-auswahl', view: workoutSelect, tab: 'start' },
   { pattern: '/sport', view: sport, tab: 'start' },
   { pattern: '/wochenplan', view: plan, tab: 'start' },
+  { pattern: '/wochenplan/turnier', view: planEvent, tab: 'start' },
   { pattern: '/vorlage/:id', view: templateEdit, tabbar: false },
   { pattern: '/workout', view: activeWorkout, tabbar: false },
   { pattern: '/zusammenfassung/:id', view: summary, tabbar: false },

@@ -7,12 +7,14 @@
 // - sonst: naechster Termin und wann zuletzt, ohne Knoepfe                                  (unten)
 // Nachtragen geht auf der Seite „Hauptsport“. Die ganze Karte fuehrt dorthin (geht aus der Karte auf).
 
-import { sport, cardState, logSport, removeSportEntry, dayLabel, entryStart, entryEnd, sportIcon, occText, slotOf } from '../lib/sport.js';
+import { sport, cardState, logSport, removeSportEntry, dayLabel, entryStart, entryEnd, sportIcon, occText, slotOf, eventKind } from '../lib/sport.js';
 import { fmtRelDay, fmtTime, fromKey, dateKey } from '../lib/format.js';
 import { on, esc, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 
 const btn = (act, label, primary, o) => `<button class="btn btn-sm ${primary ? '' : 'btn-secondary'}" type="button" data-sport="${act}" data-date="${o.date}" data-start="${o.start}" data-min="${o.min}" data-slot="${esc(o.slot ? o.slot.id : '')}">${esc(label)}</button>`;
+/** „beim Training“, „beim Spiel“ oder „beim Turnier“ */
+const atWhat = (slot) => `beim ${slot && slot.event ? eventKind(slot.event) : 'Training'}`;
 const unitName = (o) => (o.slot && (o.slot.name || '').trim()) || '';
 
 /** -> { top: true, wenn die Karte heute etwas fragt (steht dann oben), html } */
@@ -24,12 +26,13 @@ export function sportCard(now = new Date()) {
   switch (st.kind) {
     case 'done': {
       const e = st.entry;
-      const name = (slotOf(e, sp) || {}).name || '';
+      const slot = slotOf(e, sp);
+      const name = (slot && slot.name) || '';
       return { top: false, html: `<section class="card sport-card" data-zoom="sport">
         ${headHTML(sp)}
         <div class="sport-done">
           <span class="sport-check">${icon('check')}</span>
-          <span class="grow"><strong>Heute beim Training</strong><small>${name.trim() ? `${esc(name.trim())}\u2003` : ''}${esc(fmtTime(entryStart(e)))}–${esc(fmtTime(entryEnd(e)))} Uhr\u2003zählt für die Erholung</small></span>
+          <span class="grow"><strong>Heute ${atWhat(slot)}</strong><small>${name.trim() ? `${esc(name.trim())}\u2003` : ''}${esc(fmtTime(entryStart(e)))}–${esc(fmtTime(entryEnd(e)))} Uhr\u2003zählt für die Erholung</small></span>
           <button class="btn-text btn-sm" type="button" data-sport-undo="${esc(e.id)}">Rückgängig</button>
         </div>
       </section>` };
@@ -43,7 +46,7 @@ export function sportCard(now = new Date()) {
     }
     case 'ask': {
       const n = unitName(st.occ);
-      q = 'Warst du beim Training?';
+      q = `Warst du ${atWhat(st.occ.slot)}?`;
       sub = `${dayLabel(st.occ.startAt, now)}${n ? `\u2003${n}` : ''}\u2003${occText(st.occ)}`;
       actions = btn('skip', 'Nein', false, st.occ) + btn('go', 'Ja, war da', true, st.occ);
       break;
@@ -54,7 +57,7 @@ export function sportCard(now = new Date()) {
       const last = l ? `zuletzt ${fmtRelDay(fromKey(l.date), now)}` : '';
       if (nx) {
         const n = unitName(nx);
-        q = `Nächstes Training: ${dayLabel(nx.startAt, now)}`;
+        q = `Nächstes ${nx.slot.event ? eventKind(nx.slot.event) : 'Training'}: ${dayLabel(nx.startAt, now)}`;
         sub = [n, occText(nx), last].filter(Boolean).join('\u2003');
       } else if ((sp.schedule || []).length) {
         q = 'Kein Training in den nächsten Tagen';

@@ -1,37 +1,74 @@
-// Wochenplan: Workouts mit festen Wochentagen, zusammen mit den Trainingszeiten des Hauptsports.
+// Wochenplan: Workouts mit festen Wochentagen, zusammen mit den Trainingszeiten, Spielen und Turnieren des
+// Hauptsports.
 //
-// Die Tage liegen an der Vorlage selbst: template.days = [0 … 6] (0 = Montag). So kommen sie ohne
-// Extra-Aufwand ins Backup und verschwinden mit der Vorlage. Die Sport-Termine stehen weiter in
-// settings.sport.schedule (lib/sport.js); der Plan zeigt sie nur mit an.
+// Es gibt zwei Plaene (mode): 'normal' gilt jede Woche, 'event' in Turnierwochen, sobald man ihn festgelegt
+// hat. Die Tage liegen an der Vorlage selbst: template.days bzw. template.eventDays = [0 … 6] (0 = Montag).
+// So kommen sie ohne Extra-Aufwand ins Backup und verschwinden mit der Vorlage. Dazu settings.plan:
+// { alt: [tage], event: true | false, eventAlt: [tage] }. alt: An diesen Tagen wechseln sich die Workouts
+// ab, statt alle dran zu sein (z. B. Lower A/B).
+//
+// Wechsel: Dran ist immer das Workout, dessen letztes Mal am laengsten her ist. Fuer spaetere Tage und Wochen
+// rechnet weekPlan() vor, als wuerde bis dahin alles nach Plan gemacht. Es wird nichts gespeichert: Macht man
+// ein anderes Workout als vorgeschlagen, stimmt die Reihenfolge trotzdem.
+//
+// Die Sport-Termine stehen in settings.sport.schedule und settings.sportEvents (lib/sport.js). Eine Woche mit
+// einem Termin, der week gesetzt hat, ist eine Turnierwoche.
 //
 // Bewertung (analyzePlan): dieselbe Rechnung wie die Muskelbalance (lib/balance.js), nur mit den geplanten
-// statt den erledigten Saetzen einer Woche. Der Hauptsport zaehlt bei den Saetzen mit, wenn er das laut
-// Einstellung soll. Dazu eine Probe der Erholung (lib/muscle-load.js): Die Woche laeuft im Kreis, und fuer
-// jede Einheit wird geschaut, welche Muskeln von den Einheiten davor noch ermuedet sind.
+// statt den erledigten Saetzen. Wechseln sich Workouts ab, zaehlt der Schnitt ueber einen ganzen Durchlauf. Der
+// Hauptsport zaehlt bei den Saetzen mit, wenn er das laut Einstellung soll. Dazu eine Probe der Erholung
+// (lib/muscle-load.js): Der Durchlauf laeuft im Kreis, und fuer jede Einheit wird geschaut, welche Muskeln
+// von den Einheiten davor noch ermuedet sind. Fuer Wochen mit Spiel oder Turnier prueft analyzeWeek() nur das.
 
 import * as db from '../db.js';
 import { MUSCLE } from '../data/muscles.js';
-import { muscleSets, fatigueAfter, TIRED } from './muscle-load.js';
+import { muscleSets, sessionMuscleSets, fatigueAfter, TIRED } from './muscle-load.js';
 import { newTally, tallyLoad, tallyWorkout, evaluateTally, volumeNote } from './balance.js';
-import { sport, unitMuscleSets, slotMin, toMin, weekdayIdx } from './sport.js';
+import { sport, unitMuscleSets, slotMin, toMin, weekdayIdx, entryOn, sportEvents, eventsOn, eventSlot, eventEnd } from './sport.js';
 import { templateMinutes } from './estimate.js';
-import { startOfWeek, addDays } from './format.js';
+import { startOfWeek, addDays, dateKey } from './format.js';
 
 const DAY = 1440, WEEK = 7 * DAY;  // Minuten
 const DEFAULT_START = 17 * 60;     // Beginn eines Workouts, solange es keine Erfahrungswerte gibt
 const STILL_TIRED = 0.6;           // ab dieser Restermuedung kommt ein Muskel zu frueh wieder dran (etwas ueber TIRED: knappe Faelle nicht melden)
 const MIN_LOAD = 3;                // erst ab so vielen Saetzen in der naechsten Einheit zaehlt ein ermuedeter Muskel
 const GOOD_MOVE = 0.7;              // ein Vorschlag muss die Ueberschneidungen mindestens auf diesen Anteil senken
+const MAX_CYCLE = 6;               // so viele Wochen umfasst ein Durchlauf der Wechsel hoechstens
+const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
 
 // ---------- Tage ----------
+const FIELD = { normal: 'days', event: 'eventDays' };
+const ALT = { normal: 'alt', event: 'eventAlt' };
+const cleanDays = (d) => [...new Set((Array.isArray(d) ? d : []).filter((x) => Number.isInteger(x) && x >= 0 && x <= 6))].sort((a, b) => a - b);
+const planCfg = () => db.state.settings.plan || {};
+
 /** Wochentage einer Vorlage, aufsteigend (0 = Montag) */
-export function planDays(t) {
-  const d = t && Array.isArray(t.days) ? t.days : [];
-  return [...new Set(d.filter((x) => Number.isInteger(x) && x >= 0 && x <= 6))].sort((a, b) => a - b);
-}
+export const planDays = (t, mode = 'normal') => cleanDays(t && t[FIELD[mode]]);
 
 /** Workouts an einem Wochentag, in der Reihenfolge der Auswahl */
-export const workoutsOn = (day) => db.state.templates.filter((t) => planDays(t).includes(day));
+export const workoutsOn = (day, mode = 'normal') => db.state.templates.filter((t) => planDays(t, mode).includes(day));
+
+/** Wechseln sich die Workouts an diesem Tag ab? (zaehlt erst ab zwei) */
+export const isAlt = (day, mode = 'normal') => cleanDays(planCfg()[ALT[mode]]).includes(day);
+export async function setAlt(day, on, mode = 'normal') {
+  if (isAlt(day, mode) === on) return;
+  const days = cleanDays(planCfg()[ALT[mode]]).filter((d) => d !== day);
+  await db.saveSettings({ plan: { ...planCfg(), [ALT[mode]]: cleanDays(on ? [...days, day] : days) } });
+}
+
+/** Was an einem Wochentag ansteht: je Workout ein Platz, im Wechsel einer fuer alle -> [{ day, ts, alt }] */
+export function daySlots(day, mode = 'normal') {
+  const ts = workoutsOn(day, mode);
+  return ts.length > 1 && isAlt(day, mode) ? [{ day, ts, alt: true }] : ts.map((t) => ({ day, ts: [t], alt: false }));
+}
+
+/** Name eines Platzes: „Lower A/B“, sonst „Lower A / Beine“ */
+export function slotName(ts) {
+  const words = ts.map((t) => t.name.trim().split(/\s+/));
+  const base = words[0].slice(0, -1).join(' ');
+  const same = ts.length > 1 && base && words.every((w) => w.slice(0, -1).join(' ') === base);
+  return same ? `${base} ${words.map((w) => w[w.length - 1]).join('/')}` : ts.map((t) => t.name).join(' / ');
+}
 
 /** Feste Trainingszeiten des Hauptsports an einem Wochentag */
 export function sportUnitsOn(day) {
@@ -39,60 +76,127 @@ export function sportUnitsOn(day) {
   return ((sp && sp.schedule) || []).filter((s) => s.day === day).sort((a, b) => toMin(a.start) - toMin(b.start));
 }
 
-export const hasPlan = () => db.state.templates.some((t) => planDays(t).length);
+/** Hat man einen eigenen Plan fuer Turnierwochen festgelegt? (er darf auch leer sein) */
+export const hasEventPlan = () => planCfg().event === true;
+export const hasPlan = () => db.state.templates.some((t) => planDays(t).length || (hasEventPlan() && planDays(t, 'event').length));
 
-export async function setDays(id, days) {
+export async function setDays(id, days, mode = 'normal') {
   const t = db.template(id);
-  if (t) await db.putTemplate({ ...t, days: planDays({ days }) });
+  if (t) await db.putTemplate({ ...t, [FIELD[mode]]: cleanDays(days) });
 }
 
-export async function toggleDay(id, day) {
-  const days = planDays(db.template(id));
-  await setDays(id, days.includes(day) ? days.filter((d) => d !== day) : [...days, day]);
-}
-
-// ---------- Stand dieser Woche ----------
 /**
- * Welche geplanten Workouts sind diese Woche erledigt? -> Map „vorlage|tag“ -> Tag, an dem es war.
- * Zuerst zaehlt der geplante Tag selbst. Ein Workout an einem anderen Tag hakt den ersten noch offenen
- * Termin derselben Vorlage ab (nachgeholt oder vorgezogen).
+ * Nach dem Speichern neuer Tage: Kommt an einem Tag ein zweites Workout dazu, wechseln sich die beiden ab. Das
+ * ist der uebliche Fall; im Blatt des Tages laesst es sich umstellen.
  */
-export function weekDone(now = new Date()) {
-  const from = startOfWeek(now).getTime(), to = addDays(startOfWeek(now), 7).getTime();
-  const byTpl = new Map();
-  db.doneSessions().forEach((s) => {
-    const d = new Date(s.startedAt);
-    if (!s.templateId || d.getTime() < from || d.getTime() >= to) return;
-    if (!byTpl.has(s.templateId)) byTpl.set(s.templateId, new Set());
-    byTpl.get(s.templateId).add(weekdayIdx(d));
-  });
-  const out = new Map();
-  for (const [id, days] of byTpl) {
-    const plan = planDays(db.template(id));
-    const open = plan.filter((d) => !days.has(d));
-    plan.filter((d) => days.has(d)).forEach((d) => out.set(`${id}|${d}`, d));
-    [...days].filter((d) => !plan.includes(d)).forEach((d) => { if (open.length) out.set(`${id}|${open.shift()}`, d); });
+export async function altNewDays(id, before, after, mode = 'normal') {
+  for (const d of after.filter((x) => !before.includes(x))) {
+    if (workoutsOn(d, mode).filter((t) => t.id !== id).length === 1) await setAlt(d, true, mode);
   }
-  return out;
+}
+
+export async function toggleDay(id, day, mode = 'normal') {
+  const before = planDays(db.template(id), mode);
+  const after = before.includes(day) ? before.filter((d) => d !== day) : [...before, day];
+  await altNewDays(id, before, after, mode);
+  await setDays(id, after, mode);
+}
+
+/** Plan fuer Turnierwochen anlegen, als Kopie des normalen oder leer */
+export async function createEventPlan(copy) {
+  for (const t of db.state.templates) {
+    const days = copy ? planDays(t) : [];
+    if (days.join() !== planDays(t, 'event').join()) await setDays(t.id, days, 'event');
+  }
+  await db.saveSettings({ plan: { ...planCfg(), event: true, eventAlt: copy ? cleanDays(planCfg().alt) : [] } });
+}
+export async function removeEventPlan() {
+  await db.saveSettings({ plan: { ...planCfg(), event: false, eventAlt: [] } });
+  for (const t of db.state.templates) if (planDays(t, 'event').length) await setDays(t.id, [], 'event');
+}
+
+// ---------- Eine bestimmte Woche ----------
+/** Spiele und Turniere der Woche ab start */
+export function weekEvents(start) {
+  const a = dateKey(start), b = dateKey(addDays(start, 6));
+  return sportEvents().filter((e) => e.date <= b && eventEnd(e) >= a);
+}
+const isEventWeek = (start) => weekEvents(start).some((e) => e.week);
+const weekMode = (start) => (hasEventPlan() && isEventWeek(start) ? 'event' : 'normal');
+
+/** Aus ts das Workout, dessen letztes Mal am laengsten her ist (nie gemacht zuerst, dann nach der Auswahl) */
+const longestAgo = (ts, last) => ts.reduce((a, t) => ((last.get(t.id) || 0) < (last.get(a.id) || 0) ? t : a));
+
+/** Plaetze einer Woche belegen; last (Vorlage -> Zeitpunkt) laeuft dabei mit, als wuerde alles nach Plan gemacht */
+function fillWeek(start, now, last) {
+  const mode = weekMode(start);
+  const slots = ALL_DAYS.flatMap((d) => daySlots(d, mode));
+  const current = start.getTime() === startOfWeek(now).getTime();
+  const today = current ? weekdayIdx(now) : -1;
+  if (current) {
+    // Erledigte abhaken: zuerst am geplanten Tag selbst, dann der erste noch offene Platz desselben Workouts
+    // (nachgeholt oder vorgezogen)
+    const seen = new Set();
+    const mine = db.doneSessions().filter((s) => s.templateId && new Date(s.startedAt) >= start)
+      .map((s) => ({ id: s.templateId, day: weekdayIdx(new Date(s.startedAt)) }))
+      .filter((x) => { const k = `${x.id}|${x.day}`; return !seen.has(k) && seen.add(k); });
+    const take = (x, same) => {
+      const s = slots.find((y) => !y.t && (!same || y.day === x.day) && y.ts.some((t) => t.id === x.id));
+      if (s) { s.t = s.ts.find((t) => t.id === x.id); s.done = true; s.on = x.day; }
+      return !s;
+    };
+    mine.filter((x) => take(x, true)).forEach((x) => take(x, false));
+  }
+  for (const s of slots) {
+    if (s.t) continue;
+    s.done = false;
+    s.t = longestAgo(s.ts, last);
+    if (s.day >= today) last.set(s.t.id, addDays(start, s.day).getTime() + 1); // verpasste bleiben dran
+  }
+  return { start, mode, current, slots };
 }
 
 /**
- * Was ist heute dran? -> { items: Workouts heute, open: das erste noch offene oder null,
- * next: { t, day, inDays } das naechste offene nach heute oder null }
+ * Plan einer Woche (diese oder eine spaetere): welche Workouts an welchem Tag, dazu Training, Spiele und
+ * Turniere. -> { start, current, mode, eventWeek, events, slots, days: [{ date, slots, units }] }
+ * slots: [{ day, ts, alt, t: das Workout, done, on: Tag, an dem es war }]
+ * units: [{ s: Einheit (s.event bei Spiel oder Turnier), done, skipped }]
+ */
+export function weekPlan(week = new Date(), now = new Date()) {
+  const last = new Map();
+  db.doneSessions().forEach((s) => { if (s.templateId) last.set(s.templateId, Math.max(last.get(s.templateId) || 0, new Date(s.startedAt).getTime())); });
+  const target = startOfWeek(week);
+  let start = startOfWeek(now);
+  let w = fillWeek(start, now, last);
+  while (start < target) { start = addDays(start, 7); w = fillWeek(start, now, last); }
+  w.events = weekEvents(start);
+  w.eventWeek = isEventWeek(start);
+  w.days = ALL_DAYS.map((day) => {
+    const date = addDays(start, day), key = dateKey(date);
+    const e = entryOn(key), evs = eventsOn(key);
+    const units = evs.length ? evs.map((x) => eventSlot(x, key)) : sportUnitsOn(day);
+    return { date, slots: w.slots.filter((s) => s.day === day), units: units.map((s) => ({ s, done: !!e && e.status === 'done', skipped: !!e && e.status === 'skipped' })) };
+  });
+  return w;
+}
+
+/**
+ * Was ist heute dran? -> { items: Plaetze heute, open: das erste noch offene Workout oder null, events: Spiele
+ * und Turniere heute, next: { t, date, inDays } das naechste offene nach heute (bis zwei Wochen) oder null }
  */
 export function todayPlan(now = new Date()) {
-  const done = weekDone(now);
   const today = weekdayIdx(now);
-  const items = workoutsOn(today);
-  const open = items.find((t) => !done.has(`${t.id}|${today}`)) || null;
+  const weeks = [weekPlan(now, now)];
+  const items = weeks[0].days[today].slots;
   let next = null;
-  for (let i = 1; i <= 7 && !next; i++) {
-    const day = (today + i) % 7;
-    const thisWeek = today + i < 7; // ab Montag beginnt eine neue Woche, dort ist noch nichts erledigt
-    const t = workoutsOn(day).find((x) => !thisWeek || !done.has(`${x.id}|${day}`));
-    if (t) next = { t, day, inDays: i };
+  for (let i = 1; i <= 14 && !next; i++) {
+    const n = Math.floor((today + i) / 7);
+    if (!weeks[n]) weeks[n] = weekPlan(addDays(now, 7 * n), now);
+    const d = weeks[n].days[(today + i) % 7];
+    const s = d.slots.find((x) => !x.done);
+    if (s) next = { t: s.t, date: d.date, inDays: i };
   }
-  return { items, open, next };
+  return { items, open: (items.find((s) => !s.done) || {}).t || null, events: eventsOn(dateKey(now)), next };
 }
 
 // ---------- Erholung im Plan ----------
@@ -108,12 +212,15 @@ function usualStart(t) {
 const planEntries = (t) => (t.items || []).map((it) => [db.exercise(it.exerciseId), it.sets || 0]);
 
 /** Baustein fuer die Wochenprobe: alles, was sich beim Verschieben auf einen anderen Tag nicht aendert */
-const gymBase = (t) => ({ kind: 'gym', t, name: t.name, at: usualStart(t), min: Math.max(20, templateMinutes(t)), load: muscleSets(planEntries(t), { plyo: true }) });
-const sportBase = (s, sp) => ({ kind: 'sport', slot: s, name: (s.name || '').trim() || sp.name, at: toMin(s.start), min: slotMin(s), load: unitMuscleSets(s, slotMin(s), sp) });
+const gymBase = (t) => ({ kind: 'gym', name: t.name, at: usualStart(t), min: Math.max(20, templateMinutes(t)), load: muscleSets(planEntries(t), { plyo: true }) });
+const sportBase = (s, sp) => ({ kind: s.event ? 'event' : 'sport', event: s.event || null, name: (s.name || '').trim() || sp.name, at: toMin(s.start), min: slotMin(s), load: unitMuscleSets(s, slotMin(s), sp) });
 
-/** Termine der Woche mit Beginn und Ende; ueberschneiden sich zwei, beginnt der zweite nach dem ersten */
+/**
+ * Termine mit Beginn und Ende; ueberschneiden sich zwei, beginnt der zweite nach dem ersten.
+ * week: Nummer der Woche im Durchlauf (0 = erste)
+ */
 function layOut(list) {
-  const ev = list.map((x) => ({ ...x, start: x.day * DAY + x.at })).sort((a, b) => a.start - b.start);
+  const ev = list.map((x) => ({ ...x, start: (x.week * 7 + x.day) * DAY + x.at })).sort((a, b) => a.start - b.start);
   ev.forEach((e, i) => {
     if (i && e.start < ev[i - 1].end) e.start = ev[i - 1].end;
     e.end = e.start + e.min;
@@ -124,19 +231,23 @@ function layOut(list) {
 /**
  * Wo trifft eine Einheit auf Muskeln, die von den Einheiten davor noch ermuedet sind?
  * -> { list: [{ to, from: [{ e, gapH }], muscles, earlyH }], strain, rest }
+ * loop: Laenge des Durchlaufs in Wochen, danach geht es von vorn los (0 = laeuft nicht im Kreis)
  * from: was dazu beitraegt, das Wichtigste zuerst; earlyH: um so viele Stunden kommt die Einheit zu frueh.
  * strain: Gesamtmass aller Ueberschneidungen, rest: Restermuedung insgesamt (zum Vergleichen von Plaenen)
  */
-function checkRecovery(list) {
+function checkRecovery(list, loop) {
   const ev = layOut(list);
+  const len = WEEK * loop;
   const out = [];
   let strain = 0, rest = 0;
-  ev.forEach((e, ei) => {
+  ev.forEach((e) => {
+    // Alles aus den sieben Tagen davor; was laenger her ist, spuert man nicht mehr
+    const before = ev.filter((f) => f !== e).map((f) => ({ f, gap: (loop ? (((e.start - f.end) % len) + len) % len : e.start - f.end) / 60 })).filter((x) => x.gap >= 0 && x.gap < 168);
     const muscles = [], share = new Map();
     let earlyH = 0;
     for (const m in e.load) {
       if (e.load[m] < MIN_LOAD || !MUSCLE[m]) continue;
-      const prev = ev.map((f, fi) => ({ f, gap: (((e.start - f.end) % WEEK) + WEEK) % WEEK / 60, use: fi !== ei && f.load[m] > 0 })).filter((x) => x.use);
+      const prev = before.filter((x) => x.f.load[m] > 0);
       const at = (h) => prev.reduce((a, x) => a + fatigueAfter(MUSCLE[m], x.f.load[m], x.gap + h), 0);
       const sum = at(0);
       rest += Math.min(1, sum);
@@ -160,34 +271,36 @@ function checkRecovery(list) {
 }
 
 /**
- * Beste kleine Aenderung gegen die Ueberschneidungen: ein beteiligtes Workout auf einen anderen Tag legen
- * oder den Tag mit einem anderen Workout tauschen. Nur, wenn es deutlich hilft.
- * -> { type: 'move', t, from, to } | { type: 'swap', t, from, t2, to } oder null
+ * Beste kleine Aenderung gegen die Ueberschneidungen: einen beteiligten Platz (ein Workout oder einen Wechsel)
+ * auf einen anderen Tag legen oder den Tag mit einem anderen tauschen. Nur, wenn es deutlich hilft.
+ * -> { type: 'move', a: platz, from, to } | { type: 'swap', a, from, b: platz, to } oder null
  */
-function bestMove(list, strain, conflicts) {
-  const involved = new Set(conflicts.flatMap((c) => [c.to, ...c.from.map((x) => x.e)]).filter((e) => e.kind === 'gym').map((e) => `${e.t.id}|${e.day}`));
-  const gym = list.filter((e) => e.kind === 'gym');
-  const has = (t, day) => gym.some((e) => e.t.id === t.id && e.day === day);
+function bestMove(list, loop, strain, conflicts) {
+  const involved = new Set(conflicts.flatMap((c) => [c.to, ...c.from.map((x) => x.e)]).map((e) => e.slot).filter(Boolean));
+  const gym = [...new Set(list.map((e) => e.slot).filter(Boolean))];
+  const on = (day) => gym.filter((s) => s.day === day);
+  const has = (slot, day) => on(day).some((s) => s.ts.some((t) => slot.ts.includes(t)));
   let best = null;
   const test = (change, next, extra) => {
-    const { strain: s, rest } = checkRecovery(next);
+    const { strain: s, rest } = checkRecovery(next, loop);
     const score = s + rest * 0.1 + extra; // bei Gleichstand gewinnt die gleichmaessigere Woche
     if (s <= strain * GOOD_MOVE && (!best || score < best.score - 1e-9)) best = { ...change, score, left: s };
   };
   for (const g of gym) {
-    if (!involved.has(`${g.t.id}|${g.day}`)) continue;
-    for (let day = 0; day < 7; day++) {
-      if (day === g.day || has(g.t, day)) continue;
+    if (!involved.has(g)) continue;
+    for (const day of ALL_DAYS) {
+      if (day === g.day || has(g, day)) continue;
       const far = Math.min(Math.abs(day - g.day), 7 - Math.abs(day - g.day)) * 0.01;
-      const there = gym.filter((e) => e.day === day);
+      const there = on(day);
       if (!there.length) {
         const busy = list.some((e) => e.kind === 'sport' && e.day === day) ? 0.12 : 0;
-        test({ type: 'move', t: g.t, from: g.day, to: day }, list.map((e) => (e === g ? { ...e, day } : e)), far + busy);
+        test({ type: 'move', a: g, from: g.day, to: day }, list.map((e) => (e.slot === g ? { ...e, day } : e)), far + busy);
       }
       for (const h of there) {
-        if (has(h.t, g.day)) continue;
-        test({ type: 'swap', t: g.t, from: g.day, t2: h.t, to: day },
-          list.map((e) => (e === g ? { ...e, day } : e === h ? { ...e, day: g.day } : e)), far + 0.05);
+        // Ein Wechsel fuellt seinen Tag allein
+        if (has(h, g.day) || ((g.alt || h.alt) && (there.length > 1 || on(g.day).length > 1))) continue;
+        test({ type: 'swap', a: g, from: g.day, b: h, to: day },
+          list.map((e) => (e.slot === g ? { ...e, day } : e.slot === h ? { ...e, day: g.day } : e)), far + 0.05);
       }
     }
   }
@@ -196,14 +309,39 @@ function bestMove(list, strain, conflicts) {
 
 /** Vorgeschlagene Aenderung uebernehmen */
 export async function applyMove(mv) {
-  const swap = (id, a, b) => setDays(id, [...planDays(db.template(id)).filter((d) => d !== a), b]);
-  await swap(mv.t.id, mv.from, mv.to);
-  if (mv.type === 'swap') await swap(mv.t2.id, mv.to, mv.from);
+  const put = async (slot, from, to) => {
+    for (const t of slot.ts) await setDays(t.id, [...planDays(db.template(t.id)).filter((d) => d !== from), to]);
+    await setAlt(to, slot.alt);
+  };
+  await put(mv.a, mv.from, mv.to);
+  if (mv.type === 'swap') await put(mv.b, mv.to, mv.from);
 }
 
 // ---------- Bewertung ----------
+const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+
 /**
- * Geplante Woche bewerten. Gleicher Aufbau wie analyzeBalance (muscles, pairs, suggestions, notes), dazu
+ * Ein ganzer Durchlauf des normalen Plans: so viele Wochen, bis jeder Wechsel einmal herum ist.
+ * -> { weeks, slots, entries: [{ slot, t, week }] }
+ */
+function planCycle() {
+  const slots = ALL_DAYS.flatMap((d) => daySlots(d));
+  const weeks = Math.min(MAX_CYCLE, slots.reduce((n, s) => (n * s.ts.length) / gcd(n, s.ts.length), 1));
+  const last = new Map();
+  const entries = [];
+  let n = 0;
+  for (let w = -weeks; w < weeks; w++) { // ein Durchlauf Anlauf, der zweite zaehlt
+    for (const slot of slots) {
+      const t = longestAgo(slot.ts, last);
+      last.set(t.id, ++n);
+      if (w >= 0) entries.push({ slot, t, week: w });
+    }
+  }
+  return { weeks, slots, entries };
+}
+
+/**
+ * Normalen Plan bewerten. Gleicher Aufbau wie analyzeBalance (muscles, pairs, suggestions, notes), dazu
  * conflicts (zu wenig Erholung), move (Vorschlag dagegen), verdict (Kurzurteil), freeDays.
  * Ein Muskel mit tight: true steht im Plan auf „ueberlastet“, weil er ermuedet wieder drankommt.
  */
@@ -212,37 +350,78 @@ export function analyzePlan() {
   const tally = newTally();
   const tplFreq = new Map();
   const list = [];
-  const busy = new Set();
-  for (const t of db.state.templates) {
-    const days = planDays(t);
-    if (!days.length) continue;
-    tplFreq.set(t.id, days.length);
-    const entries = planEntries(t);
-    const base = gymBase(t);
-    days.forEach((day) => { tallyWorkout(tally, entries); list.push({ ...base, day }); busy.add(day); });
+  const { weeks, slots, entries } = planCycle();
+  const base = new Map();
+  for (const { slot, t, week } of entries) {
+    if (!base.has(t.id)) base.set(t.id, gymBase(t));
+    tplFreq.set(t.id, (tplFreq.get(t.id) || 0) + 1 / weeks);
+    tallyWorkout(tally, planEntries(t));
+    list.push({ ...base.get(t.id), slot, day: slot.day, week });
   }
-  const workouts = list.length;
-  for (const s of (sp && sp.schedule) || []) {
+  const workouts = slots.length;
+  const units = (sp && sp.schedule) || [];
+  for (const s of units) {
     const b = sportBase(s, sp);
-    if (sp.countWeek) tallyLoad(tally, b.load);
-    list.push({ ...b, day: s.day });
-    busy.add(s.day);
+    for (let week = 0; week < weeks; week++) {
+      if (sp.countWeek) tallyLoad(tally, b.load);
+      list.push({ ...b, day: s.day, week });
+    }
   }
-  const { list: conflicts, strain } = checkRecovery(list);
+  const { list: all, strain } = checkRecovery(list, weeks);
+  const conflicts = oncePerDay(all);
   const tight = new Set(conflicts.flatMap((c) => c.muscles.map((m) => m.id)));
-  const { muscles, pairs, suggestions } = evaluateTally(tally, 1, { tplFreq, skip: tight });
+  const { muscles, pairs, suggestions } = evaluateTally(tally, weeks, { tplFreq, skip: tight });
   muscles.forEach((m) => { m.tight = tight.has(m.id); });
   const vol = workouts ? volumeNote(muscles) : null;
   const res = {
-    plan: true, workouts, units: list.length - workouts, freeDays: 7 - busy.size, enough: workouts > 0,
-    sportCounts: !!(sp && sp.countWeek && (sp.schedule || []).length),
+    plan: true, workouts, weeks, enough: workouts > 0,
+    sportCounts: !!(sp && sp.countWeek && units.length),
     muscles, pairs, notes: vol ? [vol] : [], tplFreq,
     suggestions: workouts ? suggestions : [],
     conflicts: workouts ? conflicts : [],
-    move: workouts && conflicts.length ? bestMove(list, strain, conflicts) : null,
+    move: workouts && conflicts.length ? bestMove(list, weeks, strain, conflicts) : null,
   };
   res.verdict = workouts ? verdictOf(res) : null;
   return res;
+}
+
+/** Im Durchlauf mehrfach: dieselbe Einheit am selben Wochentag nur einmal nennen, mit dem staerksten Fall */
+function oncePerDay(conflicts) {
+  const seen = new Set();
+  return conflicts.filter((c) => { const k = `${c.to.name}|${c.to.day}`; return !seen.has(k) && seen.add(k); });
+}
+
+/**
+ * Woche mit Spiel oder Turnier pruefen: Ist man dafuer erholt? Saetze zu zaehlen waere hier irrefuehrend, denn
+ * man trainiert absichtlich weniger. Die Woche davor zaehlt mit, im Kreis laeuft hier nichts.
+ * -> { events: noch kommende Termine [einheit], tired: [konflikt] davor, conflicts: [konflikt] alle }
+ */
+export function analyzeWeek(wp, now = new Date()) {
+  const sp = sport();
+  const today = wp.current ? weekdayIdx(now) : 0;
+  const events = wp.days.slice(today).flatMap((d) => d.units.map((u) => u.s)).filter((s) => s.event && s.first);
+  if (!events.length) return { events, tired: [], conflicts: [] };
+  const list = [];
+  const add = (slots, units, week) => {
+    slots.filter((s) => s.done || week === 0 || s.day >= today) // Verpasstes macht nicht muede
+      .forEach((s) => list.push({ ...gymBase(s.t), day: s.done ? s.on : s.day, week }));
+    units.forEach((s) => list.push({ ...sportBase(s, sp), first: s.first, day: s.day, week }));
+  };
+  add(wp.slots, wp.days.flatMap((d) => d.units.filter((u) => !u.skipped).map((u) => u.s)), 1);
+  const prev = addDays(wp.start, -7);
+  if (wp.current) {
+    // Letzte Woche so, wie sie war
+    list.push(...db.doneSessions().filter((s) => { const d = new Date(s.startedAt); return d >= prev && d < wp.start; }).map((s) => {
+      const d = new Date(s.startedAt);
+      return { kind: 'gym', name: s.name, at: d.getHours() * 60 + d.getMinutes(), min: 60, load: sessionMuscleSets(s, { plyo: true }), day: weekdayIdx(d), week: 0 };
+    }));
+  } else {
+    const p = weekPlan(prev, now);
+    add(p.slots, p.days.flatMap((d) => d.units.map((u) => u.s)), 0);
+  }
+  const conflicts = checkRecovery(list, 0).list
+    .filter((c) => c.to.week === 1 && c.to.day >= today && !(c.to.event && !c.to.first)); // am zweiten Turniertag ist man immer muede
+  return { events, tired: conflicts.filter((c) => c.to.event), conflicts };
 }
 
 /** Zaehlt im Plan als ueberlastet: kommt ermuedet wieder dran oder liegt ueber dem Zielbereich */

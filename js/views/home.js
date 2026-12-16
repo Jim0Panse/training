@@ -13,7 +13,7 @@ import { planCard } from '../components/plan-parts.js';
 import { todayPlan, hasPlan } from '../lib/plan.js';
 import { startWorkout } from '../lib/workout.js';
 import { templateMinutes, fmtEstimate } from '../lib/estimate.js';
-import { sport, doneEntries, WEEKDAYS } from '../lib/sport.js';
+import { sport, doneEntries, eventKind, weekdayIdx, WEEKDAYS } from '../lib/sport.js';
 import { zoomNext } from '../router.js';
 import * as db from '../db.js';
 import { latest, avgChange } from '../lib/bodyweight.js';
@@ -21,7 +21,7 @@ import { sessionVolume, sessionWorkSets } from '../lib/stats.js';
 import { exportBackup, backupDue, daysSinceBackup } from '../lib/backup.js';
 import { icon } from '../lib/icons.js';
 import { on, esc, toast } from '../lib/dom.js';
-import { fmtDayMonthShort, fmtKg, fmtNum, fmtVolume, fmtClock, dateKey, startOfWeek, addDays } from '../lib/format.js';
+import { fmtDateShort, fmtDayMonthShort, fmtKg, fmtNum, fmtVolume, fmtClock, dateKey, startOfWeek, addDays } from '../lib/format.js';
 
 /** Begruessung oben links nach Tageszeit: 4–11 Uhr Morgen, 11–17 Uhr Mittag, sonst Abend */
 export function greeting(d = new Date()) {
@@ -263,7 +263,7 @@ export function render(root) {
  */
 function startHTML(active) {
   if (active) return '';
-  const { items, open, next } = hasPlan() ? todayPlan() : { items: [], open: null, next: null };
+  const { items, open, events, next } = hasPlan() ? todayPlan() : { items: [], open: null, events: [], next: null };
   if (open) {
     const sub = ['Heute dran', fmtEstimate(templateMinutes(open))].filter(Boolean).map((x) => `<span class="nowrap">${esc(x)}</span>`).join('\u2003');
     return `<div class="start-row">
@@ -271,8 +271,8 @@ function startHTML(active) {
         <a class="btn btn-card start-other" href="#/workout-auswahl" data-zoom="workout-auswahl" aria-label="Anderes Workout wählen">${icon('list')}<small>Andere</small></a>
       </div>`;
   }
-  const when = next && (next.inDays === 1 ? 'Morgen' : next.inDays === 7 ? `Nächsten ${WEEKDAYS[next.day]}` : WEEKDAYS[next.day]);
-  const sub = next ? `${items.length ? 'Schon erledigt' : 'Heute frei'}\u2003${when}: ${next.t.name}` : '';
+  const when = next && (next.inDays === 1 ? 'Morgen' : next.inDays < 7 ? WEEKDAYS[weekdayIdx(next.date)] : fmtDateShort(next.date));
+  const sub = next ? `${items.length ? 'Schon erledigt' : events.length ? `Heute ${eventKind(events[0])}` : 'Heute frei'}\u2003${when}: ${next.t.name}` : '';
   return `<a class="btn ${sub ? 'start-btn' : ''}" href="#/workout-auswahl" data-zoom="workout-auswahl">${icon('play')}${sub ? `<span class="start-txt"><strong>Workout starten</strong><small>${esc(sub)}</small></span>` : 'Workout starten'}</a>`;
 }
 

@@ -151,7 +151,7 @@ export function render(root) {
     if (v === 'edit') navigate(`#/vorlage/${t.id}`);
     if (v === 'dup') {
       const order = Math.max(-1, ...db.state.templates.map((x) => x.order ?? 0)) + 1;
-      const copy = { ...JSON.parse(JSON.stringify(t)), id: uid(), name: `${t.name} (Kopie)`, builtIn: false, order, days: [] };
+      const copy = { ...JSON.parse(JSON.stringify(t)), id: uid(), name: `${t.name} (Kopie)`, builtIn: false, order, days: [], eventDays: [] };
       await db.putTemplate(copy);
       toast('Dupliziert');
     }
