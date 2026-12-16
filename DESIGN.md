@@ -268,7 +268,7 @@ Schwebende Glas-Tab-Leiste als Pille mit federnder Linse unter dem aktiven Tab. 
 
 **Kopfleisten:** überall dasselbe Glas wie im Workout: randlos, stark durchscheinend, 3px Weichzeichnung, der Inhalt schimmert beim Scrollen durch. Zurück-Pfeil, Titel und Knöpfe sitzen darauf auf eigenen, dichteren Flächen (Gruppenfläche zu 68 %), der Titel als 34px-Pille wie die Uhr im Workout. Nie deckend, nie mit Trennlinie.
 
-**Übungen:** Filter und „+“ bleiben beim Scrollen oben stehen. Der Titel wandert hinaus, die Suche rollt an seine Stelle, macht den Knöpfen federnd Platz und bildet mit ihnen eine Reihe auf dem Glas der Kopfleisten. Das Faultier verschwindet, bevor sie andockt.
+**Übungen:** Filter und „+“ bleiben beim Scrollen oben stehen. Der Titel wandert hinaus, die Suche rollt an seine Stelle, macht den Knöpfen federnd Platz und bildet mit ihnen eine Reihe auf dem Glas der Kopfleisten. Dort hängt kein Faultier, es würde den Effekt stören.
 
 **Seitenwechsel:** Kacheln und Karten gehen in ihre Seite auf und schrumpfen beim Zurück wieder hinein. Andere Unterseiten schieben sich von rechts herein, die vorige weicht etwas nach links. Tabs blenden mit einem kurzen Zug zur Seite des neuen Tabs über. Tab-Leiste und Statusleiste bleiben dabei stehen.
 
@@ -292,7 +292,7 @@ Schwebende Glas-Tab-Leiste als Pille mit federnder Linse unter dem aktiven Tab. 
 Ein männlicher und ein weiblicher Körper im gleichen Stil: gleiche Muskeln, Linienstärken, Verläufe und Größe. Der weibliche hat eigene, fließende Linien (schmale runde Schultern, schlanke Glieder, weicher Schwung von Taille zu Hüfte) und rundere Muskelformen. Beide sind sachlich und anatomisch, ohne Gesicht, Ohren und Haare.
 
 ### Maskottchen
-Das Faultier hängt an Kacheln und an der Suchleiste und spricht in einer blauen Sprechblase. Es bleibt in jeder Überarbeitung.
+Das Faultier hängt an der Kachel „Diese Woche“, sitzt auf dem Kalender im Verlauf und spricht in einer blauen Sprechblase. Es bleibt in jeder Überarbeitung.
 
 ## Do's and Don'ts
 

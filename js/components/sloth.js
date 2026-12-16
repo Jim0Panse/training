@@ -7,7 +7,7 @@
 //   sleep  schlaeft auf dem Bauch (leere Zustaende); schnarcht, solange die Sprechblase steht
 //   sit    sitzt auf einer Kante, Beine baumeln (Verlauf, oben rechts auf dem Kalender; Sitzhoehe y = 0);
 //          richtet sich auf und laechelt, solange die Sprechblase steht
-//   pullup haengt von hinten gesehen rechts unten an der Suchleiste (Uebungen; Unterkante y = 0) und
+//   pullup (gerade nirgends im Einsatz) haengt von hinten gesehen an einer Kante (Unterkante y = 0) und
 //          macht Klimmzuege: beim Scrollen und beim Antippen je eine Wiederholung (sloth-motion.js
 //          bewegt es ueber pullupPose); dreht den Kopf zur Seite, solange die Sprechblase steht
 // Solange ein Faultier spricht, traegt es die Klasse .speaking (sloth-talk.js); CSS blendet dann

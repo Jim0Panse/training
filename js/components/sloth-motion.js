@@ -1,6 +1,6 @@
 // Faultiere bewegen sich beim Scrollen mit: das haengende pendelt an den Haenden, das sitzende lehnt
-// sich mit und laesst die Unterschenkel baumeln, das stemmende balanciert seine Hantel. Das unter der
-// Suchleiste (Uebungen) macht Klimmzuege, und zwar dann, wenn man es sieht: beim Hochscrollen, sobald
+// sich mit und laesst die Unterschenkel baumeln, das stemmende balanciert seine Hantel. Das in der
+// Haltung pullup (gerade nirgends im Einsatz) macht Klimmzuege, und zwar dann, wenn man es sieht: beim Hochscrollen, sobald
 // es im Bild ist (auch wenn man oben ueber den Rand zieht), und wenn die Seite mit ihm im Bild zur Ruhe
 // kommt; hoechstens einen je Wischer. Beim Runterscrollen rutscht es meist gleich aus dem Bild, darum
 // turnt es dort erst, wenn die Seite steht. Ausserdem beim Antippen. Eine Wiederholung laeuft immer

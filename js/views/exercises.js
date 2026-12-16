@@ -5,7 +5,6 @@
 // alles von position: sticky, also vom Scrollen selbst; hier kommen nur die Zustaende dazu.
 
 import * as db from '../db.js';
-import { sloth } from '../components/sloth.js';
 import { openSheet } from '../components/sheet.js';
 import { MUSCLE_GROUPS } from '../data/muscles.js';
 import { CATEGORIES } from '../data/exercises.js';
@@ -100,13 +99,10 @@ export function render(root) {
     <header class="xd-head">
       <div class="xd-glass" aria-hidden="true"></div>
       <h1 class="title-xl xd-title">Übungen</h1>
-      <div class="search-wrap">
-        <label class="search">${icon('search')}
-          <input class="input" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Übung suchen" value="${esc(ui.q)}" aria-label="Übung suchen">
-          <button class="search-clear ${ui.q ? '' : 'hidden'}" type="button" aria-label="Suche leeren">${icon('close')}</button>
-        </label>
-        ${sloth('pullup', { cls: 'sloth-bar' })}
-      </div>
+      <label class="search">${icon('search')}
+        <input class="input" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Übung suchen" value="${esc(ui.q)}" aria-label="Übung suchen">
+        <button class="search-clear ${ui.q ? '' : 'hidden'}" type="button" aria-label="Suche leeren">${icon('close')}</button>
+      </label>
     </header>
     <div id="ex-list">${listHTML()}</div>`;
 
