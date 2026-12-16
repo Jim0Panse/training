@@ -1,5 +1,6 @@
 // Uebung anlegen / bearbeiten: Name, Muskeln per Figur (1x Haupt, 2x Neben, 3x weg) + Chips,
-// Kategorie, Equipment, Erfassungsart (Vorschlag), Steigerungsschritt, Notiz.
+// Kategorie, Equipment, Erfassungsart (Vorschlag), Steigerungsschritt, Notiz. Ganz unten bei bestehenden
+// Uebungen: Archivieren (schon trainiert) bzw. Loeschen.
 
 import * as db from '../db.js';
 import { bodyMapHTML, applyClasses, legendSelect } from '../components/body-map.js';
@@ -10,7 +11,10 @@ import { confirmSheet } from '../components/sheet.js';
 import { on, esc, uid, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { parseNum, numToInput } from '../lib/format.js';
-import { navigate, goBack } from '../router.js';
+import { navigate, goBack, forgetPage } from '../router.js';
+import { undoBar } from '../components/undo.js';
+import { exerciseUseCount } from '../lib/stats.js';
+import { normalizeGroups } from '../lib/workout.js';
 
 /** Vorbelegung fuer „neue Uebung“ (z. B. Suchbegriff) und Rueckmeldung an die Uebungsauswahl */
 export const prefill = { name: '', onSaved: null };
@@ -18,6 +22,15 @@ export const prefill = { name: '', onSaved: null };
 const NEEDS_PRIMARY = (cat) => cat === 'kraft' || cat === 'plyometrie';
 const WEIGHTED = (t) => t === 'gewicht_wdh' || t === 'zusatzgewicht_wdh';
 const ORDERED_MUSCLES = MUSCLE_GROUPS.flatMap((g) => g.muscles);
+
+/** Uebung aus allen Workouts nehmen -> Funktion, die sie dort wieder einsetzt */
+async function removeFromTemplates(exId) {
+  const tpls = db.state.templates.filter((t) => t.items.some((it) => it.exerciseId === exId));
+  for (const t of tpls) {
+    await db.putTemplate({ ...t, items: normalizeGroups(t.items.filter((it) => it.exerciseId !== exId).map((it) => ({ ...it }))) });
+  }
+  return async () => { for (const t of tpls) if (db.template(t.id)) await db.putTemplate(t); };
+}
 
 let figView = 'front';
 
@@ -65,6 +78,12 @@ export function render(root, params) {
   const summary = () => {
     const names = (arr) => arr.map((m) => MUSCLE[m].name).join(', ') || '–';
     return `<div><span class="field-label">Haupt</span> ${esc(names(d.primary))}</div><div><span class="field-label">Neben</span> ${esc(names(d.secondary))}</div>`;
+  };
+
+  const removeHTML = () => {
+    if (!existing || existing.archived) return '';
+    const used = exerciseUseCount(existing.id) > 0;
+    return `<button class="btn btn-text danger mt-12" type="button" data-remove>${icon(used ? 'layers' : 'trash')}Übung ${used ? 'archivieren' : 'löschen'}</button>`;
   };
 
   const draw = () => {
@@ -127,6 +146,7 @@ export function render(root, params) {
         </label>
         <div class="info-note">${icon('info')}<span>Ob du Maximalkraft oder Muskelaufbau trainierst, legst du im Workout über Sätze und Wiederholungen fest – nicht hier.</span></div>
       </form>
+      ${removeHTML()}
       <div class="sticky-actions"><button class="btn" data-save>${icon('check')}Speichern</button></div>`;
   };
 
@@ -184,6 +204,26 @@ export function render(root, params) {
     else navigate(`#/uebung/${ex.id}`, { replace: true });
   }
 
+  /** Schon trainiert: archivieren (der Verlauf bleibt), sonst loeschen */
+  async function remove() {
+    const { id } = existing;
+    const ex = db.exercise(id);
+    const used = exerciseUseCount(id) > 0;
+    const tpls = db.state.templates.filter((t) => t.items.some((it) => it.exerciseId === id));
+    const notes = [
+      used ? 'Sie verschwindet aus der Auswahl, dein Verlauf bleibt vollständig erhalten.' : 'Sie wurde noch nie trainiert und wird gelöscht.',
+      tpls.length ? `Sie wird auch aus ${tpls.length === 1 ? 'dem Workout' : 'den Workouts'} „${tpls.map((t) => t.name).join('“, „')}“ entfernt.` : '',
+      used && isDirty() ? 'Deine ungespeicherten Änderungen werden verworfen.' : '',
+    ];
+    const ok = await confirmSheet({ title: used ? 'Übung archivieren?' : 'Übung löschen?', message: notes.filter(Boolean).join(' '), confirm: used ? 'Archivieren' : 'Löschen', danger: true });
+    if (!ok) return;
+    const putBack = await removeFromTemplates(id);
+    if (used) await db.putExercise({ ...ex, archived: true });
+    else { await db.deleteExercise(id); forgetPage(`#/uebung/${id}`); } // ihre Detailseite gibt es nicht mehr
+    goBack(used ? `#/uebung/${id}` : '#/uebungen');
+    undoBar(`${ex.name} ${used ? 'archiviert' : 'gelöscht'}`, async () => { await db.putExercise(ex); await putBack(); });
+  }
+
   draw();
   const offs = [
     on(root, 'click', '[data-view]', (e, b) => { readInputs(); figView = b.dataset.view; draw(); }),
@@ -218,6 +258,7 @@ export function render(root, params) {
     on(root, 'submit', 'form', (e) => { e.preventDefault(); }),
     on(root, 'keydown', 'input', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } }),
     on(root, 'click', '[data-save]', () => save()),
+    on(root, 'click', '[data-remove]', remove),
     on(root, 'click', '[data-cancel]', async () => {
       if (isDirty() && !(await confirmSheet({ title: 'Änderungen verwerfen?', confirm: 'Verwerfen', cancel: 'Weiter bearbeiten', danger: true }))) return;
       goBack(existing ? `#/uebung/${existing.id}` : '#/uebungen');

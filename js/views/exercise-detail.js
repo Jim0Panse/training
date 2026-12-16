@@ -1,20 +1,17 @@
 // Uebungs-Detail: Muskeln (Mini-Figur), Notiz, Rekorde, Verlauf (e1RM / Hoechstgewicht), alle Einheiten.
+// Archivieren und Loeschen stehen auf der Seite „Bearbeiten“ (exercise-edit.js).
 
 import * as db from '../db.js';
 import { topbar } from '../components/header.js';
 import { bodyMapHTML } from '../components/body-map.js';
 import { lineChart } from '../components/chart.js';
-import { confirmSheet } from '../components/sheet.js';
 import { sloth } from '../components/sloth.js';
 import { muscleName } from '../data/muscles.js';
 import { CATEGORIES, EQUIPMENT, TRACKING } from '../data/exercises.js';
-import { exerciseSeries, exerciseRecords, exerciseUseCount, e1rmTrend, setLabel, fmtSec, isWeighted } from '../lib/stats.js';
-import { normalizeGroups } from '../lib/workout.js';
+import { exerciseSeries, exerciseRecords, e1rmTrend, setLabel, fmtSec, isWeighted } from '../lib/stats.js';
 import { fmtKg, fmtNum, fmtInt, fmtDateShort, fmtDayMonthShort, fmtPct, fmtRelDay } from '../lib/format.js';
 import { on, esc, toast } from '../lib/dom.js';
-import { undoBar } from '../components/undo.js';
 import { icon } from '../lib/icons.js';
-import { goBack } from '../router.js';
 
 let chartMode = 'e1rm';
 
@@ -95,11 +92,10 @@ export function render(root, { id }) {
     const lastPt = spec.pts[spec.pts.length - 1];
     const trend = spec.mode === 'e1rm' ? e1rmTrend(id) : null;
     const classes = Object.fromEntries([...ex.primary.map((m) => [m, 'pri']), ...ex.secondary.filter((m) => !ex.primary.includes(m)).map((m) => [m, 'sec'])]);
-    const used = exerciseUseCount(id) > 0;
     const names = (arr) => arr.map((m) => esc(muscleName(m))).join(', ');
 
     root.innerHTML = `
-      ${topbar({ title: '', back: '#/uebungen', right: `<a class="icon-btn" href="#/uebung/${esc(id)}/bearbeiten" aria-label="Bearbeiten">${icon('pencil')}</a>` })}
+      ${topbar({ title: '', back: '#/uebungen', right: `<a class="topbar-action" href="#/uebung/${esc(id)}/bearbeiten">${icon('pencil')}Bearbeiten</a>` })}
       <header class="detail-head">
         <h1 class="title-lg">${esc(ex.name)}</h1>
         <div class="chips mt-8">
@@ -156,12 +152,7 @@ export function render(root, { id }) {
         }).join('')}</div>
       ` : `<div class="card empty mt-12">${sloth('sleep', { cls: 'sloth-empty' })}<strong>Noch nicht trainiert</strong>Sobald du Sätze dieser Übung im Workout abhakst, erscheinen hier Rekorde und Verlauf.</div>`}
 
-      <div class="stack mt-24">
-        <a class="btn btn-secondary" href="#/uebung/${esc(id)}/bearbeiten">${icon('pencil')}Bearbeiten</a>
-        ${ex.archived
-          ? `<button class="btn btn-text" data-restore>${icon('repeat')}Wiederherstellen</button>`
-          : `<button class="btn btn-text danger" data-remove>${icon(used ? 'layers' : 'trash')}${used ? 'Archivieren' : 'Löschen'}</button>`}
-      </div>`;
+      ${ex.archived ? `<button class="btn btn-text mt-24" data-restore>${icon('repeat')}Wiederherstellen</button>` : ''}`;
 
     const host = root.querySelector('#ex-chart');
     if (host) {
@@ -173,15 +164,6 @@ export function render(root, { id }) {
     }
   };
 
-  /** -> Funktion, die die Uebung wieder in diese Workouts setzt */
-  async function removeFromTemplates(exId) {
-    const tpls = db.state.templates.filter((t) => t.items.some((it) => it.exerciseId === exId));
-    for (const t of tpls) {
-      await db.putTemplate({ ...t, items: normalizeGroups(t.items.filter((it) => it.exerciseId !== exId).map((it) => ({ ...it }))) });
-    }
-    return async () => { for (const t of tpls) if (db.template(t.id)) await db.putTemplate(t); };
-  }
-
   draw();
   const offs = [
     on(root, 'click', '[data-mode]', (e, b) => { if (b.disabled) return; chartMode = b.dataset.mode; draw(); }),
@@ -189,26 +171,6 @@ export function render(root, { id }) {
       const ex = db.exercise(id);
       await db.putExercise({ ...ex, archived: false });
       toast('Wiederhergestellt');
-    }),
-    on(root, 'click', '[data-remove]', async () => {
-      const ex = db.exercise(id);
-      const used = exerciseUseCount(id) > 0;
-      const tpls = db.state.templates.filter((t) => t.items.some((it) => it.exerciseId === id));
-      const tplNote = tpls.length ? ` Sie wird auch aus ${tpls.length === 1 ? 'dem Workout' : 'den Workouts'} „${tpls.map((t) => t.name).join('“, „')}“ entfernt.` : '';
-      if (used) {
-        const ok = await confirmSheet({ title: 'Übung archivieren?', message: `Sie verschwindet aus der Auswahl, dein Verlauf bleibt vollständig erhalten.${tplNote}`, confirm: 'Archivieren', danger: true });
-        if (!ok) return;
-        const putBack = await removeFromTemplates(id);
-        await db.putExercise({ ...ex, archived: true });
-        undoBar(`${ex.name} archiviert`, async () => { await db.putExercise(ex); await putBack(); });
-      } else {
-        const ok = await confirmSheet({ title: 'Übung löschen?', message: `Sie wurde noch nie trainiert und wird gelöscht.${tplNote}`, confirm: 'Löschen', danger: true });
-        if (!ok) return;
-        const putBack = await removeFromTemplates(id);
-        await db.deleteExercise(id);
-        goBack('#/uebungen');
-        undoBar(`${ex.name} gelöscht`, async () => { await db.putExercise(ex); await putBack(); });
-      }
     }),
     db.subscribe(() => { if (db.exercise(id)) draw(); }),
   ];

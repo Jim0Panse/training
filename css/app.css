@@ -256,6 +256,13 @@ body.no-tabbar .tabbar { display: none; }
 }
 .topbar-title:empty { background: none; }
 .topbar-right { display: flex; gap: 8px; justify-content: flex-end; min-width: 44px; }
+/* Beschrifteter Knopf rechts (z. B. „Bearbeiten“), so hoch wie die Titel-Pille */
+.topbar-action {
+  position: relative; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px 0 11px;
+  border-radius: 999px; background: var(--glass-pill); color: var(--accent); font-size: 16px; font-weight: 600;
+}
+.topbar-action svg { width: 18px; height: 18px; }
+.topbar-action::after { content: ""; position: absolute; inset: -5px -4px; } /* Tippflaeche 44 px */
 
 /* Abschnitte wie in Apple Health: fetter Titel in Satzschreibung, Link rechts */
 .section-title {
@@ -997,6 +1004,13 @@ html[data-theme="light"] {
 /* Aufwaermen: Cardio + Mobility-Routine zum Abhaken, klappt nach dem Erledigen zu */
 .wu-card { padding: 0; margin-bottom: var(--gap); }
 .wu-head { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; text-align: left; border-radius: var(--radius); }
+/* „Alle abhaken“: liegt im Kopf links neben dem Pfeil, nur solange die Karte offen und etwas offen ist */
+.wu-all {
+  position: absolute; top: 14px; right: 44px; height: 32px; padding: 0 13px; border-radius: 999px;
+  background: var(--fill); color: var(--accent-ink); font-size: 14px; font-weight: 600;
+}
+.wu-all::after { content: ""; position: absolute; inset: -6px -4px; } /* Tippflaeche 44 px */
+.wu-card:not(.open) .wu-all, .wu-card.complete .wu-all { display: none; }
 .wu-text { display: flex; flex-direction: column; min-width: 0; }
 .wu-title { font-size: 17px; font-weight: 700; letter-spacing: -.01em; line-height: 1.25; }
 .wu-sub { margin-top: 1px; font-size: 13px; font-weight: 600; color: var(--text-2); font-variant-numeric: tabular-nums; }
@@ -1028,7 +1042,6 @@ html[data-theme="light"] {
 .ex-plan-note svg { width: 15px; height: 15px; flex: none; margin-top: 1px; color: var(--accent); }
 .ex-note { display: flex; align-items: flex-start; gap: 7px; width: 100%; margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: var(--card-2); font-size: 14px; line-height: 1.35; text-align: left; }
 .ex-note svg { width: 16px; height: 16px; flex: none; margin-top: 1px; color: var(--text-2); }
-.ex-note.empty { width: auto; display: inline-flex; padding: 4px 0; background: none; color: var(--text-2); font-size: 13px; font-weight: 600; }
 .ex-last { margin-top: 6px; font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums; }
 .prog-chip { margin-top: 8px; height: 32px; font-weight: 700; }
 .prog-chip svg { width: 15px; height: 15px; }
@@ -1041,7 +1054,6 @@ html[data-theme="light"] {
    erledigte sind gruen getoent. Eingabefelder und Haken sind 44 px hoch, sichtbar ist eine kleinere Flaeche. */
 .set-head, .set-main { display: grid; grid-template-columns: 30px minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr) 44px; gap: 6px; align-items: center; }
 .set-head { margin-top: 12px; padding: 0 14px 2px; font-size: 13px; font-weight: 600; color: var(--text-2); text-align: center; margin-inline: -14px; }
-.set-head span:nth-child(2) { text-align: left; }
 .set-head svg { width: 15px; height: 15px; margin: 0 auto; stroke-width: 2.2; }
 .sets { display: grid; margin: 0 -14px; }
 .set-row { position: relative; overflow: hidden; touch-action: pan-y; }
@@ -1058,7 +1070,7 @@ html[data-theme="light"] .set-row.next .set-main { background: color-mix(in srgb
 }
 .set-no small { font-size: 10px; font-weight: 700; color: var(--accent); margin-bottom: 3px; }
 .set-row.warm .set-no { color: var(--warn-ink); }
-.set-prev { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.set-prev { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font-size: 14px; color: var(--text-2); font-variant-numeric: tabular-nums; }
 .set-in {
   width: 100%; height: 44px; padding: 0 2px;
   border: 5px solid transparent; border-radius: 13px; background-clip: padding-box;
@@ -1682,7 +1694,6 @@ button.cal-d::after { content: ""; position: absolute; inset: -5px; }
 .st-note { margin: -4px 4px 0; font-size: 12px; line-height: 1.35; color: var(--text-2); }
 .st-chart-card { padding: 16px 14px 12px; }
 .st-chart-card .card-sub { font-size: 13px; }
-.st-body .body-fig { max-height: 330px; }
 .st-hint { margin-top: 10px; text-align: center; font-size: 12px; color: var(--text-2); }
 .st-ex-r { display: flex; align-items: center; gap: 8px; flex: none; }
 .st-ex-r .trend { min-width: 42px; justify-content: flex-end; font-size: 13px; }

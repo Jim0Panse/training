@@ -252,7 +252,7 @@ Vertraute iOS-Knöpfe, flach.
 - **Löschen:** rote Fläche (#C8352B hell, #D6372D dunkel), weiße Schrift; nur in Rückfragen wie „Workout löschen?“.
 - **Auf Karte:** Kartenfläche, blaue Schrift („Übung hinzufügen“, „Neues Workout“).
 - **Nur Text:** blaue Schrift ohne Fläche, 46px Tippfläche; Löschen in Rot.
-- **Rund:** 44px Kreis auf Kartenfläche mit blauem Symbol (Zurück, Einstellungen, Bearbeiten).
+- **Rund:** 44px Kreis auf Kartenfläche mit blauem Symbol (Zurück, Einstellungen). „Bearbeiten“ im Übungsdetail ist eine 34px-Pille mit Stift und Wort.
 
 ### Chips
 Pillen mit 34px Höhe, weiß auf Grau, gewählt blau mit weißer Schrift. Der Steigerungs-Chip ist blau getönt mit blauer Schrift und Pfeil.
@@ -279,6 +279,8 @@ Schwebende Glas-Tab-Leiste als Pille mit federnder Linse unter dem aktiven Tab. 
 ### Signature Component: Laufendes Workout
 - **Kopfleiste:** Zurück links, die Dauer als Pille mit Uhr-Symbol in der Mitte, „Beenden“ als getönte grüne Pille rechts. Darunter der Workout-Name groß und die Restzeit grau.
 - **Satztabelle:** „Satz | Vorher | kg | Wdh. | ✓“. Aufwärmsätze heißen „A“ (Bernstein). Der Haken ist eine graue 32px-Fläche; erledigt wird er grün mit weißem Haken, und die Zeile wird grün getönt. Wischen nach links zeigt „Löschen“ auf dem roten Flächenton.
+- **Spalte „Vorher“:** Werte und Überschrift stehen mittig, ruhig und grau.
+- **Aufwärmen:** „Alle abhaken“ als graue Pille im Kopf der Karte, solange sie offen und nicht erledigt ist.
 - **Nächster Satz:** Die Zeile, die als Nächstes dran ist, ist zart blau getönt (Akzent zu 16 % im Dunkeln, 10 % im Hellen). Es ist immer höchstens eine.
 - **Fertige Übungen:** kompakte Zeilen (Name, grüner Haken, Sätze), grün getönt wie die erledigten Sätze und zu einer Gruppe verbunden; Antippen klappt sie wieder auf.
 - **Satz-Knöpfe:** „Aufwärmsatz“ und „Satz“ als graue Knöpfe über die ganze Breite.

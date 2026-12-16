@@ -12,7 +12,8 @@
 // Eigener Scrollbereich, damit Stoppuhr und „Beenden“ auf iOS fest unten bleiben.
 // Jede Eingabe wird entprellt (300 ms) gespeichert, zusaetzlich beim Verlassen/Sperren.
 // Oben in der Leiste: Dauer bisher und voraussichtliche Restzeit (lib/estimate.js).
-// „Beenden“ bietet auch „Pausieren“ an: Die Uhr steht, bis man das Workout wieder oeffnet.
+// „Beenden“ fragt nur nach, solange Saetze offen sind, und bietet dann auch „Pausieren“ an: Die Uhr steht,
+// bis man das Workout wieder oeffnet.
 
 import * as db from '../db.js';
 import { openSheet, confirmSheet, actionSheet } from '../components/sheet.js';
@@ -301,10 +302,8 @@ export function render(root, params, { isBack = false } = {}) {
     const last = ctx.last.get(item.id);
     const t = item.target || {};
     const target = targetText(t, ex);
-    // Das letzte Mal steht je Satz in der Spalte „Vorher“; hier nur der Hinweis, wenn es keins gibt
-    const lastTxt = last && last.work.length
-      ? ''
-      : (t.startKg ? `Erstes Mal\u2003Plan: ${fmtKg(t.startKg)} kg` : 'Erstes Mal – noch keine Vorwerte');
+    // Das letzte Mal steht je Satz in der Spalte „Vorher“; hier nur das Startgewicht aus dem Plan, wenn es keins gibt
+    const lastTxt = !(last && last.work.length) && t.startKg ? `Erstes Mal\u2003Plan: ${fmtKg(t.startKg)} kg` : '';
     const hint = ctx.hints.get(item.id);
     const applied = hint && item.sets.filter((x) => !isWarm(x) && !x.done).every((x) => x.kg === hint.kg) && item.sets.some((x) => !isWarm(x) && !x.done);
     return `<div class="ex-head" data-item="${item.id}">
@@ -319,7 +318,7 @@ export function render(root, params, { isBack = false } = {}) {
       </div>
       <p class="ex-sum" data-item="${item.id}">${sumHTML(item)}</p>
       ${item.note ? `<p class="ex-plan-note">${icon('info')}<span>${esc(item.note)}</span></p>` : ''}
-      ${ex.id ? `<button class="ex-note ${ex.note ? '' : 'empty'}" type="button" data-ex-note>${icon('note')}<span>${ex.note ? esc(ex.note) : 'Notiz'}</span></button>` : ''}
+      ${ex.id && ex.note ? `<button class="ex-note" type="button" data-ex-note aria-label="Notiz ändern: ${esc(ex.note)}">${icon('note')}<span>${esc(ex.note)}</span></button>` : ''}
       ${lastTxt ? `<p class="ex-last">${esc(lastTxt)}</p>` : ''}
       ${hint ? `<button class="chip chip-accent prog-chip ${applied ? 'applied' : ''}" type="button" data-prog="${hint.kg}">${icon(applied ? 'check' : 'arrowUp')}${esc(fmtKg(hint.kg))} kg ${applied ? 'eingetragen' : 'versuchen'}</button>` : ''}
       <div class="warm-slot" data-item="${item.id}">${warmHintHTML(item)}</div>
@@ -459,6 +458,11 @@ export function render(root, params, { isBack = false } = {}) {
   const wuDone = (w) => wuReq(w).every((r) => r.done);
   const wuSub = (w) => (wuDone(w) ? 'Erledigt' : `${wuReq(w).filter((r) => r.done).length} von ${wuReq(w).length}`);
   let wuTimer = null;
+  // Alles Noetige erledigt: kurz zeigen, dann zuklappen
+  function closeWarmupSoon() {
+    const w = s.warmup;
+    wuTimer = setTimeout(() => { if (wuDone(w) && w.open) { w.open = false; syncWarmup(); save(); } }, 650);
+  }
 
   function warmupHTML() {
     const w = s.warmup;
@@ -479,6 +483,7 @@ export function render(root, params, { isBack = false } = {}) {
         <span class="wu-text grow"><span class="wu-title">Aufwärmen</span><span class="wu-sub">${wuSub(w)}</span></span>
         <span class="wu-chev">${icon('chevronDown')}</span>
       </button>
+      <button class="wu-all" type="button" data-wu-all>Alle abhaken</button>
       <div class="wu-body"><div class="wu-inner"><div class="wu-list">${rows}</div></div></div>
     </section>`;
   }
@@ -723,6 +728,7 @@ export function render(root, params, { isBack = false } = {}) {
         { label: 'Übung tauschen', value: 'swap', icon: 'swap' },
         ...(i > 0 ? [{ label: 'Nach oben', value: 'up', icon: 'arrowUp' }] : []),
         ...(i < s.items.length - 1 ? [{ label: 'Nach unten', value: 'down', icon: 'arrowDown' }] : []),
+        ...(ex.id && !ex.note ? [{ label: 'Notiz hinzufügen', value: 'note', icon: 'note' }] : []),
         ...(ex.id ? [{ label: 'Verlauf ansehen', value: 'history', icon: 'chart' }] : []),
         ...(warmIdx >= 0 ? [{ label: 'Aufwärmsatz löschen', value: 'delwarm', icon: 'minus' }] : []),
         ...(item.sets.length ? [{ label: 'Letzten Satz löschen', value: 'delset', icon: 'minus' }] : []),
@@ -731,6 +737,7 @@ export function render(root, params, { isBack = false } = {}) {
     });
     if (v === 'swap') return swap(item);
     if (v === 'up' || v === 'down') { moveItem(s.items, i, v === 'up' ? i - 1 : i + 1); save(); draw(); }
+    if (v === 'note') editExerciseNote(ex);
     if (v === 'history') { save.flush(); navigate(`#/uebung/${ex.id}`); }
     if (v === 'delwarm') removeSet(item, warmIdx);
     if (v === 'delset') removeSet(item, item.sets.length - 1);
@@ -761,6 +768,12 @@ export function render(root, params, { isBack = false } = {}) {
       sh.close();
       await db.putExercise({ ...db.exercise(ex.id), note });
       draw();
+      if (!note && ex.note) {
+        undo = undoBar('Notiz entfernt', async () => {
+          await db.putExercise({ ...db.exercise(ex.id), note: ex.note });
+          if (!finished) draw();
+        });
+      }
     });
   }
 
@@ -792,6 +805,7 @@ export function render(root, params, { isBack = false } = {}) {
   }
 
   async function finish() {
+    if (finished) return; // zweiter Tipp, waehrend schon gespeichert wird
     save.flush();
     const alt = { label: 'Pausieren', value: 'pause', icon: 'pause' };
     const doneCount = s.items.reduce((n, it) => n + it.sets.filter((x) => x.done).length, 0);
@@ -811,9 +825,10 @@ export function render(root, params, { isBack = false } = {}) {
     }
     // Offene Aufwaermsaetze fallen still weg – sie zaehlen ohnehin nicht
     const open = s.items.reduce((n, it) => n + it.sets.filter((x) => !x.done && !isWarm(x)).length, 0);
-    const ok = await confirmSheet({
+    // Alles abgehakt: ohne Nachfrage fertig
+    const ok = !open || await confirmSheet({
       title: 'Workout beenden?',
-      message: open ? `${open} ${open === 1 ? 'offener Satz wird' : 'offene Sätze werden'} verworfen.` : 'Alle Sätze sind abgehakt – stark!',
+      message: `${open} ${open === 1 ? 'offener Satz wird' : 'offene Sätze werden'} verworfen.`,
       confirm: 'Beenden', cancel: 'Weiter trainieren', tone: 'good', alt,
     });
     if (ok === 'pause') return pause();
@@ -1002,8 +1017,17 @@ export function render(root, params, { isBack = false } = {}) {
       syncWarmup();
       save();
       clearTimeout(wuTimer);
-      // Alles Noetige erledigt -> kurz zeigen, dann zuklappen
-      if (!was && wuDone(w)) wuTimer = setTimeout(() => { if (wuDone(w) && w.open) { w.open = false; syncWarmup(); save(); } }, 650);
+      if (!was && wuDone(w)) closeWarmupSoon();
+    }),
+    on(root, 'click', '[data-wu-all]', () => {
+      const w = s.warmup;
+      if (!w || wuDone(w)) return;
+      w.rows.forEach((r) => { r.done = true; });
+      root.querySelectorAll('[data-wu-row]').forEach((b) => { b.classList.add('done'); b.setAttribute('aria-pressed', 'true'); });
+      syncWarmup();
+      save();
+      clearTimeout(wuTimer);
+      closeWarmupSoon();
     }),
     on(root, 'click', '[data-add-ex]', () => addExercises()),
     on(root, 'click', '[data-finish]', () => finish()),

@@ -1,16 +1,14 @@
 // Statistik: Zeitraum Woche | Monat | Jahr | Alle.
 // Kacheln (Workouts, Trainingszeit, Volumen, Arbeitssaetze) mit Vergleich zum gleichen Abschnitt
-// des vorherigen Zeitraums, Volumen-Balken, Muskel-Mensch (Saetze | Erholung), Kurzansicht der
-// Muskelbalance (eigener Zeitraum: letzte 4 Wochen) und Uebungsliste mit Mini-Trendlinie.
+// des vorherigen Zeitraums, Volumen-Balken, Kurzansicht der Muskelbalance (eigener Zeitraum: letzte
+// 4 Wochen; die Koerperfigur steht erst auf ihrer Seite) und Uebungsliste mit Mini-Trendlinie.
 // Alles wird live aus den Sessions berechnet.
 
 import * as db from '../db.js';
 import { pageHead } from '../components/header.js';
 import { barChart, sparkline } from '../components/chart.js';
 import { sloth } from '../components/sloth.js';
-import { bodyMapHTML, weekClasses, legendWeek, legendRecovery } from '../components/body-map.js';
-import { getBodyMode, setBodyMode } from '../components/body-card.js';
-import { weekSets, sessionMuscleSets, recovery, recoveryClasses, doneWorkSets } from '../lib/muscle-load.js';
+import { doneWorkSets } from '../lib/muscle-load.js';
 import { sessionVolume, sessionWorkSets, sessionDuration, exerciseSeries, e1rmTrend, isWeighted } from '../lib/stats.js';
 import { analyzeBalance, topFindings, waitText, byNeed } from '../lib/balance.js';
 import { findingHTML, stripHTML } from '../components/balance-parts.js';
@@ -20,8 +18,6 @@ import {
 } from '../lib/format.js';
 import { on, esc } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
-import { navigate } from '../router.js';
-import { sportSetsBetween } from '../lib/sport.js';
 
 const PERIODS = [['woche', 'Woche'], ['monat', 'Monat'], ['jahr', 'Jahr'], ['alle', 'Alle']];
 const WD_SHORT = ['So.', 'Mo.', 'Di.', 'Mi.', 'Do.', 'Fr.', 'Sa.'];
@@ -215,46 +211,6 @@ function chartData(p, now) {
   };
 }
 
-// ---------- Muskel-Mensch ----------
-function bodyHTML(p, r, now, mode) {
-  let classes, sub;
-  if (mode === 'week') {
-    let sets;
-    if (p === 'woche') {
-      sets = weekSets(now);
-      sub = `KW ${isoWeek(now).week}\u2003Sätze`;
-    } else {
-      // Durchschnitt pro Woche ueber den Zeitraum -> gleiche Farbskala wie bei einer Woche
-      const sum = {};
-      const t0 = r.from.getTime();
-      for (const s of db.state.sessions) {
-        if (new Date(s.startedAt).getTime() < t0) continue;
-        const m = sessionMuscleSets(s);
-        for (const k in m) sum[k] = (sum[k] || 0) + m[k];
-      }
-      // Hauptsport, wenn er in den Wochen-Saetzen mitzaehlen soll (lib/sport.js)
-      const sp = sportSetsBetween(t0, Infinity);
-      for (const k in sp) sum[k] = (sum[k] || 0) + sp[k];
-      const weeks = Math.max(1, (now - r.from) / WEEK_MS);
-      sets = {};
-      for (const k in sum) sets[k] = sum[k] / weeks;
-      sub = 'Ø Sätze pro Woche';
-    }
-    classes = weekClasses(sets);
-  } else {
-    classes = recoveryClasses(recovery(now));
-    sub = ''; // leere Zeile haelt die Hoehe, die Figur springt beim Umschalten nicht
-  }
-  const btn = (m, label) => `<button type="button" data-bodymode="${m}" class="${mode === m ? 'on' : ''}" role="tab" aria-selected="${mode === m}">${label}</button>`;
-  return `<div class="body-card-head">
-      <div class="grow"><div class="card-title">Muskeln</div><div class="card-sub"${sub ? '' : ' aria-hidden="true"'}>${sub ? esc(sub) : '&nbsp;'}</div></div>
-      <div class="seg sm" role="tablist" aria-label="Ansicht">${btn('week', 'Sätze')}${btn('recovery', 'Erholung')}</div>
-    </div>
-    ${bodyMapHTML({ classes, cls: 'tappable', hit: true })}
-    <div class="mt-12">${mode === 'week' ? legendWeek() : legendRecovery()}</div>
-    <p class="st-hint">Muskel antippen für Details</p>`;
-}
-
 // ---------- Muskelbalance (Kurzansicht, Details unter #/muskelbalance) ----------
 function balanceHTML(now) {
   const res = analyzeBalance({ weeks: 4, now, trends: false });
@@ -338,7 +294,6 @@ function exercisesHTML(r, now) {
 // ---------- Seite ----------
 export function render(root, params = {}, { isBack } = {}) {
   if (!isBack && params.period && PERIODS.some(([k]) => k === params.period)) period = params.period;
-  let mode = getBodyMode();
   let chart = null;
 
   const draw = () => {
@@ -359,7 +314,6 @@ export function render(root, params = {}, { isBack } = {}) {
           <div class="card-sub">${esc(cd.sub)}</div>
           <div class="mt-12" id="st-chart"></div>
         </section>
-        <section class="card body-card st-body" id="st-body">${bodyHTML(period, r, now, mode)}</section>
         ${balanceHTML(now)}
       </div>
       <div id="st-ex">${exercisesHTML(r, now)}</div>`;
@@ -384,13 +338,6 @@ export function render(root, params = {}, { isBack } = {}) {
       showAllEx = false;
       draw();
     }),
-    on(root, 'click', '[data-bodymode]', (e, b) => {
-      mode = b.dataset.bodymode;
-      setBodyMode(mode);
-      const now = new Date();
-      root.querySelector('#st-body').innerHTML = bodyHTML(period, rangeOf(period, now), now, mode);
-    }),
-    on(root, 'click', '#st-body [data-muscle]', (e, g) => navigate('#/muskel/' + g.dataset.muscle)),
     on(root, 'click', '[data-more-ex]', () => {
       showAllEx = true;
       const now = new Date();

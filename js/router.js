@@ -253,6 +253,13 @@ export function goBack(fallback = '#/start', { shrink = false } = {}) {
   return navigate(fallback, { replace: true });
 }
 
+/** Eine Seite unter der aktuellen aus dem Stapel nehmen, weil es sie nicht mehr gibt: Zurueck ueberspringt sie. */
+export function forgetPage(hash) {
+  const t = top();
+  stack = stack.filter((e) => e === t || e.hash !== hash);
+  save();
+}
+
 /** Fuer jeden Abzug einer Seite im Stapel fn(element): z. B. um die Koerperfigur darin zu tauschen. */
 export function eachSnapshot(fn) { stack.forEach((e) => { if (e.snap) fn(e.snap.el); }); }
 
