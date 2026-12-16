@@ -283,7 +283,7 @@ Schwebende Glas-Tab-Leiste als Pille mit federnder Linse unter dem aktiven Tab. 
 - **Bewertung:** Urteil, Balkenstreifen und Figur wie in der Muskelbalance. Direkt dabei steht immer der Hinweis „Nur eine Empfehlung: Dein Körpergefühl geht vor.“
 
 ### Körperfigur
-Ein männlicher und ein weiblicher Körper im gleichen Stil: gleiche Muskeln, Linien, Verläufe und Größe, nur anderer Körperbau. Beide sind sachlich und anatomisch, ohne Gesicht und Haare.
+Ein männlicher und ein weiblicher Körper im gleichen Stil: gleiche Muskeln, Linienstärken, Verläufe und Größe. Der weibliche hat eigene, fließende Linien (schmale runde Schultern, schlanke Glieder, weicher Schwung von Taille zu Hüfte) und rundere Muskelformen. Beide sind sachlich und anatomisch, ohne Gesicht und Haare.
 
 ### Maskottchen
 Das Faultier hängt an Kacheln und an der Suchleiste und spricht in einer blauen Sprechblase. Es bleibt in jeder Überarbeitung.
