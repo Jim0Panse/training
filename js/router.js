@@ -239,10 +239,11 @@ const isRoot = (hash) => { const m = match(pathOf(hash)); return !!(m && m.route
 const top = () => stack[stack.length - 1];
 const entry = (hash) => ({ hash, scroll: 0, snap: null });
 
-/** Zu einer Seite gehen. Hauptmenues ersetzen den Stapel, alles andere kommt oben drauf. */
-export function navigate(hash, { replace = false } = {}) {
+/** Zu einer Seite gehen. Hauptmenues ersetzen den Stapel, alles andere kommt oben drauf.
+ *  back: mit der Bewegung von „Zurueck“ (z. B. Zusammenfassung -> wieder geoeffnetes Workout). */
+export function navigate(hash, { replace = false, back = false } = {}) {
   if (!hash.startsWith('#')) hash = '#' + hash;
-  return go(hash, isRoot(hash) ? 'root' : replace ? 'replace' : 'push');
+  return go(hash, isRoot(hash) ? 'root' : replace ? 'replace' : 'push', back);
 }
 
 /** Eine Seite zurueck. shrink: Kam die Seite aus einer Kachel (Zoom), schrumpft sie wieder hinein. */
@@ -266,7 +267,7 @@ export function eachSnapshot(fn) { stack.forEach((e) => { if (e.snap) fn(e.snap.
 /** Aktuelle Ansicht neu zeichnen (z. B. nach Datenimport). */
 export function rerender() { render({ keepScroll: true }); }
 
-function go(hash, mode) {
+function go(hash, mode, back = false) {
   if (gesture && gesture.on) { resetSwipe(gesture); gesture = null; }
   const t = top();
   if (t && t.hash === hash && hash === currentHash()) return render(); // dieselbe Seite: neu zeichnen
@@ -285,7 +286,7 @@ function go(hash, mode) {
   }
   history.replaceState(null, '', hash); // kein neuer Verlaufseintrag
   save();
-  return render({ isBack: mode === 'back', mode });
+  return render({ isBack: mode === 'back', mode, back });
 }
 
 function save() {
@@ -361,7 +362,7 @@ function render(opts = {}) {
     return zoomTo('open', want.key, opts, boxOf(btn));
   }
   if (want && want.mode === 'close' && opts.mode === 'back' && hasTile(want.key)) return zoomTo('close', want.key, opts);
-  const kind = opts.mode === 'push' ? 'push' : opts.mode === 'back' ? 'back' : opts.mode === 'root' ? 'tab' : 'fade';
+  const kind = opts.mode === 'push' ? 'push' : opts.mode === 'back' || opts.back ? 'back' : opts.mode === 'root' ? 'tab' : 'fade';
   const a = tabOf(from), b = tabOf(path);
   return transit(slideCSS(kind, b >= 0 && a >= 0 && b < a ? -1 : 1), opts);
 }

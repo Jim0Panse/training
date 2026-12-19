@@ -41,7 +41,29 @@ export function openSheet({ title = '', body = '', full = false, cls = '', headR
   if (typeof body === 'string') bodyEl.innerHTML = body; else if (body) bodyEl.append(body);
   host.append(wrap);
   document.body.classList.add('sheet-open');
-  requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.add('open')));
+  // Hochfahren mit leichtem Nachfedern: etwas ueber das Ziel hinaus, dann zurueck. Der Ueberstand ist in px
+  // fest, damit hohe und niedrige Blaetter gleich federn; unten haengt das Blatt dafuer ueber den Rand.
+  let rise = null;
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    wrap.classList.add('open');
+    if (closed || still()) return;
+    sheet.classList.add('rising');
+    rise = sheet.animate([
+      { transform: 'translateY(100%)', easing: 'cubic-bezier(.2, .8, .3, 1)' },
+      { transform: 'translateY(-10px)', offset: 0.58, easing: 'cubic-bezier(.45, 0, .55, 1)' },
+      { transform: 'translateY(2px)', offset: 0.82, easing: 'cubic-bezier(.45, 0, .55, 1)' },
+      { transform: 'translateY(0)' },
+    ], { duration: 620 });
+    const done = () => { rise = null; sheet.classList.remove('rising'); };
+    rise.onfinish = done;
+    rise.oncancel = done;
+  }));
+  // Laufendes Hochfahren an der aktuellen Stelle anhalten (Ziehen oder Schliessen uebernimmt von dort)
+  const stopRise = () => {
+    if (!rise) return;
+    try { rise.commitStyles(); } catch (e) { /* egal */ }
+    rise.cancel();
+  };
 
   let closed = false;
   const api = {
@@ -50,8 +72,11 @@ export function openSheet({ title = '', body = '', full = false, cls = '', headR
     close(result) {
       if (closed) return;
       closed = true;
+      stopRise();
       if (document.activeElement && sheet.contains(document.activeElement)) document.activeElement.blur();
+      void sheet.offsetWidth;
       wrap.classList.remove('open');
+      wrap.querySelector('.sheet-backdrop').style.opacity = '';
       sheet.style.transform = '';
       const i = open.indexOf(api);
       if (i >= 0) open.splice(i, 1);
@@ -63,28 +88,56 @@ export function openSheet({ title = '', body = '', full = false, cls = '', headR
     },
   };
   wrap.querySelector('.sheet-backdrop').addEventListener('click', () => api.close());
-  enableDrag(sheet, bodyEl, () => api.close());
+  enableDrag(sheet, bodyEl, () => api.close(), stopRise, wrap.querySelector('.sheet-backdrop'));
   open.push(api);
   return api;
 }
 
-function enableDrag(sheet, bodyEl, close) {
-  let startY = 0, dy = 0, dragging = false, lastY = 0, lastT = 0, vel = 0;
-  const start = (y) => { startY = y; dy = 0; lastY = y; lastT = performance.now(); vel = 0; dragging = true; sheet.classList.add('dragging'); };
+const still = () => !Element.prototype.animate || !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+// Gummiband: Nach oben gezogen gibt das Blatt immer weniger nach, hoechstens RUBBER px
+const RUBBER = 36;
+const rubber = (d) => RUBBER * (1 - 1 / (1 + d / (RUBBER * 2.2)));
+
+/**
+ * Ziehen: Nach unten folgt das Blatt dem Finger, nach oben gibt es mit Widerstand nach (Gummiband).
+ * Der Hintergrund hellt beim Herunterziehen mit auf. Losgelassen faellt es zu (weit genug oder schnell)
+ * oder federt an seinen Platz zurueck.
+ */
+function enableDrag(sheet, bodyEl, close, stopRise, backdrop) {
+  let startY = 0, dy = 0, dragging = false, lastY = 0, lastT = 0, vel = 0, base = 0;
+  let settleT = null;
+  const start = (y) => {
+    // Lief das Hochfahren oder Zurueckfedern noch, beginnt das Ziehen an der Stelle, an der das Blatt gerade steht
+    const t = getComputedStyle(sheet).transform;
+    try { base = t && t !== 'none' ? new DOMMatrix(t).m42 : 0; } catch (e) { base = 0; }
+    stopRise();
+    clearTimeout(settleT);
+    sheet.classList.remove('settling');
+    base = Math.max(0, base);
+    startY = y - base; dy = base; lastY = y; lastT = performance.now(); vel = 0; dragging = true;
+    sheet.classList.add('dragging');
+    sheet.style.transform = `translateY(${base}px)`;
+  };
   const move = (y) => {
     if (!dragging) return;
-    dy = Math.max(0, y - startY);
+    const raw = y - startY;
+    dy = raw >= 0 ? raw : -rubber(-raw);
     const now = performance.now();
     vel = (y - lastY) / Math.max(1, now - lastT);
     lastY = y; lastT = now;
     sheet.style.transform = `translateY(${dy}px)`;
+    backdrop.style.opacity = String(Math.max(0.25, 1 - Math.max(0, dy) / Math.max(1, sheet.offsetHeight)));
   };
   const end = () => {
     if (!dragging) return;
     dragging = false;
     sheet.classList.remove('dragging');
-    if (dy > 110 || (vel > 0.55 && dy > 20)) close();
-    else sheet.style.transform = '';
+    if (dy > 110 || (vel > 0.55 && dy > 20)) { close(); return; }
+    // Zurueckfedern: mit etwas Schwung ueber den Platz hinaus und zurueck
+    sheet.classList.add('settling');
+    sheet.style.transform = '';
+    backdrop.style.opacity = '';
+    settleT = setTimeout(() => sheet.classList.remove('settling'), 560);
   };
 
   // Griff und Kopfzeile: immer ziehbar

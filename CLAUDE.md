@@ -101,6 +101,8 @@ A hash router that never creates browser-history entries, so iOS offers no swipe
 ### Other pieces
 
 - **Undo** (`components/undo.js`): every deletion ends with `undoBar(text, restore)` instead of a toast, so a new way to delete needs one too. The bar lives outside the views and survives page changes and sheets. If the undo only makes sense inside a view (a draft, the running workout), keep the returned handle and `close()` it in the view's cleanup. `takeItem()` in `lib/workout.js` removes an exercise and returns the function that puts it back, superset included.
+- **Finishing a workout** goes through `closeSession()` in `lib/workout.js`. The arrow in the summary calls `reopenWorkout()`, which brings back the open sets from sessionStorage and counts the time since the end as a pause. `autoFinish()` ends a workout after 2 hours without any action (`activeAt`, last `doneAt`) at its last checked set; paused workouts and ones without a checked set stay open. `app.js` checks at start, on return to the app and every minute.
+- **Rolling numbers** (`lib/roll.js`): mark a value with `data-roll="key"` and redraw through `rollSwap(box, draw)`; changed digits roll like an odometer. `countUp()` counts the summary's figures up.
 - **Backup** (`lib/backup.js`): JSON export and import.
 - **Share image** (`components/share-sheet.js`, `lib/share-image.js`): „Teilen“ in the summary and in the workout detail turns a workout into a 1080 × 1920 PNG, in two designs.
   - `hantel` is the app logo loaded with the workout: one plate per exercise, height = heaviest set, thickness = number of sets, gold = record. `muskeln` shows both body figures.

@@ -16,7 +16,8 @@ import { templateMinutes, fmtEstimate } from '../lib/estimate.js';
 import { sport, doneEntries, eventKind, weekdayIdx, WEEKDAYS } from '../lib/sport.js';
 import { zoomNext } from '../router.js';
 import * as db from '../db.js';
-import { latest, avgChange } from '../lib/bodyweight.js';
+import { latest, avgChange, weightGoal, goalBase } from '../lib/bodyweight.js';
+import { rollSwap } from '../lib/roll.js';
 import { sessionVolume, sessionWorkSets, sessionDuration } from '../lib/stats.js';
 import { exportBackup, backupDue, daysSinceBackup } from '../lib/backup.js';
 import { icon } from '../lib/icons.js';
@@ -72,7 +73,12 @@ function tilesHTML() {
   let enter = ''; // heute noch nichts eingetragen: eigener Knopf in der Kachel, ohne Umweg ueber das Menue
   if (ch != null) {
     const r = Math.round(ch * 10) / 10;
-    lines += `<div class="tile-line">${icon(r < 0 ? 'arrowDown' : r > 0 ? 'arrowUp' : 'minus')}<span>${r === 0 ? '±0 kg' : `${esc(fmtNum(Math.abs(r), 1))} kg`} in 7 Tagen</span></div>`;
+    // Mit Zielgewicht: gruen, wenn es in Richtung Ziel geht, sonst rot (ohne Ziel bleibt die Zeile grau)
+    const g = weightGoal();
+    const down = g ? g.kg <= (g.startKg ?? goalBase() ?? g.kg) : null;
+    const tone = !g || r === 0 ? '' : (r < 0) === down ? 'good' : 'bad';
+    const sign = r > 0 ? '+' : r < 0 ? '−' : '±';
+    lines += `<div class="tile-line ${tone}">${icon(r < 0 ? 'arrowDown' : r > 0 ? 'arrowUp' : 'minus')}<span><span data-roll="bw-ch">${sign}${esc(fmtNum(Math.abs(r), 1))}</span> kg in 7 Tagen</span></div>`;
   }
   if (!l || l.date !== dateKey(new Date())) enter = `<button class="bw-today" type="button" data-bw-today>${icon('plus')}Heute eintragen</button>`;
 
@@ -91,13 +97,13 @@ function tilesHTML() {
     <div class="card tile bw-tile">
       <button class="stretch-link" type="button" data-bw aria-label="Körpergewicht öffnen"></button>
       <span class="tile-head">${icon('scale')}<span>Körpergewicht</span></span>
-      <span class="big-md">${l ? esc(fmtKg(l.kg)) : '–'}<span class="unit">kg</span></span>
+      <span class="big-md"><span data-roll="bw-kg">${l ? esc(fmtKg(l.kg)) : '–'}</span><span class="unit">kg</span></span>
       ${lines}${enter}
     </div>
     <div class="tile-wrap">
       <a class="card card-tap tile" href="#/statistik/woche" data-zoom="woche">
         <span class="tile-head">${icon('calendar')}<span>Diese Woche</span></span>
-        <span class="big-md">${w.count}<span class="unit">${w.count === 1 ? 'Workout' : 'Workouts'}</span></span>
+        <span class="big-md"><span data-roll="wk-n">${w.count}</span><span class="unit">${w.count === 1 ? 'Workout' : 'Workouts'}</span></span>
         <div class="tile-line"><span>${weekLine}</span></div>
         ${sportLine}
       </a>
@@ -143,7 +149,7 @@ export function render(root) {
   const redraw = () => {
     const a = db.activeSession();
     root.querySelector('#home-banners').innerHTML = bannersHTML();
-    root.querySelector('#home-tiles').innerHTML = tilesHTML();
+    rollSwap(root.querySelector('#home-tiles'), (box) => { box.innerHTML = tilesHTML(); });
     root.querySelector('#home-start').innerHTML = startHTML(a);
     drawSport();
     root.querySelector('#home-plan').innerHTML = planCard();

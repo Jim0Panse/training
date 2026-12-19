@@ -1,7 +1,8 @@
 // Start der App: Datenbank, Theme, Tab-Leiste, Faultier-Sprueche, Router, Service Worker.
 
 import * as db from './db.js';
-import { defineRoutes, startRouter, navigate, eachSnapshot } from './router.js';
+import { defineRoutes, startRouter, navigate, eachSnapshot, currentHash } from './router.js';
+import { autoFinish } from './lib/workout.js';
 import { renderTabbar } from './components/tabbar.js';
 import { initSlothTalk } from './components/sloth-talk.js';
 import { initSlothMotion } from './components/sloth-motion.js';
@@ -78,6 +79,10 @@ async function main() {
   initSeg(); // Segment-Umschalter: gleitender, ziehbarer Knopf
   initPress(); // Tastenfeedback: nachgeben, zurueckfedern, Farbkreis vom Finger aus
 
+  // „Vergessen zu beenden?“: Ein seit Stunden unberuehrtes Workout endet beim letzten Haken und die App
+  // zeigt gleich seine Zusammenfassung (lib/workout.js)
+  const forgotten = await autoFinish();
+  if (forgotten) history.replaceState(null, '', `#/zusammenfassung/${forgotten.id}`);
   // Beim App-Start ein laufendes Workout direkt wieder oeffnen; ein pausiertes wartet auf Start
   const h = location.hash;
   const running = db.activeSession();
@@ -97,8 +102,18 @@ async function main() {
     eachSnapshot(swapFigures);
   });
 
+  // Auch zur laufenden App zurueckgekehrt (oder sie stand lange offen): vergessenes Workout beenden
+  const checkForgotten = async () => {
+    const s = await autoFinish();
+    if (s) navigate(`#/zusammenfassung/${s.id}`, { replace: currentHash() === '#/workout' });
+  };
+  setInterval(() => { if (document.visibilityState === 'visible') checkForgotten(); }, 60000);
+
   // Vor dem Verlassen ausstehende Speichervorgaenge erledigen
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') db.flushAll(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') db.flushAll();
+    else checkForgotten();
+  });
   window.addEventListener('pagehide', () => db.flushAll());
 
   registerServiceWorker();

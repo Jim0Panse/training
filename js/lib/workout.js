@@ -95,6 +95,76 @@ export function resumeWorkout(s) {
   s.pausedAt = null;
   return db.putSession(s, { silent: true });
 }
+// ---------- Beenden und wieder oeffnen ----------
+// Beim Beenden fallen offene Saetze weg. Der Stand davor bleibt fuer diese Sitzung der App (sessionStorage)
+// liegen, damit der Pfeil in der Zusammenfassung das Workout genau so wieder oeffnen kann.
+const REOPEN = 'training-reopen';
+
+/** Workout abschliessen (endedAt: Zeitpunkt des Endes, sonst jetzt). Speichert nicht. */
+export function closeSession(s, endedAt = new Date()) {
+  try { sessionStorage.setItem(REOPEN, JSON.stringify({ id: s.id, items: s.items })); } catch (e) { /* egal */ }
+  s.items.forEach((it) => { it.sets = it.sets.filter((x) => x.done); });
+  s.items = s.items.filter((it) => it.sets.length);
+  normalizeGroups(s.items);
+  s.status = 'done';
+  s.endedAt = new Date(endedAt).toISOString();
+  s.stopwatch = { startedAt: null };
+  return s;
+}
+
+/** Geht das beendete Workout s noch zu oeffnen? (Es laeuft kein anderes.) */
+export function canReopen(s) {
+  const a = db.activeSession();
+  return !!s && s.status === 'done' && (!a || a.id === s.id);
+}
+
+/**
+ * Beendetes Workout wieder oeffnen, mit den offenen Saetzen von vorher (soweit noch bekannt).
+ * Die Zeit seit dem Ende zaehlt als Pause, die Dauer laeuft also dort weiter, wo sie stand.
+ */
+export async function reopenWorkout(s) {
+  if (!canReopen(s)) return false;
+  let saved = null;
+  try { saved = JSON.parse(sessionStorage.getItem(REOPEN)); } catch (e) { /* egal */ }
+  if (saved && saved.id === s.id && Array.isArray(saved.items) && saved.items.length) s.items = saved.items;
+  const end = s.endedAt ? new Date(s.endedAt).getTime() : Date.now();
+  s.pausedMs = (s.pausedMs || 0) + Math.max(0, Date.now() - end);
+  s.status = 'active';
+  s.endedAt = null;
+  s.pausedAt = null;
+  s.activeAt = new Date().toISOString();
+  delete s.autoEnded;
+  try { sessionStorage.removeItem(REOPEN); } catch (e) { /* egal */ }
+  await db.putSession(s);
+  return true;
+}
+
+// ---------- „Vergessen zu beenden?“ ----------
+// Laeuft ein Workout seit IDLE_MS ohne jede Aktion (kein Haken, keine Eingabe), endet es von selbst beim
+// zuletzt abgehakten Satz und wird gespeichert. Pausierte Workouts warten (die Pause war Absicht), ohne
+// einen abgehakten Satz bleibt es ebenfalls offen. Die Zusammenfassung sagt es und bietet den Pfeil zurueck.
+export const IDLE_MS = 2 * 3600e3;
+
+/** Letzte Aktion: Start, letzte Eingabe (activeAt) oder letzter Haken -> ms */
+export function lastActivity(s) {
+  let t = Math.max(new Date(s.startedAt).getTime() || 0, s.activeAt ? new Date(s.activeAt).getTime() : 0);
+  s.items.forEach((it) => it.sets.forEach((x) => { if (x.doneAt) t = Math.max(t, new Date(x.doneAt).getTime()); }));
+  return t;
+}
+
+/** Beendet das laufende Workout, wenn es vergessen wurde -> die Session oder null */
+export async function autoFinish(now = Date.now()) {
+  const s = db.activeSession();
+  if (!s || s.pausedAt || now - lastActivity(s) < IDLE_MS) return null;
+  const times = s.items.flatMap((it) => it.sets.filter((x) => x.done).map((x) => new Date(x.doneAt || 0).getTime()));
+  if (!times.length) return null;
+  const last = Math.max(...times);
+  closeSession(s, last > 0 ? last : lastActivity(s));
+  s.autoEnded = true;
+  await db.putSession(s);
+  return s;
+}
+
 /** Symbol und Anfang der Hinweisleiste auf Start, im Verlauf und in der Workout-Auswahl */
 export const runningIcon = (s) => (s.pausedAt ? 'pause' : 'timer');
 export const runningText = (s) => (s.pausedAt ? 'Workout pausiert' : 'Workout läuft');

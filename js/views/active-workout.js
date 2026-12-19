@@ -21,11 +21,13 @@ import { undoBar } from '../components/undo.js';
 import { pickExercises } from '../components/exercise-picker.js';
 import { stopwatchBar, unlockAudio } from '../components/stopwatch.js';
 import { lastPerformance, progressionHint, sessionRecords, sessionDuration, setLabel } from '../lib/stats.js';
-import { sessionItem, newSet, groupInfo, normalizeGroups, moveItem, takeItem, presetWarmup, pauseWorkout, resumeWorkout } from '../lib/workout.js';
+import { sessionItem, newSet, groupInfo, normalizeGroups, moveItem, takeItem, presetWarmup, pauseWorkout, resumeWorkout, closeSession } from '../lib/workout.js';
+import { markFresh } from './summary.js';
 import { fmtClock, fmtKg, parseNum, numToInput } from '../lib/format.js';
 import { remainingMinutes } from '../lib/estimate.js';
 import { on, esc, debounce, toast } from '../lib/dom.js';
 import { swipeRows } from '../lib/swipe.js';
+import { rollTo } from '../lib/roll.js';
 import { holdSort } from '../lib/hold-sort.js';
 import { icon } from '../lib/icons.js';
 import { navigate, goBack } from '../router.js';
@@ -203,11 +205,13 @@ export function render(root, params, { isBack = false } = {}) {
   let typedAt = 0; // zuletzt in ein Eingabefeld gesprungen oder getippt (Einklappen wartet auf Korrekturen)
 
   let finished = false;
+  let gone = false; // Ansicht verlassen: spaete Rueckmeldungen (Sheets) zeichnen nicht mehr in fremde Seiten
   let sw = null;
   const exOf = (it) => db.exercise(it.exerciseId) || STUB;
   const persist = debounce(() => { if (!finished) db.putSession(s, { silent: true }); }, 300);
   // Jede Aenderung am Workout laeuft ueber save(): entprellt speichern und die Restzeit gleich nachziehen
-  const save = Object.assign(() => { persist(); updateLeft(); }, { flush: () => persist.flush() });
+  // activeAt: letzte Aktion im Workout (fuer „Vergessen zu beenden?“, lib/workout.js)
+  const save = Object.assign(() => { s.activeAt = new Date().toISOString(); persist(); updateLeft(); }, { flush: () => persist.flush() });
   const offFlush = db.onFlush(() => save.flush());
   const itemById = (id) => s.items.find((it) => it.id === id);
   const locate = (el) => {
@@ -317,7 +321,7 @@ export function render(root, params, { isBack = false } = {}) {
         ${badge ? '' : `<span class="ex-grip" aria-hidden="true">${icon('grip')}</span>`}
       </div>
       <p class="ex-sum" data-item="${item.id}">${sumHTML(item)}</p>
-      ${item.note ? `<p class="ex-plan-note">${icon('info')}<span>${esc(item.note)}</span></p>` : ''}
+      ${item.note && !(ex.note || '').includes(item.note.trim()) ? `<p class="ex-plan-note">${icon('info')}<span>${esc(item.note)}</span></p>` : ''}
       ${ex.id && ex.note ? `<button class="ex-note" type="button" data-ex-note aria-label="Notiz ändern: ${esc(ex.note)}">${icon('note')}<span>${esc(ex.note)}</span></button>` : ''}
       ${lastTxt ? `<p class="ex-last">${esc(lastTxt)}</p>` : ''}
       ${hint ? `<button class="chip chip-accent prog-chip ${applied ? 'applied' : ''}" type="button" data-prog="${hint.kg}">${icon(applied ? 'check' : 'arrowUp')}${esc(fmtKg(hint.kg))} kg ${applied ? 'eingetragen' : 'versuchen'}</button>` : ''}
@@ -510,9 +514,10 @@ export function render(root, params, { isBack = false } = {}) {
     const r = Math.max(1, Math.round(m));
     return r < 60 ? `noch ${r} min` : `noch ${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')} h`;
   }
+  // Restzeit rollt wie ein Zaehlwerk auf den neuen Wert (lib/roll.js)
   function updateLeft() {
     const el = root.querySelector('#wk-left');
-    if (el) el.textContent = leftText();
+    if (el) rollTo(el, leftText(), el.querySelector('.sr-only')?.textContent ?? el.textContent);
   }
   // Eigener Scrollbereich statt Seiten-Scroll: Auf iOS verrutschen fest positionierte Elemente
   // (die Stoppuhr unten), wenn die Seite selbst scrollt und die Tastatur auf- und zugeht.
@@ -580,28 +585,68 @@ export function render(root, params, { isBack = false } = {}) {
 
   // ---------- Loeschen mit „Rückgängig“ ----------
   let undo = null;
-  const offerUndo = (text, restore) => {
+  const offerUndo = (text, restore, after) => {
     undo = undoBar(text, () => {
-      if (finished) return false;
+      if (finished || gone) return false;
       restore();
       swiper.forget();
       save();
       draw();
+      if (after) after();
       return true;
     });
   };
+
+  // ---------- Saetze wachsen auf und klappen zu ----------
+  const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches || !Element.prototype.animate;
+  const rowOf = (item, set) => root.querySelector(`.set-row[data-item="${item.id}"][data-idx="${item.sets.indexOf(set)}"]`);
+  const EASE = 'cubic-bezier(.22, .8, .24, 1)';
+  /** Neue Satzzeilen fahren von 0 auf ihre Hoehe auf */
+  function growSets(pairs) {
+    if (still()) return;
+    pairs.forEach(([item, set]) => {
+      const row = rowOf(item, set);
+      if (!row) return;
+      const h = row.offsetHeight;
+      row.animate([{ height: '0px', opacity: 0 }, { height: `${h}px`, opacity: 1 }], { duration: 280, easing: EASE });
+      row.querySelector('.set-main').animate([{ transform: 'translateY(-12px)' }, { transform: 'none' }], { duration: 280, easing: EASE });
+    });
+  }
+  /** Satzzeile klappt zu, danach fn (das eigentliche Loeschen) */
+  function collapseRow(row, fn) {
+    if (!row || still()) { fn(); return; }
+    if (row.classList.contains('removing')) return;
+    row.classList.add('removing');
+    const a = row.animate([{ height: `${row.offsetHeight}px`, opacity: 1 }, { height: '0px', opacity: 0 }], { duration: 220, easing: 'cubic-bezier(.4, 0, .6, 1)', fill: 'forwards' });
+    a.onfinish = () => { if (!gone && !finished) fn(); };
+  }
+
   function removeSet(item, idx) {
     const set = item.sets[idx];
     if (!set) return;
-    const nr = item.sets.slice(0, idx + 1).filter((x) => !isWarm(x)).length;
-    item.sets.splice(idx, 1);
-    swiper.forget();
-    save();
-    draw();
-    offerUndo(isWarm(set) ? 'Aufwärmsatz gelöscht' : `Satz ${nr} gelöscht`, () => item.sets.splice(Math.min(idx, item.sets.length), 0, set));
+    collapseRow(rowOf(item, set), () => {
+      const k = item.sets.indexOf(set);
+      if (k < 0) return;
+      const nr = item.sets.slice(0, k + 1).filter((x) => !isWarm(x)).length;
+      item.sets.splice(k, 1);
+      swiper.forget();
+      save();
+      draw();
+      offerUndo(isWarm(set) ? 'Aufwärmsatz gelöscht' : `Satz ${nr} gelöscht`,
+        () => item.sets.splice(Math.min(k, item.sets.length), 0, set),
+        () => growSets([[item, set]]));
+    });
   }
 
   // ---------- Aktionen ----------
+  /** Der Haken zieht sich als Linie (CSS .just-done), statt sofort dazustehen */
+  function drawCheck(el) {
+    if (!el) return;
+    el.classList.remove('just-done');
+    void el.offsetWidth;
+    el.classList.add('just-done');
+    setTimeout(() => el.classList.remove('just-done'), 450);
+  }
   function check(item, idx) {
     const set = item.sets[idx];
     const ex = exOf(item);
@@ -630,6 +675,7 @@ export function render(root, params, { isBack = false } = {}) {
       if (sw && (db.state.settings.stopwatchAutoStart || sw.running())) sw.restart();
     }
     refreshRow(item, idx);
+    if (set.done) drawCheck(root.querySelector(`.set-row[data-item="${item.id}"][data-idx="${idx}"]`));
     refreshNext();
     refreshPRs();
     save();
@@ -754,27 +800,32 @@ export function render(root, params, { isBack = false } = {}) {
     }
   }
 
+  // Die Notiz gehoert zur Uebung (gilt in allen Workouts, steht auf ihrer Seite unter „Übungen“).
+  // Sie wird beim Schliessen gespeichert, egal wie: „Fertig“, Wischen nach unten oder Tipp daneben.
   function editExerciseNote(ex) {
+    let ta = null;
     const sh = openSheet({
       title: 'Notiz zur Übung',
-      body: `<p class="small muted mb-12">${esc(ex.name)} – gilt für alle Workouts (z. B. Geräteeinstellung).</p>
+      body: `<p class="small muted mb-12">${esc(ex.name)} – gilt für alle Workouts (z. B. Geräteeinstellung). Wird automatisch gespeichert.</p>
         <textarea class="input" rows="4" maxlength="300" placeholder="z. B. Sitz Stufe 4, Griff eng">${esc(ex.note || '')}</textarea>
-        <button class="btn mt-12" data-ok>${icon('check')}Speichern</button>`,
+        <button class="btn mt-12" data-ok>${icon('check')}Fertig</button>`,
+      onClose: async () => {
+        const note = ta.value.trim();
+        const cur = db.exercise(ex.id);
+        if (!cur || note === (cur.note || '').trim()) return;
+        await db.putExercise({ ...cur, note });
+        if (!finished && !gone) draw();
+        if (!note && ex.note) {
+          undo = undoBar('Notiz entfernt', async () => {
+            await db.putExercise({ ...db.exercise(ex.id), note: ex.note });
+            if (!finished && !gone) draw();
+          });
+        }
+      },
     });
-    const ta = sh.body.querySelector('textarea');
+    ta = sh.body.querySelector('textarea');
     setTimeout(() => ta.focus(), 320);
-    sh.body.querySelector('[data-ok]').addEventListener('click', async () => {
-      const note = ta.value.trim();
-      sh.close();
-      await db.putExercise({ ...db.exercise(ex.id), note });
-      draw();
-      if (!note && ex.note) {
-        undo = undoBar('Notiz entfernt', async () => {
-          await db.putExercise({ ...db.exercise(ex.id), note: ex.note });
-          if (!finished) draw();
-        });
-      }
-    });
+    sh.body.querySelector('[data-ok]').addEventListener('click', () => sh.close());
   }
 
   function templateChanged(tpl) {
@@ -842,15 +893,48 @@ export function render(root, params, { isBack = false } = {}) {
       });
       if (take) await db.putTemplate(applyToTemplate(tpl));
     }
-    s.items.forEach((it) => { it.sets = it.sets.filter((x) => x.done); });
-    s.items = s.items.filter((it) => it.sets.length);
-    normalizeGroups(s.items);
-    s.status = 'done';
-    s.endedAt = new Date().toISOString();
-    s.stopwatch = { startedAt: null };
     finished = true;
+    closeSession(s);
     await db.putSession(s);
+    await collapseIntoSummary();
+    markFresh(s.id); // die Zusammenfassung zaehlt ihre Kennzahlen hoch
     navigate(`#/zusammenfassung/${s.id}`, { replace: true });
+  }
+
+  /**
+   * Uebergang zur Zusammenfassung: Die Uebungen klappen zu ihren Zeilen zusammen und fallen dann nach
+   * oben ineinander, waehrend Kopf und Stoppuhr ausblenden. Danach blendet die Zusammenfassung auf.
+   */
+  function collapseIntoSummary() {
+    if (still()) return Promise.resolve();
+    const sc = scroller();
+    const cards = [...root.querySelectorAll('.ex-card')];
+    // Nur Uebungen mit abgehakten Saetzen klappen zu (die anderen sind schon weggefallen und blenden nur aus)
+    const open = cards.filter((c) => !c.classList.contains('folded') && itemById(c.dataset.block));
+    root.classList.add('wk-closing');
+    open.forEach((c) => setFolded(c, true));
+    const dock = root.querySelector('.sw-dock');
+    if (dock) dock.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(140%)', opacity: 0 }], { duration: 260, easing: 'ease-in', fill: 'forwards' });
+    return new Promise((resolve) => setTimeout(() => {
+      // Alle Karten rutschen auf die oberste sichtbare zu und werden dabei kleiner und blasser
+      const head = root.querySelector('.wk-head');
+      const topY = Math.max(head ? head.getBoundingClientRect().bottom + 12 : 0, cards.length ? cards[0].getBoundingClientRect().top : 0);
+      const all = [...root.querySelectorAll('.wk-inner > :not(.wk-head)')];
+      let longest = 0;
+      all.forEach((el, i) => {
+        const r = el.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > window.innerHeight) { el.style.opacity = '0'; return; }
+        const dy = Math.min(0, topY - r.top) * 0.85;
+        const delay = Math.min(i, 8) * 35;
+        longest = Math.max(longest, delay + 340);
+        el.animate([
+          { transform: 'none', opacity: 1 },
+          { transform: `translateY(${dy}px) scale(.94)`, opacity: 0 },
+        ], { duration: 340, delay, easing: 'cubic-bezier(.5, 0, .75, .2)', fill: 'forwards' });
+      });
+      if (sc) sc.style.overflow = 'hidden';
+      setTimeout(resolve, longest);
+    }, open.length ? 300 : 0)); // erst zuklappen lassen (280 ms, setFolded)
   }
 
   // Waehrend der Eingabe die Stoppuhr-Leiste ausblenden (Tastatur)
@@ -961,23 +1045,32 @@ export function render(root, params, { isBack = false } = {}) {
       if (item) removeSet(item, idx);
     }),
     on(root, 'click', '[data-add-set]', (e, b) => {
+      const added = [];
       b.dataset.addSet.split(',').forEach((id) => {
         const it = itemById(id);
-        if (it) it.sets.push(newSet('work'));
+        if (!it) return;
+        const x = newSet('work');
+        it.sets.push(x);
+        added.push([it, x]);
       });
       save();
       draw();
+      growSets(added);
     }),
     on(root, 'click', '[data-add-warm]', (e, b) => {
+      const added = [];
       b.dataset.addWarm.split(',').forEach((id) => {
         const it = itemById(id);
         if (!it) return;
         const k = it.sets.findIndex((x) => !isWarm(x)); // vor den ersten Arbeitssatz
-        it.sets.splice(k < 0 ? it.sets.length : k, 0, newSet('warmup'));
+        const x = newSet('warmup');
+        it.sets.splice(k < 0 ? it.sets.length : k, 0, x);
+        added.push([it, x]);
       });
       swiper.forget();
       save();
       draw();
+      growSets(added);
       toast('Aufwärmsatz – zählt nicht für die Statistik');
     }),
     on(root, 'click', '[data-prog]', (e, b) => {
@@ -1013,6 +1106,7 @@ export function render(root, params, { isBack = false } = {}) {
       const was = wuDone(w);
       r.done = !r.done;
       b.classList.toggle('done', r.done);
+      if (r.done) drawCheck(b);
       b.setAttribute('aria-pressed', r.done ? 'true' : 'false');
       syncWarmup();
       save();
@@ -1035,6 +1129,7 @@ export function render(root, params, { isBack = false } = {}) {
   ];
 
   return () => {
+    gone = true;
     if (scroller()) scrollMemory.set(s.id, scroller().scrollTop);
     offs.forEach((f) => f());
     offHold();

@@ -20,6 +20,7 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --tabbar-h: 64px; /* schwebende Pille inkl. Abstand zum Rand */
   --kb: 0px;
+  --sheet-under: 40px; /* so weit haengen Bottom-Sheets unter den Rand (Nachfedern, Gummiband) */
   --ease: cubic-bezier(.22, .8, .24, 1);
   --spring: cubic-bezier(.3, 1.35, .5, 1); /* federt leicht ueber das Ziel */
   --t: 200ms;
@@ -53,6 +54,7 @@ html[data-theme="dark"] {
   --backdrop: rgba(0, 0, 0, .55);
   --bar-bg: #000000; /* Grund unter der Statusleiste, s. .topbar */
   --sheet-bg: #1C1C1E;
+  --sheet-glass: rgba(30, 30, 32, .64); /* Flaeche des Blatts: Glas, der Inhalt dahinter schimmert verschwommen durch */
   --sheet-card: #2C2C2E; /* Gruppen im Sheet heben sich wie bei iOS eine Stufe heller ab */
   --sheet-card-2: #3A3A3C;
   --seg-bg: rgba(118, 118, 128, .24);
@@ -115,6 +117,7 @@ html[data-theme="light"] {
   --backdrop: rgba(0, 0, 0, .3);
   --bar-bg: #F2F2F7;
   --sheet-bg: #F2F2F7;
+  --sheet-glass: rgba(242, 242, 247, .7);
   --sheet-card: #FFFFFF;
   --sheet-card-2: #EEEEF0;
   --seg-bg: rgba(118, 118, 128, .12);
@@ -542,10 +545,10 @@ select.input {
 .tabbar.dragging .tab.over { color: var(--accent); transform: scale(1.1); transition: color 120ms, transform 140ms ease-out; }
 /* Ohne Unschaerfe (alter Browser) oder mit „Transparenz reduzieren“: Glas wird deckend */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  html[data-theme] { --glass: var(--card-2); --glass-strong: var(--card-2); --glass-tab: var(--card-2); --glass-clear: var(--card-2); --glass-bar: var(--bar-bg); --glass-pill: var(--card); }
+  html[data-theme] { --glass: var(--card-2); --glass-strong: var(--card-2); --glass-tab: var(--card-2); --glass-clear: var(--card-2); --glass-bar: var(--bar-bg); --glass-pill: var(--card); --sheet-glass: var(--sheet-bg); }
 }
 @media (prefers-reduced-transparency: reduce) {
-  html[data-theme] { --glass: var(--card-2); --glass-strong: var(--card-2); --glass-tab: var(--card-2); --glass-clear: var(--card-2); --glass-bar: var(--bar-bg); --glass-pill: var(--card); }
+  html[data-theme] { --glass: var(--card-2); --glass-strong: var(--card-2); --glass-tab: var(--card-2); --glass-clear: var(--card-2); --glass-bar: var(--bar-bg); --glass-pill: var(--card); --sheet-glass: var(--sheet-bg); }
 }
 
 /* Bottom-Sheet */
@@ -553,21 +556,27 @@ select.input {
 .sheet-wrap { position: fixed; inset: 0; z-index: 100; }
 .sheet-backdrop { position: absolute; inset: 0; background: var(--backdrop); opacity: 0; transition: opacity 260ms ease; touch-action: none; }
 .sheet {
-  position: absolute; left: 0; right: 0; bottom: var(--kb);
+  position: absolute; left: 0; right: 0; bottom: calc(var(--kb) - var(--sheet-under));
   max-width: 560px; margin: 0 auto;
-  max-height: calc(100% - var(--safe-top) - 20px - var(--kb));
+  max-height: calc(100% - var(--safe-top) - 20px - var(--kb) + var(--sheet-under));
   display: flex; flex-direction: column;
-  background: var(--sheet-bg);
+  /* Glas (liquid glass): nur die Flaeche des Blatts, Karten und Knoepfe darauf bleiben deckend */
+  background-color: var(--sheet-glass);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, 0) 120px);
+  -webkit-backdrop-filter: blur(26px) saturate(190%);
+  backdrop-filter: blur(26px) saturate(190%);
   --card: var(--sheet-card); --card-2: var(--sheet-card-2);
   --accent: var(--accent-ink); /* im Sheet steht Blau auf grauen Flaechen: hellere Tinte (Flaechen nutzen weiter --accent-fill) */
   border-radius: 22px 22px 0 0;
-  box-shadow: 0 -1px 0 var(--card-edge), 0 -10px 40px rgba(0, 0, 0, .25);
-  padding-bottom: var(--safe-bottom);
+  box-shadow: 0 -10px 40px rgba(0, 0, 0, .25), inset 0 1px 0 var(--glass-hi), inset 0 0 0 1px var(--glass-edge);
+  padding-bottom: calc(var(--safe-bottom) + var(--sheet-under)); /* haengt unten ueber den Rand: Platz zum Nachfedern */
   transform: translateY(100%);
   transition: transform 300ms var(--ease);
   will-change: transform;
 }
-.sheet.full { height: calc(100% - var(--safe-top) - 14px - var(--kb)); }
+.sheet.full { height: calc(100% - var(--safe-top) - 14px - var(--kb) + var(--sheet-under)); }
+.sheet.rising { transition: none; }
+.sheet.settling { transition: transform 520ms var(--spring); } /* losgelassen: federt an seinen Platz zurueck */
 .sheet-wrap.open .sheet-backdrop { opacity: 1; }
 .sheet-wrap.open .sheet { transform: translateY(0); }
 .sheet.dragging { transition: none; }
@@ -952,7 +961,7 @@ html[data-theme="light"] {
 }
 .picker-top .search .input { background: color-mix(in srgb, var(--sheet-card) 72%, transparent); }
 .picker-list { padding: 4px 0 14px; }
-.picker-foot { position: sticky; bottom: 0; z-index: 2; padding: 12px 0 14px; background: linear-gradient(to bottom, transparent, var(--sheet-bg) 16px); }
+.picker-foot { position: sticky; bottom: 0; z-index: 2; padding: 12px 0 14px; background: linear-gradient(to bottom, transparent, var(--sheet-glass) 16px); }
 .pick-row.sel { background: var(--accent-soft); }
 .pick-row.sel .row-sub { color: color-mix(in srgb, var(--text) 75%, transparent); } /* Grau reicht auf der Toenung nicht */
 .pick-check {
@@ -1895,3 +1904,70 @@ html[data-theme="light"] .bal-fig { --b-mid: #E9A23B; }
 ::view-transition-new(tabbar):only-child { animation: vt-bar-in 480ms cubic-bezier(.3, 1.3, .5, 1) both; }
 @keyframes vt-bar-out { to { transform: translateY(150%); opacity: 0; } }
 @keyframes vt-bar-in { from { transform: translateY(150%); opacity: 0; } }
+
+/* ---------- Version 1.21 ---------- */
+
+/* Dunkles Workout: im laufenden Workout ist im Dunkelmodus alles echtes Schwarz, auch die Karten (blendet im
+   Gym weniger, spart auf OLED Akku). Die Karten trennt ein feiner Rand; Felder und Haken bleiben grau. */
+html[data-theme="dark"] .wk-view { --card: #000000; --card-2: #1C1C1E; --line: #2C2C2E; }
+html[data-theme="dark"] .wk-view .card { box-shadow: inset 0 0 0 1px #242426; }
+html[data-theme="dark"] .wk-view .ex-card.lifted { background: #0E0E10; box-shadow: var(--float-shadow), inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 55%, transparent); }
+/* Zusammengewachsene fertige Uebungen: kein doppelter Rand an der Naht */
+html[data-theme="dark"] .wk-view:not(.reordering) .stack > .ex-card.folded + .ex-card.folded { box-shadow: inset 1px 0 0 #242426, inset -1px 0 0 #242426, inset 0 -1px 0 #242426; }
+
+/* Gewicht in 7 Tagen: gruen Richtung Ziel, rot davon weg (nur mit Zielgewicht) */
+.tile-line.good { color: var(--good-ink); }
+.tile-line.bad { color: var(--bad-ink); }
+
+/* Zaehlwerk (lib/roll.js): Die Ziffer laeuft in einem Fenster, das oben und unten weich ausblendet */
+.roll-d {
+  position: relative; display: inline-block;
+  -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent);
+  mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent);
+}
+.roll-sz { visibility: hidden; }
+.roll-col { position: absolute; left: 0; right: 0; top: 0; display: flex; flex-direction: column; text-align: center; }
+.roll-col > span { display: block; }
+
+/* Uebungsnotizen koennen mehrzeilig sein (Notizen aus der Vorlage kommen in einer neuen Zeile dazu) */
+.ex-note span, .info-note span { white-space: pre-line; }
+
+/* Der Haken zieht sich: Beim Abhaken laeuft der Strich in rund 200 ms von links nach rechts, das gruene
+   Feld dahinter federt kurz (Pfad des Hakens ist knapp 20 Einheiten lang, s. lib/icons.js) */
+.just-done :is(.set-check, .wu-check) > svg path { stroke-dasharray: 21; animation: check-draw 210ms cubic-bezier(.4, 0, .2, 1) 40ms both; }
+.set-row.just-done .set-check::before, .wu-row.just-done .wu-check { animation: check-pop 360ms var(--spring); }
+@keyframes check-draw { from { stroke-dashoffset: 21; } to { stroke-dashoffset: 0; } }
+@keyframes check-pop { 0% { scale: .82; } 100% { scale: 1; } }
+/* Satz wird geloescht: klappt zu (active-workout.js) */
+.set-row.removing { pointer-events: none; }
+/* Beenden: Waehrend die Uebungen zusammenfallen, nimmt das Workout keine Tipps mehr an */
+.wk-view.wk-closing { pointer-events: none; }
+
+/* Zusammenfassung: Marke „±x %“ zum letzten Mal unter der Kennzahl */
+.sum-badge {
+  display: inline-flex; align-items: center; gap: 2px; margin-top: 6px; height: 20px; padding: 0 7px 0 5px;
+  border-radius: 999px; background: var(--fill); color: var(--text-2);
+  font-family: var(--font-num); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.sum-badge svg { width: 12px; height: 12px; stroke-width: 2.6; }
+.sum-badge.up { background: var(--good-soft); color: var(--good-ink); }
+.sum-auto strong { display: block; margin-bottom: 2px; }
+.stat-mini .v[data-count] { font-variant-numeric: tabular-nums; }
+/* Frisch beendet: Die Abschnitte steigen nacheinander auf */
+.sum-fresh .sum-in { animation: sum-rise 520ms var(--ease) both; animation-delay: calc(var(--i, 0) * 70ms); }
+@keyframes sum-rise { from { opacity: 0; transform: translateY(18px) scale(.98); } }
+/* Ein Rekord blitzt golden auf: die Plakette springt, ein goldener Glanz zieht ueber die Zeile */
+.rec-row { position: relative; }
+.rec-row.rec-flash .icon-disc.gold { animation: rec-pop 620ms var(--spring) both; animation-delay: calc(min(var(--r, 0), 5) * 140ms); }
+.rec-row.rec-flash::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 40%, color-mix(in srgb, var(--goal) 38%, transparent) 50%, transparent 60%) no-repeat;
+  background-size: 300% 100%; background-position: 100% 0; opacity: 0;
+  animation: rec-sheen 900ms cubic-bezier(.3, .1, .3, 1) both; animation-delay: calc(min(var(--r, 0), 5) * 140ms + 80ms);
+}
+@keyframes rec-pop {
+  0% { scale: 1; box-shadow: 0 0 0 0 color-mix(in srgb, var(--goal) 0%, transparent); }
+  35% { scale: 1.28; background: var(--goal); color: #3A2A00; box-shadow: 0 0 0 7px color-mix(in srgb, var(--goal) 30%, transparent); }
+  100% { scale: 1; box-shadow: 0 0 0 14px color-mix(in srgb, var(--goal) 0%, transparent); }
+}
+@keyframes rec-sheen { 0% { opacity: 1; background-position: 100% 0; } 85% { opacity: 1; } 100% { opacity: 0; background-position: 0 0; } }

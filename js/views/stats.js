@@ -17,6 +17,7 @@ import {
   fmtMonthYear, isoWeek, startOfWeek, startOfMonth, startOfYear, addDays, addMonths,
 } from '../lib/format.js';
 import { on, esc } from '../lib/dom.js';
+import { rollSwap } from '../lib/roll.js';
 import { icon } from '../lib/icons.js';
 
 const PERIODS = [['woche', 'Woche'], ['monat', 'Monat'], ['jahr', 'Jahr'], ['alle', 'Alle']];
@@ -90,12 +91,12 @@ function compareText(p, r, now) {
 // ---------- Kacheln ----------
 function timeHTML(min) {
   const h = Math.floor(min / 60), m = min % 60;
-  if (!h) return `${m}<span class="unit">min</span>`;
-  if (h >= 100 || !m) return `${fmtInt(h)}<span class="unit">h</span>`;
-  return `${h}<span class="unit">h</span> ${m}<span class="unit">min</span>`;
+  if (!h) return `<span data-roll="st-m">${m}</span><span class="unit">min</span>`;
+  if (h >= 100 || !m) return `<span data-roll="st-h">${fmtInt(h)}</span><span class="unit">h</span>`;
+  return `<span data-roll="st-h">${h}</span><span class="unit">h</span> <span data-roll="st-m">${m}</span><span class="unit">min</span>`;
 }
 function volumeHTML(kg) {
-  return kg >= 100000 ? `${fmtNum(kg / 1000, 1)}<span class="unit">t</span>` : `${fmtInt(kg)}<span class="unit">kg</span>`;
+  return kg >= 100000 ? `<span data-roll="st-t">${fmtNum(kg / 1000, 1)}</span><span class="unit">t</span>` : `<span data-roll="st-kg">${fmtInt(kg)}</span><span class="unit">kg</span>`;
 }
 
 function deltaHTML(cur, prev, fmt) {
@@ -135,10 +136,10 @@ function tilesHTML(p, r, now) {
     ];
   }
   return `<div class="grid-2">
-      ${tile('dumbbell', 'Workouts', String(cur.count), subs[0])}
+      ${tile('dumbbell', 'Workouts', `<span data-roll="st-n">${cur.count}</span>`, subs[0])}
       ${tile('clock', 'Trainingszeit', timeHTML(cur.min), subs[1])}
       ${tile('kettlebell', 'Volumen', volumeHTML(cur.volume), subs[2])}
-      ${tile('layers', 'Arbeitssätze', String(cur.sets), subs[3])}
+      ${tile('layers', 'Arbeitssätze', `<span data-roll="st-sets">${cur.sets}</span>`, subs[3])}
     </div>
     ${p !== 'alle' && r.first && r.first < r.from ? `<p class="st-note">${esc(compareText(p, r, now))}</p>` : ''}`;
 }
@@ -301,7 +302,8 @@ export function render(root, params = {}, { isBack } = {}) {
     const r = rangeOf(period, now);
     const cd = chartData(period, now);
     if (chart) { chart.destroy(); chart = null; }
-    root.innerHTML = `
+    // Kacheln: Beim Wechsel des Zeitraums rollen die Zahlen auf die neuen Werte (lib/roll.js)
+    rollSwap(root, () => { root.innerHTML = `
       ${pageHead({ title: 'Statistik' })}
       <div class="seg" role="tablist" aria-label="Zeitraum">
         ${PERIODS.map(([k, l]) => `<button type="button" data-period="${k}" class="${k === period ? 'on' : ''}" role="tab" aria-selected="${k === period}">${l}</button>`).join('')}
@@ -316,7 +318,7 @@ export function render(root, params = {}, { isBack } = {}) {
         </section>
         ${balanceHTML(now)}
       </div>
-      <div id="st-ex">${exercisesHTML(r, now)}</div>`;
+      <div id="st-ex">${exercisesHTML(r, now)}</div>`; });
     const hasVolume = cd.bars.some((b) => b.value > 0);
     chart = barChart(root.querySelector('#st-chart'), {
       bars: hasVolume ? cd.bars : [],

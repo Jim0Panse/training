@@ -37,6 +37,23 @@ const intOrNull = (v) => {
   return s ? Math.min(999, parseInt(s, 10)) : null;
 };
 
+/**
+ * Notiz zu einer Uebung gilt fuer die Uebung selbst: Neu geschriebene oder geaenderte Notizen der Vorlage
+ * landen auch in der Notiz der Uebung (leer: uebernehmen, sonst in einer neuen Zeile anhaengen). So steht sie
+ * in jedem Workout mit dieser Uebung und auf ihrer Seite unter „Übungen“.
+ */
+async function notesToExercises(t, original) {
+  const old = new Map((original.items || []).map((it) => [it.exerciseId, (it.note || '').trim()]));
+  for (const it of t.items) {
+    const note = (it.note || '').trim();
+    const ex = db.exercise(it.exerciseId);
+    if (!note || !ex || old.get(it.exerciseId) === note) continue;
+    const cur = (ex.note || '').trim();
+    if (cur.includes(note)) continue;
+    await db.putExercise({ ...ex, note: (cur ? `${cur}\n${note}` : note).slice(0, 300) });
+  }
+}
+
 export function render(root, params, { isBack } = {}) {
   root.classList.add('has-topbar');
   const isNew = params.id === 'neu';
@@ -236,6 +253,7 @@ export function render(root, params, { isBack } = {}) {
     const before = db.template(t.id);
     await altNewDays(t.id, planDays(before), planDays(t));
     await db.putTemplate(t);
+    await notesToExercises(t, JSON.parse(D.original));
     // Umbenannt: bisherige Workouts aus dieser Vorlage zeigen im Verlauf den neuen Namen
     // (nur die, deren Name nicht von Hand geaendert wurde)
     if (before && before.name !== t.name) {

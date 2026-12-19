@@ -6,6 +6,7 @@ import * as db from '../db.js';
 import { openSheet, actionSheet } from './sheet.js';
 import { lineChart } from './chart.js';
 import { latest, entryFor, avg7, avgChange, weightSeries, rangeDomain, weightGoal, goalBase, goalStatus } from '../lib/bodyweight.js';
+import { rollSwap } from '../lib/roll.js';
 import { fmtKg, fmtNum, fmtSigned, parseNum, numToInput, dateKey, fromKey, addDays, addMonths, fmtDateShort, fmtDayMonth, fmtRelDay } from '../lib/format.js';
 import { esc, on, toast, flash } from '../lib/dom.js';
 import { undoBar } from './undo.js';
@@ -181,13 +182,14 @@ export function openBodyweight() {
     const l = latest();
     const a = avg7();
     const c = avgChange(30);
-    $('#bw-stats').innerHTML = `
-      <div class="card stat-mini"><div class="v">${l ? esc(fmtKg(l.kg)) : '–'}<small>kg</small></div>
+    // Neuer Eintrag: die Werte rollen auf die neuen Zahlen (lib/roll.js)
+    rollSwap($('#bw-stats'), (box) => { box.innerHTML = `
+      <div class="card stat-mini"><div class="v"><span data-roll="cur">${l ? esc(fmtKg(l.kg)) : '–'}</span><small>kg</small></div>
         <div class="l">Aktuell</div><div class="s">${l ? esc(fmtRelDay(fromKey(l.date))) : 'noch kein Wert'}</div></div>
-      <div class="card stat-mini"><div class="v">${a ? esc(fmtNum(a.kg, 1)) : '–'}<small>kg</small></div>
+      <div class="card stat-mini"><div class="v"><span data-roll="avg">${a ? esc(fmtNum(a.kg, 1)) : '–'}</span><small>kg</small></div>
         <div class="l">Ø 7 Tage</div><div class="s">${a ? `${a.n} ${a.n === 1 ? 'Wert' : 'Werte'}` : 'keine Werte'}</div></div>
-      <div class="card stat-mini"><div class="v">${c != null ? esc(fmtSigned(c, 1)) : '–'}<small>kg</small></div>
-        <div class="l">30 Tage</div><div class="s">${c != null ? 'Ø-Vergleich' : 'zu wenig Werte'}</div></div>`;
+      <div class="card stat-mini"><div class="v"><span data-roll="d30">${c != null ? esc(fmtSigned(c, 1)) : '–'}</span><small>kg</small></div>
+        <div class="l">30 Tage</div><div class="s">${c != null ? 'Ø-Vergleich' : 'zu wenig Werte'}</div></div>`; });
   }
 
   // ---------- Graph ----------
