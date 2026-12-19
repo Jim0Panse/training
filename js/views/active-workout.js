@@ -13,7 +13,7 @@
 // Jede Eingabe wird entprellt (300 ms) gespeichert, zusaetzlich beim Verlassen/Sperren.
 // Oben in der Leiste: Dauer bisher und voraussichtliche Restzeit (lib/estimate.js).
 // „Beenden“ fragt nur nach, solange Saetze offen sind, und bietet dann auch „Pausieren“ an: Die Uhr steht,
-// bis man das Workout wieder oeffnet.
+// bis man das Workout wieder oeffnet. Einen Knopf „Weiter trainieren“ gibt es nicht: Wegwischen oder daneben tippen.
 
 import * as db from '../db.js';
 import { openSheet, confirmSheet, actionSheet } from '../components/sheet.js';
@@ -861,7 +861,7 @@ export function render(root, params, { isBack = false } = {}) {
     const alt = { label: 'Pausieren', value: 'pause', icon: 'pause' };
     const doneCount = s.items.reduce((n, it) => n + it.sets.filter((x) => x.done).length, 0);
     if (!doneCount) {
-      const ok = await confirmSheet({ title: 'Workout verwerfen?', message: 'Du hast noch keinen Satz abgehakt. Das Workout wird nicht gespeichert.', confirm: 'Verwerfen', cancel: 'Weiter trainieren', danger: true, alt });
+      const ok = await confirmSheet({ title: 'Workout verwerfen?', message: 'Du hast noch keinen Satz abgehakt. Das Workout wird nicht gespeichert.', confirm: 'Verwerfen', cancel: null, danger: true, alt });
       if (ok === 'pause') return pause();
       if (!ok) return;
       finished = true;
@@ -880,7 +880,7 @@ export function render(root, params, { isBack = false } = {}) {
     const ok = !open || await confirmSheet({
       title: 'Workout beenden?',
       message: `${open} ${open === 1 ? 'offener Satz wird' : 'offene Sätze werden'} verworfen.`,
-      confirm: 'Beenden', cancel: 'Weiter trainieren', tone: 'good', alt,
+      confirm: 'Beenden', cancel: null, tone: 'good', alt, // Abbrechen: wegwischen oder daneben tippen
     });
     if (ok === 'pause') return pause();
     if (!ok) return;

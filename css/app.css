@@ -51,10 +51,10 @@ html[data-theme="dark"] {
   --shadow: 0 0 0 transparent; /* nie „none“: sonst wird jede Liste mit „, inset …“ ungueltig */
   --btn-hi: transparent;
   --float-shadow: 0 10px 30px rgba(0, 0, 0, .5);
-  --backdrop: rgba(0, 0, 0, .55);
+  --backdrop: rgba(0, 0, 0, .38); /* Abdunkeln hinter Sheets: leicht, das Glas zeigt den Hintergrund */
   --bar-bg: #000000; /* Grund unter der Statusleiste, s. .topbar */
   --sheet-bg: #1C1C1E;
-  --sheet-glass: rgba(30, 30, 32, .64); /* Flaeche des Blatts: Glas, der Inhalt dahinter schimmert verschwommen durch */
+  --sheet-glass: rgba(30, 30, 32, .5); /* Flaeche des Blatts: Glas, der Inhalt dahinter schimmert verschwommen durch */
   --sheet-card: #2C2C2E; /* Gruppen im Sheet heben sich wie bei iOS eine Stufe heller ab */
   --sheet-card-2: #3A3A3C;
   --seg-bg: rgba(118, 118, 128, .24);
@@ -114,10 +114,10 @@ html[data-theme="light"] {
   --shadow: 0 0 0 transparent;
   --btn-hi: transparent;
   --float-shadow: 0 8px 28px rgba(0, 0, 0, .14);
-  --backdrop: rgba(0, 0, 0, .3);
+  --backdrop: rgba(0, 0, 0, .2);
   --bar-bg: #F2F2F7;
   --sheet-bg: #F2F2F7;
-  --sheet-glass: rgba(242, 242, 247, .7);
+  --sheet-glass: rgba(242, 242, 247, .58);
   --sheet-card: #FFFFFF;
   --sheet-card-2: #EEEEF0;
   --seg-bg: rgba(118, 118, 128, .12);
@@ -563,8 +563,8 @@ select.input {
   /* Glas (liquid glass): nur die Flaeche des Blatts, Karten und Knoepfe darauf bleiben deckend */
   background-color: var(--sheet-glass);
   background-image: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, 0) 120px);
-  -webkit-backdrop-filter: blur(26px) saturate(190%);
-  backdrop-filter: blur(26px) saturate(190%);
+  -webkit-backdrop-filter: blur(12px) saturate(180%);
+  backdrop-filter: blur(12px) saturate(180%);
   --card: var(--sheet-card); --card-2: var(--sheet-card-2);
   --accent: var(--accent-ink); /* im Sheet steht Blau auf grauen Flaechen: hellere Tinte (Flaechen nutzen weiter --accent-fill) */
   border-radius: 22px 22px 0 0;
@@ -576,7 +576,7 @@ select.input {
 }
 .sheet.full { height: calc(100% - var(--safe-top) - 14px - var(--kb) + var(--sheet-under)); }
 .sheet.rising { transition: none; }
-.sheet.settling { transition: transform 520ms var(--spring); } /* losgelassen: federt an seinen Platz zurueck */
+.sheet.settling { transition: transform 480ms cubic-bezier(.3, 1.12, .5, 1); } /* losgelassen: gleitet mit einem Hauch Nachfedern an seinen Platz */
 .sheet-wrap.open .sheet-backdrop { opacity: 1; }
 .sheet-wrap.open .sheet { transform: translateY(0); }
 .sheet.dragging { transition: none; }

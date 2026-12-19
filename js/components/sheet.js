@@ -49,11 +49,10 @@ export function openSheet({ title = '', body = '', full = false, cls = '', headR
     if (closed || still()) return;
     sheet.classList.add('rising');
     rise = sheet.animate([
-      { transform: 'translateY(100%)', easing: 'cubic-bezier(.2, .8, .3, 1)' },
-      { transform: 'translateY(-10px)', offset: 0.58, easing: 'cubic-bezier(.45, 0, .55, 1)' },
-      { transform: 'translateY(2px)', offset: 0.82, easing: 'cubic-bezier(.45, 0, .55, 1)' },
+      { transform: 'translateY(100%)', easing: 'cubic-bezier(.22, .8, .32, 1)' },
+      { transform: 'translateY(-5px)', offset: 0.6, easing: 'cubic-bezier(.4, 0, .4, 1)' },
       { transform: 'translateY(0)' },
-    ], { duration: 620 });
+    ], { duration: 560 });
     const done = () => { rise = null; sheet.classList.remove('rising'); };
     rise.onfinish = done;
     rise.oncancel = done;
