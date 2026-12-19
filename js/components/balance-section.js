@@ -36,7 +36,7 @@ function notesHTML(res) {
     if (n.type === 'pause') {
       return `<div class="info-note">${icon('info')}<span>Im Zeitraum lag eine Trainingspause von ${n.days} Tagen. Die Wochenwerte fallen dadurch niedriger aus – die Verhältnisse bleiben aussagekräftig.</span></div>`;
     }
-    return `<div class="info-note">${icon('info')}<span><strong>Insgesamt eher wenig Volumen:</strong> ${n.below} von ${MUSCLES.length} Muskeln liegen unter dem Zielbereich. Ein Satz mehr pro Übung oder ein zusätzliches Workout pro Woche hebt alle an – die Vorschläge zeigen, wo es am meisten fehlt.</span></div>`;
+    return `<div class="info-note">${icon('info')}<span><strong>Insgesamt eher wenig Volumen:</strong> ${n.below} von ${MUSCLES.length} Muskeln liegen unter dem Zielbereich.</span></div>`;
   }).join('');
 }
 

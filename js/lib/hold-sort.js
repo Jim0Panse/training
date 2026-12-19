@@ -7,16 +7,33 @@
 // holdSort(root, opts) -> off()
 //   scroller()  Scrollbereich        list()  Element, dessen direkte Kinder die Karten sind
 //   card        Selektor der Karten (data-block = Kennung)
-//   handle      Flaechen, die man gedrueckt halten kann (Knoepfe und Felder darin zaehlen nicht)
+//   handle      Flaechen, die man gedrueckt halten kann. Knoepfe zaehlen mit (ein Tipp loest sie weiter
+//               aus, nach dem Anheben wird der Klick geschluckt); Eingabefelder nicht, dort gehoert
+//               langes Druecken iOS (Lupe, Cursor setzen).
 //   bounds()    sichtbarer Bereich { top, bottom } in Bildschirm-Koordinaten (zum Mitscrollen)
-//   onLift(el)  direkt vor dem Anheben (z. B. kompakte Darstellung einschalten)
-//   onDrop(ids, el, changed)  nach dem Ablegen; ids = neue Reihenfolge
+//   onLift(el)  direkt vor dem Anheben (z. B. kompakte Darstellung einschalten). Alle Karten gleiten
+//               danach von ihrer alten an ihre neue Lage, die angehobene bleibt unter dem Finger.
+//   onDrop(ids, el, changed, target)  nach dem Ablegen; ids = neue Reihenfolge, target = gedrueckte Stelle
 
 const HOLD_MS = 420;  // so lange gedrueckt halten
 const SLOP = 8;       // px Bewegung vorher = Scrollen, kein Halten
 const EDGE = 64;      // px Randzone fuers Mitscrollen
-const SKIP = 'button, a, input, textarea, select, [contenteditable]';
+const SKIP = 'a, input, textarea, select, [contenteditable]';
 const EASE = 'cubic-bezier(.22, .8, .24, 1)';
+
+/**
+ * FLIP mit der eigenen translate-Eigenschaft: Elemente gleiten von ihrer alten Oberkante (before:
+ * Map el -> top in Bildschirm-Koordinaten) an die jetzige. translate addiert sich zu transform,
+ * mit dem die Karten beim Ziehen verschoben werden, und stoert es deshalb nicht.
+ */
+export function glide(before, { duration = 280 } = {}) {
+  if (!Element.prototype.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  before.forEach((top, el) => {
+    if (!el.isConnected) return;
+    const dy = top - el.getBoundingClientRect().top;
+    if (Math.abs(dy) > 1) el.animate([{ translate: `0 ${dy}px` }, { translate: '0 0' }], { duration, easing: EASE });
+  });
+}
 
 export function holdSort(root, { scroller, list, card, handle, bounds, onLift, onDrop }) {
   let press = null;  // wartet auf langen Druck: { x, y, el, kind, timer, soft }
@@ -37,9 +54,10 @@ export function holdSort(root, { scroller, list, card, handle, bounds, onLift, o
     const ls = list();
     if (!el || !ls || el.parentElement !== ls || ls.children.length < 2) return;
     press = {
-      x, y, el, kind,
+      x, y, el, kind, target,
       timer: setTimeout(lift, HOLD_MS),
-      soft: setTimeout(() => { if (press) press.el.classList.add('hold-pending'); }, 120),
+      // Erst nach einem normalen Tipp zeigen, dass gleich etwas passiert (sonst zuckt jede Karte beim Abhaken)
+      soft: setTimeout(() => { if (press) press.el.classList.add('hold-pending'); }, 200),
     };
   }
 
@@ -58,18 +76,26 @@ export function holdSort(root, { scroller, list, card, handle, bounds, onLift, o
     p.el.classList.remove('hold-pending');
     if (!p.el.isConnected) return;
     const ids0 = ids();
+    const kids = [...list().children];
+    const before = new Map(kids.map((c) => [c, c.getBoundingClientRect().top]));
+    const r0 = p.el.getBoundingClientRect();
+    const t0 = p.target.getBoundingClientRect();
     if (onLift) onLift(p.el);
-    // Karte (jetzt evtl. kompakt) mittig unter den Finger holen; was das Scrollen nicht schafft,
-    // gleicht die Verschiebung in update() aus
+    // Was gedrueckt wurde, bleibt nach dem Verkleinern unter dem Finger. Ist es verschwunden (Knopf, Notiz):
+    // dieselbe Stelle anteilig zur Hoehe. Was das Scrollen nicht schafft, gleicht update() aus.
     const r = p.el.getBoundingClientRect();
-    const grab = r.height / 2;
+    const t1 = p.target.isConnected ? p.target.getBoundingClientRect() : null;
+    const grab = t1 && t1.height
+      ? Math.min(r.height, Math.max(0, t1.top - r.top + (p.y - t0.top)))
+      : r.height * (r0.height ? Math.min(1, Math.max(0, (p.y - r0.top) / r0.height)) : 0.5);
     scroller().scrollTop += r.top - (p.y - grab);
     p.el.classList.add('lifted');
-    drag = { el: p.el, kind: p.kind, y: p.y, grab, ids0, raf: 0 };
+    drag = { el: p.el, kind: p.kind, y: p.y, grab, ids0, raf: 0, target: p.target };
     try {
       if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(10);
     } catch (e) { /* egal */ }
     update();
+    glide(before);
     drag.raf = requestAnimationFrame(tick);
   }
 
@@ -137,7 +163,7 @@ export function holdSort(root, { scroller, list, card, handle, bounds, onLift, o
     const changed = now.join('|') !== d.ids0.join('|');
     setTimeout(() => {
       busy = false;
-      if (!dead && onDrop) onDrop(now, el, changed);
+      if (!dead && onDrop) onDrop(now, el, changed, d.target);
     }, 190);
   }
 

@@ -1,17 +1,19 @@
 // Laufendes Workout (wichtigster Screen): Aufwaermen (Cardio + Mobility-Routine zum Abhaken), Satz-Tabelle mit
-// Vorwerten als Platzhalter (Gewicht vom letzten Mal, Wiederholungen aus dem Ziel), „Letztes Mal“,
+// Vorwerten als Platzhalter (Gewicht vom letzten Mal, Wiederholungen aus dem Ziel),
 // Steigerungshinweis, Aufwaermsaetze (bei Kraftuebungen mit Gewicht voreingestellt: Gewicht vom letzten
 // Aufwaermen, sonst halbes Arbeitsgewicht; Wdh. wie das Ziel; Hinweis zum Anpassen nach einer Steigerung),
 // gesteigertes Gewicht mit mehr als 6 Wdh. gilt fuer alle Arbeitssaetze, Supersaetze (abwechselnd),
 // Notizen, Pausen-Stoppuhr, Wake Lock.
 // Satznummer antippen: Satzart wechseln oder Satz loeschen (alternativ nach links wischen).
-// Uebungskarte gedrueckt halten: Karten werden kompakt und lassen sich per Ziehen umsortieren.
+// Uebungskarte irgendwo gedrueckt halten: Karten werden etwas kompakter, die angehobene laesst sich direkt verschieben.
+// Nach einer fertigen Uebung rueckt die naechste offene sanft nach oben (bringNextUp).
 // Der naechste offene Satz ist zart blau hinterlegt (nextSet).
 // Fertige Uebungen klappen zu einer gruen getoenten Zeile zusammen; Antippen klappt sie wieder auf.
 // Geloeschte Saetze und Uebungen holt die Leiste unten zurueck (components/undo.js).
 // Eigener Scrollbereich, damit Stoppuhr und „Beenden“ auf iOS fest unten bleiben.
 // Jede Eingabe wird entprellt (300 ms) gespeichert, zusaetzlich beim Verlassen/Sperren.
-// Oben in der Leiste: Dauer bisher und voraussichtliche Restzeit (lib/estimate.js).
+// Oben in der Leiste: Dauer bisher und voraussichtliche Restzeit (lib/estimate.js); um „Beenden“ ein
+// gruener Rahmen als Fortschritt der Arbeitssaetze.
 // „Beenden“ fragt nur nach, solange Saetze offen sind, und bietet dann auch „Pausieren“ an: Die Uhr steht,
 // bis man das Workout wieder oeffnet. Einen Knopf „Weiter trainieren“ gibt es nicht: Wegwischen oder daneben tippen.
 
@@ -21,14 +23,14 @@ import { undoBar } from '../components/undo.js';
 import { pickExercises } from '../components/exercise-picker.js';
 import { stopwatchBar, unlockAudio } from '../components/stopwatch.js';
 import { lastPerformance, progressionHint, sessionRecords, sessionDuration, setLabel } from '../lib/stats.js';
-import { sessionItem, newSet, groupInfo, normalizeGroups, moveItem, takeItem, presetWarmup, pauseWorkout, resumeWorkout, closeSession } from '../lib/workout.js';
+import { sessionItem, newSet, groupInfo, normalizeGroups, takeItem, presetWarmup, pauseWorkout, resumeWorkout, closeSession } from '../lib/workout.js';
 import { markFresh } from './summary.js';
 import { fmtClock, fmtKg, parseNum, numToInput } from '../lib/format.js';
 import { remainingMinutes } from '../lib/estimate.js';
 import { on, esc, debounce, toast } from '../lib/dom.js';
 import { swipeRows } from '../lib/swipe.js';
 import { rollTo } from '../lib/roll.js';
-import { holdSort } from '../lib/hold-sort.js';
+import { holdSort, glide } from '../lib/hold-sort.js';
 import { icon } from '../lib/icons.js';
 import { navigate, goBack } from '../router.js';
 import { prefill } from './exercise-edit.js';
@@ -58,13 +60,6 @@ export function fieldValue(set, f) {
   return set[f] ?? null;
 }
 export const fieldText = (v, f) => (v == null ? '' : (f === 'kg' || f === 'km' || f === 'min' ? numToInput(v) : String(v)));
-
-function targetText(t, ex) {
-  if (!t || !t.sets) return '';
-  const repBased = ['gewicht_wdh', 'zusatzgewicht_wdh', 'wdh'].includes(ex.tracking);
-  if (repBased && t.repsMin != null) return `${t.sets} × ${t.repsMin === t.repsMax || t.repsMax == null ? t.repsMin : `${t.repsMin}–${t.repsMax}`}`;
-  return `${t.sets} ${t.sets === 1 ? 'Satz' : 'Sätze'}`;
-}
 
 const REP_BASED = ['gewicht_wdh', 'zusatzgewicht_wdh', 'wdh'];
 const WARM_CATS = ['kraft', 'plyometrie'];
@@ -211,7 +206,7 @@ export function render(root, params, { isBack = false } = {}) {
   const persist = debounce(() => { if (!finished) db.putSession(s, { silent: true }); }, 300);
   // Jede Aenderung am Workout laeuft ueber save(): entprellt speichern und die Restzeit gleich nachziehen
   // activeAt: letzte Aktion im Workout (fuer „Vergessen zu beenden?“, lib/workout.js)
-  const save = Object.assign(() => { s.activeAt = new Date().toISOString(); persist(); updateLeft(); }, { flush: () => persist.flush() });
+  const save = Object.assign(() => { s.activeAt = new Date().toISOString(); persist(); updateLeft(); updateRing(); }, { flush: () => persist.flush() });
   const offFlush = db.onFlush(() => save.flush());
   const itemById = (id) => s.items.find((it) => it.id === id);
   const locate = (el) => {
@@ -302,28 +297,22 @@ export function render(root, params, { isBack = false } = {}) {
     </div>`;
   }
 
+  // Kopf: nur Name und Knoepfe. Das Ziel zeigen Zahl der Zeilen und Platzhalter, das letzte Mal die Spalte
+  // „Vorher“; Hinweise aus der Vorlage stehen in der Notiz der Uebung (db.js, notesToExercises).
   function exHead(item, ex, badge) {
-    const last = ctx.last.get(item.id);
-    const t = item.target || {};
-    const target = targetText(t, ex);
-    // Das letzte Mal steht je Satz in der Spalte „Vorher“; hier nur das Startgewicht aus dem Plan, wenn es keins gibt
-    const lastTxt = !(last && last.work.length) && t.startKg ? `Erstes Mal\u2003Plan: ${fmtKg(t.startKg)} kg` : '';
     const hint = ctx.hints.get(item.id);
     const applied = hint && item.sets.filter((x) => !isWarm(x) && !x.done).every((x) => x.kg === hint.kg) && item.sets.some((x) => !isWarm(x) && !x.done);
     return `<div class="ex-head" data-item="${item.id}">
       <div class="ex-title">
         <div class="grow">
           <h3 class="ex-name">${badge ? `<span class="ss-badge">${badge}</span>` : ''}${esc(ex.name)}</h3>
-          ${target ? `<div class="ex-target">Ziel ${target}</div>` : ''}
         </div>
         ${badge ? '' : foldBtnHTML()}
         <button class="icon-btn plain sm" type="button" data-ex-menu aria-label="Optionen für ${esc(ex.name)}">${icon('more')}</button>
         ${badge ? '' : `<span class="ex-grip" aria-hidden="true">${icon('grip')}</span>`}
       </div>
       <p class="ex-sum" data-item="${item.id}">${sumHTML(item)}</p>
-      ${item.note && !(ex.note || '').includes(item.note.trim()) ? `<p class="ex-plan-note">${icon('info')}<span>${esc(item.note)}</span></p>` : ''}
       ${ex.id && ex.note ? `<button class="ex-note" type="button" data-ex-note aria-label="Notiz ändern: ${esc(ex.note)}">${icon('note')}<span>${esc(ex.note)}</span></button>` : ''}
-      ${lastTxt ? `<p class="ex-last">${esc(lastTxt)}</p>` : ''}
       ${hint ? `<button class="chip chip-accent prog-chip ${applied ? 'applied' : ''}" type="button" data-prog="${hint.kg}">${icon(applied ? 'check' : 'arrowUp')}${esc(fmtKg(hint.kg))} kg ${applied ? 'eingetragen' : 'versuchen'}</button>` : ''}
       <div class="warm-slot" data-item="${item.id}">${warmHintHTML(item)}</div>
     </div>`;
@@ -410,8 +399,33 @@ export function render(root, params, { isBack = false } = {}) {
         a.blur();
       }
       setFolded(c, true);
+      setTimeout(() => bringNextUp(doneAt), 320); // nach dem Zuklappen (280 ms)
     }, 800));
     later();
+  }
+
+  // ---------- Naechste Uebung rueckt nach oben ----------
+  // Nach einer fertigen Uebung gleitet die naechste offene sanft unter die Kopfleiste, aber nur nach
+  // unten, nur wenn sie noch in der unteren Haelfte steht und nur, wenn man seit dem Abhaken nichts
+  // angefasst hat (sonst zieht die Seite unter dem Finger weg).
+  let touchedAt = 0;
+  const onTouched = () => { touchedAt = performance.now(); };
+  function bringNextUp(doneAt) {
+    if (gone || finished || touchedAt > doneAt || root.classList.contains('reordering')) return;
+    const a = document.activeElement;
+    if (a && a.matches && a.matches('input, textarea')) return;
+    const next = nextSet();
+    const it = next && s.items.find((x) => x.sets.includes(next));
+    const block = it && blockOf(it);
+    const card = block && cardOf(block[0].id);
+    const sc = scroller(), head = root.querySelector('.wk-head');
+    if (!card || !sc || !head) return;
+    // Zuklappen noch nicht fertig (Animation haengt): Ziel nach der endgueltigen Hoehe berechnen
+    root.querySelectorAll('.ex-card').forEach((c) => { if (c.getAnimations) c.getAnimations().forEach((a) => a.finish()); });
+    const top = head.getBoundingClientRect().bottom;
+    const y = card.getBoundingClientRect().top;
+    if (y - top < (window.innerHeight - top) * 0.4) return; // steht schon weit genug oben
+    sc.scrollTo({ top: sc.scrollTop + y - top - 10, behavior: still() ? 'auto' : 'smooth' });
   }
 
   /** Satzzeilen eines Blocks von oben nach unten: [[Uebung, Satz-Index]]; im Supersatz abwechselnd */
@@ -519,6 +533,41 @@ export function render(root, params, { isBack = false } = {}) {
     const el = root.querySelector('#wk-left');
     if (el) rollTo(el, leftText(), el.querySelector('.sr-only')?.textContent ?? el.textContent);
   }
+
+  // Fortschritt als gruener Rahmen um „Beenden“: laeuft mit jedem abgehakten Arbeitssatz ein Stueck
+  // weiter (oben in der Mitte beginnend, im Uhrzeigersinn) und ist geschlossen, wenn alles geschafft ist.
+  // Aufwaermsaetze zaehlen nicht, wie beim Beenden.
+  function progressFrac() {
+    let all = 0, done = 0;
+    s.items.forEach((it) => it.sets.forEach((x) => { if (!isWarm(x)) { all += 1; if (x.done) done += 1; } }));
+    return all ? done / all : 0;
+  }
+  let ringLen = 0;
+  function layoutRing() {
+    const b = root.querySelector('.wk-finish');
+    const svg = b && b.querySelector('.wk-ring');
+    if (!svg) return;
+    const w = b.offsetWidth, h = b.offsetHeight;
+    if (!w || !h) { ringLen = 0; return; }
+    const i = 1.25; // halbe Strichstaerke: Rahmen liegt innen auf der Kante
+    const r = (h - 2 * i) / 2;
+    const d = `M${w / 2} ${i}H${w - i - r}A${r} ${r} 0 0 1 ${w - i - r} ${h - i}H${i + r}A${r} ${r} 0 0 1 ${i + r} ${i}Z`;
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    svg.querySelectorAll('path').forEach((p) => p.setAttribute('d', d));
+    ringLen = 2 * Math.max(0, w - 2 * i - 2 * r) + 2 * Math.PI * r;
+    const p = svg.querySelector('.wk-ring-prog');
+    p.style.transition = 'none';
+    p.style.strokeDasharray = `${ringLen} ${ringLen}`;
+    p.style.strokeDashoffset = String(ringLen * (1 - progressFrac()));
+    p.getBoundingClientRect();
+    p.style.transition = '';
+  }
+  function updateRing() {
+    const p = root.querySelector('.wk-ring-prog');
+    if (!p) return;
+    if (!ringLen) { layoutRing(); return; }
+    p.style.strokeDashoffset = String(ringLen * (1 - progressFrac()));
+  }
   // Eigener Scrollbereich statt Seiten-Scroll: Auf iOS verrutschen fest positionierte Elemente
   // (die Stoppuhr unten), wenn die Seite selbst scrollt und die Tastatur auf- und zugeht.
   const scroller = () => root.querySelector('.wk-scroll');
@@ -531,7 +580,7 @@ export function render(root, params, { isBack = false } = {}) {
       <header class="wk-head">
         <button class="icon-btn" data-back="#/start" aria-label="Zur Startseite – das Workout läuft weiter">${icon('chevronLeft')}</button>
         <div class="wk-pill"><span class="wk-clock" role="timer" aria-label="Dauer">${icon('timer')}<span id="wk-clock">${elapsed()}</span></span><span class="wk-left" id="wk-left" aria-label="Voraussichtliche Restdauer">${leftText()}</span></div>
-        <button class="wk-finish" type="button" data-finish>Beenden</button>
+        <button class="wk-finish" type="button" data-finish><svg class="wk-ring" aria-hidden="true"><path class="wk-ring-track"/><path class="wk-ring-prog"/></svg>Beenden</button>
       </header>
       <div class="wk-title"><h1 class="wk-name">${esc(s.name)}</h1></div>
       ${warmupHTML()}
@@ -550,6 +599,7 @@ export function render(root, params, { isBack = false } = {}) {
       </div>`;
     if (top != null) scroller().scrollTop = top;
     sw = stopwatchBar(root.querySelector('#sw-host'), { session: s, save });
+    layoutRing();
   }
 
   function refreshRow(item, idx) {
@@ -764,29 +814,20 @@ export function render(root, params, { isBack = false } = {}) {
   }
 
   async function itemMenu(item) {
+    // Verschieben geht per Gedrueckthalten, Saetze loescht man per Wischen oder ueber die Satznummer
     const ex = exOf(item);
-    const i = s.items.indexOf(item);
-    const openWarm = item.sets.findIndex((x) => isWarm(x) && !x.done);
-    const warmIdx = openWarm >= 0 ? openWarm : item.sets.findIndex(isWarm);
     const v = await actionSheet({
       title: ex.name,
       actions: [
         { label: 'Übung tauschen', value: 'swap', icon: 'swap' },
-        ...(i > 0 ? [{ label: 'Nach oben', value: 'up', icon: 'arrowUp' }] : []),
-        ...(i < s.items.length - 1 ? [{ label: 'Nach unten', value: 'down', icon: 'arrowDown' }] : []),
         ...(ex.id && !ex.note ? [{ label: 'Notiz hinzufügen', value: 'note', icon: 'note' }] : []),
         ...(ex.id ? [{ label: 'Verlauf ansehen', value: 'history', icon: 'chart' }] : []),
-        ...(warmIdx >= 0 ? [{ label: 'Aufwärmsatz löschen', value: 'delwarm', icon: 'minus' }] : []),
-        ...(item.sets.length ? [{ label: 'Letzten Satz löschen', value: 'delset', icon: 'minus' }] : []),
         { label: 'Übung entfernen', value: 'remove', icon: 'trash', danger: true },
       ],
     });
     if (v === 'swap') return swap(item);
-    if (v === 'up' || v === 'down') { moveItem(s.items, i, v === 'up' ? i - 1 : i + 1); save(); draw(); }
     if (v === 'note') editExerciseNote(ex);
     if (v === 'history') { save.flush(); navigate(`#/uebung/${ex.id}`); }
-    if (v === 'delwarm') removeSet(item, warmIdx);
-    if (v === 'delset') removeSet(item, item.sets.length - 1);
     if (v === 'remove') {
       if (item.sets.some((x) => x.done)) {
         const ok = await confirmSheet({ title: 'Übung entfernen?', message: 'Abgehakte Sätze dieser Übung gehen verloren.', confirm: 'Entfernen', danger: true });
@@ -969,10 +1010,19 @@ export function render(root, params, { isBack = false } = {}) {
   const swiper = swipeRows(root, { row: '.set-row', main: '.set-main' });
   root.addEventListener('focusin', onFocusIn);
   root.addEventListener('focusout', onFocusOut);
+  root.addEventListener('pointerdown', onTouched, true);
+  root.addEventListener('wheel', onTouched, { passive: true });
+  window.addEventListener('resize', layoutRing);
 
-  // Uebungskarte gedrueckt halten -> alle Karten kompakt, angehobene Karte per Ziehen verschieben
-  let liftScroll = 0;
-  function reorder(order, movedId, changed) {
+  // Uebungskarte irgendwo gedrueckt halten -> alle Karten etwas kompakter (ohne Knoepfe, Notizen und
+  // Empfehlungen), die angehobene Karte folgt dem Finger. Beim Ablegen bleibt die gedrueckte Stelle (Satzzeile,
+  // sonst die Karte) unter dem Finger, und alle Karten gleiten an ihre volle Groesse zurueck.
+  function reorder(order, movedId, changed, target) {
+    const before = new Map([...root.querySelectorAll('.ex-card')].map((c) => [c.dataset.block, c.getBoundingClientRect().top]));
+    const row = target && target.closest ? target.closest('.set-row') : null;
+    const anchorSel = row ? `.set-row[data-item="${row.dataset.item}"][data-idx="${row.dataset.idx}"]` : `.ex-card[data-block="${movedId}"]`;
+    const anchorEl = root.querySelector(anchorSel);
+    const anchorTop = anchorEl ? anchorEl.getBoundingClientRect().top : null;
     root.classList.remove('reordering');
     if (changed) {
       const byFirst = new Map(blocks().map((b) => [b[0].id, b]));
@@ -982,17 +1032,15 @@ export function render(root, params, { isBack = false } = {}) {
     swiper.forget();
     draw();
     const sc = scroller();
-    if (!changed) { sc.scrollTop = liftScroll; return; }
-    // Verschobene Karte direkt unter die Kopfzeile holen
-    const card = root.querySelector(`.ex-card[data-block="${movedId}"]`);
-    const head = root.querySelector('.wk-head');
-    if (card && head) sc.scrollTop += card.getBoundingClientRect().top - head.getBoundingClientRect().bottom - 8;
+    const anchor = root.querySelector(anchorSel);
+    if (anchor && anchorTop != null) sc.scrollTop += anchor.getBoundingClientRect().top - anchorTop;
+    glide(new Map([...root.querySelectorAll('.ex-card')].filter((c) => before.has(c.dataset.block)).map((c) => [c, before.get(c.dataset.block)])));
   }
   const offHold = holdSort(root, {
     scroller,
     list: () => root.querySelector('.stack'),
     card: '.ex-card',
-    handle: '.ex-head, .ss-title',
+    handle: '.ex-card',
     bounds: () => {
       const h = root.querySelector('.wk-head'), d = root.querySelector('.sw-dock');
       return { top: h ? h.getBoundingClientRect().bottom : 0, bottom: d ? d.getBoundingClientRect().top : window.innerHeight };
@@ -1002,10 +1050,9 @@ export function render(root, params, { isBack = false } = {}) {
       if (a && a.matches && a.matches('input, textarea')) a.blur();
       swiper.close();
       save.flush();
-      liftScroll = scroller().scrollTop;
       root.classList.add('reordering');
     },
-    onDrop: (order, el, changed) => reorder(order, el.dataset.block, changed),
+    onDrop: (order, el, changed, target) => reorder(order, el.dataset.block, changed, target),
   });
 
   const offs = [
@@ -1147,5 +1194,8 @@ export function render(root, params, { isBack = false } = {}) {
     swiper.destroy();
     root.removeEventListener('focusin', onFocusIn);
     root.removeEventListener('focusout', onFocusOut);
+    root.removeEventListener('pointerdown', onTouched, true);
+    root.removeEventListener('wheel', onTouched);
+    window.removeEventListener('resize', layoutRing);
   };
 }

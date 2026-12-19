@@ -9,7 +9,7 @@ import { topbar } from '../components/header.js';
 import { confirmSheet, actionSheet } from '../components/sheet.js';
 import { pickExercises } from '../components/exercise-picker.js';
 import { openShareSheet } from '../components/share-sheet.js';
-import { sessionVolume, sessionWorkSets, sessionDuration, sessionRecords } from '../lib/stats.js';
+import { sessionVolume, sessionWorkSets, sessionDuration, sessionRecords, setLabel } from '../lib/stats.js';
 import { groupInfo, newSet, sessionItem, normalizeGroups, takeItem } from '../lib/workout.js';
 import { undoBar } from '../components/undo.js';
 import { fmtDuration, fmtVolume, fmtDateFull, fmtTime, parseNum } from '../lib/format.js';
@@ -30,12 +30,6 @@ const exOf = (it) => db.exercise(it.exerciseId) || STUB;
 function setNo(sets, i) {
   return isWarm(sets[i]) ? 'A' : String(sets.slice(0, i + 1).filter((x) => !isWarm(x)).length);
 }
-function cellText(set, f, ex) {
-  const v = fieldValue(set, f);
-  if (v == null) return '–';
-  const t = fieldText(v, f);
-  return f === 'kg' && ex.tracking === 'zusatzgewicht_wdh' ? `+${t}` : t;
-}
 
 export function render(root, { id }) {
   root.classList.add('has-topbar');
@@ -49,7 +43,7 @@ export function render(root, { id }) {
   function viewHTML(s) {
     const start = new Date(s.startedAt);
     const end = s.endedAt ? new Date(s.endedAt) : null;
-    const recs = sessionRecords(s).list;
+    const { list: recs, bySet: byRecord } = sessionRecords(s);
     const recEx = [...new Set(recs.map((r) => r.exerciseId))];
     const groups = groupInfo(s.items);
     const vol = sessionVolume(s);
@@ -74,23 +68,22 @@ export function render(root, { id }) {
               <span class="row-sub">${mine.map((r) => `${esc(SHORT_LABEL[r.type] || '')} ${esc(recordValue(r, ex))}`).join('\u2003')}</span></span></div>`;
         }).join('')}</div>` : ''}
       <h2 class="section-title">Übungen <span class="count">${s.items.length}</span></h2>
-      <div class="stack">
+      <div class="list">
         ${s.items.map((it, ii) => {
           const ex = exOf(it);
-          const cols = COLS[ex.tracking] || COLS.gewicht_wdh;
           const g = groups[ii];
-          return `<section class="card sd-card">
-            <div class="sd-title">
-              ${g ? `<span class="ss-badge">${g.letter}${g.pos}</span>` : ''}
-              ${ex.id ? `<a class="sd-name" href="#/uebung/${esc(ex.id)}">${esc(ex.name)}</a>` : `<span class="sd-name">${esc(ex.name)}</span>`}
-            </div>
-            ${it.note ? `<div class="ex-plan-note">${icon('note')}<span>${esc(it.note)}</span></div>` : ''}
-            <div class="sd-grid sd-head"><span>Satz</span>${cols.map(([f, l]) => `<span>${f ? esc(l) : ''}</span>`).join('')}</div>
-            ${it.sets.map((set, si) => `<div class="sd-grid sd-row ${isWarm(set) ? 'warm' : ''}">
-              <span class="sd-no">${setNo(it.sets, si)}</span>
-              ${cols.map(([f]) => `<span>${f ? esc(cellText(set, f, ex)) : ''}</span>`).join('')}
-            </div>`).join('')}
-          </section>`;
+          // Eine Zeile je Uebung: Saetze nebeneinander, Aufwaermsaetze mit „A“, Rekorde mit Pokal
+          const sets = it.sets.map((set) => {
+            const pr = byRecord.has(set);
+            return `<span class="sd-set ${isWarm(set) ? 'warm' : ''} ${pr ? 'pr' : ''}">${pr ? `${icon('trophy')}<span class="sr-only">Rekord: </span>` : ''}${isWarm(set) ? 'A\u2009' : ''}${esc(setLabel(set, ex))}</span>`;
+          }).join('');
+          const inner = `<span class="grow">
+              <span class="row-title">${g ? `<span class="ss-badge">${g.letter}${g.pos}</span>` : ''}${esc(ex.name)}</span>
+              <span class="sd-sets">${sets}</span>
+            </span>`;
+          return ex.id
+            ? `<a class="row sd-row" href="#/uebung/${esc(ex.id)}">${inner}${icon('chevronRight', 'chev')}</a>`
+            : `<div class="row sd-row">${inner}</div>`;
         }).join('')}
       </div>
       ${s.note ? `<h2 class="section-title">Notiz</h2><div class="card sd-note">${esc(s.note)}</div>` : ''}`;

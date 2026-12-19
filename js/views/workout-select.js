@@ -1,4 +1,5 @@
-// Workout auswaehlen: Vorlagen als Karten (Tipp startet sofort), „…“/langes Druecken -> Menue.
+// Workout auswaehlen: Vorlagen als Karten (Tipp startet sofort), „…“/langes Druecken -> Menue,
+// „+“ in der Kopfleiste legt ein neues Workout an.
 // Nach Art gruppiert (Ober-/Unterkoerper, automatisch aus den Uebungen): kleine Ueberschrift ueber
 // jeder Gruppe, Rahmenfarbe der Karten in derselben Farbe. Auf der Karte darunter eine kurze Notiz.
 
@@ -20,12 +21,12 @@ import { navigate, zoomNext } from '../router.js';
 
 function card(t, kind, isToday) {
   const last = lastSessionOfTemplate(t.id);
-  const n = t.items.length;
+
   const est = fmtEstimate(templateMinutes(t)); // voraussichtliche Dauer (lib/estimate.js)
   // Angaben brechen nur zwischeneinander um, nie mitten in einer
   const pd = planDays(t);
   const days = pd.length === 1 ? WEEKDAYS[pd[0]] : pd.map((d) => WEEKDAYS_SHORT[d]).join(', ');
-  const sub = [days, `${n} ${n === 1 ? 'Übung' : 'Übungen'}`, est, last ? `zuletzt ${fmtRelDay(new Date(last.startedAt))}` : 'noch nie trainiert']
+  const sub = [days, est, last ? `zuletzt ${fmtRelDay(new Date(last.startedAt))}` : 'noch nie trainiert']
     .filter(Boolean).map((x) => `<span class="nowrap">${esc(x)}</span>`).join('\u2003');
   return `<div class="card card-tap tpl-pick ${kind ? `kind-${kind}` : ''}" data-start="${esc(t.id)}" data-zoom="tpl-${esc(t.id)}" role="button" tabindex="0">
     <div class="row-flex">
@@ -57,7 +58,7 @@ function groupsHTML() {
   const named = groups.some((g) => g.kind);
   const open = todayPlan().open; // laut Wochenplan heute dran
   return groups.map((g) => `<section class="tpl-group">
-      ${named ? `<h2 class="kind-head ${g.kind ? `kind-${g.kind}` : ''}">${g.kind ? `<i></i>${KIND_LABEL[g.kind]}` : 'Weitere'}</h2>` : ''}
+      ${named ? `<h2 class="kind-head ${g.kind ? `kind-${g.kind}` : ''}">${g.kind ? KIND_LABEL[g.kind] : 'Weitere'}</h2>` : ''}
       <div class="stack">${g.list.map((t) => card(t, g.kind, t === open)).join('')}</div>
     </section>`).join('');
 }
@@ -93,13 +94,12 @@ export function render(root) {
   const draw = () => {
     const active = db.activeSession();
     root.innerHTML = `
-      ${topbar({ title: 'Workout starten', back: '#/start' })}
+      ${topbar({ title: 'Workout starten', back: '#/start', right: `<a class="icon-btn" href="#/vorlage/neu" aria-label="Neues Workout">${icon('plus')}</a>` })}
       ${active ? `<button class="banner mb-12" data-resume>${icon(active.pausedAt ? 'pause' : 'play')}<span class="grow">${runningText(active)}\u2003<span class="num" data-clock>${fmtClock(sessionDuration(active))}</span><span class="banner-sub">${esc(active.name)}</span></span><span class="banner-action">Fortsetzen</span></button>` : ''}
       ${db.state.templates.length
         ? groupsHTML()
-        : `<div class="card empty">${sloth('sleep', { cls: 'sloth-empty' })}<strong>Noch keine Workouts</strong>Lege dein erstes Workout an oder starte frei.</div>`}
+        : `<div class="card empty">${sloth('sleep', { cls: 'sloth-empty' })}<strong>Noch keine Workouts</strong>Lege mit + dein erstes Workout an oder starte frei.</div>`}
       <div class="stack mt-16">
-        <a class="btn btn-card" href="#/vorlage/neu">${icon('plus')}Neues Workout</a>
         <button class="btn btn-secondary" data-free>${icon('bolt')}Freies Workout</button>
       </div>
       <p class="small muted center mt-12">Tippen startet sofort. Gedrückt halten oder ⋯ zum Bearbeiten.</p>`;
@@ -125,7 +125,7 @@ export function render(root) {
       return;
     }
     starting = true;
-    zoomNext('tpl-' + t.id); // das Workout geht aus der angetippten Karte auf
+    if (t) zoomNext('tpl-' + t.id); // das Workout geht aus der angetippten Karte auf (freies Workout: ohne Karte)
     try { await startWorkout(t, { replace: true }); } finally { starting = false; }
   }
 

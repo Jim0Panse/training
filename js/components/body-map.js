@@ -160,7 +160,7 @@ export function legendRecovery() {
     ${items.map(([c, t]) => `<span class="pill"><i class="sw ${c}"></i>${t}</span>`).join('')}
   </div>`;
 }
-/** plan: im Wochenplan steht Blau fuer „ueberlastet“ (zu wenig Erholung oder sehr viele Saetze) */
+/** plan: im Wochenplan steht Rot fuer „ueberlastet“ (zu wenig Erholung oder sehr viele Saetze) */
 export function legendBalance({ plan = false } = {}) {
   const items = [['b-low', 'Vernachlässigt'], ['b-mid', 'Ausbaufähig'], ['b-ok', 'Im Ziel'], ['b-high', plan ? 'Überlastet' : 'Sehr hoch']];
   return `<div class="legend" aria-label="Legende: Muskelbalance">

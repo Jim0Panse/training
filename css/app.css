@@ -54,7 +54,7 @@ html[data-theme="dark"] {
   --backdrop: rgba(0, 0, 0, .38); /* Abdunkeln hinter Sheets: leicht, das Glas zeigt den Hintergrund */
   --bar-bg: #000000; /* Grund unter der Statusleiste, s. .topbar */
   --sheet-bg: #1C1C1E;
-  --sheet-glass: rgba(30, 30, 32, .5); /* Flaeche des Blatts: Glas, der Inhalt dahinter schimmert verschwommen durch */
+  --sheet-glass: rgba(30, 30, 32, .44); /* Flaeche des Blatts: Glas, der Inhalt dahinter schimmert verschwommen durch */
   --sheet-card: #2C2C2E; /* Gruppen im Sheet heben sich wie bei iOS eine Stufe heller ab */
   --sheet-card-2: #3A3A3C;
   --seg-bg: rgba(118, 118, 128, .24);
@@ -117,7 +117,7 @@ html[data-theme="light"] {
   --backdrop: rgba(0, 0, 0, .2);
   --bar-bg: #F2F2F7;
   --sheet-bg: #F2F2F7;
-  --sheet-glass: rgba(242, 242, 247, .58);
+  --sheet-glass: rgba(242, 242, 247, .52);
   --sheet-card: #FFFFFF;
   --sheet-card-2: #EEEEF0;
   --seg-bg: rgba(118, 118, 128, .12);
@@ -616,7 +616,11 @@ select.input {
   bottom: max(calc(var(--tabbar-h) + var(--safe-bottom) + 10px), calc(var(--kb) + 10px));
   max-width: 420px; margin: 0 auto;
   display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 18px; border-radius: 999px;
-  background-color: var(--glass-strong); color: var(--text); /* Glas, siehe .glass */
+  color: var(--text);
+  /* Durchsichtig wie Tab-Leiste und Pausen-Stoppuhr: der Inhalt schimmert deutlich durch */
+  background-color: var(--glass-tab);
+  -webkit-backdrop-filter: blur(5px) saturate(180%);
+  backdrop-filter: blur(5px) saturate(180%);
   font-size: 15px; font-weight: 600;
   transform: translateY(24px); opacity: 0; pointer-events: none;
   transition: transform 280ms var(--ease), opacity 220ms;
@@ -1009,6 +1013,11 @@ html[data-theme="light"] {
   --ink: color-mix(in srgb, var(--good) 28%, transparent);
 }
 .wk-finish::after { content: ""; position: absolute; inset: -5px -4px; } /* Tippflaeche 44 px */
+/* Fortschritt: gruener Rahmen, der sich mit jedem abgehakten Satz weiter um den Knopf schliesst */
+.wk-ring { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.wk-ring path { fill: none; stroke-width: 2.5; }
+.wk-ring-track { stroke: color-mix(in srgb, var(--good) 14%, transparent); }
+.wk-ring-prog { stroke: var(--good); stroke-linecap: butt; transition: stroke-dashoffset 500ms var(--ease); }
 /* Grosser Titel unter der Leiste */
 .wk-title { padding: 4px 2px 14px; }
 .wk-name { font-size: 34px; font-weight: 700; line-height: 1.12; letter-spacing: -.005em; overflow-wrap: anywhere; }
@@ -1049,12 +1058,8 @@ html[data-theme="light"] {
 .ex-title { display: flex; align-items: flex-start; gap: 6px; }
 .ex-title .icon-btn { margin: -6px -6px 0 0; }
 .ex-name { font-size: 19px; font-weight: 600; letter-spacing: -.01em; line-height: 1.25; }
-.ex-target { margin-top: 2px; font-size: 15px; color: var(--text-2); }
-.ex-plan-note { display: flex; gap: 6px; margin-top: 8px; font-size: 13px; line-height: 1.35; color: var(--text-2); }
-.ex-plan-note svg { width: 15px; height: 15px; flex: none; margin-top: 1px; color: var(--accent); }
 .ex-note { display: flex; align-items: flex-start; gap: 7px; width: 100%; margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: var(--card-2); font-size: 14px; line-height: 1.35; text-align: left; }
 .ex-note svg { width: 16px; height: 16px; flex: none; margin-top: 1px; color: var(--text-2); }
-.ex-last { margin-top: 6px; font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums; }
 .prog-chip { margin-top: 8px; height: 32px; font-weight: 700; }
 .prog-chip svg { width: 15px; height: 15px; }
 .prog-chip.applied { background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent); }
@@ -1124,20 +1129,18 @@ html[data-theme="light"] .set-row.next .set-main { background: color-mix(in srgb
 .ss-title svg { width: 14px; height: 14px; }
 .ss-sep { height: 1px; margin: 12px 0; background: var(--line); }
 
-/* Umsortieren: Uebungskarte gedrueckt halten -> alle Karten kompakt (nur Name + Griff),
-   die angehobene Karte folgt dem Finger */
-.ex-head, .ss-title { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* Umsortieren: Uebungskarte irgendwo gedrueckt halten (ausser in den Eingabefeldern) -> alle Karten werden
+   etwas kompakter: Saetze bleiben, Knoepfe, Notizen und Empfehlungen verschwinden fuer den Moment.
+   Die angehobene Karte folgt dem Finger, die anderen gleiten an ihren Platz (lib/hold-sort.js). */
+.ex-card { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.ex-card :is(input, textarea) { -webkit-user-select: text; user-select: text; }
 .ex-card.hold-pending { transform: scale(.985); transition: transform 300ms var(--ease); }
-.ex-grip { display: none; flex: none; place-items: center; width: 32px; height: 28px; color: var(--text-2); }
+.ex-grip { display: none; flex: none; place-items: center; width: 36px; height: 36px; color: var(--text-2); }
 .ex-grip svg { width: 20px; height: 20px; }
 .wk-view.reordering { -webkit-user-select: none; user-select: none; }
-.wk-view.reordering .ex-card { padding: 12px 8px 12px 14px; }
-.wk-view.reordering :is(.sets, .set-head, .add-row, .ex-plan-note, .ex-note, .ex-last, .prog-chip, .warm-slot, .ex-target, [data-ex-menu]) { display: none; }
-.wk-view.reordering .ex-title { align-items: center; }
-.wk-view.reordering .ex-grip { display: grid; margin: -4px 0; }
-.wk-view.reordering .ss-title { margin-bottom: 8px; }
-.wk-view.reordering .ss-title .ex-grip { margin-left: auto; }
-.wk-view.reordering .ss-sep { margin: 8px 0; }
+.wk-view.reordering :is(.set-head, .add-row, .ex-note, .prog-chip, .warm-slot, [data-ex-menu]) { display: none; }
+.wk-view.reordering .ex-grip { display: grid; }
+.wk-view.reordering .ss-title .ex-grip { margin: -8px -6px -8px auto; }
 .wk-view.reordering :is(.wu-card, .info-note, [data-add-ex], .wk-inner > .field) { opacity: .35; pointer-events: none; }
 .wk-view.reordering .wu-body { display: none; }
 .ex-card.lifted {
@@ -1168,15 +1171,15 @@ html[data-theme="light"] .set-row.next .set-main { background: color-mix(in srgb
   content: ""; position: absolute; top: 0; left: 14px; right: 0;
   height: 1px; background: var(--line); transform: scaleY(.6); transform-origin: top;
 }
-.ex-card.folded :is(.sets, .set-head, .add-row, .ex-plan-note, .ex-note, .ex-last, .prog-chip, .warm-slot, .ex-target) { display: none; }
+.ex-card.folded :is(.sets, .set-head, .add-row, .ex-note, .prog-chip, .warm-slot) { display: none; }
 .ex-card.folded .ex-sum { display: flex; }
 .ex-card.folded.ss-card .ss-sep { margin: 8px 0; }
 .ex-fold-btn { display: none; }
 .ex-card.complete:not(.folded) .ex-fold-btn { display: grid; }
 .ss-title .ex-fold-btn { margin: -8px -6px -8px auto; }
 .ex-title .ex-fold-btn { margin: -6px 0 0; }
-.wk-view.reordering :is(.ex-sum, .ex-fold-btn) { display: none; }
-.wk-view.reordering .ex-card.folded { padding-bottom: 12px; }
+.wk-view.reordering .ex-fold-btn { display: none; }
+.ex-card.folded .ex-grip { margin: -8px -8px -8px 0; }
 
 /* Pausen-Stoppuhr: schwebende Glas-Leiste unten ueber die ganze Breite (mit dem Daumen erreichbar) */
 .sw-dock {
@@ -1206,8 +1209,6 @@ body.typing .sw-dock { transform: translateY(170%); }
 .sw-bar svg { width: 22px; height: 22px; flex: none; color: var(--accent); }
 .sw-text { display: flex; flex-direction: column; min-width: 0; padding-right: 10px; }
 .sw-title { font-size: 17px; font-weight: 600; line-height: 1.2; }
-.sw-hint { font-size: 13px; font-weight: 500; color: var(--text); }
-.sw-text .sw-hint { margin-top: 1px; }
 /* Laeuft: zarte Rahmenspur, darauf baut sich der Rahmen im eingestellten Takt einmal auf */
 .sw-stop {
   margin-left: auto; display: grid; place-items: center; min-height: 42px; padding: 0 18px;
@@ -1703,14 +1704,15 @@ button.cal-d::after { content: ""; position: absolute; inset: -5px; }
 .slot-none { padding: 4px 2px; font-size: 15px; color: var(--text-2); }
 
 /* ---------- Workout-Detail ---------- */
-.sd-card { padding: 14px 14px 8px; }
-.sd-title { display: flex; align-items: center; }
-.sd-name { font-size: 17px; font-weight: 700; line-height: 1.25; color: var(--text); }
-.sd-grid { display: grid; grid-template-columns: 46px minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: center; text-align: center; font-variant-numeric: tabular-nums; }
-.sd-head { margin-top: 10px; padding-bottom: 4px; font-size: 12px; font-weight: 700; color: var(--text-2); }
-.sd-row { min-height: 38px; font-size: 16px; font-weight: 650; box-shadow: inset 0 1px 0 var(--line); }
-.sd-no { font-size: 14px; font-weight: 700; color: var(--text-2); }
-.sd-row.warm, .sd-row.warm .sd-no { color: var(--warn-ink); }
+/* Workout-Detail: eine Zeile je Uebung, die Saetze nebeneinander; Rekord-Saetze mit goldenem Pokal */
+.sd-row .row-title { display: block; color: var(--text); }
+.sd-sets { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 4px; font-size: 15px; font-weight: 500; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.sd-set { display: inline-flex; align-items: center; white-space: nowrap; }
+.sd-set.pr {
+  gap: 4px; margin: -2px -2px -2px -6px; padding: 2px 8px 2px 6px; border-radius: 999px;
+  background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn-ink); font-weight: 650;
+}
+.sd-set.pr svg { width: 14px; height: 14px; flex: none; }
 .sd-note { font-size: 15px; line-height: 1.45; white-space: pre-wrap; -webkit-user-select: text; user-select: text; }
 .set-row.ed .set-main { background: var(--card); }
 .ed-del { color: var(--text-2); }
@@ -1766,7 +1768,6 @@ html[data-theme="light"] { --kind-upper: #4659E6; --kind-lower: #1F86CF; --kind-
   margin: 2px 2px 10px;
   font-size: 20px; font-weight: 700; letter-spacing: -.005em; color: var(--text);
 }
-.kind-head i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--kind); }
 .tpl-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
 .tpl-head .card-title { min-width: 0; overflow-wrap: anywhere; }
 .tpl-note {
@@ -1786,17 +1787,19 @@ html[data-theme="light"] { --kind-upper: #4659E6; --kind-lower: #1F86CF; --kind-
 .link-btn.inline { min-height: 0; margin-left: 8px; font-size: 13px; vertical-align: baseline; }
 
 /* ---------- Muskelbalance ---------- */
-/* Status: Rot vernachlaessigt, Orange ausbaufaehig, Gruen im Ziel, Akzentblau sehr hoch.
+/* Status: Hellblau vernachlaessigt, Orange ausbaufaehig, Gruen im Ziel, Rot sehr hoch/ueberlastet.
    Immer mit Text daneben (Legende, Liste) – nie Farbe allein. */
 html[data-theme] {
-  --b-low: var(--bad);
+  --b-low: #64D2FF;
   --b-mid: var(--warn);
   --b-ok: color-mix(in srgb, var(--good) 80%, var(--muscle-0));
-  --b-high: var(--accent);
+  --b-high: var(--bad);
 }
+html[data-theme="light"] { --b-low: #47B4EC; }
 /* Hell: das dunkle Warn-Orange wirkt auf der schattierten Figur braun – dort ein helleres Orange */
 html[data-theme="light"] .bal-fig { --b-mid: #E9A23B; }
-.b-low, .p-strong { --b: var(--b-low); }
+.b-low { --b: var(--b-low); }
+.p-strong { --b: var(--bad); } /* deutlich unausgeglichenes Paar bleibt rot */
 .b-mid, .p-mild { --b: var(--b-mid); }
 .b-ok, .p-ok { --b: var(--b-ok); }
 .b-high { --b: var(--b-high); }

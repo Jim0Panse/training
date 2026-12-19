@@ -186,7 +186,7 @@ export function openDaysSheet(id) {
 
 // ---------- Bewertung ----------
 /** Deutlich machen: Die Rechnung ist nur eine Empfehlung */
-export const adviceHTML = () => `<div class="info-note plan-advice">${icon('info')}<span><strong>Nur eine Empfehlung: Dein Körpergefühl geht vor.</strong> Die App kennt deine Sätze und Termine, aber nicht deinen Schlaf, deinen Stress oder deinen Muskelkater.</span></div>`;
+export const adviceHTML = () => `<div class="info-note plan-advice">${icon('info')}<span><strong>Nur eine Empfehlung: Dein Körpergefühl geht vor.</strong></span></div>`;
 
 const early = (h) => (h <= 36 ? `ca. ${h} h zu früh` : `ca. ${fmtNum(h / 24, 1)} Tage zu früh`);
 

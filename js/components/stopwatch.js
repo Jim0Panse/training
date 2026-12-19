@@ -92,7 +92,7 @@ export function stopwatchBar(host, { session, save }) {
     b.classList.toggle('on', e != null);
     if (e == null) {
       b.removeAttribute('aria-label');
-      b.innerHTML = `${icon('timer')}<span class="sw-text grow"><span class="sw-title">Pause starten</span><span class="sw-hint">${interval() ? `Ton alle ${interval()} s` : 'ohne Ton'}</span></span>`;
+      b.innerHTML = `${icon('timer')}<span class="sw-text grow"><span class="sw-title">Pause starten</span></span>`; // Takt und Ton stehen in den Einstellungen
     } else {
       b.setAttribute('aria-label', 'Pausen-Stoppuhr stoppen');
       b.innerHTML = `<svg class="sw-frame" aria-hidden="true"><path class="sw-track"/><path class="sw-prog"/></svg>

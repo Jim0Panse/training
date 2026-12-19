@@ -42,7 +42,7 @@ function rowHTML(s) {
   return `<a class="row hist-row" href="#/verlauf/${esc(s.id)}">
     <span class="hist-date"><strong>${d.getDate()}</strong><small>${WEEKDAY[d.getDay()]}</small></span>
     <span class="grow"><span class="row-title">${esc(s.name)}</span>
-      <span class="row-sub">${esc(fmtTime(d))} Uhr\u2003${esc(fmtDuration(sessionDuration(s)))}</span></span>
+      <span class="row-sub">${esc(fmtDuration(sessionDuration(s)))}</span></span>
     <span class="row-value"><strong>${vol > 0 ? esc(fmtVolume(vol)) : '–'}</strong><small>${sets} ${sets === 1 ? 'Satz' : 'Sätze'}</small></span>${icon('chevronRight', 'chev')}
   </a>`;
 }

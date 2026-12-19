@@ -118,6 +118,7 @@ export async function init() {
   await loadAll();
   await upgradeData();
   await upgradePlan();
+  await moveTemplateNotes();
   if (firstRun && navigator.storage && navigator.storage.persist) {
     navigator.storage.persist().catch(() => {});
   }
@@ -184,6 +185,39 @@ async function upgradePlan() {
   const tById = new Map(tpls.map((t) => [t.id, t]));
   const fresh = tpls.filter((t) => !state.templates.some((x) => x.id === t.id));
   state.templates = [...state.templates.map((t) => tById.get(t.id) || t), ...fresh].sort(byOrder);
+}
+
+/**
+ * Hinweise aus den Vorlagen („Nicht zu viel Gewicht“) stehen seit 1.22 nur noch in der Notiz der Uebung,
+ * damit sie in jedem Workout erscheinen, auch in einem frei zusammengestellten. Einmalig je Datenstand
+ * (settings.notesMoved): Notiz leer -> uebernehmen, sonst in einer neuen Zeile anhaengen. Die Vorlage
+ * behaelt ihre Notiz; neue Notizen in der Vorlage uebernimmt template-edit.js beim Speichern.
+ */
+async function moveTemplateNotes() {
+  if (state.settings.notesMoved) return;
+  const notes = new Map(); // Uebung -> Notizen aus allen Vorlagen
+  state.templates.forEach((t) => (t.items || []).forEach((it) => {
+    const n = (it.note || '').trim();
+    if (!n || !exIndex.has(it.exerciseId)) return;
+    if (!notes.has(it.exerciseId)) notes.set(it.exerciseId, []);
+    if (!notes.get(it.exerciseId).includes(n)) notes.get(it.exerciseId).push(n);
+  }));
+  const changed = [];
+  notes.forEach((list, id) => {
+    const ex = exIndex.get(id);
+    let note = (ex.note || '').trim();
+    list.forEach((n) => { if (!note.includes(n)) note = note ? `${note}\n${n}` : n; });
+    if (note !== (ex.note || '').trim()) changed.push({ ...ex, note: note.slice(0, 300) });
+  });
+  const settings = { ...state.settings, notesMoved: true };
+  const tx = idb.transaction(['exercises', 'settings'], 'readwrite');
+  changed.forEach((ex) => tx.objectStore('exercises').put(ex));
+  tx.objectStore('settings').put(settings, 'app');
+  await done(tx);
+  state.settings = settings;
+  const byId = new Map(changed.map((ex) => [ex.id, ex]));
+  state.exercises = state.exercises.map((ex) => byId.get(ex.id) || ex);
+  reindex();
 }
 
 const byOrder = (a, b) => (a.order ?? 0) - (b.order ?? 0) || a.name.localeCompare(b.name, 'de');
@@ -293,6 +327,7 @@ export async function replaceAll(dump) {
   await loadAll();
   await upgradeData(); // aeltere Backups
   await upgradePlan();
+  await moveTemplateNotes();
   emit('all');
 }
 
