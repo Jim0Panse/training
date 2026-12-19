@@ -13,7 +13,7 @@
 // Eigener Scrollbereich, damit Stoppuhr und „Beenden“ auf iOS fest unten bleiben.
 // Jede Eingabe wird entprellt (300 ms) gespeichert, zusaetzlich beim Verlassen/Sperren.
 // Oben in der Leiste: Dauer bisher und voraussichtliche Restzeit (lib/estimate.js); um „Beenden“ ein
-// gruener Rahmen als Fortschritt der Arbeitssaetze.
+// gruener Rahmen als Fortschritt nach der Restzeit.
 // „Beenden“ fragt nur nach, solange Saetze offen sind, und bietet dann auch „Pausieren“ an: Die Uhr steht,
 // bis man das Workout wieder oeffnet. Einen Knopf „Weiter trainieren“ gibt es nicht: Wegwischen oder daneben tippen.
 
@@ -26,7 +26,7 @@ import { lastPerformance, progressionHint, sessionRecords, sessionDuration, setL
 import { sessionItem, newSet, groupInfo, normalizeGroups, takeItem, presetWarmup, pauseWorkout, resumeWorkout, closeSession } from '../lib/workout.js';
 import { markFresh } from './summary.js';
 import { fmtClock, fmtKg, parseNum, numToInput } from '../lib/format.js';
-import { remainingMinutes } from '../lib/estimate.js';
+import { remainingMinutes, totalMinutes } from '../lib/estimate.js';
 import { on, esc, debounce, toast } from '../lib/dom.js';
 import { swipeRows } from '../lib/swipe.js';
 import { rollTo } from '../lib/roll.js';
@@ -534,13 +534,12 @@ export function render(root, params, { isBack = false } = {}) {
     if (el) rollTo(el, leftText(), el.querySelector('.sr-only')?.textContent ?? el.textContent);
   }
 
-  // Fortschritt als gruener Rahmen um „Beenden“: laeuft mit jedem abgehakten Arbeitssatz ein Stueck
-  // weiter (oben in der Mitte beginnend, im Uhrzeigersinn) und ist geschlossen, wenn alles geschafft ist.
-  // Aufwaermsaetze zaehlen nicht, wie beim Beenden.
+  // Fortschritt als gruener Rahmen um „Beenden“, nach der voraussichtlichen Restzeit (lib/estimate.js):
+  // Jede erledigte Minute schliesst ihn ein Stueck weiter (oben in der Mitte beginnend, im Uhrzeigersinn),
+  // also auch das Aufwaermen und Aufwaermsaetze. Geschlossen, wenn nichts mehr offen ist.
   function progressFrac() {
-    let all = 0, done = 0;
-    s.items.forEach((it) => it.sets.forEach((x) => { if (!isWarm(x)) { all += 1; if (x.done) done += 1; } }));
-    return all ? done / all : 0;
+    const all = totalMinutes(s);
+    return all > 0 ? Math.min(1, Math.max(0, 1 - remainingMinutes(s) / all)) : 0;
   }
   let ringLen = 0;
   function layoutRing() {
@@ -847,7 +846,7 @@ export function render(root, params, { isBack = false } = {}) {
     let ta = null;
     const sh = openSheet({
       title: 'Notiz zur Übung',
-      body: `<p class="small muted mb-12">${esc(ex.name)} – gilt für alle Workouts (z. B. Geräteeinstellung). Wird automatisch gespeichert.</p>
+      body: `<p class="small muted mb-12">${esc(ex.name)}</p>
         <textarea class="input" rows="4" maxlength="300" placeholder="z. B. Sitz Stufe 4, Griff eng">${esc(ex.note || '')}</textarea>
         <button class="btn mt-12" data-ok>${icon('check')}Fertig</button>`,
       onClose: async () => {

@@ -731,6 +731,15 @@ html[data-theme="light"] {
 .legend .sw.tired { background: var(--bad); box-shadow: none; }
 .legend .sw.almost { background: var(--warn); box-shadow: none; }
 .legend .sw.fresh { background: color-mix(in srgb, var(--good) 45%, var(--muscle-0)); box-shadow: none; }
+/* Schmale Farbskala (body-map.js, scaleLegend): oben das Band, darunter je Feld die Beschriftung */
+.legend.legend-scale {
+  display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); column-gap: 2px; row-gap: 5px;
+  max-width: 340px; margin: 0 auto;
+}
+.legend-scale .sw { width: auto; height: 6px; border-radius: 0; }
+.legend-scale .sw:first-child { border-radius: 3px 0 0 3px; }
+.legend-scale .sw.end { border-radius: 0 3px 3px 0; }
+.legend-scale span { text-align: center; white-space: nowrap; font-size: 11.5px; font-weight: 600; letter-spacing: -.01em; line-height: 1.2; color: var(--text-2); }
 
 /* Muskel-Karte */
 .body-card { padding: 16px 14px 14px; }
@@ -921,12 +930,20 @@ html[data-theme="light"] {
 .tpl-pick .icon-btn.plain { margin: -10px -10px -10px 0; }
 .tpl-list { display: grid; }
 .tpl-item { position: relative; }
-.tpl-item.dragging { z-index: 10; }
-.tpl-item.dragging .tpl-card { box-shadow: 0 14px 36px rgba(0, 0, 0, .28), inset 0 0 0 1px var(--card-edge); transform: scale(1.02); }
-.tpl-card { padding: 10px 12px 12px; transition: transform 150ms var(--ease), box-shadow 150ms; }
-.tpl-top { display: flex; align-items: center; gap: 4px; }
-.grip { width: 36px; height: 44px; margin-left: -6px; display: grid; place-items: center; flex: none; color: var(--text-2); touch-action: none; cursor: grab; }
-.grip svg { width: 20px; height: 20px; }
+.tpl-card { padding: 10px 12px 12px; transition: transform 300ms var(--ease), box-shadow 150ms; }
+.tpl-top { display: flex; align-items: center; gap: 4px; min-height: 36px; padding-left: 2px; }
+/* Umsortieren (gedrueckt halten, lib/hold-sort.js): wie im laufenden Workout. Die Felder bleiben,
+   Notiz, Supersatz-Knoepfe und „…“ verschwinden fuer den Moment, der Griff zeigt, was man zieht. */
+.tpl-item.hold-pending .tpl-card { transform: scale(.985); }
+.reordering .tpl-item :is(.tpl-note, [data-more]) { display: none; }
+.reordering .tpl-item .link-zone { visibility: hidden; height: 12px; padding: 0; }
+.reordering .tpl-item .ex-grip { margin: -4px -6px -4px 0; }
+.tpl-item.lifted { z-index: 5; }
+.tpl-item.lifted .tpl-card {
+  scale: 1.025;
+  box-shadow: var(--float-shadow), inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 55%, transparent);
+  transition: scale 150ms var(--ease), box-shadow 150ms;
+}
 .tpl-name { font-weight: 650; font-size: 16px; line-height: 1.25; }
 .ss-badge {
   display: inline-grid; place-items: center; min-width: 28px; height: 22px; padding: 0 6px; margin-right: 8px;
@@ -945,7 +962,6 @@ html[data-theme="light"] {
 .ss-link::after { content: ""; position: absolute; inset: -7px -12px; }
 .ss-link svg { width: 16px; height: 16px; }
 .ss-link.on { color: var(--accent); background: var(--accent-soft); }
-.sorting .link-zone { visibility: hidden; }
 .tpl-item.in-ss .tpl-card::before, .tpl-item.in-ss:not(.ss-last) .link-zone::before {
   content: ""; position: absolute; left: -10px; width: 3px; background: var(--accent);
 }
@@ -1132,14 +1148,14 @@ html[data-theme="light"] .set-row.next .set-main { background: color-mix(in srgb
 /* Umsortieren: Uebungskarte irgendwo gedrueckt halten (ausser in den Eingabefeldern) -> alle Karten werden
    etwas kompakter: Saetze bleiben, Knoepfe, Notizen und Empfehlungen verschwinden fuer den Moment.
    Die angehobene Karte folgt dem Finger, die anderen gleiten an ihren Platz (lib/hold-sort.js). */
-.ex-card { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.ex-card :is(input, textarea) { -webkit-user-select: text; user-select: text; }
+:is(.ex-card, .tpl-card) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+:is(.ex-card, .tpl-card) :is(input, textarea) { -webkit-user-select: text; user-select: text; }
 .ex-card.hold-pending { transform: scale(.985); transition: transform 300ms var(--ease); }
 .ex-grip { display: none; flex: none; place-items: center; width: 36px; height: 36px; color: var(--text-2); }
 .ex-grip svg { width: 20px; height: 20px; }
 .wk-view.reordering { -webkit-user-select: none; user-select: none; }
 .wk-view.reordering :is(.set-head, .add-row, .ex-note, .prog-chip, .warm-slot, [data-ex-menu]) { display: none; }
-.wk-view.reordering .ex-grip { display: grid; }
+.reordering .ex-grip { display: grid; }
 .wk-view.reordering .ss-title .ex-grip { margin: -8px -6px -8px auto; }
 .wk-view.reordering :is(.wu-card, .info-note, [data-add-ex], .wk-inner > .field) { opacity: .35; pointer-events: none; }
 .wk-view.reordering .wu-body { display: none; }
@@ -1272,6 +1288,10 @@ body.typing .sw-dock { transform: translateY(170%); }
 .tile-head svg { width: 16px; height: 16px; flex: none; stroke-width: 2; }
 .tile-line { display: flex; align-items: center; gap: 5px; margin-top: 7px; font-size: 13px; font-weight: 600; line-height: 1.3; color: var(--text-2); }
 .tile-line svg { width: 14px; height: 14px; flex: none; }
+/* Diese Woche: Volumen unter der Zahl der Workouts, groesser als eine Kachelzeile */
+.tile-vol { display: flex; align-items: baseline; flex-wrap: wrap; margin-top: 6px; line-height: 1.2; }
+.tile-vol .num { font-family: var(--font-num); font-size: 20px; font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.tile-vol .unit { font-size: 13px; }
 .tile-line .pt { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--warn); }
 /* Koerpergewicht: Die Kachel oeffnet das Menue, „Heute eintragen“ darin gleich die Eingabe */
 .bw-tile > :not(.stretch-link, .ink, .bw-today) { position: relative; z-index: 1; pointer-events: none; }

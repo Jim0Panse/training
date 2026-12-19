@@ -39,6 +39,19 @@ export function remainingMinutes(s) {
   return min;
 }
 
+/**
+ * Geschaetzte Gesamtdauer eines laufenden Workouts in seiner jetzigen Form (mit hinzugefuegten oder
+ * geloeschten Saetzen): so, als waere noch nichts abgehakt. Fortschritt = 1 − Rest / Gesamt.
+ */
+export function totalMinutes(s) {
+  if (!s) return 0;
+  return remainingMinutes({
+    ...s,
+    items: (s.items || []).map((it) => ({ ...it, sets: it.sets.map((x) => ({ ...x, done: false })) })),
+    warmup: s.warmup && s.warmup.rows ? { ...s.warmup, rows: s.warmup.rows.map((r) => ({ ...r, done: false })) } : s.warmup,
+  });
+}
+
 /** Geschaetzte Gesamtdauer einer Vorlage: so, wie das Workout beim Start aussieht */
 export const templateMinutes = (t) => remainingMinutes(newSession(t));
 

@@ -1,12 +1,13 @@
-// Workout-Vorlage anlegen / bearbeiten: Name, Hinweis, feste Wochentage (Wochenplan), Uebungen (Ziehgriff sortieren),
+// Workout-Vorlage anlegen / bearbeiten: Name, Hinweis, feste Wochentage (Wochenplan), Uebungen (Karte gedrueckt halten
+// und ziehen zum Sortieren, wie im laufenden Workout: lib/hold-sort.js),
 // pro Uebung Saetze, Wdh. von–bis, Notiz; Supersatz zwischen zwei Uebungen verbinden/loesen.
 
 import * as db from '../db.js';
 import { actionSheet, confirmSheet } from '../components/sheet.js';
 import { pickExercises } from '../components/exercise-picker.js';
-import { groupInfo, toggleLink, moveItem, normalizeGroups, takeItem } from '../lib/workout.js';
+import { groupInfo, toggleLink, normalizeGroups, takeItem } from '../lib/workout.js';
 import { undoBar } from '../components/undo.js';
-import { sortable } from '../lib/sortable.js';
+import { holdSort, glide } from '../lib/hold-sort.js';
 import { on, esc, uid, toast, clamp } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate, goBack } from '../router.js';
@@ -76,22 +77,21 @@ export function render(root, params, { isBack } = {}) {
   }
   const D = draft;
   const t = D.t;
-  let offSort = null;
-
+  // data-block = Index der Uebung (Kennung beim Umsortieren, lib/hold-sort.js)
   const itemHTML = (it, i, info) => {
     const ex = db.exercise(it.exerciseId);
     const g = info[i];
     const linked = info[i] && info[i + 1] && it.supersetGroup === t.items[i + 1].supersetGroup;
     const reps = !ex || REP_BASED.has(ex.tracking);
-    return `<div class="tpl-item ${g ? 'in-ss' : ''} ${g && g.first ? 'ss-first' : ''} ${g && g.last ? 'ss-last' : ''}" data-idx="${i}">
+    return `<div class="tpl-item ${g ? 'in-ss' : ''} ${g && g.first ? 'ss-first' : ''} ${g && g.last ? 'ss-last' : ''}" data-idx="${i}" data-block="${i}">
       <div class="card tpl-card">
         <div class="tpl-top">
-          <button class="grip" type="button" aria-label="Verschieben">${icon('grip')}</button>
           <div class="grow">
             <div class="tpl-name">${g ? `<span class="ss-badge">${g.letter}${g.pos}</span>` : ''}${esc(ex ? ex.name : 'Unbekannte Übung')}</div>
             ${ex && ex.archived ? '<div class="row-sub">Archiviert</div>' : ''}
           </div>
           <button class="icon-btn plain sm" type="button" data-more="${i}" aria-label="Optionen">${icon('more')}</button>
+          <span class="ex-grip" aria-hidden="true">${icon('grip')}</span>
         </div>
         <div class="tpl-fields">
           <div class="tpl-field"><span class="field-label">Sätze</span>
@@ -114,7 +114,6 @@ export function render(root, params, { isBack } = {}) {
   };
 
   const draw = () => {
-    if (offSort) { offSort(); offSort = null; }
     const info = groupInfo(t.items);
     const nameErr = D.showErrors && !t.name.trim();
     const itemsErr = D.showErrors && !t.items.length;
@@ -153,19 +152,43 @@ export function render(root, params, { isBack } = {}) {
         </label>
       </div>
       <h2 class="section-title">Übungen <span class="count">${t.items.length || ''}</span></h2>
-      ${t.items.length ? `<div class="tpl-list" id="tpl-list">${t.items.map((it, i) => itemHTML(it, i, info)).join('')}</div>` : `<div class="card empty ${itemsErr ? 'invalid' : ''}"><strong>Noch keine Übungen</strong>Füge Übungen hinzu und sortiere sie per Ziehgriff.</div>`}
+      ${t.items.length ? `<div class="tpl-list" id="tpl-list">${t.items.map((it, i) => itemHTML(it, i, info)).join('')}</div>` : `<div class="card empty ${itemsErr ? 'invalid' : ''}"><strong>Noch keine Übungen</strong>Füge Übungen hinzu; gedrückt halten und ziehen sortiert sie.</div>`}
       <button class="btn btn-card mt-12" data-add>${icon('plus')}Übung hinzufügen</button>
-      ${t.items.length > 1 ? '<p class="small muted center mt-12">Ziehgriff ≡ zum Sortieren\u2003„Supersatz“ verbindet zwei Übungen</p>' : ''}
+      ${t.items.length > 1 ? '<p class="small muted center mt-12">Übung gedrückt halten und ziehen zum Sortieren\u2003„Supersatz“ verbindet zwei Übungen</p>' : ''}
       ${existing ? `<button class="btn btn-text danger mt-12" data-delete>${icon('trash')}Workout löschen</button>` : ''}
       <div class="sticky-actions"><button class="btn" data-save>${icon('check')}Speichern</button></div>`;
-    const list = root.querySelector('#tpl-list');
-    if (list) {
-      offSort = sortable(list, {
-        item: '.tpl-item', handle: '.grip',
-        onDrop: (from, to) => { moveItem(t.items, from, to); draw(); },
-      });
-    }
   };
+
+  // Uebung irgendwo auf der Karte gedrueckt halten (ausser in den Feldern) -> Karten werden etwas kompakter
+  // (ohne Notiz und Supersatz-Knoepfe), die angehobene folgt dem Finger, die anderen gleiten an ihren Platz,
+  // am Rand scrollt die Seite mit. Beim Ablegen bleibt die Karte, wo sie losgelassen wurde.
+  const offHold = holdSort(root, {
+    scroller: () => document.scrollingElement,
+    list: () => root.querySelector('#tpl-list'),
+    card: '.tpl-item',
+    handle: '.tpl-card',
+    bounds: () => {
+      const h = root.querySelector('.topbar'), a = root.querySelector('.sticky-actions');
+      return { top: h ? h.getBoundingClientRect().bottom : 0, bottom: a ? a.getBoundingClientRect().top + 14 : window.innerHeight };
+    },
+    onLift: () => {
+      const a = document.activeElement;
+      if (a && a.matches && a.matches('input, textarea')) a.blur();
+      readTop();
+      root.classList.add('reordering');
+    },
+    onDrop: (order, el, changed) => {
+      const tops = new Map([...root.querySelectorAll('#tpl-list > .tpl-item')].map((c) => [c.dataset.block, c.getBoundingClientRect().top]));
+      root.classList.remove('reordering');
+      if (changed) t.items = order.map((k) => t.items[Number(k)]);
+      draw();
+      // Neue Karte k zeigt die Uebung, die vorher an Stelle order[k] stand
+      const els = [...root.querySelectorAll('#tpl-list > .tpl-item')];
+      const moved = els[order.indexOf(el.dataset.block)];
+      if (moved && tops.has(el.dataset.block)) window.scrollBy(0, moved.getBoundingClientRect().top - tops.get(el.dataset.block));
+      glide(new Map(els.map((c, k) => [c, tops.get(order[k])]).filter(([, top]) => top != null)));
+    },
+  });
 
   const readTop = () => {
     const n = root.querySelector('input[name="name"]');
@@ -205,8 +228,6 @@ export function render(root, params, { isBack } = {}) {
       title: ex ? ex.name : '',
       actions: [
         { label: 'Übung tauschen', value: 'swap', icon: 'swap' },
-        ...(i > 0 ? [{ label: 'Nach oben', value: 'up', icon: 'arrowUp' }] : []),
-        ...(i < t.items.length - 1 ? [{ label: 'Nach unten', value: 'down', icon: 'arrowDown' }] : []),
         { label: 'Entfernen', value: 'remove', icon: 'trash', danger: true },
       ],
     });
@@ -222,8 +243,6 @@ export function render(root, params, { isBack } = {}) {
         navigate('#/neue-uebung');
       }
     }
-    if (v === 'up') { moveItem(t.items, i, i - 1); draw(); }
-    if (v === 'down') { moveItem(t.items, i, i + 1); draw(); }
     if (v === 'remove') {
       const putBack = takeItem(() => t.items, i);
       draw();
@@ -324,5 +343,5 @@ export function render(root, params, { isBack } = {}) {
       goBack('#/workout-auswahl');
     }),
   ];
-  return () => { offs.forEach((f) => f()); if (offSort) offSort(); if (undo) undo.close(); };
+  return () => { offs.forEach((f) => f()); offHold(); root.classList.remove('reordering'); if (undo) undo.close(); };
 }

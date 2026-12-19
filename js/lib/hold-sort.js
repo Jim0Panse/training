@@ -1,4 +1,4 @@
-// Gedrueckt halten und ziehen: Karten einer Liste umsortieren (laufendes Workout).
+// Gedrueckt halten und ziehen: Karten einer Liste umsortieren (laufendes Workout, Workout bearbeiten).
 // Langer Druck ohne zu scrollen hebt die Karte an, danach folgt sie dem Finger, die Nachbarn
 // weichen animiert aus und am Rand scrollt die Liste mit. Loslassen -> onDrop.
 // Touch laeuft ueber Touch-Events: Nur ein vorab registrierter, nicht passiver touchmove-Listener
@@ -17,7 +17,8 @@
 
 const HOLD_MS = 420;  // so lange gedrueckt halten
 const SLOP = 8;       // px Bewegung vorher = Scrollen, kein Halten
-const EDGE = 64;      // px Randzone fuers Mitscrollen
+const EDGE = 80;      // px Randzone fuers Mitscrollen
+const MAX_SPEED = 12; // px je Bild am aeusseren Rand der Zone (darueber hinaus bis gut doppelt so schnell)
 const SKIP = 'a, input, textarea, select, [contenteditable]';
 const EASE = 'cubic-bezier(.22, .8, .24, 1)';
 
@@ -90,7 +91,7 @@ export function holdSort(root, { scroller, list, card, handle, bounds, onLift, o
       : r.height * (r0.height ? Math.min(1, Math.max(0, (p.y - r0.top) / r0.height)) : 0.5);
     scroller().scrollTop += r.top - (p.y - grab);
     p.el.classList.add('lifted');
-    drag = { el: p.el, kind: p.kind, y: p.y, grab, ids0, raf: 0, target: p.target };
+    drag = { el: p.el, kind: p.kind, y: p.y, grab, ids0, raf: 0, acc: 0, target: p.target };
     try {
       if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(10);
     } catch (e) { /* egal */ }
@@ -108,7 +109,7 @@ export function holdSort(root, { scroller, list, card, handle, bounds, onLift, o
     el.style.transition = 'none';
     el.style.transform = `translateY(${before - topOf(el, ls)}px)`;
     el.getBoundingClientRect();
-    el.style.transition = `transform 200ms ${EASE}`;
+    el.style.transition = `transform 240ms ${EASE}`;
     el.style.transform = '';
   }
 
@@ -117,34 +118,47 @@ export function holdSort(root, { scroller, list, card, handle, bounds, onLift, o
     if (!d) return;
     const ls = list();
     if (!ls || !d.el.isConnected) { abort(); return; }
-    const want = d.y - d.grab - ls.getBoundingClientRect().top; // gewuenschte Oberkante
-    const mid = want + d.el.offsetHeight / 2;
-    // Die angehobene Karte selbst bleibt im DOM stehen, nur die Nachbarn wandern
-    // (sonst bricht iOS die laufende Beruehrung ab)
+    // Gewuenschte Oberkante, begrenzt auf die Liste: ueber dem ersten und unter dem letzten Platz
+    // (z. B. unter „Übung hinzufügen“) gibt es nichts, wohin die Karte koennte
+    const max = Math.max(0, ls.offsetHeight - d.el.offsetHeight);
+    const want = Math.max(0, Math.min(max, d.y - d.grab - ls.getBoundingClientRect().top));
+    const bottom = want + d.el.offsetHeight;
+    // Platztausch nach den Kanten: Unterkante ueber die Mitte der naechsten Karte -> tauschen, Oberkante
+    // ueber die Mitte der vorigen -> tauschen. So erreicht auch eine hohe Karte den ersten und letzten
+    // Platz, und es pendelt nicht. Die angehobene Karte selbst bleibt im DOM stehen, nur die Nachbarn
+    // wandern (sonst bricht iOS die laufende Beruehrung ab).
     for (let guard = 0; guard < 60; guard++) {
       const prev = d.el.previousElementSibling, next = d.el.nextElementSibling;
-      if (prev && mid < topOf(prev, ls) + prev.offsetHeight / 2) slide(prev, ls, () => ls.insertBefore(prev, d.el.nextSibling));
-      else if (next && mid > topOf(next, ls) + next.offsetHeight / 2) slide(next, ls, () => ls.insertBefore(next, d.el));
+      if (prev && want < topOf(prev, ls) + prev.offsetHeight / 2) slide(prev, ls, () => ls.insertBefore(prev, d.el.nextSibling));
+      else if (next && bottom > topOf(next, ls) + next.offsetHeight / 2) slide(next, ls, () => ls.insertBefore(next, d.el));
       else break;
     }
     d.el.style.transform = `translateY(${want - topOf(d.el, ls)}px)`;
   }
 
-  // Am oberen/unteren Rand mitscrollen
+  // Am oberen/unteren Rand mitscrollen: je tiefer der Finger in der Randzone (oder darueber hinaus),
+  // desto schneller, sanft ansteigend. Nur so weit, wie die Liste reicht: Ist ihr Ende (bzw. Anfang)
+  // zu sehen, bleibt die Seite stehen.
   function tick() {
     const d = drag;
     if (!d) return;
     const sc = scroller();
     const b = bounds ? bounds() : sc.getBoundingClientRect();
-    let v = 0;
-    if (d.y < b.top + EDGE) v = d.y - (b.top + EDGE);
-    else if (d.y > b.bottom - EDGE) v = d.y - (b.bottom - EDGE);
-    if (v) {
-      const step = Math.max(-16, Math.min(16, Math.round(v / 4))) || Math.sign(v);
-      const before = sc.scrollTop;
-      sc.scrollTop = before + step;
-      if (sc.scrollTop !== before) update();
-    }
+    const lr = list().getBoundingClientRect();
+    let depth = 0;
+    if (d.y < b.top + EDGE && lr.top < b.top + 8) depth = d.y - (b.top + EDGE);
+    else if (d.y > b.bottom - EDGE && lr.bottom > b.bottom - EDGE) depth = d.y - (b.bottom - EDGE);
+    if (depth) {
+      const k = Math.min(1.5, Math.abs(depth) / EDGE);
+      d.acc += Math.sign(depth) * MAX_SPEED * k * k;
+      const step = Math.trunc(d.acc);
+      if (step) {
+        d.acc -= step;
+        const before = sc.scrollTop;
+        sc.scrollTop = before + step;
+        if (sc.scrollTop !== before) update();
+      }
+    } else d.acc = 0;
     d.raf = requestAnimationFrame(tick);
   }
 
@@ -217,7 +231,7 @@ export function holdSort(root, { scroller, list, card, handle, bounds, onLift, o
   root.addEventListener('touchmove', onTouchMove, { passive: false });
   root.addEventListener('touchend', onTouchEnd, { passive: false });
   root.addEventListener('touchcancel', onTouchEnd, { passive: false });
-  root.addEventListener('scroll', onScroll, true);
+  window.addEventListener('scroll', onScroll, true); // auch Seiten-Scroll (Workout bearbeiten)
   root.addEventListener('contextmenu', onMenu);
   window.addEventListener('click', onClick, true);
 
@@ -233,7 +247,7 @@ export function holdSort(root, { scroller, list, card, handle, bounds, onLift, o
     root.removeEventListener('touchmove', onTouchMove);
     root.removeEventListener('touchend', onTouchEnd);
     root.removeEventListener('touchcancel', onTouchEnd);
-    root.removeEventListener('scroll', onScroll, true);
+    window.removeEventListener('scroll', onScroll, true);
     root.removeEventListener('contextmenu', onMenu);
     window.removeEventListener('click', onClick, true);
   };

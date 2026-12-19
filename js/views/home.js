@@ -83,9 +83,11 @@ function tilesHTML() {
   if (!l || l.date !== dateKey(new Date())) enter = `<button class="bw-today" type="button" data-bw-today>${icon('plus')}Heute eintragen</button>`;
 
   const w = weekSummary();
-  const weekLine = w.count
-    ? `${w.sets} ${w.sets === 1 ? 'Satz' : 'Sätze'}${w.volume > 0 ? `\u2003${esc(fmtVolume(w.volume))}` : ''}`
-    : 'Noch kein Training';
+  // Unter der Zahl der Workouts nur das Volumen der Woche, etwas groesser (Zahl gross, Einheit klein)
+  const vol = w.volume > 0 ? fmtVolume(w.volume).split(' ') : null;
+  const weekLine = !w.count ? '<div class="tile-line"><span>Noch kein Training</span></div>'
+    : vol ? `<div class="tile-vol"><span class="num">${esc(vol[0])}</span><span class="unit">${esc(vol[1])}</span></div>`
+    : '';
 
   // Hauptsport diese Woche als eigene Zeile, z. B. „2× Badminton“
   const sp = sport();
@@ -104,7 +106,7 @@ function tilesHTML() {
       <a class="card card-tap tile" href="#/statistik/woche" data-zoom="woche">
         <span class="tile-head">${icon('calendar')}<span>Diese Woche</span></span>
         <span class="big-md"><span data-roll="wk-n">${w.count}</span><span class="unit">${w.count === 1 ? 'Workout' : 'Workouts'}</span></span>
-        <div class="tile-line"><span>${weekLine}</span></div>
+        ${weekLine}
         ${sportLine}
       </a>
       ${w.count < 10 ? sloth('hang', { cls: 'sloth-tile' }) : ''}

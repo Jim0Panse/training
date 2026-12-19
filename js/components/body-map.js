@@ -148,24 +148,25 @@ export function weekClasses(setsByMuscle) {
 }
 export const RECOVERY_CLASS = { tired: 'tired', almost: 'almost', fresh: 'fresh', none: '' };
 
-export function legendWeek() {
-  const items = [['', '0'], ['l1', '1–5'], ['l2', '6–10'], ['l3', '11–15'], ['l4', '16+']];
-  return `<div class="legend" aria-label="Legende: Sätze pro Woche">
-    ${items.map(([c, t]) => `<span class="pill"><i class="sw ${c}"></i>${t}</span>`).join('')}
+/**
+ * Legende als schmale Farbskala: ein Band aus gleich breiten Feldern, darunter je Feld die Beschriftung.
+ * Fuer Stufen mit Reihenfolge (Saetze, Erholung, Balance); Haupt-/Nebenmuskel bleiben Chips.
+ */
+function scaleLegend(label, items) {
+  return `<div class="legend legend-scale" role="group" aria-label="${label}" style="--n:${items.length}">
+    ${items.map(([c], k) => `<i class="sw ${c} ${k === items.length - 1 ? 'end' : ''}" aria-hidden="true"></i>`).join('')}
+    ${items.map(([, t]) => `<span>${t}</span>`).join('')}
   </div>`;
 }
+export function legendWeek() {
+  return scaleLegend('Legende: Sätze pro Woche', [['', '0'], ['l1', '1–5'], ['l2', '6–10'], ['l3', '11–15'], ['l4', '16+']]);
+}
 export function legendRecovery() {
-  const items = [['tired', 'Ermüdet'], ['almost', 'Fast erholt'], ['fresh', 'Erholt']];
-  return `<div class="legend" aria-label="Legende: Erholung">
-    ${items.map(([c, t]) => `<span class="pill"><i class="sw ${c}"></i>${t}</span>`).join('')}
-  </div>`;
+  return scaleLegend('Legende: Erholung', [['tired', 'Ermüdet'], ['almost', 'Fast erholt'], ['fresh', 'Erholt']]);
 }
 /** plan: im Wochenplan steht Rot fuer „ueberlastet“ (zu wenig Erholung oder sehr viele Saetze) */
 export function legendBalance({ plan = false } = {}) {
-  const items = [['b-low', 'Vernachlässigt'], ['b-mid', 'Ausbaufähig'], ['b-ok', 'Im Ziel'], ['b-high', plan ? 'Überlastet' : 'Sehr hoch']];
-  return `<div class="legend" aria-label="Legende: Muskelbalance">
-    ${items.map(([c, t]) => `<span class="pill"><i class="sw ${c}"></i>${t}</span>`).join('')}
-  </div>`;
+  return scaleLegend('Legende: Muskelbalance', [['b-low', 'Vernachlässigt'], ['b-mid', 'Ausbaufähig'], ['b-ok', 'Im Ziel'], ['b-high', plan ? 'Überlastet' : 'Sehr hoch']]);
 }
 export function legendSelect() {
   return `<div class="legend"><span class="pill"><i class="sw pri"></i>Hauptmuskel</span><span class="pill"><i class="sw sec"></i>Nebenmuskel</span></div>`;
