@@ -5,7 +5,6 @@
 
 import * as db from '../db.js';
 import { newSession } from './workout.js';
-import { fmtDuration } from './format.js';
 
 export const MINUTES = { work: 3, warmup: 2, warmupBlock: 10, plyoBlock: 10 };
 
@@ -55,8 +54,9 @@ export function totalMinutes(s) {
 /** Geschaetzte Gesamtdauer einer Vorlage: so, wie das Workout beim Start aussieht */
 export const templateMinutes = (t) => remainingMinutes(newSession(t));
 
-/** "ca. 45 min" / "ca. 1 h 35 min"; leer, wenn nichts mehr offen ist */
+/** "ca. 45 min" / "ca. 1:35 h" (wie „noch 1:31 h“ im laufenden Workout); leer, wenn nichts mehr offen ist */
 export function fmtEstimate(min) {
   if (!(min > 0)) return '';
-  return `ca. ${fmtDuration(Math.max(1, Math.round(min)) * 60000)}`;
+  const m = Math.max(1, Math.round(min));
+  return m < 60 ? `ca. ${m} min` : `ca. ${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')} h`;
 }

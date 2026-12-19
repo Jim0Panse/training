@@ -76,8 +76,6 @@ export function render(root) {
 
   const draw = () => {
     const st = db.state.settings;
-    const sessions = db.doneSessions().length;
-    const weights = db.state.bodyweight.length;
     const devS = db.state.sessions.filter((s) => s.dev).length;
     const devB = db.state.bodyweight.filter((b) => b.dev).length;
     const sp = sport();
@@ -121,8 +119,6 @@ export function render(root) {
 
       <h2 class="section-title">Daten</h2>
       <div class="list">
-        <div class="row"><span class="grow row-title">Workouts</span><span class="row-value">${sessions}</span></div>
-        <div class="row"><span class="grow row-title">Gewichtseinträge</span><span class="row-value">${weights}</span></div>
         <div class="row"><span class="grow row-title">Letzte Sicherung</span><span class="row-value">${esc(lastBackupText())}</span></div>
       </div>
       <div class="stack-sm mt-12">
