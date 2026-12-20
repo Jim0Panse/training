@@ -31,11 +31,11 @@ html[data-skin="glut"][data-theme="light"] {
   --sheet-card: rgba(255, 255, 255, .72);
   --sheet-card-2: rgba(21, 17, 14, .06);
   --seg-bg: rgba(255, 255, 255, .32);
-  --seg-on: #15110E;
+  --seg-on: rgba(255, 255, 255, .62);
   --glass: rgba(255, 255, 255, .5);
   --glass-strong: rgba(255, 255, 255, .72);
   --glass-tab: rgba(255, 255, 255, .42);
-  --glass-lens: #15110E;
+  --glass-lens: rgba(255, 255, 255, .55);
   --glass-pill: rgba(255, 255, 255, .5);
   --glass-sheen: rgba(255, 255, 255, .12);
   --switch-off: rgba(21, 17, 14, .14);
@@ -82,9 +82,9 @@ html[data-skin="glut"][data-theme="dark"] {
   --sheet-card: rgba(255, 255, 255, .06);
   --sheet-card-2: rgba(255, 255, 255, .09);
   --seg-bg: rgba(255, 255, 255, .06);
-  --seg-on: #F4EEE7;
+  --seg-on: rgba(255, 255, 255, .14);
   --glass-tab: rgba(24, 21, 18, .66);
-  --glass-lens: #F4EEE7;
+  --glass-lens: rgba(255, 255, 255, .13);
   --glass-pill: rgba(30, 27, 24, .72);
   --glass-sheen: transparent;
   --switch-off: rgba(255, 255, 255, .14);
@@ -116,14 +116,14 @@ html[data-skin="glut"] body::before {
 }
 html[data-skin="glut"][data-theme="light"] body::before {
   background:
-    radial-gradient(62% 38% at 0% 0%, rgba(255, 106, 31, .7), rgba(255, 106, 31, 0) 72%),
-    radial-gradient(48% 30% at 100% 40%, rgba(255, 142, 74, .5), rgba(255, 142, 74, 0) 72%),
-    radial-gradient(70% 34% at 15% 100%, rgba(255, 176, 122, .55), rgba(255, 176, 122, 0) 72%),
+    radial-gradient(62% 38% at 0% 0%, var(--glow-1, rgba(255, 106, 31, .7)), transparent 72%),
+    radial-gradient(48% 30% at 100% 40%, var(--glow-2, rgba(255, 142, 74, .5)), transparent 72%),
+    radial-gradient(70% 34% at 15% 100%, var(--glow-3, rgba(255, 176, 122, .55)), transparent 72%),
     radial-gradient(40% 26% at 70% 12%, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0) 72%),
     #EFE6DA;
 }
 html[data-skin="glut"][data-theme="dark"] body::before {
-  background: radial-gradient(80% 34% at 90% 0%, rgba(255, 106, 31, .13), rgba(255, 106, 31, 0) 72%), #0E0C0A;
+  background: radial-gradient(80% 34% at 90% 0%, var(--glow-1, rgba(255, 106, 31, .13)), transparent 72%), #0E0C0A;
 }
 
 /* Kacheln aus Glas: der Grund schimmert unscharf durch */
@@ -139,33 +139,170 @@ html[data-skin="glut"][data-theme="dark"] :is(.card, .list, .banner-soft, .btn-c
 /* Im Blatt und in Kacheln kein zweites Glas */
 html[data-skin="glut"] :is(.sheet, .card) :is(.card, .list, .btn-card) { -webkit-backdrop-filter: none; backdrop-filter: none; }
 
-/* Grosse Zahlen duenn, Einheiten kraeftig */
-html[data-skin="glut"] .big-md { font-weight: 300; letter-spacing: -.02em; }
+/* Zahlen kraeftig wie im Original (gut lesbar), Einheiten etwas leichter */
+html[data-skin="glut"] .big-md { letter-spacing: -.02em; }
 
-/* Aktives Segment und aktiver Tab: dunkle (hell: schwarze) Pille mit heller Schrift */
+/* ---------- Glas-Pillen ----------
+   Aktives Segment (seg.js) und aktiver Tab: durchsichtige Glas-Pille mit Lichtkante, die Schrift bleibt dunkel */
 html[data-skin="glut"] .seg button.on,
-html[data-skin="glut"] .seg.dragging > button.seg-over { color: var(--on-accent); }
-html[data-skin="glut"] .seg-knob::before { box-shadow: none; }
+html[data-skin="glut"] .seg.dragging > button.seg-over { color: var(--text); }
+html[data-skin="glut"] .seg-knob::before {
+  -webkit-backdrop-filter: blur(8px) saturate(180%); backdrop-filter: blur(8px) saturate(180%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .75), inset 0 0 0 .5px rgba(255, 255, 255, .5), 0 3px 10px -4px rgba(60, 30, 10, .25);
+}
+html[data-skin="glut"][data-theme="dark"] .seg-knob::before { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 0 0 .5px rgba(255, 255, 255, .12); }
 html[data-skin="glut"] .tab.on,
-html[data-skin="glut"] .tabbar.dragging .tab.over { color: var(--on-accent); }
-html[data-skin="glut"] .tabbar::before { background-image: none; box-shadow: none; }
+html[data-skin="glut"] .tabbar.dragging .tab.over { color: var(--text); }
+html[data-skin="glut"] .tabbar::before {
+  width: calc((100% - 10px - var(--tab-gap)) / var(--tab-n, 4));
+  transform: translateX(calc(var(--tab-i, 0) * 100% + var(--tab-past, 0) * var(--tab-gap)));
+  -webkit-backdrop-filter: blur(8px) saturate(180%); backdrop-filter: blur(8px) saturate(180%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), inset 0 0 0 .5px rgba(255, 255, 255, .55), 0 4px 12px -6px rgba(60, 30, 10, .3);
+}
+html[data-skin="glut"][data-theme="dark"] .tabbar::before { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), inset 0 0 0 .5px rgba(255, 255, 255, .12); }
+html[data-skin="glut"] .tabbar.pressing::before { transform: translateX(calc(var(--tab-i, 0) * 100% + var(--tab-past, 0) * var(--tab-gap))) scale(1.1); }
 
-/* Faultier: Stirnband orange */
-html[data-skin="glut"] .sl-band { fill: #FF7A2E; }
+/* ---------- Tab-Leiste mit Play-Knopf (components/tabbar.js) ----------
+   Die Glas-Pille hat oben in der Mitte eine runde Aussparung; darin liegt der schwarze Knopf halb ueber dem Rand.
+   Das Glas wandert dafuer auf ::after (die Maske wuerde sonst auch den Knopf abschneiden). */
+.tab-play { display: none; }
+html[data-skin="glut"] .tabbar {
+  --tab-gap: 74px;
+  background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none;
+}
+html[data-skin="glut"] .tabbar::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background-color: var(--glass-tab);
+  -webkit-backdrop-filter: blur(5px) saturate(180%); backdrop-filter: blur(5px) saturate(180%);
+  box-shadow: inset 0 1px 0 var(--glass-hi), inset 0 0 0 1px var(--glass-edge);
+  -webkit-mask: radial-gradient(circle 37px at 50% 2px, transparent 36px, #000 37px);
+  mask: radial-gradient(circle 37px at 50% 2px, transparent 36px, #000 37px);
+}
+html[data-skin="glut"] .tab-play + .tab { margin-left: var(--tab-gap); }
+html[data-skin="glut"] .tab-play {
+  position: absolute; z-index: 1; left: 50%; top: 2px; width: 60px; height: 60px; margin: -30px 0 0 -30px;
+  display: grid; place-items: center; border-radius: 50%;
+  background: var(--accent-fill); color: var(--on-accent);
+  box-shadow: 0 10px 22px -8px rgba(40, 20, 8, .55), inset 0 1px 0 rgba(255, 255, 255, .14);
+  transition: transform 460ms var(--spring);
+}
+html[data-skin="glut"] .tab-play:active { transform: scale(.92); transition-duration: 120ms; }
+html[data-skin="glut"] .tab-play svg { width: 26px; height: 26px; margin-left: 3px; fill: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+html[data-skin="glut"] .sandbox-pill { left: auto; right: 18px; translate: 0 -60%; }
+
+/* ---------- Faultier: dunkles Fell wie in der Vorlage, Augen wie im Original, Band in der Hauptfarbe ---------- */
+html[data-skin="glut"] svg.sloth [fill="#A27B59"] { fill: #3A2E26; }
+html[data-skin="glut"] svg.sloth [fill="#835F45"] { fill: #2A211C; }
+html[data-skin="glut"] svg.sloth [stroke="#835F45"] { stroke: #2A211C; }
+html[data-skin="glut"] svg.sloth [fill="#C7A27D"] { fill: #4E3F34; }
+html[data-skin="glut"] svg.sloth [fill="#F6EAD8"] { fill: #F6EFE6; }
+html[data-skin="glut"] svg.sloth [fill="#F09B92"] { fill: var(--gym); }
+html[data-skin="glut"] svg.sloth [fill="#3584D3"], html[data-skin="glut"] .sl-band { fill: var(--gym); }
 
 /* Testbereich: kein Rahmen, damit es sich wie die echte App anfuehlt (die Marke an der Tableiste bleibt) */
 html[data-skin="glut"] .sandbox-frame { display: none; }
 
-/* ---------- Wochenziel als Punkt-Bogen (components/dot-gauge.js) ---------- */
-.dg-card { display: block; padding: 16px 16px 14px; }
-.dg-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-.dg-sub { font-size: 13px; font-weight: 600; color: var(--text-2); text-align: right; }
-.dg-wrap { position: relative; display: block; max-width: 330px; margin: 4px auto 0; }
+/* ---------- Muskelmensch als Punktraster (components/body-map.js, Muster gp-…) ----------
+   Feiner als die Vorlage, mit zarter Kontur je Muskel, damit jeder einzeln erkennbar bleibt. */
+.gpc-skin { fill: var(--text); opacity: .16; }
+.gpc-0 { fill: var(--text); opacity: .26; }
+.gpc-l1 { fill: var(--lvl-1); } .gpc-l2 { fill: var(--lvl-2); } .gpc-l3 { fill: var(--lvl-3); } .gpc-l4 { fill: var(--lvl-4); }
+.gpc-pri { fill: var(--lvl-4); } .gpc-sec { fill: var(--lvl-2); }
+.gpc-tired { fill: var(--bad); } .gpc-almost { fill: var(--warn); } .gpc-fresh { fill: var(--good); }
+.gpc-b-low { fill: var(--b-low); } .gpc-b-mid { fill: var(--b-mid); } .gpc-b-ok { fill: var(--b-ok); } .gpc-b-high { fill: var(--b-high); }
+.gpc-core { fill: #FFE3CC; }
+html[data-theme="light"] .gpc-l1 { fill: var(--lvl-2); opacity: .75; } /* hell: die zarteste Stufe sonst kaum sichtbar */
+html[data-skin="glut"] .body-fig .floor { display: none; }
+html[data-skin="glut"] .body-fig .silhouette { fill: url(#gp-skin); stroke: var(--text); stroke-opacity: .2; stroke-width: .7; }
+html[data-skin="glut"] .body-fig .rim { stroke: none; }
+html[data-skin="glut"] .body-fig .m { fill: url(#gp-0); stroke: var(--text); stroke-opacity: .2; stroke-width: .45; }
+html[data-skin="glut"] .body-fig .m .sh { display: none; }
+html[data-skin="glut"] .body-fig .seps path { stroke: var(--text); stroke-opacity: .18; stroke-width: .5; }
+html[data-skin="glut"] .body-fig .m.l1 { fill: url(#gp-l1); }
+html[data-skin="glut"] .body-fig .m.l2 { fill: url(#gp-l2); }
+html[data-skin="glut"] .body-fig .m.l3 { fill: url(#gp-l3); }
+html[data-skin="glut"] .body-fig .m.l4 { fill: url(#gp-l4); }
+html[data-skin="glut"] .body-fig .m.pri { fill: url(#gp-pri); }
+html[data-skin="glut"] .body-fig .m.sec { fill: url(#gp-sec); }
+html[data-skin="glut"] .body-fig .m.tired { fill: url(#gp-tired); }
+html[data-skin="glut"] .body-fig .m.almost { fill: url(#gp-almost); }
+html[data-skin="glut"] .body-fig .m.fresh { fill: url(#gp-fresh); }
+html[data-skin="glut"] .body-fig .m.b-low { fill: url(#gp-b-low); }
+html[data-skin="glut"] .body-fig .m.b-mid { fill: url(#gp-b-mid); }
+html[data-skin="glut"] .body-fig .m.b-ok { fill: url(#gp-b-ok); }
+html[data-skin="glut"] .body-fig .m.b-high { fill: url(#gp-b-high); }
+html[data-skin="glut"] .body-fig .m:is(.l1, .l2, .l3, .l4, .pri, .sec, .tired, .almost, .fresh, .b-low, .b-mid, .b-ok, .b-high) { stroke-opacity: .32; }
+html[data-skin="glut"] .body-fig .m.hl { stroke: var(--text); stroke-opacity: 1; stroke-width: 1; }
+
+/* ---------- Kachel „Serie“ (components/dot-gauge.js) ---------- */
+.dg-card { display: block; padding: 16px 16px 6px; }
+.dg-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 32px; }
+.dg-pause {
+  display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 12px 0 9px; border-radius: 999px;
+  background: var(--fill); font-size: 13px; font-weight: 650; color: var(--text);
+}
+.dg-pause svg { width: 15px; height: 15px; stroke-width: 2.2; }
+.dg-pause::after { content: ""; position: absolute; inset: -6px 0; }
+.dg-pause { position: relative; }
+.dg-wrap { position: relative; display: block; max-width: 330px; margin: 0 auto; }
 .dg-svg { width: 100%; height: auto; }
 .dg-off { fill: var(--text); opacity: .2; }
-.dg-num { position: absolute; left: 0; right: 0; bottom: 10%; display: flex; flex-direction: column; align-items: center; }
-.dg-big { font-size: 62px; font-weight: 300; letter-spacing: -.04em; line-height: 1; }
-.dg-of { margin-top: 2px; font-size: 14px; font-weight: 600; color: var(--text-2); }
+.dg-num { position: absolute; left: 0; right: 0; bottom: 8%; display: flex; flex-direction: column; align-items: center; }
+.dg-flame { display: grid; place-items: center; width: 26px; height: 26px; color: var(--gym); }
+.dg-flame svg { width: 26px; height: 26px; fill: currentColor; stroke-width: 1.4; }
+.is-paused .dg-flame { color: var(--text-2); }
+.dg-big { font-size: 58px; font-weight: 700; letter-spacing: -.04em; line-height: 1; }
+.dg-of { margin-top: 3px; font-size: 14px; font-weight: 600; color: var(--text-2); }
 .dg-scale { display: flex; justify-content: space-between; max-width: 330px; margin: -4px auto 0; padding: 0 8%; font-size: 13px; font-weight: 700; color: var(--text-2); }
 .dg-hint { display: block; margin-top: 10px; font-size: 14px; line-height: 1.4; color: var(--text-2); }
 .dg-hint strong { color: var(--text); font-weight: 700; }
+.dg-toggle {
+  display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; min-height: 44px; margin-top: 6px;
+  border-top: 1px solid var(--line); font-size: 14px; font-weight: 650; color: var(--accent);
+}
+.dg-toggle svg { width: 16px; height: 16px; stroke-width: 2.2; transition: transform 300ms var(--ease); }
+.plan-open .dg-toggle svg { transform: rotate(180deg); }
+/* Aufklappen: Hoehe gleitet von 0 auf den Inhalt */
+.dg-plan { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 360ms var(--ease); }
+.plan-open .dg-plan { grid-template-rows: 1fr; }
+.dg-plan-in { min-height: 0; overflow: hidden; opacity: 0; transition: opacity 240ms; }
+.plan-open .dg-plan-in { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .dg-plan, .dg-plan-in, .dg-toggle svg { transition: none; } }
+
+/* Wochenplan als Punkte: Kraft in der Hauptfarbe, Hauptsport schwarz (dunkel: hell); gefuellt = erledigt */
+.sw-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; margin: 4px 0 0; padding: 0; list-style: none; }
+.sw-d { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px 0 10px; border-radius: 12px; }
+.sw-d.today { background: var(--fill); }
+.sw-l { font-size: 12px; font-weight: 600; color: var(--text-2); }
+.sw-d.today .sw-l { color: var(--text); font-weight: 700; }
+.sw-dots { display: flex; flex-direction: column; align-items: center; gap: 5px; min-height: 12px; }
+.sd { display: block; width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--c); --c: var(--gym); }
+.sd.sport { --c: var(--sport); }
+.sd.done { background: var(--c); }
+.sd.free { width: 4px; height: 4px; margin: 4px 0; background: var(--text-2); opacity: .45; box-shadow: none; }
+.sw-d.past .sd:not(.done):not(.free) { opacity: .45; }
+.sw-d.paused .sw-dots { opacity: .3; }
+.sw-d.paused .sw-l { text-decoration: line-through; }
+.sw-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin-top: 4px; font-size: 12px; font-weight: 600; color: var(--text-2); }
+.sw-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.sw-legend .sd { width: 9px; height: 9px; box-shadow: inset 0 0 0 1.6px var(--c); }
+.sw-link { display: flex; align-items: center; justify-content: center; gap: 2px; min-height: 44px; font-size: 14px; font-weight: 650; color: var(--accent); }
+.sw-link svg { width: 15px; height: 15px; stroke-width: 2.2; }
+
+/* Blatt „Serie pausieren“ */
+.pause-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pause-dates .input { min-width: 0; }
+
+/* Einstellungen › Hauptfarbe */
+.accent-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.accent-sw {
+  position: relative; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%;
+  background: var(--sw); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12);
+}
+.accent-sw::after { content: ""; position: absolute; inset: -3px; } /* Tippflaeche 44 px */
+.accent-sw.on { box-shadow: 0 0 0 2px var(--card-2, transparent), 0 0 0 2px var(--bg), 0 0 0 4px var(--text); }
+.accent-free { background: conic-gradient(#FF5A4E, #F5B82E, #6FD36A, #14B8A6, #3A8DFF, #8B6CEF, #E8559A, #FF5A4E); overflow: hidden; }
+.accent-free.on { background: var(--sw); }
+.accent-free svg { width: 18px; height: 18px; color: #fff; stroke-width: 2.6; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .35)); }
+.accent-free.on svg { display: none; }
+.accent-free input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; padding: 0; cursor: pointer; }

@@ -7,6 +7,8 @@
 // vom Rand (router.js) beginnt dort nicht.
 
 import { icon } from '../lib/icons.js';
+import * as db from '../db.js';
+import { navigate } from '../router.js';
 
 export const TABS = [
   { id: 'start', label: 'Start', href: '#/start', icon: 'grid' },
@@ -21,10 +23,15 @@ const stretch = (v) => 12 * Math.tanh(v / 30); // ueber die Enden hinaus nur geb
 
 export function renderTabbar(nav) {
   nav.style.setProperty('--tab-n', TABS.length);
-  nav.innerHTML = TABS.map((t) =>
-    `<a class="tab" href="${t.href}" data-tab="${t.id}" aria-label="${t.label}">${icon(t.icon)}<span>${t.label}</span></a>`).join('');
+  // Test-Design „Glut“: runder Play-Knopf mittig am oberen Rand, zwischen den Tab-Paaren (CSS blendet ihn sonst
+  // aus). Er fuehrt zur Auswahl, in der das heutige Workout oben steht; laeuft schon eines, direkt dorthin.
+  const play = `<a class="tab-play" href="#/workout-auswahl" data-zoom="workout-auswahl" aria-label="Workout starten">${icon('play')}</a>`;
+  nav.innerHTML = TABS.map((t, i) =>
+    (i === TABS.length / 2 ? play : '')
+    + `<a class="tab" href="${t.href}" data-tab="${t.id}" aria-label="${t.label}">${icon(t.icon)}<span>${t.label}</span></a>`).join('');
   const tabs = [...nav.querySelectorAll('.tab')];
   nav.addEventListener('click', (e) => {
+    if (e.target.closest('.tab-play') && db.activeSession()) { e.preventDefault(); e.stopPropagation(); navigate('#/workout'); return; }
     const a = e.target.closest('.tab');
     if (!a) return;
     // Erneutes Tippen auf den aktiven Tab: nach oben scrollen
@@ -36,8 +43,11 @@ export function renderTabbar(nav) {
 
   let drag = null; // { pid, x0, y0, i, w, kx, x, on, at, a }
   let releaseTimer = null;
-  const lensW = () => (nav.clientWidth - 10) / TABS.length; // 5 px Innenabstand links und rechts
-  const nearest = (x, w) => Math.max(0, Math.min(TABS.length - 1, Math.round(x / w)));
+  // Im Test-Design „Glut“ liegt zwischen den beiden Tab-Paaren eine Luecke fuer den Play-Knopf (--tab-gap)
+  const gap = () => parseFloat(getComputedStyle(nav).getPropertyValue('--tab-gap')) || 0;
+  const lensW = () => (nav.clientWidth - 10 - gap()) / TABS.length; // 5 px Innenabstand links und rechts
+  const pos = (i, w) => i * w + (i >= TABS.length / 2 ? gap() : 0);
+  const nearest = (x, w) => TABS.reduce((b, t, i) => (Math.abs(pos(i, w) - x) < Math.abs(pos(b, w) - x) ? i : b), 0);
 
   const clearOver = () => tabs.forEach((t) => t.classList.remove('over'));
   const release = (at) => {
@@ -54,7 +64,7 @@ export function renderTabbar(nav) {
     clearTimeout(releaseTimer);
     const i = tabs.indexOf(a);
     const w = lensW();
-    drag = { pid: e.pointerId, x0: e.clientX, y0: e.clientY, i, w, kx: i * w, x: i * w, on: false, at: performance.now(), a };
+    drag = { pid: e.pointerId, x0: e.clientX, y0: e.clientY, i, w, kx: pos(i, w), x: pos(i, w), on: false, at: performance.now(), a };
     nav.classList.add('pressing');
     a.classList.add('pressing');
   });
@@ -69,7 +79,7 @@ export function renderTabbar(nav) {
       nav.classList.add('dragging');
       try { nav.setPointerCapture(e.pointerId); } catch (err) { /* egal */ }
     }
-    const max = (TABS.length - 1) * d.w;
+    const max = pos(TABS.length - 1, d.w);
     let x = d.kx + dx;
     if (x < 0) x = -stretch(-x);
     else if (x > max) x = max + stretch(x - max);
@@ -129,6 +139,6 @@ export function setActiveTab(id) {
     clearTimeout(bar._mv);
     bar._mv = setTimeout(() => bar.classList.remove('moving'), 600);
   }
-  if (i >= 0) bar.style.setProperty('--tab-i', i);
+  if (i >= 0) { bar.style.setProperty('--tab-i', i); bar.style.setProperty('--tab-past', i >= TABS.length / 2 ? 1 : 0); }
   if (!bar.classList.contains('ready')) requestAnimationFrame(() => requestAnimationFrame(() => bar.classList.add('ready')));
 }

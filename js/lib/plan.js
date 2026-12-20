@@ -131,6 +131,9 @@ export function weekEvents(start) {
 const isEventWeek = (start) => weekEvents(start).some((e) => e.week);
 const weekMode = (start) => (hasEventPlan() && isEventWeek(start) ? 'event' : 'normal');
 
+/** Plaetze, die der Plan fuer die Woche ab start vorsieht (auch vergangene Wochen, nach dem heutigen Plan) */
+export const plannedSlots = (start) => ALL_DAYS.flatMap((d) => daySlots(d, weekMode(start)));
+
 /** Aus ts das Workout, dessen letztes Mal am laengsten her ist (nie gemacht zuerst, dann nach der Auswahl) */
 const longestAgo = (ts, last) => ts.reduce((a, t) => ((last.get(t.id) || 0) < (last.get(a.id) || 0) ? t : a));
 

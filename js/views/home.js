@@ -11,7 +11,8 @@ import { breathe } from '../components/body-map.js';
 import { openBodyweight, openQuickWeight } from '../components/bodyweight-sheet.js';
 import { sportCard, bindSportCard } from '../components/sport-card.js';
 import { planCard } from '../components/plan-parts.js';
-import { goalCard } from '../components/dot-gauge.js';
+import { streakCard, togglePlan } from '../components/dot-gauge.js';
+import { openPauseSheet } from '../components/pause-sheet.js';
 import { skinOn } from '../lib/skin.js';
 import { todayPlan, hasPlan, weekPlan } from '../lib/plan.js';
 import { startWorkout, runningIcon, runningText } from '../lib/workout.js';
@@ -156,9 +157,9 @@ export function render(root) {
       <div class="contents" id="home-banners">${bannersHTML()}</div>
       <div class="contents" id="home-goal">${goalHTML()}</div>
       <div class="grid-2" id="home-tiles">${tilesHTML()}</div>
-      <div class="contents" id="home-start">${startHTML(active)}</div>
+      <div class="contents" id="home-start">${skinOn() ? "" : startHTML(active)}</div>
       <div class="contents" id="home-sport"></div>
-      <div class="contents" id="home-plan">${planCard(now)}</div>
+      <div class="contents" id="home-plan">${skinOn() ? "" : planCard(now)}</div>
       <section class="card body-card" id="body-card" data-zoom="muskeln">${bodyCardInner(mode)}</section>
       <div class="contents" id="home-sport-low"></div>
       <div class="contents" id="home-new">${newHTML(active)}</div>
@@ -181,9 +182,9 @@ export function render(root) {
     root.querySelector('#home-banners').innerHTML = bannersHTML();
     root.querySelector('#home-goal').innerHTML = goalHTML();
     rollSwap(root.querySelector('#home-tiles'), (box) => { box.innerHTML = tilesHTML(); });
-    root.querySelector('#home-start').innerHTML = startHTML(a);
+    root.querySelector('#home-start').innerHTML = skinOn() ? '' : startHTML(a);
     drawSport();
-    root.querySelector('#home-plan').innerHTML = planCard();
+    root.querySelector('#home-plan').innerHTML = skinOn() ? '' : planCard();
     root.querySelector('#home-new').innerHTML = newHTML(a);
     card.innerHTML = bodyCardInner(mode);
   };
@@ -277,6 +278,8 @@ export function render(root) {
       zoomNext('workout'); // das Workout geht aus dem Knopf auf
       try { await startWorkout(t); } finally { starting = false; }
     }),
+    on(root, 'click', '[data-plan-toggle]', (e, b) => togglePlan(b)),
+    on(root, 'click', '[data-pause]', () => openPauseSheet()),
     on(root, 'click', '[data-snooze]', snooze),
     on(root, 'click', '[data-backup]', async () => {
       const r = await exportBackup();
@@ -316,9 +319,10 @@ function startHTML(active) {
   return `<a class="btn ${sub ? 'start-btn' : ''}" href="#/workout-auswahl" data-zoom="workout-auswahl">${icon('play')}${sub ? `<span class="start-txt"><strong>Workout starten</strong><small>${esc(sub)}</small></span>` : 'Workout starten'}</a>`;
 }
 
-/** Test-Design „Glut“: Wochenziel als Punkt-Bogen oben auf Start (components/dot-gauge.js) */
+/** Test-Design „Glut“: Serie mit Punkt-Bogen und aufklappbarem Wochenplan oben auf Start (components/dot-gauge.js).
+ *  Der Startknopf sitzt dort als Play-Knopf in der Tab-Leiste (components/tabbar.js), der Wochenplan in der Kachel. */
 function goalHTML() {
-  return skinOn() ? goalCard() : '';
+  return skinOn() ? streakCard() : '';
 }
 
 function newHTML(active) {

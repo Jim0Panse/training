@@ -16,6 +16,7 @@ import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
 import { APP_VERSION } from '../version.js';
 import { sport, sportIcon, WEEKDAYS_SHORT } from '../lib/sport.js';
+import { skinOn, accent, setAccent, ACCENTS } from '../lib/skin.js';
 
 const THEMES = [['system', 'System'], ['light', 'Hell'], ['dark', 'Dunkel']];
 const SEXES = [['m', 'Männlich'], ['w', 'Weiblich']];
@@ -96,6 +97,8 @@ export function render(root) {
       <div class="seg" role="tablist" aria-label="Darstellung">
         ${THEMES.map(([v, l]) => `<button type="button" data-theme-set="${v}" class="${st.theme === v ? 'on' : ''}" role="tab" aria-selected="${st.theme === v}">${l}</button>`).join('')}
       </div>
+
+      ${skinOn() ? accentHTML() : ''}
 
       <h2 class="section-title">Geschlecht</h2>
       <div class="card set-card">
@@ -220,6 +223,10 @@ export function render(root) {
       applyTheme(v);
       await db.saveSettings({ theme: v });
     }),
+    // Hauptfarbe (Test-Design „Glut“): Vorgaben und freie Wahl; gilt sofort, liegt nur in localStorage (lib/skin.js)
+    on(root, 'click', '[data-accent]', (e, b) => { setAccent(b.dataset.accent); draw(); }),
+    on(root, 'input', '#accent-custom', (e, inp) => setAccent(inp.value)),
+    on(root, 'change', '#accent-custom', (e, inp) => { setAccent(inp.value); draw(); }),
     on(root, 'click', '[data-sex]', (e, b) => db.saveSettings({ sex: b.dataset.sex })),
     on(root, 'click', '[data-interval]', (e, b) => db.saveSettings({ stopwatchIntervalSec: Number(b.dataset.interval) })),
     on(root, 'change', '#sw-auto', (e, inp) => db.saveSettings({ stopwatchAutoStart: inp.checked })),
@@ -253,4 +260,19 @@ export function render(root) {
     db.subscribe(draw),
   ];
   return () => offs.forEach((f) => f());
+}
+
+/** Hauptfarbe waehlen (nur im Test-Design „Glut“): Vorgaben als runde Felder, dazu eine freie Farbe */
+function accentHTML() {
+  const cur = accent();
+  const preset = ACCENTS.some(([c]) => c === cur);
+  return `<h2 class="section-title">Hauptfarbe</h2>
+    <div class="card set-card">
+      <div class="accent-row" role="radiogroup" aria-label="Hauptfarbe">
+        ${ACCENTS.map(([c, l]) => `<button type="button" class="accent-sw ${c === cur ? 'on' : ''}" data-accent="${c}" role="radio" aria-checked="${c === cur}" aria-label="${l}" style="--sw:${c}"></button>`).join('')}
+        <label class="accent-sw accent-free ${preset ? '' : 'on'}" style="--sw:${preset ? 'transparent' : cur}" aria-label="Eigene Farbe wählen">
+          <input type="color" id="accent-custom" value="${cur.toLowerCase()}">${icon('plus')}</label>
+      </div>
+      <p class="field-hint mt-8">${esc(preset ? ACCENTS.find(([c]) => c === cur)[1] : 'Eigene Farbe')}. Färbt Fortschritt, Muskeln, Glut und alles Antippbare.</p>
+    </div>`;
 }

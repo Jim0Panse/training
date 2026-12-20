@@ -1,0 +1,75 @@
+// Serie (Streak): wie viele Wochen in Folge der Wochenplan geschafft wurde.
+//
+// Eine Woche ist geschafft, wenn jedes Workout, das der Plan fuer sie vorsieht, gemacht wurde (an welchem Tag,
+// ist egal). Gerechnet wird mit dem heutigen Plan (lib/plan.js, plannedSlots), auch fuer vergangene Wochen;
+// nichts davon wird gespeichert.
+//
+// Pausen (Urlaub, krank) liegen in settings.streakPauses = [{ id, from, to, why: 'urlaub' | 'krank' }] mit
+// from/to als 'YYYY-MM-DD' (beide eingeschlossen). Geplante Workouts an Pausentagen fallen weg. Bleibt in
+// einer Woche nichts uebrig, zaehlt sie gar nicht: Die Serie waechst nicht, reisst aber auch nicht ab.
+// Die laufende Woche reisst die Serie nie, sie kann sie nur verlaengern.
+
+import * as db from '../db.js';
+import { plannedSlots, hasPlan } from './plan.js';
+import { addDays, dateKey, startOfWeek, fromKey } from './format.js';
+
+const MAX_WEEKS = 520;
+export const PAUSE_WHY = { urlaub: 'Urlaub', krank: 'Krank' };
+
+/** Alle Pausen, nach Beginn sortiert */
+export function pauses() {
+  const list = db.state.settings.streakPauses;
+  return (Array.isArray(list) ? list : []).filter((p) => p && p.from && p.to && p.from <= p.to)
+    .sort((a, b) => (a.from < b.from ? -1 : 1));
+}
+/** Pause an einem Tag ('YYYY-MM-DD') oder null */
+export const pauseOn = (key, list = pauses()) => list.find((p) => p.from <= key && key <= p.to) || null;
+/** Laufende oder kommende Pausen */
+export const openPauses = (now = new Date()) => pauses().filter((p) => p.to >= dateKey(now));
+
+export async function savePause(p) {
+  const list = pauses().filter((x) => x.id !== p.id);
+  await db.saveSettings({ streakPauses: [...list, p] });
+}
+export async function deletePause(id) {
+  const old = pauses();
+  await db.saveSettings({ streakPauses: old.filter((x) => x.id !== id) });
+  return () => db.saveSettings({ streakPauses: old });
+}
+
+/** Stand einer Woche -> { target, done, ok, neutral } */
+export function weekState(start, list = pauses(), sessions = db.doneSessions()) {
+  const slots = plannedSlots(start).filter((s) => !pauseOn(dateKey(addDays(start, s.day)), list));
+  const from = start.getTime(), to = addDays(start, 7).getTime();
+  const pool = sessions.filter((s) => s.templateId && (() => { const t = new Date(s.startedAt).getTime(); return t >= from && t < to; })());
+  let done = 0;
+  for (const s of slots) {
+    const i = pool.findIndex((x) => s.ts.some((t) => t.id === x.templateId));
+    if (i >= 0) { pool.splice(i, 1); done++; }
+  }
+  return { target: slots.length, done, ok: slots.length > 0 && done >= slots.length, neutral: slots.length === 0 };
+}
+
+/**
+ * Serie und diese Woche -> { on: Plan vorhanden, count, week: { target, done, ok, neutral }, pause: heutige Pause }
+ * count zaehlt die geschaffte laufende Woche mit.
+ */
+export function streak(now = new Date()) {
+  if (!hasPlan()) return { on: false, count: 0, week: { target: 0, done: 0, ok: false, neutral: true }, pause: null };
+  const list = pauses();
+  const sessions = db.doneSessions();
+  const first = sessions.reduce((m, s) => Math.min(m, new Date(s.startedAt).getTime()), Infinity);
+  const cur = startOfWeek(now);
+  const week = weekState(cur, list, sessions);
+  let count = week.ok ? 1 : 0;
+  for (let i = 1, start = addDays(cur, -7); i <= MAX_WEEKS && addDays(start, 7).getTime() > first; i++, start = addDays(start, -7)) {
+    const w = weekState(start, list, sessions);
+    if (w.neutral) continue;
+    if (!w.ok) break;
+    count++;
+  }
+  return { on: true, count, week, pause: pauseOn(dateKey(now), list) };
+}
+
+/** „bis Fr, 3. Jan.“ */
+export const pauseEnd = (p) => fromKey(p.to);

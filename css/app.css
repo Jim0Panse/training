@@ -2138,3 +2138,8 @@ html[data-theme="dark"] .wk-view:not(.reordering) .stack > .ex-card.folded + .ex
 .sb-sloths { display: flex; align-items: flex-end; justify-content: space-around; gap: 12px; margin-top: 18px; padding-top: 30px; }
 .sb-sloths .sloth { height: 84px; width: auto; }
 .sb-sloths .sloth-sleep { height: 60px; }
+
+/* Pausen der Serie im Kalender (lib/streak.js): Tage als zartes Band hinterlegt */
+.cal-d.pause::before { content: ""; position: absolute; inset: 3px 0; background: color-mix(in srgb, var(--text-2) 16%, transparent); }
+.cal-d.pause i { position: relative; }
+.cal-key.pause { border-radius: 3px; width: 14px; background: color-mix(in srgb, var(--text-2) 28%, transparent); }

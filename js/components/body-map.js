@@ -67,8 +67,19 @@ function ensureDefs() {
       <stop offset="1" stop-color="#000" class="bf-dome-lo"/>
     </radialGradient>
     <radialGradient id="bf-floor"><stop offset="0" stop-color="#000" class="bf-floor-c"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+    ${DOTS.map(([id, r, core]) => `<pattern id="gp-${id}" width="${PITCH}" height="${PITCH}" patternUnits="userSpaceOnUse"><circle class="gpc gpc-${id}" cx="${PITCH / 2}" cy="${PITCH / 2}" r="${r}"/>${core ? `<circle class="gpc-core" cx="${PITCH / 2}" cy="${PITCH / 2}" r="${core}"/>` : ''}</pattern>`).join('')}
   </defs></svg>`);
 }
+
+// Test-Design „Glut“ (css/skin.css): Muskeln als Punktraster wie in der Vorlage, nur feiner (Raster 2,6 statt
+// 4 Einheiten), damit jeder Muskel mit seiner Kontur erkennbar bleibt. Je Stufe ein Muster: mehr Saetze =
+// groessere Punkte. Die Farben setzt das CSS (.gpc-…), so folgen sie Schema und Hauptfarbe.
+const PITCH = 2.6;
+const DOTS = [
+  ['skin', 0.42], ['0', 0.5], ['l1', 0.62], ['l2', 0.78], ['l3', 0.94], ['l4', 1.08, 0.42],
+  ['tired', 1.0], ['almost', 0.86], ['fresh', 0.72], ['pri', 1.08, 0.42], ['sec', 0.78],
+  ['b-low', 0.94], ['b-mid', 0.86], ['b-ok', 0.8], ['b-high', 1.08],
+];
 
 /**
  * Ein SVG fuer eine Ansicht. classes: { muscleId: 'l1' | 'tired' | 'pri' … }

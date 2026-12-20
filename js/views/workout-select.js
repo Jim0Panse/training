@@ -13,7 +13,7 @@ import { fmtRelDay, fmtClock } from '../lib/format.js';
 import { templateMinutes, fmtEstimate } from '../lib/estimate.js';
 import { planDays, todayPlan } from '../lib/plan.js';
 import { openDaysSheet } from '../components/plan-parts.js';
-import { WEEKDAYS, WEEKDAYS_SHORT } from '../lib/sport.js';
+import { WEEKDAYS, WEEKDAYS_SHORT, weekdayIdx } from '../lib/sport.js';
 import { on, esc, uid, toast } from '../lib/dom.js';
 import { undoBar } from '../components/undo.js';
 import { icon } from '../lib/icons.js';
@@ -49,10 +49,20 @@ function card(t, kind, isToday) {
 function groupsHTML() {
   const groups = templateGroups();
   const named = groups.some((g) => g.kind);
-  const open = todayPlan().open; // laut Wochenplan heute dran
-  return groups.map((g) => `<section class="tpl-group">
-      ${named ? `<h2 class="kind-head ${g.kind ? `kind-${g.kind}` : ''}">${g.kind ? KIND_LABEL[g.kind] : 'Weitere'}</h2>` : ''}
-      <div class="stack">${g.list.map((t) => card(t, g.kind, t === open)).join('')}</div>
+  // Laut Wochenplan heute dran steht ganz oben, die uebrigen darunter. Ist heute nichts offen, steht dort das
+  // naechste geplante Workout („Als Nächstes“).
+  const tp = todayPlan();
+  const open = tp.open || (tp.next && tp.next.t) || null;
+  const head = tp.open ? 'Heute dran' : tp.next ? `Als Nächstes${tp.next.inDays === 1 ? ': morgen' : tp.next.inDays < 7 ? `: ${WEEKDAYS[weekdayIdx(tp.next.date)]}` : ''}` : '';
+  const top = open ? groups.find((g) => g.list.includes(open)) : null;
+  const rest = groups.map((g) => ({ ...g, list: g.list.filter((t) => t !== open) })).filter((g) => g.list.length);
+  return (top ? `<section class="tpl-group tpl-today">
+      <h2 class="kind-head">${esc(head)}</h2>
+      <div class="stack">${card(open, top.kind, !!tp.open)}</div>
+    </section>` : '')
+    + rest.map((g) => `<section class="tpl-group">
+      ${named || top ? `<h2 class="kind-head ${g.kind ? `kind-${g.kind}` : ''}">${g.kind ? KIND_LABEL[g.kind] : top && !named ? 'Weitere Workouts' : 'Weitere'}</h2>` : ''}
+      <div class="stack">${g.list.map((t) => card(t, g.kind, false)).join('')}</div>
     </section>`).join('');
 }
 
