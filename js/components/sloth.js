@@ -20,7 +20,7 @@
 const C = {
   fur: '#A27B59', furD: '#835F45', furL: '#C7A27D',
   mask: '#F6EAD8', patch: '#694A35', ink: '#25190F',
-  claw: '#F3E8D6', blush: '#F09B92', band: '#3A8BDB',
+  claw: '#F3E8D6', blush: '#F09B92', band: '#3584D3',
 };
 
 const r1 = (n) => Math.round(n * 10) / 10;
@@ -61,10 +61,10 @@ const burst = (x, y, col) => `<g><circle cx="${x}" cy="${y}" r="1.1" fill="${col
 }).join('')}</g>`;
 const ACC = {
   xmas: {
-    front: `<path d="M-16.6 -15.6 C-15.6 -27 -8 -36 3 -37.6 C11.4 -38.6 19.4 -35 24 -27 C20.4 -29.6 15 -30.6 11.6 -28 C14 -24 15.6 -20 16.8 -15.6 Z" fill="#D8433A"/>
-      <path d="M3 -37.6 C11.4 -38.6 19.4 -35 24 -27 C20.4 -29.6 15 -30.6 11.6 -28 C9 -32 6 -35 3 -37.6 Z" fill="#B4322B"/>
-      <rect x="-19.4" y="-20" width="38.8" height="7.6" rx="3.8" fill="#F6F0E6"/>
-      <circle cx="24.4" cy="-26.6" r="4.4" fill="#F6F0E6"/>`,
+    // schlicht und klein: eine rote Spitze, die zur Seite faellt, schmaler Rand, kleiner Bommel; leicht schraeg
+    front: `<g transform="rotate(-6 0 -15)"><path d="M-12.4 -15.4 C-11.6 -23.6 -5.6 -30 1.6 -30.8 C7.2 -31.4 12 -29.2 14.6 -25.2 C11.8 -26 9.4 -25.2 8.6 -23.4 C10.2 -21 11.6 -18.4 12.4 -15.4 Z" fill="#D24A40"/>
+      <rect x="-14.8" y="-17.6" width="29.6" height="5.2" rx="2.6" fill="#F4EEE4"/>
+      <circle cx="15.2" cy="-24.6" r="2.9" fill="#F4EEE4"/></g>`,
   },
   newyear: {
     front: `<g transform="rotate(-14 0 -16)"><path d="M-8.6 -16 L0 -43 L8.6 -16 Z" fill="#F2B544"/>

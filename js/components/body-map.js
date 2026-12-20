@@ -175,7 +175,7 @@ export function legendWeek() {
   return scaleLegend('Legende: Sätze pro Woche', [['', '0'], ['l1', '1–5'], ['l2', '6–10'], ['l3', '11–15'], ['l4', '16+']]);
 }
 export function legendRecovery() {
-  return scaleLegend('Legende: Erholung', [['tired', 'Ermüdet'], ['almost', 'Fast erholt'], ['fresh', 'Erholt']]);
+  return scaleLegend('Legende: Erholung', [['fresh', 'Erholt'], ['almost', 'Fast erholt'], ['tired', 'Ermüdet']]);
 }
 /** plan: im Wochenplan steht Rot fuer „ueberlastet“ (zu wenig Erholung oder sehr viele Saetze) */
 export function legendBalance({ plan = false } = {}) {

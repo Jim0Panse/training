@@ -1,6 +1,6 @@
 // Punkte-Kalender, gemeinsam fuer Verlauf (3 Monate) und Jahresansicht (12 Monate):
 // Trainingstage mit Workout als grosser blauer Punkt (antippbar -> Workout), Tage mit dem Hauptsport
-// violett, beides am selben Tag halb und halb. Heute hat einen Ring, kommende Tage sind blass.
+// hellblau, beides am selben Tag halb und halb. Heute hat einen Ring, kommende Tage sind blass.
 
 import * as db from '../db.js';
 import { sport, sportDays } from '../lib/sport.js';

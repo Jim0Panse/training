@@ -36,9 +36,9 @@ html[data-theme="dark"] {
   --line: #38383A;
   --text: #FFFFFF;
   --text-2: #9C9CA3; /* mind. 4,5 : 1 auch im Suchfeld auf der Sheet-Flaeche */
-  --accent: #3A8BDB;
-  --accent-fill: #3176BA; /* Blau als Flaeche hinter weisser Schrift (Knoepfe, Chips, Plaketten, Schalter): dunkler als --accent, damit Weiss mind. 4,5 : 1 erreicht */
-  --accent-ink: #5AA2EE; /* Blau als Schrift auf grauen und getoenten Flaechen (graue Knoepfe, Sheets, Toenungen): heller als --accent, damit es dort mind. 4,5 : 1 erreicht */
+  --accent: #3584D3;
+  --accent-fill: #2D6FB0; /* Blau als Flaeche hinter weisser Schrift (Knoepfe, Chips, Plaketten, Schalter): dunkler als --accent, damit Weiss mind. 4,5 : 1 erreicht */
+  --accent-ink: #559DEA; /* Blau als Schrift auf grauen und getoenten Flaechen (graue Knoepfe, Sheets, Toenungen): heller als --accent, damit es dort mind. 4,5 : 1 erreicht */
   --good: #34C759;
   --warn: #FF9F0A;
   --bad: #FF453A;
@@ -46,7 +46,7 @@ html[data-theme="dark"] {
   --bad-fill: #D6372D; /* Rot als Flaeche hinter weisser Schrift (Loesch-Knoepfe, Wischen zum Loeschen): dunkler als --bad, damit Weiss mind. 4,5 : 1 erreicht */
   --on-accent: #FFFFFF;
   --on-warn: #1C1C1E;
-  --accent-soft: rgba(58, 139, 219, .2);
+  --accent-soft: rgba(53, 132, 211, .2);
   --card-edge: transparent;
   --shadow: 0 0 0 transparent; /* nie „none“: sonst wird jede Liste mit „, inset …“ ungueltig */
   --btn-hi: transparent;
@@ -87,13 +87,15 @@ html[data-theme="dark"] {
   --warn-ink: var(--warn); /* orange Schrift und Symbole; im Dunkeln reicht --warn */
   --goal: #EFCB52; /* Zielgewicht im Graphen: Gold, gelber als --warn */
   /* Eine feste Farbe je Sport, damit man ihn ueberall (Kalender, Wochenplan, Startseite) gleich erkennt:
-     Kraftsport im Blau der App, der Hauptsport violett */
+     Kraftsport im Blau der App, der Hauptsport in einem deutlich helleren Blau derselben Familie */
   --gym: var(--accent);
   --gym-soft: var(--accent-soft);
   --gym-ink: var(--accent-ink);
-  --sport: #C77DFF; /* Hauptsport (Kalender, Sport-Karte): Violett, klar neben dem Akzentblau */
-  --sport-soft: rgba(199, 125, 255, .18);
-  --sport-fill: #8E3FD0; /* hinter weisser Schrift */
+  --sport: #8EC3F7; /* Hauptsport (Kalender, Sport-Karte): helles Blau, klar heller als das Akzentblau */
+  --sport-ink: #8EC3F7; /* als Schrift und Symbol */
+  --sport-soft: rgba(142, 195, 247, .18);
+  --sport-fill: #8EC3F7; /* Flaeche, Schrift darauf --on-sport (dunkel) */
+  --on-sport: #0B2744;
 }
 
 html[data-theme="light"] {
@@ -104,8 +106,8 @@ html[data-theme="light"] {
   --line: #C6C6C8;
   --text: #000000;
   --text-2: #636368; /* mind. 4,5 : 1 auch auf den grauen Feldern (--card-2) und im Suchfeld */
-  --accent: #1560C2;
-  --accent-fill: var(--accent); /* im Hellen reicht das Akzentblau hinter weisser Schrift (6 : 1) */
+  --accent: #1459B6;
+  --accent-fill: var(--accent); /* im Hellen reicht das Akzentblau hinter weisser Schrift (6,8 : 1) */
   --accent-ink: var(--accent); /* und als Schrift auf grauen Flaechen */
   --good: #28A745;
   --warn: #C9800E;
@@ -114,7 +116,7 @@ html[data-theme="light"] {
   --bad-fill: var(--bad-ink); /* hinter weisser Schrift derselbe Ton wie die rote Schrift (5,2 : 1) */
   --on-accent: #FFFFFF;
   --on-warn: #FFFFFF;
-  --accent-soft: rgba(21, 96, 194, .1);
+  --accent-soft: rgba(20, 89, 182, .1);
   --card-edge: transparent;
   --shadow: 0 0 0 transparent;
   --btn-hi: transparent;
@@ -136,7 +138,7 @@ html[data-theme="light"] {
   --glass-hi: rgba(255, 255, 255, .95);
   --glass-edge: rgba(0, 0, 0, .07);
   --glass-shadow: 0 10px 28px rgba(0, 0, 0, .13);
-  --glass-lens: rgba(21, 96, 194, .1);
+  --glass-lens: rgba(20, 89, 182, .1);
   --glass-tab: rgba(255, 255, 255, .55);
   --glass-bar: rgba(242, 242, 247, .25);
   --glass-pill: rgba(255, 255, 255, .68);
@@ -146,7 +148,7 @@ html[data-theme="light"] {
   --glass-depth: rgba(0, 0, 0, .07);
   --knob-shadow: 0 2px 7px rgba(0, 0, 0, .13), inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 0 0 .5px rgba(0, 0, 0, .04);
   --knob-shadow-up: 0 6px 16px rgba(0, 0, 0, .2), inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 0 0 .5px rgba(0, 0, 0, .05);
-  --ink: rgba(21, 96, 194, .14);
+  --ink: rgba(20, 89, 182, .14);
   --switch-off: #E3E3E8;
   --fill: rgba(118, 118, 128, .12);
   --good-soft: #E3F5E7;
@@ -156,9 +158,11 @@ html[data-theme="light"] {
   --gym: var(--accent);
   --gym-soft: var(--accent-soft);
   --gym-ink: var(--accent-ink);
-  --sport: #8E3FD0; /* auf Weiss und Grau auch als Schrift mind. 4,5 : 1 */
-  --sport-soft: rgba(142, 63, 208, .1);
-  --sport-fill: #8E3FD0;
+  --sport: #6AA6E8; /* Punkte und Flaechen */
+  --sport-ink: #2B69AA; /* helles Blau ist auf Weiss als Schrift zu schwach: dunklere Tinte, mind. 4,5 : 1 */
+  --sport-soft: rgba(106, 166, 232, .16);
+  --sport-fill: #6AA6E8;
+  --on-sport: #0B2744; /* 5,9 : 1 */
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1394,11 +1398,11 @@ body.typing .sw-dock { transform: translateY(170%); }
 .start-other { flex: none; flex-direction: column; gap: 2px; width: 72px; min-height: 60px; padding: 0; }
 .start-other small { font-size: 12px; font-weight: 600; }
 
-/* Kaestchen: Hantel blau, Hauptsport violett, erledigt gruener Haken */
+/* Kaestchen: Hantel blau, Hauptsport hellblau, erledigt gruener Haken */
 .pbox { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 10px; background: var(--gym-soft); color: var(--gym-ink); }
 .pbox svg { width: 18px; height: 18px; }
-.pbox.sport { background: var(--sport-soft); color: var(--sport); }
-.pbox.event { background: var(--sport-fill); color: #fff; }
+.pbox.sport { background: var(--sport-soft); color: var(--sport-ink); }
+.pbox.event { background: var(--sport-fill); color: var(--on-sport); }
 .pbox.warn { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn-ink); }
 .pbox.done { background: var(--good-soft); color: var(--good-ink); }
 .pbox.done svg { stroke-width: 2.4; }
@@ -1725,8 +1729,8 @@ button.cal-d::after { content: ""; position: absolute; inset: -5px; }
 .sport-plan { display: flex; align-items: center; gap: 12px; padding: 12px 14px; color: var(--text); }
 .sport-plan .grow { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .sport-plan .row-sub { line-height: 1.35; }
-.sp-k { font-size: 13px; font-weight: 650; color: var(--sport); }
-.icon-disc.sport { background: var(--sport-soft); color: var(--sport); }
+.sp-k { font-size: 13px; font-weight: 650; color: var(--sport-ink); }
+.icon-disc.sport { background: var(--sport-soft); color: var(--sport-ink); }
 .sport-plan .chev { flex: none; width: 16px; height: 16px; color: var(--text-2); }
 
 /* ---------- Hauptsport ---------- */
@@ -1735,7 +1739,7 @@ button.cal-d::after { content: ""; position: absolute; inset: -5px; }
 .sport-head {
   display: flex; align-items: center; gap: 10px; min-height: 50px;
   margin: 0 -14px; padding: 6px 14px; border-radius: var(--radius) var(--radius) 0 0;
-  font-size: 15px; font-weight: 650; color: var(--sport);
+  font-size: 15px; font-weight: 650; color: var(--sport-ink);
 }
 .sport-head .chev { width: 16px; height: 16px; flex: none; color: var(--text-2); }
 .sport-q { display: grid; gap: 2px; margin-top: 2px; }
@@ -1757,7 +1761,7 @@ button.cal-d::after { content: ""; position: absolute; inset: -5px; }
 .sport-setup .icon-disc { margin: 0 auto 12px; }
 .slot-day {
   width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex: none;
-  background: var(--sport-soft); color: var(--sport); font-size: 13px; font-weight: 700;
+  background: var(--sport-soft); color: var(--sport-ink); font-size: 13px; font-weight: 700;
 }
 .slot-row .grow > span, .log-row .grow > span { display: block; }
 .slot-row .row-sub { line-height: 1.35; }
@@ -1767,7 +1771,7 @@ button.cal-d::after { content: ""; position: absolute; inset: -5px; }
 .add-row { color: var(--accent-ink); font-size: 16px; font-weight: 600; }
 .add-row svg { width: 20px; height: 20px; flex: none; }
 .log-dot { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; flex: none; box-shadow: inset 0 0 0 1.5px var(--line); }
-.log-dot.on { background: var(--sport-fill); color: #fff; box-shadow: none; }
+.log-dot.on { background: var(--sport-fill); color: var(--on-sport); box-shadow: none; }
 .log-dot svg { width: 15px; height: 15px; stroke-width: 2.6; }
 .log-row.skipped .row-title { color: var(--text-2); font-weight: 500; }
 .log-row .chev { width: 20px; height: 20px; }
@@ -1789,7 +1793,7 @@ button.cal-d::after { content: ""; position: absolute; inset: -5px; }
 .icon-pick { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .icon-pick .ip { aspect-ratio: 1; border-radius: 12px; display: grid; place-items: center; background: var(--sheet-card); color: var(--text); }
 .icon-pick .ip svg { width: 24px; height: 24px; }
-.icon-pick .ip.on { background: var(--sport-fill); color: #fff; }
+.icon-pick .ip.on { background: var(--sport-fill); color: var(--on-sport); }
 /* Muskeln: vorne und hinten zugleich; der Hintergrund oeffnet das Vollbild */
 .sport-fig { cursor: zoom-in; }
 .sport-fig .body-fig { max-height: 320px; }

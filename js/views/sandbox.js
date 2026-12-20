@@ -201,7 +201,7 @@ function insideHTML() {
       <div class="sb-sloths">${sloth('sit')}${sloth('lift', { quotes: 'motivate' })}${sloth('sleep')}</div>
     </div>
 
-    <button class="btn btn-secondary mt-24" type="button" data-leave>${icon('close')}Testbereich verlassen</button>
+    <button class="btn btn-danger mt-24" type="button" data-leave>${icon('close')}Testbereich verlassen</button>
     <p class="field-hint center mt-8">Löscht alle Testdaten und öffnet wieder deine eigenen.</p>`;
 }
 
@@ -216,7 +216,7 @@ export function render(root) {
   const offs = [
     on(root, 'click', '[data-enter]', () => enter()),
     on(root, 'click', '[data-leave]', async () => {
-      const ok = await confirmSheet({ title: 'Testbereich verlassen?', message: 'Alle Testdaten werden gelöscht. Deine eigenen Daten bleiben, wie sie sind.', confirm: 'Verlassen' });
+      const ok = await confirmSheet({ title: 'Testbereich verlassen?', message: 'Alle Testdaten werden gelöscht. Deine eigenen Daten bleiben, wie sie sind.', confirm: 'Verlassen', danger: true });
       if (ok) leave();
     }),
     on(root, 'click', '[data-preset]', async (e, b) => {
