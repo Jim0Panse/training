@@ -115,7 +115,8 @@ export function streakCard(now = new Date()) {
   const { week, count, pause } = st;
   const open = planOpen();
   const frac = week.ok ? 1 : week.target ? week.done / week.target : 0;
-  const hint = streakHint(st);
+  // Laeuft die Woche noch, genuegt in der Kachel „x von y Workouts“; den Satz dazu zeigt nur die Seite „Serie“
+  const hint = st.on && !pause && !week.ok && !week.neutral ? '' : streakHint(st);
   const label = `Serie: ${weeks(count)} in Folge. Diese Woche ${week.done} von ${workouts(week.target)}.`;
   const f = Math.max(0, Math.min(N, Math.round(N * frac)));
   return `<section class="card dg-card ${open ? 'plan-open' : ''} ${pause ? 'is-paused' : ''}" data-week="${dateKey(startOfWeek(now))}" data-f="${f}" data-count="${count}">
@@ -123,7 +124,7 @@ export function streakCard(now = new Date()) {
     <span class="dg-wrap">${gaugeSVG(frac)}
       <span class="dg-num">${flameHTML(count, { paused: !!pause })}<span class="dg-of">${count === 1 ? 'Woche' : 'Wochen'} in Folge</span>${st.on ? `<span class="dg-prog">${week.done} von ${workouts(week.target)}</span>` : ''}</span>
     </span>
-    <span class="dg-hint">${hint}</span>
+    ${hint ? `<span class="dg-hint">${hint}</span>` : ''}
     ${st.on ? `<button class="dg-toggle" type="button" data-plan-toggle aria-expanded="${open}">${open ? 'Wochenplan ausblenden' : 'Wochenplan anzeigen'}${icon('chevronDown')}</button>
     <div class="dg-plan"><div class="dg-plan-in">${weekDotsHTML(now)}</div></div>`
     : `<a class="dg-toggle" href="#/wochenplan" data-zoom="wochenplan">Wochenplan öffnen${icon('chevronRight')}</a>`}

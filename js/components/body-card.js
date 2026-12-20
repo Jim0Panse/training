@@ -21,7 +21,10 @@ export function bodyModeSeg(mode, { balance = false } = {}) {
 export function bodyCardInner(mode, { title = 'Muskeln', hint = true } = {}) {
   const now = new Date();
   const classes = mode === 'week' ? weekClasses(weekSets(now)) : recoveryClasses(recovery(now));
-  return `<div class="body-card-head">
+  // Die ganze Karte fuehrt ins Menue Muskeln (stretch-link). Die Figur bleibt ein eigener Link, damit sie
+  // beim Zoom in die grossen Figuren fliegt; der Umschalter faengt seine Tipps selbst.
+  return `<a class="stretch-link" href="#/muskeln" tabindex="-1" aria-hidden="true"></a>
+    <div class="body-card-head">
       <div class="grow">
         <div class="card-title">${title}</div>
         <div class="card-sub">${mode === 'week' ? `KW ${isoWeek(now).week}` : '&nbsp;'}</div>

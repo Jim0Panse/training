@@ -297,7 +297,8 @@ export function render(root, params = {}, { isBack } = {}) {
   if (!isBack && params.period && PERIODS.some(([k]) => k === params.period)) period = params.period;
   let chart = null;
 
-  const draw = () => {
+  // grow: beim Wechsel des Zeitraums wachsen die Balken neu, so wie die Zahlen rollen
+  const draw = (grow = false) => {
     const now = new Date();
     const r = rangeOf(period, now);
     const cd = chartData(period, now);
@@ -329,6 +330,7 @@ export function render(root, params = {}, { isBack } = {}) {
       hlFormat: (v) => (v >= 1 ? `${fmtNum(v, 1)} t` : `${fmtInt(v * 1000)} kg`),
       empty: 'Noch kein Volumen in diesem Zeitraum',
       label: cd.title,
+      ...(grow === true ? { animate: true } : {}),
     });
   };
 
@@ -338,7 +340,7 @@ export function render(root, params = {}, { isBack } = {}) {
       if (b.dataset.period === period) return;
       period = b.dataset.period;
       showAllEx = false;
-      draw();
+      draw(true);
     }),
     on(root, 'click', '[data-more-ex]', () => {
       showAllEx = true;

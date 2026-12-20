@@ -168,13 +168,25 @@ html[data-skin="glut"] .tabbar.pressing::before { transform: translateX(calc(var
 /* ---------- Tab-Leiste mit Play-Knopf (components/tabbar.js) ----------
    Die Glas-Pille hat oben in der Mitte eine runde Aussparung (Maske); darin liegt der schwarze Knopf halb ueber
    dem Rand. Der Knopf ist ein eigenes Element neben der Leiste, so verschwimmt die Leiste selbst den Inhalt
-   dahinter (eine Unschaerfe auf einem Pseudo-Element in der Leiste sieht nichts dahinter). */
+   dahinter (eine Unschaerfe auf einem Pseudo-Element in der Leiste sieht nichts dahinter).
+   Die Aussparung: Kreis (Radius 36,5, Mitte 2 px unter der Oberkante), an der Oberkante mit Radius 8
+   ausgerundet. Die SVG-Form wird aus der vollen Flaeche ausgeschnitten (exclude); dieselbe Linie ohne Deckel
+   zeichnet ::after als hellen Rand nach, in der Farbe der Lichtkante oben an der Leiste. */
 .tab-play { display: none; }
 html[data-skin="glut"] .tabbar {
   --tab-gap: 74px;
+  --notch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='50'%3E%3Cpath d='M5.91 0A8 8 0 0 1 13.84 6.92A36.5 36.5 0 0 0 86.16 6.92A8 8 0 0 1 94.09 0Z'/%3E%3C/svg%3E");
   -webkit-backdrop-filter: blur(18px) saturate(180%); backdrop-filter: blur(18px) saturate(180%);
-  -webkit-mask: radial-gradient(circle 37px at 50% 2px, transparent 36px, #000 37px);
-  mask: radial-gradient(circle 37px at 50% 2px, transparent 36px, #000 37px);
+  -webkit-mask: var(--notch) 50% 0 / 100px 50px no-repeat, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: var(--notch) 50% 0 / 100px 50px no-repeat exclude, linear-gradient(#000 0 0);
+}
+html[data-skin="glut"] .tabbar::after {
+  content: ""; position: absolute; top: 0; left: 50%; width: 100px; height: 50px; margin-left: -50px;
+  pointer-events: none;
+  background-color: var(--glass-hi);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='50'%3E%3Cpath d='M5.91 0A8 8 0 0 1 13.84 6.92A36.5 36.5 0 0 0 86.16 6.92A8 8 0 0 1 94.09 0' fill='none' stroke='%23000' stroke-width='2'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='50'%3E%3Cpath d='M5.91 0A8 8 0 0 1 13.84 6.92A36.5 36.5 0 0 0 86.16 6.92A8 8 0 0 1 94.09 0' fill='none' stroke='%23000' stroke-width='2'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
 }
 html[data-skin="glut"][data-theme="light"] .tabbar { background-color: rgba(250, 245, 239, .4); }
 html[data-skin="glut"][data-theme="dark"] .tabbar { background-color: rgba(30, 26, 23, .5); }
