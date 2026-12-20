@@ -147,7 +147,7 @@ export function togglePlan(btn) {
 const FLAME = 'M55 2C58 19 71 28 81 41C92 56 96 72 93 88C89 108 72 122 50 122C28 122 11 108 7 88C4 72 10 57 19 47C20 57 24 63 31 66C27 45 38 24 55 2Z';
 const CORE = 'M50 48C55 63 72 72 72 92C72 107 62 116 50 116C38 116 28 107 28 92C28 72 45 63 50 48Z';
 // Breite der Flamme in px und Schriftgroesse fuer 1, 2 und 3+ Stellen
-const FLAME_SIZE = { md: [78, [31, 26, 21]], lg: [124, [50, 42, 34]] };
+const FLAME_SIZE = { md: [66, [27, 22, 18]], lg: [124, [50, 42, 34]] };
 const CORE_X = [1, 1.2, 1.38];
 const W = [255, 255, 255], B = [0, 0, 0];
 
