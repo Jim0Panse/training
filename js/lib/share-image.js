@@ -157,12 +157,12 @@ function factsRow(y, facts, muted) {
 /** App-Icon und Name, in beiden Designs an derselben Stelle */
 function brand(y, tile) {
   const size = 112, gap = 28, fs = 70;
-  const w = size + gap + textWidth('Training', fs, 700);
+  const w = size + gap + textWidth('SlothyCoach', fs, 700);
   const x = (W - w) / 2;
   const icon = logoSVG().replace(/^<svg [^>]*>/, '').replace('</svg>', '').replaceAll('id="bg"', 'id="icon-bg"').replaceAll('url(#bg)', tile);
   return `<clipPath id="tile"><rect width="512" height="512" rx="116"/></clipPath>
     <g transform="translate(${x} ${y}) scale(${size / 512})"><g clip-path="url(#tile)">${icon}</g></g>
-    ${text(x + size + gap, y + size / 2 + fs * 0.35, 'Training', fs, { anchor: 'start' })}`;
+    ${text(x + size + gap, y + size / 2 + fs * 0.35, 'SlothyCoach', fs, { anchor: 'start' })}`;
 }
 
 const svg = (defs, body) => `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${FONT}">
@@ -215,7 +215,7 @@ function hantel(d) {
     ${row(W / 2, 1382, big.map(([t, k], i) => [t, k === 'n' ? bigSize : Math.round(bigSize * 0.46), { weight: k === 'n' ? 800 : 700, gap: i ? 26 : 0 }]))}
     ${text(W / 2, 1458, line, fit(line, 940, 46, 34, 600), { weight: 600, opacity: 0.92 })}
     ${factsRow(1586, hantelFacts(d), 'rgba(255,255,255,.88)')}
-    ${brand(1662, '#1B5CA8')}`,
+    ${brand(1662, 'url(#icon-bg)')}`,
   );
 }
 

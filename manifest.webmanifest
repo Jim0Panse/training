@@ -1,6 +1,6 @@
 {
-  "name": "Training",
-  "short_name": "Training",
+  "name": "SlothyCoach",
+  "short_name": "SlothyCoach",
   "description": "Private Trainings-App – alle Daten bleiben auf diesem Gerät.",
   "lang": "de",
   "start_url": "./",

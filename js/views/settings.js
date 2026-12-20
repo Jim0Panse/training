@@ -145,11 +145,11 @@ export function render(root) {
       <button class="btn btn-text danger mt-8" type="button" data-wipe>${icon('trash')}Alle Daten löschen</button>
 
       ${infoTitle('Info', 'info')}
-      ${infoHTML('info', `<div class="info-note">${icon('shortcut')}<span><strong>Erinnerung ans Training:</strong> In der Kurzbefehle-App unter „Automation“ eine neue Automation mit „Tageszeit“ anlegen (z. B. 7:00 an Trainingstagen) und als Aktion „App öffnen“ → „Training“ wählen.</span></div>`)}
+      ${infoHTML('info', `<div class="info-note">${icon('shortcut')}<span><strong>Erinnerung ans Training:</strong> In der Kurzbefehle-App unter „Automation“ eine neue Automation mit „Tageszeit“ anlegen (z. B. 7:00 an Trainingstagen) und als Aktion „App öffnen“ → „SlothyCoach“ wählen.</span></div>`)}
       <div class="list">
         <div class="row"><img class="sloth app-logo" src="icons/icon-180.png" alt="" width="44" height="44"
             role="button" tabindex="0" aria-label="Faultier – antippen für einen Spruch" data-sloth="logo" data-quotes="motivate">
-          <span class="grow"><span class="row-title">Training</span><span class="row-sub">Version ${esc(APP_VERSION)}</span></span></div>
+          <span class="grow"><span class="row-title">SlothyCoach</span><span class="row-sub">Version ${esc(APP_VERSION)}</span></span></div>
         <a class="row" href="#/testbereich"><span class="icon-disc sm">${icon('flask')}</span>
           <span class="grow"><span class="row-title">Testbereich</span><span class="row-sub">${db.inSandbox ? 'Aktiv: Beispieldaten statt deiner Daten' : 'Neues Design und Beispieldaten ausprobieren'}</span></span>${icon('chevronRight', 'chev')}</a>
       </div>

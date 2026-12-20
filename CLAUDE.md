@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-„Training“ is a private workout tracker (PWA) for the user's iPhone. It is plain HTML, CSS and JavaScript (ES modules) served as static files. There is no package manager, build step, test suite or linter.
+„SlothyCoach“ (formerly „Training“) is a private workout tracker (PWA) for the user's iPhone. It is plain HTML, CSS and JavaScript (ES modules) served as static files. There is no package manager, build step, test suite or linter.
 
 - It is hosted on GitHub Pages from the public repo `Jim0Panse/training`, branch `main`: https://jim0panse.github.io/training/
 - The full spec is in `PLAN.md` (German). When you work on a feature, read the sections that cover it. It is git-ignored, like `design/` and `trainingsplan/`, which hold design references and the user's training plan.
