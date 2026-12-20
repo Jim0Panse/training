@@ -11,6 +11,8 @@ import { breathe } from '../components/body-map.js';
 import { openBodyweight, openQuickWeight } from '../components/bodyweight-sheet.js';
 import { sportCard, bindSportCard } from '../components/sport-card.js';
 import { planCard } from '../components/plan-parts.js';
+import { goalCard } from '../components/dot-gauge.js';
+import { skinOn } from '../lib/skin.js';
 import { todayPlan, hasPlan, weekPlan } from '../lib/plan.js';
 import { startWorkout, runningIcon, runningText } from '../lib/workout.js';
 import { templateMinutes, fmtEstimate } from '../lib/estimate.js';
@@ -152,6 +154,7 @@ export function render(root) {
     })}
     <div class="stack">
       <div class="contents" id="home-banners">${bannersHTML()}</div>
+      <div class="contents" id="home-goal">${goalHTML()}</div>
       <div class="grid-2" id="home-tiles">${tilesHTML()}</div>
       <div class="contents" id="home-start">${startHTML(active)}</div>
       <div class="contents" id="home-sport"></div>
@@ -176,6 +179,7 @@ export function render(root) {
   const redraw = () => {
     const a = db.activeSession();
     root.querySelector('#home-banners').innerHTML = bannersHTML();
+    root.querySelector('#home-goal').innerHTML = goalHTML();
     rollSwap(root.querySelector('#home-tiles'), (box) => { box.innerHTML = tilesHTML(); });
     root.querySelector('#home-start').innerHTML = startHTML(a);
     drawSport();
@@ -310,6 +314,11 @@ function startHTML(active) {
   const when = next && (next.inDays === 1 ? 'Morgen' : next.inDays < 7 ? WEEKDAYS[weekdayIdx(next.date)] : fmtDateShort(next.date));
   const sub = next ? `${items.length ? 'Schon erledigt' : events.length ? `Heute ${eventKind(events[0])}` : 'Heute frei'}\u2003${when}: ${next.t.name}` : '';
   return `<a class="btn ${sub ? 'start-btn' : ''}" href="#/workout-auswahl" data-zoom="workout-auswahl">${icon('play')}${sub ? `<span class="start-txt"><strong>Workout starten</strong><small>${esc(sub)}</small></span>` : 'Workout starten'}</a>`;
+}
+
+/** Test-Design „Glut“: Wochenziel als Punkt-Bogen oben auf Start (components/dot-gauge.js) */
+function goalHTML() {
+  return skinOn() ? goalCard() : '';
 }
 
 function newHTML(active) {

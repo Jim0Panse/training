@@ -1,5 +1,7 @@
 // Hell/Dunkel: 'system' folgt der iPhone-Einstellung, sonst fest.
 
+import { themeColor } from './skin.js';
+
 let pref = 'system';
 const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
@@ -15,8 +17,7 @@ export function applyTheme(p) {
     root.setAttribute('data-theme', next);
     requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('theme-switching')));
   }
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', dark ? '#090B0E' : '#F2F4F7');
+  themeColor();
 }
 
 export function watchSystemTheme() {

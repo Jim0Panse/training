@@ -110,6 +110,7 @@ A hash router that never creates browser-history entries, so iOS offers no swipe
   - The preview already is the finished PNG, because iOS only opens the share menu directly from a tap.
 - **Data leaves the device** only through `shareFile()` in `lib/share-file.js` (backup and share image), and only when the user taps.
 - **Styles:** everything is in `css/app.css`. Design tokens are CSS variables, switched between dark and light by `html[data-theme]`.
+- **Test design „Glut“** (`lib/skin.js`, `css/skin.css`): a switch on the Testbereich page sets `html[data-skin="glut"]` (stored in localStorage, set by `boot.js` before the first paint). It only overrides tokens and surfaces, hides the sandbox frame, and adds the dot gauge „Wochenziel“ on Start (`components/dot-gauge.js`). Without the switch it changes nothing.
 - **iOS rules** (PLAN.md §2 lists more):
   - Inputs need a font size of at least 16 px.
   - Number fields accept the German decimal comma.

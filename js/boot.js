@@ -1,11 +1,12 @@
-// Setzt das Farbschema vor dem ersten Zeichnen, damit nichts aufblitzt.
+// Setzt Farbschema und Test-Design (lib/skin.js) vor dem ersten Zeichnen, damit nichts aufblitzt.
 (function () {
-  var pref = 'system';
-  try { pref = localStorage.getItem('training-theme') || 'system'; } catch (e) { /* privat-Modus */ }
+  var pref = 'system', skin = '';
+  try { pref = localStorage.getItem('training-theme') || 'system'; skin = localStorage.getItem('training-skin') || ''; } catch (e) { /* privat-Modus */ }
   var dark = pref === 'dark' || (pref === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  if (skin === 'glut') document.documentElement.setAttribute('data-skin', 'glut');
   var meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', dark ? '#090B0E' : '#F2F4F7');
+  if (meta) meta.setAttribute('content', skin === 'glut' ? (dark ? '#0E0C0A' : '#EFE6DA') : (dark ? '#090B0E' : '#F2F4F7'));
 })();
 
 // Kein versehentliches Zoomen: iOS ignoriert „user-scalable=no“, darum die Zwei-Finger-Geste

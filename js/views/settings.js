@@ -148,7 +148,7 @@ export function render(root) {
             role="button" tabindex="0" aria-label="Faultier – antippen für einen Spruch" data-sloth="logo" data-quotes="motivate">
           <span class="grow"><span class="row-title">Training</span><span class="row-sub">Version ${esc(APP_VERSION)}</span></span></div>
         <a class="row" href="#/testbereich"><span class="icon-disc sm">${icon('flask')}</span>
-          <span class="grow"><span class="row-title">Testbereich</span><span class="row-sub">${db.inSandbox ? 'Aktiv: Beispieldaten statt deiner Daten' : 'Funktionen mit Beispieldaten ausprobieren'}</span></span>${icon('chevronRight', 'chev')}</a>
+          <span class="grow"><span class="row-title">Testbereich</span><span class="row-sub">${db.inSandbox ? 'Aktiv: Beispieldaten statt deiner Daten' : 'Neues Design und Beispieldaten ausprobieren'}</span></span>${icon('chevronRight', 'chev')}</a>
       </div>
 
       ${dev ? `

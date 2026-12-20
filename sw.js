@@ -1,12 +1,13 @@
 // Service Worker: haelt die komplette App offline verfuegbar (Cache zuerst).
 // WICHTIG: Bei jeder Aenderung an App-Dateien CACHE_VERSION erhoehen!
-const CACHE_VERSION = 'training-v39';
+const CACHE_VERSION = 'training-v40';
 
 const FILES = [
   './',
   'index.html',
   'manifest.webmanifest',
   'css/app.css',
+  'css/skin.css',
   'icons/icon-180.png',
   'icons/icon-192.png',
   'icons/icon-512.png',
@@ -27,6 +28,7 @@ const FILES = [
   'js/lib/icons.js',
   'js/lib/format.js',
   'js/lib/theme.js',
+  'js/lib/skin.js',
   'js/lib/muscle-load.js',
   'js/lib/stats.js',
   'js/lib/sport.js',
@@ -55,6 +57,7 @@ const FILES = [
   'js/components/stopwatch.js',
   'js/components/bodyweight-sheet.js',
   'js/components/sloth.js',
+  'js/components/dot-gauge.js',
   'js/components/sloth-talk.js',
   'js/components/sloth-motion.js',
   'js/components/seg.js',

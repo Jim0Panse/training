@@ -1,0 +1,171 @@
+/* =========================================================
+   Test-Design „Glut“ (lib/skin.js, Schalter im Testbereich)
+   Beige mit weicher Orange-Glut, Kacheln aus Glas, Punkt-Fortschritt.
+   Farben: Beige, Orange, Weiss, Schwarz. Gruen bleibt fuer Erledigtes, Rot/Orange fuer Erholung.
+   Eine Schrift: Unterschiede nur ueber Groesse, Staerke und Deckkraft.
+   Alles haengt an html[data-skin="glut"]; ohne den Schalter aendert diese Datei nichts.
+   ========================================================= */
+
+/* ---------- Tokens hell ---------- */
+html[data-skin="glut"][data-theme="light"] {
+  --bg: #EFE6DA;
+  --card: rgba(255, 255, 255, .34);
+  --card-2: rgba(21, 17, 14, .06);
+  --line: rgba(21, 17, 14, .14);
+  --text: #15110E;
+  --text-2: #685F57; /* mind. 4,5 : 1 auf Beige */
+  --accent: #A4400D; /* Antippbares als Schrift: dunkles Orange, 5 : 1 auf Beige */
+  --accent-ink: #A4400D;
+  --accent-fill: #15110E; /* Knoepfe: schwarz mit weisser Schrift */
+  --on-accent: #FFFFFF;
+  --accent-soft: rgba(255, 122, 46, .16);
+  --ink: rgba(255, 122, 46, .2);
+  --warn: #F07A2A;
+  --warn-ink: #9A3A0A;
+  --card-edge: rgba(255, 255, 255, .62);
+  --shadow: 0 10px 30px rgba(140, 70, 20, .09);
+  --bar-bg: #EFE6DA;
+  --glass-bar: rgba(239, 230, 218, .3);
+  --sheet-bg: #F4EDE4;
+  --sheet-glass: rgba(244, 237, 228, .74);
+  --sheet-card: rgba(255, 255, 255, .72);
+  --sheet-card-2: rgba(21, 17, 14, .06);
+  --seg-bg: rgba(255, 255, 255, .32);
+  --seg-on: #15110E;
+  --glass: rgba(255, 255, 255, .5);
+  --glass-strong: rgba(255, 255, 255, .72);
+  --glass-tab: rgba(255, 255, 255, .42);
+  --glass-lens: #15110E;
+  --glass-pill: rgba(255, 255, 255, .5);
+  --glass-sheen: rgba(255, 255, 255, .12);
+  --switch-off: rgba(21, 17, 14, .14);
+  --fill: rgba(21, 17, 14, .07);
+  --bubble: #15110E;
+  --bubble-line: rgba(255, 255, 255, .6);
+  --gym: #FF7A2E;
+  --gym-soft: rgba(255, 122, 46, .16);
+  --gym-ink: #A4400D;
+  --sport: #15110E;
+  --sport-ink: #15110E;
+  --sport-soft: rgba(21, 17, 14, .08);
+  --sport-fill: #15110E;
+  --on-sport: #FFFFFF;
+  --muscle-0: #E4D9CB; --body-hi: #FBF6F0; --body-lo: #E7DDD0; --body-crease: #B8A898;
+  --lvl-1: #FFD3B3; --lvl-2: #FFA866; --lvl-3: #FF7A2E; --lvl-4: #C94A0C;
+  --b-low: #E8620F; --b-mid: #FFB27A;
+}
+
+/* ---------- Tokens dunkel: schlicht ---------- */
+/* Fast schwarz, ein einziger schwacher Schein oben rechts, Kacheln nur leicht aufgehellt.
+   Orange nur dort, wo es etwas bedeutet (Fortschritt, Antippbares). */
+html[data-skin="glut"][data-theme="dark"] {
+  --bg: #0E0C0A;
+  --card: rgba(255, 255, 255, .05);
+  --card-2: rgba(255, 255, 255, .07);
+  --line: rgba(255, 255, 255, .1);
+  --text: #F4EEE7;
+  --text-2: #A39A91;
+  --accent: #FF9A55;
+  --accent-ink: #FF9A55;
+  --accent-fill: #F4EEE7; /* Knoepfe: hell mit dunkler Schrift */
+  --on-accent: #15110E;
+  --accent-soft: rgba(255, 138, 61, .14);
+  --ink: rgba(255, 138, 61, .16);
+  --warn: #FF9A55;
+  --warn-ink: #FF9A55;
+  --card-edge: rgba(255, 255, 255, .07);
+  --shadow: 0 0 0 transparent;
+  --bar-bg: #0E0C0A;
+  --glass-bar: rgba(14, 12, 10, .3);
+  --sheet-bg: #181512;
+  --sheet-glass: rgba(24, 21, 18, .8);
+  --sheet-card: rgba(255, 255, 255, .06);
+  --sheet-card-2: rgba(255, 255, 255, .09);
+  --seg-bg: rgba(255, 255, 255, .06);
+  --seg-on: #F4EEE7;
+  --glass-tab: rgba(24, 21, 18, .66);
+  --glass-lens: #F4EEE7;
+  --glass-pill: rgba(30, 27, 24, .72);
+  --glass-sheen: transparent;
+  --switch-off: rgba(255, 255, 255, .14);
+  --fill: rgba(255, 255, 255, .08);
+  --bubble: #2A2420;
+  --gym: #FF8A3D;
+  --gym-soft: rgba(255, 138, 61, .14);
+  --gym-ink: #FF9A55;
+  --sport: #F4EEE7;
+  --sport-ink: #F4EEE7;
+  --sport-soft: rgba(244, 238, 231, .1);
+  --sport-fill: #F4EEE7;
+  --on-sport: #15110E;
+  --muscle-0: #26221F; --body-hi: #2A2623; --body-lo: #1A1715; --body-crease: #0A0908;
+  --lvl-1: #4A2A18; --lvl-2: #8A4319; --lvl-3: #E0661F; --lvl-4: #FFA266;
+  --b-low: #FF8A3D; --b-mid: #8A4319;
+}
+
+/* ---------- Grundlagen ---------- */
+html[data-skin="glut"] {
+  --radius: 22px;
+  --radius-btn: 16px;
+  --font-num: var(--font); /* eine Schrift */
+}
+html[data-skin="glut"] body { background: transparent; }
+/* Grund: steht still, die Kacheln gleiten darueber (iOS kennt kein background-attachment: fixed) */
+html[data-skin="glut"] body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+}
+html[data-skin="glut"][data-theme="light"] body::before {
+  background:
+    radial-gradient(62% 38% at 0% 0%, rgba(255, 106, 31, .7), rgba(255, 106, 31, 0) 72%),
+    radial-gradient(48% 30% at 100% 40%, rgba(255, 142, 74, .5), rgba(255, 142, 74, 0) 72%),
+    radial-gradient(70% 34% at 15% 100%, rgba(255, 176, 122, .55), rgba(255, 176, 122, 0) 72%),
+    radial-gradient(40% 26% at 70% 12%, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0) 72%),
+    #EFE6DA;
+}
+html[data-skin="glut"][data-theme="dark"] body::before {
+  background: radial-gradient(80% 34% at 90% 0%, rgba(255, 106, 31, .13), rgba(255, 106, 31, 0) 72%), #0E0C0A;
+}
+
+/* Kacheln aus Glas: der Grund schimmert unscharf durch */
+html[data-skin="glut"] :is(.card, .list, .banner-soft, .btn-card) {
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+  box-shadow: var(--shadow), inset 0 0 0 1px var(--card-edge), inset 0 1px 0 var(--card-edge);
+}
+html[data-skin="glut"][data-theme="dark"] :is(.card, .list, .banner-soft, .btn-card) {
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+/* Im Blatt und in Kacheln kein zweites Glas */
+html[data-skin="glut"] :is(.sheet, .card) :is(.card, .list, .btn-card) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* Grosse Zahlen duenn, Einheiten kraeftig */
+html[data-skin="glut"] .big-md { font-weight: 300; letter-spacing: -.02em; }
+
+/* Aktives Segment und aktiver Tab: dunkle (hell: schwarze) Pille mit heller Schrift */
+html[data-skin="glut"] .seg button.on,
+html[data-skin="glut"] .seg.dragging > button.seg-over { color: var(--on-accent); }
+html[data-skin="glut"] .seg-knob::before { box-shadow: none; }
+html[data-skin="glut"] .tab.on,
+html[data-skin="glut"] .tabbar.dragging .tab.over { color: var(--on-accent); }
+html[data-skin="glut"] .tabbar::before { background-image: none; box-shadow: none; }
+
+/* Faultier: Stirnband orange */
+html[data-skin="glut"] .sl-band { fill: #FF7A2E; }
+
+/* Testbereich: kein Rahmen, damit es sich wie die echte App anfuehlt (die Marke an der Tableiste bleibt) */
+html[data-skin="glut"] .sandbox-frame { display: none; }
+
+/* ---------- Wochenziel als Punkt-Bogen (components/dot-gauge.js) ---------- */
+.dg-card { display: block; padding: 16px 16px 14px; }
+.dg-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.dg-sub { font-size: 13px; font-weight: 600; color: var(--text-2); text-align: right; }
+.dg-wrap { position: relative; display: block; max-width: 330px; margin: 4px auto 0; }
+.dg-svg { width: 100%; height: auto; }
+.dg-off { fill: var(--text); opacity: .2; }
+.dg-num { position: absolute; left: 0; right: 0; bottom: 10%; display: flex; flex-direction: column; align-items: center; }
+.dg-big { font-size: 62px; font-weight: 300; letter-spacing: -.04em; line-height: 1; }
+.dg-of { margin-top: 2px; font-size: 14px; font-weight: 600; color: var(--text-2); }
+.dg-scale { display: flex; justify-content: space-between; max-width: 330px; margin: -4px auto 0; padding: 0 8%; font-size: 13px; font-weight: 700; color: var(--text-2); }
+.dg-hint { display: block; margin-top: 10px; font-size: 14px; line-height: 1.4; color: var(--text-2); }
+.dg-hint strong { color: var(--text); font-weight: 700; }
