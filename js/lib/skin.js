@@ -85,7 +85,7 @@ export function accentCSS(hex) {
     '--accent-soft': rgba(gymD, 0.14), '--gym-soft': rgba(gymD, 0.14), '--ink': rgba(gymD, 0.16),
     '--lvl-1': toHex(mix(c, BG_D, 0.72)), '--lvl-2': toHex(mix(c, BG_D, 0.45)), '--lvl-3': toHex(mix(c, K, 0.08)), '--lvl-4': toHex(mix(c, W, 0.35)),
     '--b-low': toHex(gymD), '--b-mid': toHex(mix(c, BG_D, 0.45)),
-    '--glow-1': rgba(c, 0.13),
+    '--glow-1': rgba(c, 0.2), '--glow-2': rgba(mix(c, W, 0.1), 0.1),
   };
   const block = (o) => Object.entries(o).map(([k, v]) => `${k}: ${v};`).join(' ');
   return `html[data-skin="glut"][data-theme="light"] { ${block(light)} }\nhtml[data-skin="glut"][data-theme="dark"] { ${block(dark)} }`;

@@ -223,10 +223,11 @@ export function render(root) {
       applyTheme(v);
       await db.saveSettings({ theme: v });
     }),
-    // Hauptfarbe (Test-Design „Glut“): Vorgaben und freie Wahl; gilt sofort, liegt nur in localStorage (lib/skin.js)
-    on(root, 'click', '[data-accent]', (e, b) => { setAccent(b.dataset.accent); draw(); }),
-    on(root, 'input', '#accent-custom', (e, inp) => setAccent(inp.value)),
-    on(root, 'change', '#accent-custom', (e, inp) => { setAccent(inp.value); draw(); }),
+    // Hauptfarbe (Test-Design „Glut“): gilt sofort, liegt nur in localStorage (lib/skin.js). Nie neu zeichnen,
+    // solange der Farbmischer offen ist: Er gehoert zum Eingabefeld und schloesse sich mit ihm.
+    on(root, 'click', '[data-accent]', (e, b) => { setAccent(b.dataset.accent); markAccent(root); }),
+    on(root, 'input', '#accent-custom', (e, inp) => { setAccent(inp.value); markAccent(root); }),
+    on(root, 'change', '#accent-custom', (e, inp) => { setAccent(inp.value); markAccent(root); }),
     on(root, 'click', '[data-sex]', (e, b) => db.saveSettings({ sex: b.dataset.sex })),
     on(root, 'click', '[data-interval]', (e, b) => db.saveSettings({ stopwatchIntervalSec: Number(b.dataset.interval) })),
     on(root, 'change', '#sw-auto', (e, inp) => db.saveSettings({ stopwatchAutoStart: inp.checked })),
@@ -273,6 +274,19 @@ function accentHTML() {
         <label class="accent-sw accent-free ${preset ? '' : 'on'}" style="--sw:${preset ? 'transparent' : cur}" aria-label="Eigene Farbe wählen">
           <input type="color" id="accent-custom" value="${cur.toLowerCase()}">${icon('plus')}</label>
       </div>
-      <p class="field-hint mt-8">${esc(preset ? ACCENTS.find(([c]) => c === cur)[1] : 'Eigene Farbe')}. Färbt Fortschritt, Muskeln, Glut und alles Antippbare.</p>
+      <p class="field-hint mt-8" id="accent-hint">${accentHint(cur)}</p>
     </div>`;
+}
+
+const accentHint = (cur) => `${esc((ACCENTS.find(([c]) => c === cur) || [, 'Eigene Farbe'])[1])}. Färbt Fortschritt, Muskeln, Glut und alles Antippbare.`;
+
+/** Auswahl der Hauptfarbe auf den neuen Stand bringen, ohne das Eingabefeld zu ersetzen */
+function markAccent(root) {
+  const cur = accent();
+  const preset = ACCENTS.some(([c]) => c === cur);
+  root.querySelectorAll('[data-accent]').forEach((b) => { const on = b.dataset.accent === cur; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+  const free = root.querySelector('.accent-free');
+  if (free) { free.classList.toggle('on', !preset); free.style.setProperty('--sw', preset ? 'transparent' : cur); }
+  const hint = root.querySelector('#accent-hint');
+  if (hint) hint.innerHTML = accentHint(cur);
 }

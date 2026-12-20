@@ -886,11 +886,15 @@ html[data-theme="light"] {
 .chart .bar { transform-origin: 50% 100%; }
 .chart .dot, .chart .val { transform-origin: 50% 50%; }
 .chart-wait .line[pathLength] { stroke-dasharray: 1 2; stroke-dashoffset: 1.05; }
-.chart-wait :is(.dot, .val, .goal) { opacity: 0; }
+/* nur im Diagramm selbst: der Punkt vor „Messwerte“ in der Legende steht von Anfang an */
+.chart-wait svg :is(.dot, .val, .goal) { opacity: 0; }
 .chart-wait .bar { transform: scaleY(0); }
 .chart-in .line[pathLength] { stroke-dasharray: 1 2; animation: chartLine 950ms cubic-bezier(.45, .05, .25, 1) both; }
 .chart-in .line.connect { animation-duration: 800ms; }
-.chart-in :is(.dot, .val) { animation: chartPop 340ms var(--spring) both; animation-delay: calc(var(--d, 1) * 820ms + 80ms); }
+.chart-in svg :is(.dot, .val) { animation: chartPop 340ms var(--spring) both; animation-delay: calc(var(--d, 1) * 820ms + 80ms); }
+/* Wert ueber dem hervorgehobenen Balken: steigt mit dem Balken auf und zaehlt dabei hoch (chart.js) */
+.chart-in svg .val.rise { animation: chartRise 620ms var(--ease) both; animation-delay: calc(var(--d, 0) * 360ms); }
+@keyframes chartRise { from { transform: translateY(var(--h, 0px)); } }
 .chart-in .goal { animation: chartFade 500ms ease both 150ms; }
 .chart-in .bar { animation: chartBar 620ms var(--ease) both; animation-delay: calc(var(--d, 0) * 360ms); }
 @keyframes chartLine { from { stroke-dashoffset: 1.05; } to { stroke-dashoffset: 0; } }
@@ -1370,6 +1374,8 @@ body.typing .sw-dock { transform: translateY(170%); }
 @keyframes tileCheck { from { opacity: 0; transform: scale(.2) rotate(-25deg); } }
 /* Koerpergewicht: Die Kachel oeffnet das Menue, „Heute eintragen“ darin gleich die Eingabe */
 .bw-tile > :not(.stretch-link, .ink, .bw-today) { position: relative; z-index: 1; pointer-events: none; }
+.bw-row { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; margin-top: 10px; }
+.tile .bw-row .big-md { margin-top: 0; }
 .bw-today {
   position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 4px;
   align-self: stretch; min-height: 34px; margin: 10px -6px -6px; padding: 0 8px; border-radius: var(--radius-sm);

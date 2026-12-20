@@ -8,6 +8,7 @@
 import { esc, clamp } from '../lib/dom.js';
 import { fmtNum, fmtDM, fmtMonthShort, fmtDateShort, addDays, startOfDay } from '../lib/format.js';
 import { pageVisit } from '../router.js';
+import { countUp } from '../lib/roll.js';
 
 const DAY = 864e5;
 const r1 = (v) => Math.round(v * 10) / 10;
@@ -81,12 +82,13 @@ function wantsDrawIn(host, animate) {
   return true;
 }
 /** Bis das Diagramm ins Bild kommt, bleibt es leer (chart-wait), dann zeichnet es sich (chart-in, app.css) */
-function drawIn(host) {
+function drawIn(host, onGo = null) {
   host.dataset.once = 'chart-wait chart-in'; // im Abzug fuers Zurueckwischen steht es fertig da (router.js)
   host.classList.add('chart-wait');
   const go = () => {
     host.classList.remove('chart-wait');
     host.classList.add('chart-in');
+    if (onGo) onGo();
     setTimeout(() => { host.classList.remove('chart-in'); delete host.dataset.once; }, 1500);
   };
   if (typeof IntersectionObserver === 'undefined') { requestAnimationFrame(go); return; }
@@ -349,7 +351,8 @@ export function barChart(host, cfg) {
         const txt = (o.hlFormat || fmtV)(v);
         const half = (txt.length * 6.8) / 2;
         const tx = clamp(cx, x0 + half, width - half);
-        svg += `<text class="val"${lag(1)} x="${r1(tx)}" y="${r1(top - 6)}" text-anchor="middle">${esc(txt)}</text>`;
+        // Beim Einzeichnen steigt der Wert mit seinem Balken auf und zaehlt hoch (--h: Hoehe des Balkens)
+        svg += `<text class="val${anim ? ' rise' : ''}" data-to="${v}" style="--d:${n > 1 ? Math.round((i / (n - 1)) * 100) / 100 : 0};--h:${r1(h)}px" x="${r1(tx)}" y="${r1(top - 6)}" text-anchor="middle">${esc(txt)}</text>`;
       }
     });
     svg += '</svg>';
@@ -377,7 +380,12 @@ export function barChart(host, cfg) {
 
   let ctl = null;
   render();
-  if (anim && geo) drawIn(host);
+  // Werte ueber den Balken zaehlen mit dem Wachsen hoch (gleiche Dauer und Verzoegerung wie chartBar in app.css)
+  const countVals = () => host.querySelectorAll('.val[data-to]').forEach((t) => {
+    const d = parseFloat(t.style.getPropertyValue('--d')) || 0;
+    countUp(t, Number(t.dataset.to), o.hlFormat || o.valueFormat || o.yFormat, { duration: 620, delay: d * 360 });
+  });
+  if (anim && geo) drawIn(host, countVals);
   ctl = interact(host, { pick, hide, render });
   ctl.setWidth(Math.round(host.clientWidth));
   return { update(next) { Object.assign(o, next); render(); }, destroy: () => ctl.destroy() };

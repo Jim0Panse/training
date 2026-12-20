@@ -11,7 +11,7 @@ import { breathe } from '../components/body-map.js';
 import { openBodyweight, openQuickWeight } from '../components/bodyweight-sheet.js';
 import { sportCard, bindSportCard } from '../components/sport-card.js';
 import { planCard } from '../components/plan-parts.js';
-import { streakCard, togglePlan } from '../components/dot-gauge.js';
+import { streakCard, togglePlan, playStreak } from '../components/dot-gauge.js';
 import { skinOn } from '../lib/skin.js';
 import { todayPlan, hasPlan, weekPlan } from '../lib/plan.js';
 import { startWorkout, runningIcon, runningText } from '../lib/workout.js';
@@ -94,6 +94,7 @@ function tilesHTML() {
   const ch = avgChange(7);
   let lines = '';
   let enter = ''; // heute noch nichts eingetragen: eigener Knopf in der Kachel, ohne Umweg ueber das Menue
+  let delta = '';
   if (ch != null) {
     const r = Math.round(ch * 10) / 10;
     // Mit Zielgewicht: gruen, wenn es in Richtung Ziel geht, sonst rot (ohne Ziel bleibt die Zeile grau)
@@ -101,7 +102,9 @@ function tilesHTML() {
     const down = g ? g.kg <= (g.startKg ?? goalBase() ?? g.kg) : null;
     const tone = !g || r === 0 ? '' : (r < 0) === down ? 'good' : 'bad';
     const sign = r > 0 ? '+' : r < 0 ? '−' : '±';
-    lines += `<div class="tile-line ${tone}">${icon(r < 0 ? 'arrowDown' : r > 0 ? 'arrowUp' : 'minus')}<span><span data-roll="bw-ch">${sign}${esc(fmtNum(Math.abs(r), 1))}</span> kg in 7 Tagen</span></div>`;
+    // Glut: die Veraenderung steht klein neben der Zahl, damit die Kachel flacher wird
+    if (skinOn()) delta = `<span class="bw-delta ${tone}"><span class="bw-d-num"><span data-roll="bw-ch">${sign}${esc(fmtNum(Math.abs(r), 1))}</span> kg</span><span>7 Tage</span></span>`;
+    else lines += `<div class="tile-line ${tone}">${icon(r < 0 ? 'arrowDown' : r > 0 ? 'arrowUp' : 'minus')}<span><span data-roll="bw-ch">${sign}${esc(fmtNum(Math.abs(r), 1))}</span> kg in 7 Tagen</span></div>`;
   }
   if (!l || l.date !== dateKey(new Date())) enter = `<button class="bw-today" type="button" data-bw-today>${icon('plus')}Heute eintragen</button>`;
 
@@ -125,7 +128,7 @@ function tilesHTML() {
     <div class="card tile bw-tile">
       <button class="stretch-link" type="button" data-bw aria-label="Körpergewicht öffnen"></button>
       <span class="tile-head">${icon('scale')}<span>Körpergewicht</span></span>
-      <span class="big-md"><span data-roll="bw-kg">${l ? esc(fmtKg(l.kg)) : '–'}</span><span class="unit">kg</span></span>
+      <span class="bw-row"><span class="big-md"><span data-roll="bw-kg">${l ? esc(fmtKg(l.kg)) : '–'}</span><span class="unit">kg</span></span>${delta}</span>
       ${lines}${enter}
     </div>
     <div class="tile-wrap">
@@ -154,7 +157,7 @@ export function render(root) {
     })}
     <div class="stack">
       <div class="contents" id="home-banners">${bannersHTML()}</div>
-      <div class="contents" id="home-goal">${goalHTML()}</div>
+      <div class="contents" id="home-goal"></div>
       <div class="grid-2" id="home-tiles">${tilesHTML()}</div>
       <div class="contents" id="home-start">${skinOn() ? "" : startHTML(active)}</div>
       <div class="contents" id="home-sport"></div>
@@ -176,10 +179,21 @@ export function render(root) {
     root.querySelector('#home-sport-low').innerHTML = c.top ? '' : c.html;
   };
   drawSport();
+  // Kachel „Serie“ nur bei Aenderung neu zeichnen, sonst bricht ihre Bewegung ab (dot-gauge.js, playStreak)
+  let goalKey = null;
+  const drawGoal = () => {
+    const html = goalHTML();
+    if (html === goalKey) return;
+    goalKey = html;
+    const box = root.querySelector('#home-goal');
+    box.innerHTML = html;
+    playStreak(box);
+  };
+  drawGoal();
   const redraw = () => {
     const a = db.activeSession();
     root.querySelector('#home-banners').innerHTML = bannersHTML();
-    root.querySelector('#home-goal').innerHTML = goalHTML();
+    drawGoal();
     rollSwap(root.querySelector('#home-tiles'), (box) => { box.innerHTML = tilesHTML(); });
     root.querySelector('#home-start').innerHTML = skinOn() ? '' : startHTML(a);
     drawSport();

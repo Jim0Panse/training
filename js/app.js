@@ -10,6 +10,7 @@ import { initSeg } from './components/seg.js';
 import { initPress } from './components/press.js';
 import { bodySex, swapFigures } from './components/body-map.js';
 import { applyTheme, watchSystemTheme } from './lib/theme.js';
+import { accent, setAccent } from './lib/skin.js';
 import { el } from './lib/dom.js';
 import { icon } from './lib/icons.js';
 
@@ -81,6 +82,7 @@ async function main() {
     return;
   }
   applyTheme(db.state.settings.theme);
+  setAccent(accent()); // eigene Hauptfarbe mit dem aktuellen Stand der Ableitungen neu berechnen (lib/skin.js)
   renderTabbar(document.getElementById('tabbar'));
   if (db.inSandbox) showSandbox();
   initSlothTalk(); // Faultier antippen -> Spruch

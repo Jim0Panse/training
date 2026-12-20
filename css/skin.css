@@ -123,7 +123,10 @@ html[data-skin="glut"][data-theme="light"] body::before {
     #EFE6DA;
 }
 html[data-skin="glut"][data-theme="dark"] body::before {
-  background: radial-gradient(80% 34% at 90% 0%, var(--glow-1, rgba(255, 106, 31, .13)), transparent 72%), #0E0C0A;
+  background:
+    radial-gradient(80% 34% at 90% 0%, var(--glow-1, rgba(255, 106, 31, .2)), transparent 72%),
+    radial-gradient(70% 30% at 0% 78%, var(--glow-2, rgba(255, 120, 50, .1)), transparent 72%),
+    #0E0C0A;
 }
 
 /* Kacheln aus Glas: der Grund schimmert unscharf durch */
@@ -169,12 +172,12 @@ html[data-skin="glut"] .tabbar.pressing::before { transform: translateX(calc(var
 .tab-play { display: none; }
 html[data-skin="glut"] .tabbar {
   --tab-gap: 74px;
-  -webkit-backdrop-filter: blur(14px) saturate(180%); backdrop-filter: blur(14px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%); backdrop-filter: blur(18px) saturate(180%);
   -webkit-mask: radial-gradient(circle 37px at 50% 2px, transparent 36px, #000 37px);
   mask: radial-gradient(circle 37px at 50% 2px, transparent 36px, #000 37px);
 }
-html[data-skin="glut"][data-theme="light"] .tabbar { background-color: rgba(250, 245, 239, .62); }
-html[data-skin="glut"][data-theme="dark"] .tabbar { background-color: rgba(30, 26, 23, .72); }
+html[data-skin="glut"][data-theme="light"] .tabbar { background-color: rgba(250, 245, 239, .4); }
+html[data-skin="glut"][data-theme="dark"] .tabbar { background-color: rgba(30, 26, 23, .5); }
 html[data-skin="glut"] .tabbar > .tab:nth-child(3) { margin-left: var(--tab-gap); }
 /* Icons und Beschriftung deutlicher: dunkle Schrift, etwas kraeftigere Striche */
 html[data-skin="glut"] .tab { color: var(--text); opacity: .72; font-weight: 650; }
@@ -252,17 +255,38 @@ html[data-skin="glut"] .body-fig .m.hl { stroke: var(--text); stroke-opacity: 1;
 .dg-card > :not(.stretch-link, .ink, .dg-toggle, .dg-plan) { position: relative; z-index: 1; pointer-events: none; }
 .dg-card > :is(.dg-toggle, .dg-plan) { position: relative; z-index: 1; }
 .dg-wrap { position: relative; display: block; max-width: 330px; margin: 0 auto; }
-.dg-svg { width: 100%; height: auto; }
+.dg-svg { display: block; width: 100%; height: auto; overflow: visible; }
 .dg-off { fill: var(--text); opacity: .2; }
-.dg-num { position: absolute; left: 0; right: 0; bottom: 6%; display: flex; flex-direction: column; align-items: center; }
+.dg-num { position: absolute; left: 0; right: 0; bottom: -2%; display: flex; flex-direction: column; align-items: center; }
 .flame { position: relative; display: block; flex: none; }
 .flame svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 6px 10px rgba(120, 50, 10, .22)); }
 html[data-theme="dark"] .flame svg { filter: none; }
-/* Zahl im bauchigen unteren Teil der Flamme (Mitte bei 70 % der Hoehe) */
-.flame-num { position: absolute; left: 0; right: 0; top: 70%; translate: 0 -50%; text-align: center; font-weight: 800; letter-spacing: -.04em; line-height: 1; }
-.dg-of { margin-top: 2px; font-size: 14px; font-weight: 600; color: var(--text-2); }
+/* Zahl im Bauch des hellen Kerns (Mitte bei 76 % der Hoehe) */
+.flame-num { position: absolute; left: 0; right: 0; top: 76%; translate: 0 -50%; text-align: center; font-weight: 800; letter-spacing: -.04em; line-height: 1; }
 .dg-of { margin-top: 3px; font-size: 14px; font-weight: 600; color: var(--text-2); }
-.dg-scale { display: flex; justify-content: space-between; max-width: 330px; margin: -4px auto 0; padding: 0 8%; font-size: 13px; font-weight: 700; color: var(--text-2); }
+.dg-prog { margin-top: 1px; font-size: 13px; font-weight: 700; color: var(--text-2); font-variant-numeric: tabular-nums; }
+/* Leere Punkte unter gefuellten Strichen ausblenden; beim Aufleuchten (playStreak) stehen sie kurz noch da */
+.dg-off .f { display: none; }
+.dg-anim .dg-off .f.dg-was { display: inline; animation: dgOut 300ms ease both; animation-delay: calc(var(--i) * 55ms + 220ms); }
+.dg-anim .dg-new { transform-box: view-box; animation: dgIn 520ms var(--ease) both; animation-delay: calc(var(--i) * 55ms); }
+.dg-anim .dg-glow { animation: dgGlow 900ms ease both; }
+@keyframes dgIn { from { opacity: 0; filter: brightness(1.8); } 40% { opacity: 1; filter: brightness(1.6); } }
+@keyframes dgOut { to { opacity: 0; } }
+@keyframes dgGlow { from { opacity: 0; } }
+/* Serie gewachsen: Flamme kurz groesser, die Zahl schuettelt sich in die neue */
+.flame { transform-origin: 50% 85%; }
+.flame-grow { animation: flameGrow 820ms var(--spring) both; }
+.num-shake { animation: numShake 520ms ease both; }
+@keyframes flameGrow { 0% { transform: scale(1); } 35% { transform: scale(1.16); } 100% { transform: scale(1); } }
+@keyframes numShake {
+  0%, 100% { transform: none; }
+  15% { transform: translateX(-4px) rotate(-6deg); }
+  30% { transform: translateX(4px) rotate(5deg); }
+  45% { transform: translateX(-3px) rotate(-4deg) scale(1.08); }
+  60% { transform: translateX(2px) rotate(2deg) scale(1.08); }
+  80% { transform: translateX(-1px); }
+}
+@media (prefers-reduced-motion: reduce) { .dg-anim *, .flame-grow, .num-shake { animation: none !important; } }
 .dg-hint { display: block; margin-top: 10px; font-size: 14px; line-height: 1.4; color: var(--text-2); }
 .dg-hint strong { color: var(--text); font-weight: 700; }
 .dg-toggle {
@@ -339,3 +363,18 @@ html[data-theme="dark"] .flame svg { filter: none; }
 .sh-key.miss { box-shadow: inset 0 0 0 1.6px var(--text-2); }
 .sh-key.pause { background: color-mix(in srgb, var(--text-2) 40%, transparent); }
 .sh-card .sw-legend { margin-bottom: 10px; }
+
+/* ---------- Kacheln Koerpergewicht und Diese Woche: flacher ----------
+   Die Veraenderung in 7 Tagen steht klein neben dem Gewicht, der Knopf „Heute eintragen“ ist etwas kleiner.
+   Diese Woche zieht mit engeren Abstaenden mit, damit beide gleich hoch bleiben. */
+html[data-skin="glut"] .tile { padding: 13px 14px 12px; }
+html[data-skin="glut"] .tile .big-md, html[data-skin="glut"] .bw-row { margin-top: 6px; }
+html[data-skin="glut"] .tile .bw-row .big-md { margin-top: 0; }
+html[data-skin="glut"] .tile-vol { margin-top: 3px; }
+html[data-skin="glut"] .tile-line { margin-top: 4px; }
+.bw-delta { display: flex; flex-direction: column; font-size: 11px; font-weight: 600; line-height: 1.25; color: var(--text-2); white-space: nowrap; }
+.bw-d-num { font-size: 13px; font-weight: 750; color: var(--text); font-variant-numeric: tabular-nums; }
+.bw-delta.good .bw-d-num { color: var(--good-ink, var(--good)); }
+.bw-delta.bad .bw-d-num { color: var(--bad); }
+html[data-skin="glut"] .bw-today { min-height: 30px; margin-top: 8px; font-size: 13px; gap: 3px; }
+html[data-skin="glut"] .bw-today svg { width: 14px; height: 14px; }
