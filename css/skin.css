@@ -191,10 +191,10 @@ html[data-skin="glut"] .tab-play svg { width: 26px; height: 26px; margin-left: 3
 html[data-skin="glut"] .sandbox-pill { left: auto; right: 18px; translate: 0 -60%; }
 
 /* ---------- Faultier: dunkles Fell wie in der Vorlage, Augen wie im Original, Band in der Hauptfarbe ---------- */
-html[data-skin="glut"] svg.sloth [fill="#A27B59"] { fill: #3A2E26; }
-html[data-skin="glut"] svg.sloth [fill="#835F45"] { fill: #2A211C; }
-html[data-skin="glut"] svg.sloth [stroke="#835F45"] { stroke: #2A211C; }
-html[data-skin="glut"] svg.sloth [fill="#C7A27D"] { fill: #4E3F34; }
+html[data-skin="glut"] svg.sloth [fill="#A27B59"] { fill: #47392F; }
+html[data-skin="glut"] svg.sloth [fill="#835F45"] { fill: #352A23; }
+html[data-skin="glut"] svg.sloth [stroke="#835F45"] { stroke: #352A23; }
+html[data-skin="glut"] svg.sloth [fill="#C7A27D"] { fill: #5C4B3E; }
 html[data-skin="glut"] svg.sloth [fill="#F6EAD8"] { fill: #F6EFE6; }
 html[data-skin="glut"] svg.sloth [fill="#F09B92"] { fill: var(--gym); }
 html[data-skin="glut"] svg.sloth [fill="#3584D3"], html[data-skin="glut"] .sl-band { fill: var(--gym); }
