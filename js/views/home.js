@@ -12,7 +12,6 @@ import { openBodyweight, openQuickWeight } from '../components/bodyweight-sheet.
 import { sportCard, bindSportCard } from '../components/sport-card.js';
 import { planCard } from '../components/plan-parts.js';
 import { streakCard, togglePlan } from '../components/dot-gauge.js';
-import { openPauseSheet } from '../components/pause-sheet.js';
 import { skinOn } from '../lib/skin.js';
 import { todayPlan, hasPlan, weekPlan } from '../lib/plan.js';
 import { startWorkout, runningIcon, runningText } from '../lib/workout.js';
@@ -279,7 +278,6 @@ export function render(root) {
       try { await startWorkout(t); } finally { starting = false; }
     }),
     on(root, 'click', '[data-plan-toggle]', (e, b) => togglePlan(b)),
-    on(root, 'click', '[data-pause]', () => openPauseSheet()),
     on(root, 'click', '[data-snooze]', snooze),
     on(root, 'click', '[data-backup]', async () => {
       const r = await exportBackup();

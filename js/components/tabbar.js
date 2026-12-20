@@ -23,15 +23,19 @@ const stretch = (v) => 12 * Math.tanh(v / 30); // ueber die Enden hinaus nur geb
 
 export function renderTabbar(nav) {
   nav.style.setProperty('--tab-n', TABS.length);
-  // Test-Design „Glut“: runder Play-Knopf mittig am oberen Rand, zwischen den Tab-Paaren (CSS blendet ihn sonst
-  // aus). Er fuehrt zur Auswahl, in der das heutige Workout oben steht; laeuft schon eines, direkt dorthin.
-  const play = `<a class="tab-play" href="#/workout-auswahl" data-zoom="workout-auswahl" aria-label="Workout starten">${icon('play')}</a>`;
-  nav.innerHTML = TABS.map((t, i) =>
-    (i === TABS.length / 2 ? play : '')
-    + `<a class="tab" href="${t.href}" data-tab="${t.id}" aria-label="${t.label}">${icon(t.icon)}<span>${t.label}</span></a>`).join('');
+  nav.innerHTML = TABS.map((t) =>
+    `<a class="tab" href="${t.href}" data-tab="${t.id}" aria-label="${t.label}">${icon(t.icon)}<span>${t.label}</span></a>`).join('');
+  // Test-Design „Glut“: runder Play-Knopf mittig am oberen Rand der Leiste, die dort rund ausgespart ist (CSS
+  // blendet ihn sonst aus). Er liegt neben der Leiste, nicht in ihr: Sonst schnitte die Maske der Aussparung ihn
+  // mit ab. Er fuehrt zur Auswahl, in der das heutige Workout oben steht; laeuft schon eines, direkt dorthin.
+  nav.insertAdjacentHTML('afterend', `<a class="tab-play" href="#/workout-auswahl" data-zoom="workout-auswahl" aria-label="Workout starten">${icon('play')}</a>`);
+  nav.nextElementSibling.addEventListener('click', (e) => {
+    if (!db.activeSession()) return;
+    e.preventDefault(); e.stopPropagation();
+    navigate('#/workout');
+  });
   const tabs = [...nav.querySelectorAll('.tab')];
   nav.addEventListener('click', (e) => {
-    if (e.target.closest('.tab-play') && db.activeSession()) { e.preventDefault(); e.stopPropagation(); navigate('#/workout'); return; }
     const a = e.target.closest('.tab');
     if (!a) return;
     // Erneutes Tippen auf den aktiven Tab: nach oben scrollen

@@ -73,3 +73,29 @@ export function streak(now = new Date()) {
 
 /** „bis Fr, 3. Jan.“ */
 export const pauseEnd = (p) => fromKey(p.to);
+
+/**
+ * Verlauf fuer die Seite „Serie“ -> { weeks: [{ start, target, done, ok, neutral, current }] (die letzten n,
+ * aelteste zuerst), best: laengste Serie bisher }
+ */
+export function streakHistory(now = new Date(), n = 12) {
+  const list = pauses();
+  const sessions = db.doneSessions();
+  const cur = startOfWeek(now);
+  const first = sessions.reduce((m, s) => Math.min(m, new Date(s.startedAt).getTime()), Infinity);
+  const weeks = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const start = addDays(cur, -7 * i);
+    weeks.push({ start, current: i === 0, ...weekState(start, list, sessions) });
+  }
+  let best = 0, run = 0;
+  if (hasPlan() && first < Infinity) {
+    for (let start = startOfWeek(new Date(first)), k = 0; start <= cur && k <= MAX_WEEKS; start = addDays(start, 7), k++) {
+      const w = weekState(start, list, sessions);
+      if (w.neutral) continue;
+      if (w.ok) best = Math.max(best, ++run);
+      else if (start.getTime() !== cur.getTime()) run = 0;
+    }
+  }
+  return { weeks, best };
+}

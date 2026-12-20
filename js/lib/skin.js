@@ -50,6 +50,12 @@ function readable(c, bg, to) {
   return to;
 }
 
+/** Schrift auf einer Flaeche der Farbe hex: weiss oder fast schwarz, was mehr Kontrast hat */
+export function onColor(hex) {
+  const c = toRGB(hex);
+  return contrast(c, [255, 255, 255]) >= contrast(c, [21, 17, 14]) ? '#FFFFFF' : '#15110E';
+}
+
 /** Gewaehlte Hauptfarbe (#RRGGBB) */
 export function accent() {
   try { const v = localStorage.getItem(ACCENT_KEY); if (/^#[0-9A-F]{6}$/i.test(v || '')) return v.toUpperCase(); } catch (e) { /* egal */ }

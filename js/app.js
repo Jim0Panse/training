@@ -34,6 +34,7 @@ import * as planEvent from './views/plan-event.js';
 import * as templates from './views/templates.js';
 import * as templateDetail from './views/template-detail.js';
 import * as sandbox from './views/sandbox.js';
+import * as streakView from './views/streak.js';
 
 export { APP_VERSION } from './version.js';
 
@@ -48,6 +49,7 @@ defineRoutes([
   { pattern: '/workouts', view: templates, tab: 'start' },
   { pattern: '/workouts/:id', view: templateDetail, tab: 'start' },
   { pattern: '/testbereich', view: sandbox, tab: 'start' },
+  { pattern: '/serie', view: streakView, tab: 'start' },
   { pattern: '/vorlage/:id', view: templateEdit, tabbar: false },
   { pattern: '/workout', view: activeWorkout, tabbar: false },
   { pattern: '/zusammenfassung/:id', view: summary, tabbar: false },
@@ -132,7 +134,8 @@ async function main() {
 function showSandbox() {
   document.body.classList.add('sandbox');
   document.body.insertAdjacentHTML('beforeend', '<div class="sandbox-frame" aria-hidden="true"></div>');
-  document.getElementById('tabbar').insertAdjacentHTML('beforeend', `<a class="sandbox-pill" href="#/testbereich">${icon('flask')}Testbereich</a>`);
+  // Neben der Leiste, nicht in ihr: Im Test-Design „Glut“ schnitte die Maske der Leiste die Marke sonst ab
+  document.body.insertAdjacentHTML('beforeend', `<a class="sandbox-pill" href="#/testbereich">${icon('flask')}Testbereich</a>`);
   sandbox.applySandboxSeason();
 }
 

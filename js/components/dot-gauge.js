@@ -12,7 +12,7 @@ import { streak, pauseOn, pauses, PAUSE_WHY } from '../lib/streak.js';
 import { weekPlan } from '../lib/plan.js';
 import { sport, weekdayIdx, eventTitle, WEEKDAYS, WEEKDAYS_SHORT } from '../lib/sport.js';
 import { isDark } from '../lib/theme.js';
-import { accentRGB, mix, toHex } from '../lib/skin.js';
+import { accentRGB, mix, toHex, onColor } from '../lib/skin.js';
 import { icon } from '../lib/icons.js';
 import { esc } from '../lib/dom.js';
 import { dateKey, fromKey, fmtDateShort } from '../lib/format.js';
@@ -60,7 +60,7 @@ function gaugeSVG(frac) {
     }
   }
   return `<svg class="dg-svg" viewBox="0 0 300 180" aria-hidden="true">
-    <defs><filter id="dg-glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="12"/></filter></defs>
+    <defs><filter id="dg-glow" filterUnits="userSpaceOnUse" x="-60" y="-60" width="420" height="300"><feGaussianBlur stdDeviation="12"/></filter></defs>
     <g class="dg-off">${off}</g>${out}</svg>`;
 }
 
@@ -68,7 +68,7 @@ const workouts = (n) => `${n} ${n === 1 ? 'Workout' : 'Workouts'}`;
 const weeks = (n) => `${n} ${n === 1 ? 'Woche' : 'Wochen'}`;
 
 /** Wochenplan als Punkte: je Tag ein Punkt pro Einheit */
-function weekDotsHTML(now) {
+export function weekDotsHTML(now = new Date()) {
   const sp = sport();
   const wp = weekPlan(now, now);
   const today = weekdayIdx(now);
@@ -93,24 +93,28 @@ function weekDotsHTML(now) {
     <a class="sw-link" href="#/wochenplan" data-zoom="wochenplan">Wochenplan bearbeiten${icon('chevronRight')}</a>`;
 }
 
+/** Satz zum Stand der Woche (HTML), fuer Kachel und Seite „Serie“; st aus streak() */
+export function streakHint(st) {
+  const { week, count, pause } = st;
+  if (!st.on) return 'Gib deinen Workouts im Wochenplan feste Tage. Dann zählt hier, wie viele Wochen in Folge du ihn schaffst.';
+  if (pause) return `<strong>Pausiert bis ${esc(fmtDateShort(fromKey(pause.to)))}</strong> (${esc(PAUSE_WHY[pause.why] || 'Pause')}). Deine Serie wartet so lange.`;
+  if (week.ok) return `<strong>Woche geschafft.</strong> Deine Serie steht bei ${weeks(count)}.`;
+  if (week.neutral) return 'Diese Woche ist pausiert. Deine Serie bleibt stehen.';
+  return `<strong>Noch ${workouts(week.target - week.done)}</strong> diese Woche, dann wächst deine Serie auf ${weeks(count + 1)}.`;
+}
+
 /** Kachel „Serie“ fuer Start */
 export function streakCard(now = new Date()) {
   const st = streak(now);
   const { week, count, pause } = st;
   const open = planOpen();
   const frac = week.ok ? 1 : week.target ? week.done / week.target : 0;
-  let hint;
-  if (!st.on) hint = 'Gib deinen Workouts im Wochenplan feste Tage. Dann zählt hier, wie viele Wochen in Folge du ihn schaffst.';
-  else if (pause) hint = `<strong>Pausiert bis ${esc(fmtDateShort(fromKey(pause.to)))}</strong> (${esc(PAUSE_WHY[pause.why] || 'Pause')}). Deine Serie wartet so lange.`;
-  else if (week.ok) hint = `<strong>Woche geschafft.</strong> Deine Serie steht bei ${weeks(count)}.`;
-  else if (week.neutral) hint = 'Diese Woche ist pausiert. Deine Serie bleibt stehen.';
-  else hint = `<strong>Noch ${workouts(week.target - week.done)}</strong> diese Woche, dann wächst deine Serie auf ${weeks(count + 1)}.`;
+  const hint = streakHint(st);
   const label = `Serie: ${weeks(count)} in Folge. Diese Woche ${week.done} von ${workouts(week.target)}.`;
-  return `<section class="card dg-card ${open ? 'plan-open' : ''} ${pause ? 'is-paused' : ''}" aria-label="${esc(label)}">
-    <span class="dg-head"><span class="card-title">Serie</span>
-      ${st.on ? `<button class="dg-pause" type="button" data-pause>${icon(pause ? 'play' : 'pause')}${pause ? 'Pause' : 'Pausieren'}</button>` : ''}</span>
+  return `<section class="card dg-card ${open ? 'plan-open' : ''} ${pause ? 'is-paused' : ''}">
+    <a class="stretch-link" href="#/serie" data-zoom="serie" aria-label="${esc(label)} Serie öffnen"></a>
     <span class="dg-wrap">${gaugeSVG(frac)}
-      <span class="dg-num"><span class="dg-flame" aria-hidden="true">${icon('flame')}</span><span class="dg-big num">${count}</span><span class="dg-of">${count === 1 ? 'Woche' : 'Wochen'} in Folge</span></span>
+      <span class="dg-num">${flameHTML(count, { paused: !!pause })}<span class="dg-of">${count === 1 ? 'Woche' : 'Wochen'} in Folge</span></span>
     </span>
     ${st.on ? `<span class="dg-scale"><span>0</span><span>${week.done} von ${workouts(week.target)}</span></span>` : ''}
     <span class="dg-hint">${hint}</span>
@@ -128,4 +132,28 @@ export function togglePlan(btn) {
   card.classList.toggle('plan-open', on);
   btn.setAttribute('aria-expanded', String(on));
   btn.firstChild.textContent = on ? 'Wochenplan ausblenden' : 'Wochenplan anzeigen';
+}
+
+// ---------- Flamme mit der Zahl der Serie ----------
+// Gefuellt mit einem Verlauf der Hauptfarbe (oben heller), die Zahl steht im bauchigen unteren Teil. Je mehr
+// Stellen, desto kleiner die Schrift, damit auch 10, 52 oder 104 Wochen in die Flamme passen. Pausiert: grau.
+const FLAME = 'M50 3C54 22 66 32 76 44C88 58 93 72 91 87C88 108 71 121 50 121C29 121 12 108 9 87C7 71 13 58 22 49C23 59 27 66 34 70C30 52 36 34 50 3Z';
+const FLAME_SIZE = { md: [70, [40, 33, 26]], lg: [120, [66, 56, 44]] };
+
+/** Flamme mit Zahl; size 'md' (Kachel) oder 'lg' (Seite „Serie“) */
+export function flameHTML(count, { paused = false, size = 'md' } = {}) {
+  const dark = isDark();
+  const [w, fonts] = FLAME_SIZE[size];
+  const c = accentRGB(dark);
+  const grey = dark ? [92, 85, 79] : [176, 166, 157];
+  const base = paused ? grey : c;
+  const top = toHex(mix(base, [255, 255, 255], 0.3)), bottom = toHex(mix(base, [0, 0, 0], 0.12));
+  const ink = onColor(bottom);
+  const digits = String(count).length;
+  const id = `fl-${size}`;
+  return `<span class="flame flame-${size}" style="width:${w}px" aria-hidden="true">
+    <svg viewBox="0 0 100 124"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bottom}"/></linearGradient></defs>
+      <path d="${FLAME}" fill="url(#${id})"/></svg>
+    <span class="flame-num num" style="color:${ink};font-size:${fonts[Math.min(digits, 3) - 1]}px">${count}</span>
+  </span>`;
 }

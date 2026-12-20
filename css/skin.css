@@ -163,38 +163,49 @@ html[data-skin="glut"][data-theme="dark"] .tabbar::before { box-shadow: inset 0 
 html[data-skin="glut"] .tabbar.pressing::before { transform: translateX(calc(var(--tab-i, 0) * 100% + var(--tab-past, 0) * var(--tab-gap))) scale(1.1); }
 
 /* ---------- Tab-Leiste mit Play-Knopf (components/tabbar.js) ----------
-   Die Glas-Pille hat oben in der Mitte eine runde Aussparung; darin liegt der schwarze Knopf halb ueber dem Rand.
-   Das Glas wandert dafuer auf ::after (die Maske wuerde sonst auch den Knopf abschneiden). */
+   Die Glas-Pille hat oben in der Mitte eine runde Aussparung (Maske); darin liegt der schwarze Knopf halb ueber
+   dem Rand. Der Knopf ist ein eigenes Element neben der Leiste, so verschwimmt die Leiste selbst den Inhalt
+   dahinter (eine Unschaerfe auf einem Pseudo-Element in der Leiste sieht nichts dahinter). */
 .tab-play { display: none; }
 html[data-skin="glut"] .tabbar {
   --tab-gap: 74px;
-  background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none;
-}
-html[data-skin="glut"] .tabbar::after {
-  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
-  background-color: var(--glass-tab);
-  -webkit-backdrop-filter: blur(5px) saturate(180%); backdrop-filter: blur(5px) saturate(180%);
-  box-shadow: inset 0 1px 0 var(--glass-hi), inset 0 0 0 1px var(--glass-edge);
+  -webkit-backdrop-filter: blur(14px) saturate(180%); backdrop-filter: blur(14px) saturate(180%);
   -webkit-mask: radial-gradient(circle 37px at 50% 2px, transparent 36px, #000 37px);
   mask: radial-gradient(circle 37px at 50% 2px, transparent 36px, #000 37px);
 }
-html[data-skin="glut"] .tab-play + .tab { margin-left: var(--tab-gap); }
+html[data-skin="glut"][data-theme="light"] .tabbar { background-color: rgba(250, 245, 239, .62); }
+html[data-skin="glut"][data-theme="dark"] .tabbar { background-color: rgba(30, 26, 23, .72); }
+html[data-skin="glut"] .tabbar > .tab:nth-child(3) { margin-left: var(--tab-gap); }
+/* Icons und Beschriftung deutlicher: dunkle Schrift, etwas kraeftigere Striche */
+html[data-skin="glut"] .tab { color: var(--text); opacity: .72; font-weight: 650; }
+html[data-skin="glut"] .tab svg { stroke-width: 2.1; }
+html[data-skin="glut"] .tab.on, html[data-skin="glut"] .tabbar.dragging .tab.over { opacity: 1; }
+html[data-skin="glut"] .tabbar.dragging .tab.on:not(.over) { opacity: .72; }
 html[data-skin="glut"] .tab-play {
-  position: absolute; z-index: 1; left: 50%; top: 2px; width: 60px; height: 60px; margin: -30px 0 0 -30px;
+  position: fixed; z-index: 41; left: 50%; width: 60px; height: 60px; margin-left: -30px;
+  /* Mitte 2 px unter der Oberkante der Leiste (Leiste 62 px hoch, Abstand unten wie .tabbar) */
+  bottom: calc(max(10px, calc(var(--safe-bottom) - 12px)) + 30px);
   display: grid; place-items: center; border-radius: 50%;
   background: var(--accent-fill); color: var(--on-accent);
   box-shadow: 0 10px 22px -8px rgba(40, 20, 8, .55), inset 0 1px 0 rgba(255, 255, 255, .14);
   transition: transform 460ms var(--spring);
+  view-transition-name: tab-play; /* steht beim Seitenwechsel still wie die Leiste */
 }
+html[data-skin="glut"] body.no-tabbar .tab-play { display: none; }
 html[data-skin="glut"] .tab-play:active { transform: scale(.92); transition-duration: 120ms; }
 html[data-skin="glut"] .tab-play svg { width: 26px; height: 26px; margin-left: 3px; fill: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
-html[data-skin="glut"] .sandbox-pill { left: auto; right: 18px; translate: 0 -60%; }
+::view-transition-group(tab-play) { animation: none; }
+::view-transition-old(tab-play) { display: none; }
+::view-transition-new(tab-play) { animation: none; }
+::view-transition-old(tab-play):only-child { display: block; animation: vt-bar-out 260ms cubic-bezier(.4, 0, .6, 1) both; }
+::view-transition-new(tab-play):only-child { animation: vt-bar-in 480ms cubic-bezier(.3, 1.3, .5, 1) both; }
+html[data-skin="glut"] .sandbox-pill { left: auto; right: max(32px, calc(50% - 192px)); translate: 0 0; }
 
 /* ---------- Faultier: dunkles Fell wie in der Vorlage, Augen wie im Original, Band in der Hauptfarbe ---------- */
-html[data-skin="glut"] svg.sloth [fill="#A27B59"] { fill: #47392F; }
-html[data-skin="glut"] svg.sloth [fill="#835F45"] { fill: #352A23; }
-html[data-skin="glut"] svg.sloth [stroke="#835F45"] { stroke: #352A23; }
-html[data-skin="glut"] svg.sloth [fill="#C7A27D"] { fill: #5C4B3E; }
+html[data-skin="glut"] svg.sloth [fill="#A27B59"] { fill: #57473A; }
+html[data-skin="glut"] svg.sloth [fill="#835F45"] { fill: #44362D; }
+html[data-skin="glut"] svg.sloth [stroke="#835F45"] { stroke: #44362D; }
+html[data-skin="glut"] svg.sloth [fill="#C7A27D"] { fill: #6D5A4A; }
 html[data-skin="glut"] svg.sloth [fill="#F6EAD8"] { fill: #F6EFE6; }
 html[data-skin="glut"] svg.sloth [fill="#F09B92"] { fill: var(--gym); }
 html[data-skin="glut"] svg.sloth [fill="#3584D3"], html[data-skin="glut"] .sl-band { fill: var(--gym); }
@@ -235,23 +246,21 @@ html[data-skin="glut"] .body-fig .m:is(.l1, .l2, .l3, .l4, .pri, .sec, .tired, .
 html[data-skin="glut"] .body-fig .m.hl { stroke: var(--text); stroke-opacity: 1; stroke-width: 1; }
 
 /* ---------- Kachel „Serie“ (components/dot-gauge.js) ---------- */
-.dg-card { display: block; padding: 16px 16px 6px; }
-.dg-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 32px; }
-.dg-pause {
-  display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 12px 0 9px; border-radius: 999px;
-  background: var(--fill); font-size: 13px; font-weight: 650; color: var(--text);
-}
-.dg-pause svg { width: 15px; height: 15px; stroke-width: 2.2; }
-.dg-pause::after { content: ""; position: absolute; inset: -6px 0; }
-.dg-pause { position: relative; }
+/* Die ganze Kachel fuehrt zur Seite „Serie“ (stretch-link); nur der Wochenplan-Knopf und der aufgeklappte Plan
+   bleiben eigene Ziele darueber */
+.dg-card { position: relative; display: block; padding: 12px 16px 6px; }
+.dg-card > :not(.stretch-link, .ink, .dg-toggle, .dg-plan) { position: relative; z-index: 1; pointer-events: none; }
+.dg-card > :is(.dg-toggle, .dg-plan) { position: relative; z-index: 1; }
 .dg-wrap { position: relative; display: block; max-width: 330px; margin: 0 auto; }
 .dg-svg { width: 100%; height: auto; }
 .dg-off { fill: var(--text); opacity: .2; }
-.dg-num { position: absolute; left: 0; right: 0; bottom: 8%; display: flex; flex-direction: column; align-items: center; }
-.dg-flame { display: grid; place-items: center; width: 26px; height: 26px; color: var(--gym); }
-.dg-flame svg { width: 26px; height: 26px; fill: currentColor; stroke-width: 1.4; }
-.is-paused .dg-flame { color: var(--text-2); }
-.dg-big { font-size: 58px; font-weight: 700; letter-spacing: -.04em; line-height: 1; }
+.dg-num { position: absolute; left: 0; right: 0; bottom: 6%; display: flex; flex-direction: column; align-items: center; }
+.flame { position: relative; display: block; flex: none; }
+.flame svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 6px 10px rgba(120, 50, 10, .22)); }
+html[data-theme="dark"] .flame svg { filter: none; }
+/* Zahl im bauchigen unteren Teil der Flamme (Mitte bei 70 % der Hoehe) */
+.flame-num { position: absolute; left: 0; right: 0; top: 70%; translate: 0 -50%; text-align: center; font-weight: 800; letter-spacing: -.04em; line-height: 1; }
+.dg-of { margin-top: 2px; font-size: 14px; font-weight: 600; color: var(--text-2); }
 .dg-of { margin-top: 3px; font-size: 14px; font-weight: 600; color: var(--text-2); }
 .dg-scale { display: flex; justify-content: space-between; max-width: 330px; margin: -4px auto 0; padding: 0 8%; font-size: 13px; font-weight: 700; color: var(--text-2); }
 .dg-hint { display: block; margin-top: 10px; font-size: 14px; line-height: 1.4; color: var(--text-2); }
@@ -306,3 +315,27 @@ html[data-skin="glut"] .body-fig .m.hl { stroke: var(--text); stroke-opacity: 1;
 .accent-free svg { width: 18px; height: 18px; color: #fff; stroke-width: 2.6; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .35)); }
 .accent-free.on svg { display: none; }
 .accent-free input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; padding: 0; cursor: pointer; }
+
+/* ---------- Seite „Serie“ (views/streak.js) ---------- */
+.sh-hero { display: flex; flex-direction: column; align-items: center; padding: 22px 16px 18px; text-align: center; }
+.sh-title { margin-top: 10px; font-size: 20px; font-weight: 700; }
+.sh-best { margin-top: 4px; font-size: 14px; font-weight: 600; color: var(--text-2); }
+.sh-best strong { color: var(--text); }
+.sh-card { padding: 14px 14px 4px; }
+.sh-hint { margin: 0 2px 4px; font-size: 15px; line-height: 1.4; color: var(--text-2); }
+.sh-hint strong { color: var(--text); }
+.sh-weeks { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2px; margin: 2px 0 0; padding: 0; list-style: none; }
+.sh-w { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 0 8px; border-radius: 10px; }
+.sh-w.current { background: var(--fill); }
+.sh-dot { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--gym); }
+.sh-w.ok .sh-dot { background: var(--gym); color: var(--on-gym, #fff); box-shadow: none; }
+.sh-dot svg { width: 13px; height: 13px; stroke-width: 3; }
+.sh-w.miss .sh-dot { box-shadow: inset 0 0 0 2px var(--text-2); opacity: .45; }
+.sh-w.pause .sh-dot { box-shadow: none; background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--text-2) 45%, transparent) 0 2px, transparent 2px 5px); }
+.sh-kw { font-size: 11px; font-weight: 600; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.sh-w.current .sh-kw { color: var(--text); font-weight: 700; }
+.sh-key { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
+.sh-key.ok { background: var(--gym); }
+.sh-key.miss { box-shadow: inset 0 0 0 1.6px var(--text-2); }
+.sh-key.pause { background: color-mix(in srgb, var(--text-2) 40%, transparent); }
+.sh-card .sw-legend { margin-bottom: 10px; }

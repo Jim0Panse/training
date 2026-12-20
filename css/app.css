@@ -2117,7 +2117,8 @@ html[data-theme="dark"] .wk-view:not(.reordering) .stack > .ex-card.folded + .ex
   view-transition-name: sandbox-frame; /* steht beim Seitenwechsel still */
 }
 .sandbox-pill {
-  position: absolute; left: 50%; top: 0; translate: -50% -60%;
+  position: fixed; z-index: 41; left: 50%; translate: -50% 0;
+  bottom: calc(max(10px, calc(var(--safe-bottom) - 12px)) + 53px); /* ragt wie frueher etwas ueber die Leiste */
   display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 9px 0 7px;
   border-radius: 999px; background: var(--warn); color: #241A05;
   font-size: 11px; font-weight: 700; letter-spacing: .01em; white-space: nowrap;
@@ -2125,6 +2126,7 @@ html[data-theme="dark"] .wk-view:not(.reordering) .stack > .ex-card.folded + .ex
 }
 .sandbox-pill svg { width: 13px; height: 13px; stroke-width: 2.2; }
 .sandbox-pill::after { content: ""; position: absolute; inset: -11px -6px; } /* Tippflaeche */
+body.no-tabbar .sandbox-pill { display: none; }
 .sb-intro { display: grid; gap: 10px; justify-items: start; font-size: 16px; line-height: 1.45; }
 .sb-intro .muted { font-size: 15px; }
 .sb-lead { margin: 0 4px 4px; }
