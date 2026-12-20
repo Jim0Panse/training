@@ -1,6 +1,7 @@
 // Zusammenfassung nach „Beenden“: soll belohnen und in zehn Sekunden gelesen sein.
 // Dauer, Arbeitssaetze, Volumen (mit kleiner Marke „±x %“ gegenueber dem letzten Mal derselben Vorlage),
 // neue Rekorde (nur wenn es welche gibt), Mini-Figur der trainierten Muskeln, Uebungen.
+// Beim 10., 25., 50. und 100. Workout steht oben eine kleine Karte „Dein 50. Workout“.
 // Direkt nach dem Beenden (markFresh) zaehlen die Kennzahlen hoch und die Rekorde blitzen golden auf.
 // Der Pfeil oben links oeffnet das Workout wieder (lib/workout.js, reopenWorkout), solange kein anderes laeuft.
 // „Teilen“ macht daraus ein Bild (components/share-sheet.js).
@@ -44,6 +45,15 @@ function sessionLevel(sets) {
   if (sets >= 4) return 'l3';
   if (sets >= 2) return 'l2';
   return 'l1';
+}
+
+// Meilensteine: Beim 10., 25., 50. und 100. Workout zeigt die Zusammenfassung eine eigene kleine Karte
+const MILESTONES = [10, 25, 50, 100];
+/** Das wievielte abgeschlossene Workout ist s? (0, wenn es kein Meilenstein ist) */
+function milestoneOf(s) {
+  if (s.status !== 'done') return 0;
+  const n = db.doneSessions().filter((x) => x.startedAt <= s.startedAt).length;
+  return MILESTONES.includes(n) ? n : 0;
 }
 
 // Frisch beendet: Diese Zusammenfassung zeigt sich einmal mit Bewegung (Hochzaehlen, Rekorde blitzen)
@@ -93,6 +103,7 @@ export function render(root, { id }) {
     }
   }
 
+  const milestone = milestoneOf(s);
   const reopen = canReopen(s);
   const lastDone = s.autoEnded && s.endedAt ? fmtTime(new Date(s.endedAt)) : '';
   root.innerHTML = `
@@ -105,6 +116,7 @@ export function render(root, { id }) {
       <h2 class="title-lg">Workout beendet</h2>
       <p class="subtitle">${esc(s.name)}\u2003${esc(fmtDateShort(start))}, ${esc(fmtTime(start))} Uhr</p>
     </section>
+    ${milestone ? `<section class="card milestone sum-in" style="--i:1"><span class="ms-num" aria-hidden="true">${milestone}</span><strong>Dein ${milestone}. Workout</strong></section>` : ''}
     <div class="stat-row sum-in" style="--i:1">
       <div class="card stat-mini"><div class="v" data-count="dur">${esc(fmtDuration(dur))}</div><div class="l">Dauer</div></div>
       <div class="card stat-mini"><div class="v" data-count="sets">${sets}</div><div class="l">Arbeitssätze</div>${setBadge}</div>

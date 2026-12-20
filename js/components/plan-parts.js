@@ -6,7 +6,7 @@ import * as db from '../db.js';
 import { openSheet } from './sheet.js';
 import { openEventSheet } from './event-sheet.js';
 import { planDays, workoutsOn, sportUnitsOn, isAlt, setAlt, hasPlan, weekPlan, toggleDay, applyMove, slotName, nameList } from '../lib/plan.js';
-import { sport, sportIcon, weekdayIdx, eventsOn, eventTitle, eventKind, WEEKDAYS, WEEKDAYS_SHORT } from '../lib/sport.js';
+import { sport, sportIcon, weekdayIdx, eventsOn, eventTitle, eventKind, eventWords, WEEKDAYS, WEEKDAYS_SHORT } from '../lib/sport.js';
 import { templateKind, KIND_LABEL } from '../lib/workout.js';
 import { templateMinutes, fmtEstimate } from '../lib/estimate.js';
 import { addDays, dateKey, dayDiff, startOfWeek, isoWeek, fmtNum, fmtDayMonth } from '../lib/format.js';
@@ -96,14 +96,14 @@ export function openDaySheet(day, { mode = 'normal', date = null, onEvent = null
     ].join('') : '';
     const y = s.body.scrollTop;
     s.body.innerHTML = `
-      <p class="sk-label">${mode === 'event' ? 'Workouts in jeder Turnierwoche' : 'Workouts jede Woche'}</p>
+      <p class="sk-label">${mode === 'event' ? `Workouts in jeder ${esc(eventWords().week)}` : 'Workouts jede Woche'}</p>
       <div class="list">${rows || `<button class="row add-row" type="button" data-new>${icon('plus')}<span class="grow">Neues Workout anlegen</span></button>`}</div>
       ${on.length > 1 ? `<div class="plan-alt">
         <div class="seg" role="tablist" aria-label="Mehrere Workouts an einem Tag">${seg(true, 'Im Wechsel')}${seg(false, on.length === 2 ? 'Beide' : 'Alle')}</div>
         <p class="field-hint mt-8">${alt ? esc(turnText(day, date)) : `An diesem Tag ${on.length === 2 ? 'stehen beide Workouts' : `stehen alle ${on.length} Workouts`} an.`}</p></div>` : ''}
       ${sp && date ? `<p class="sk-label">${esc(sp.name)}</p>
         <div class="list">${units}<button class="row add-row" type="button" data-unit-add>${icon('plus')}<span class="grow">Trainingszeit hinzufügen</span></button>
-          <button class="row add-row" type="button" data-event-add>${icon('trophy')}<span class="grow">Spiel oder Turnier eintragen</span></button></div>` : ''}
+          <button class="row add-row" type="button" data-event-add>${icon('trophy')}<span class="grow">${esc(eventWords().add)}</span></button></div>` : ''}
       <button class="btn mt-16" type="button" data-ok>Fertig</button>`;
     s.body.scrollTop = y;
   };
@@ -141,7 +141,7 @@ export function planCard(now = new Date()) {
       </li>`;
   }).join('');
   const count = !planned || !total ? '' : wp.eventWeek ? `${ok} von ${total}` : ok ? `${ok} von ${total} Workouts` : `${total} ${total === 1 ? 'Workout' : 'Workouts'}`;
-  const right = [wp.eventWeek ? 'Turnierwoche' : '', count].filter(Boolean).join('\u2003');
+  const right = [wp.eventWeek ? eventWords().week : '', count].filter(Boolean).join('\u2003');
   return `<a class="card card-tap plan-card" href="#/wochenplan" data-zoom="wochenplan">
       <span class="plan-card-head">${icon('calendar')}<span class="grow">Wochenplan</span>${right ? `<small>${right}</small>` : ''}${icon('chevronRight', 'chev')}</span>
       ${planned || cells.includes('pbox') ? `<ul class="pw">${cells}</ul>` : ''}

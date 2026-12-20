@@ -7,7 +7,7 @@ import * as db from '../db.js';
 import { topbar } from '../components/header.js';
 import { actionSheet, confirmSheet, openSheet } from '../components/sheet.js';
 import { sloth } from '../components/sloth.js';
-import { startWorkout, lastSessionOfTemplate, templateKind, KIND_LABEL, runningText } from '../lib/workout.js';
+import { startWorkout, lastSessionOfTemplate, templateGroups, KIND_LABEL, runningText } from '../lib/workout.js';
 import { sessionDuration } from '../lib/stats.js';
 import { fmtRelDay, fmtClock } from '../lib/format.js';
 import { templateMinutes, fmtEstimate } from '../lib/estimate.js';
@@ -47,14 +47,7 @@ function card(t, kind, isToday) {
  * Vorlagen ohne erkennbare Art kommen unter „Weitere“ ans Ende; gibt es nur solche, keine Ueberschrift.
  */
 function groupsHTML() {
-  const groups = [];
-  db.state.templates.forEach((t) => {
-    const kind = templateKind(t) || '';
-    let g = groups.find((x) => x.kind === kind);
-    if (!g) groups.push((g = { kind, list: [] }));
-    g.list.push(t);
-  });
-  groups.sort((a, b) => (a.kind ? 0 : 1) - (b.kind ? 0 : 1));
+  const groups = templateGroups();
   const named = groups.some((g) => g.kind);
   const open = todayPlan().open; // laut Wochenplan heute dran
   return groups.map((g) => `<section class="tpl-group">
@@ -135,6 +128,7 @@ export function render(root) {
     const v = await actionSheet({
       title: t.name,
       actions: [
+        { label: 'Ansehen', value: 'view', icon: 'list' },
         { label: t.cardNote ? 'Notiz ändern' : 'Notiz hinzufügen', value: 'note', icon: 'note' },
         { label: planDays(t).length ? 'Wochentage ändern' : 'Wochentage festlegen', value: 'days', icon: 'calendar' },
         { label: 'Bearbeiten', value: 'edit', icon: 'pencil' },
@@ -150,6 +144,7 @@ export function render(root) {
         else undoBar('Notiz entfernt', () => { const now = db.template(t.id); return now ? db.putTemplate({ ...now, cardNote: t.cardNote }) : false; });
       }
     }
+    if (v === 'view') navigate(`#/workouts/${t.id}`);
     if (v === 'days') openDaysSheet(t.id);
     if (v === 'edit') navigate(`#/vorlage/${t.id}`);
     if (v === 'dup') {

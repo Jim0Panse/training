@@ -125,6 +125,19 @@ export function swapFigures(root) {
   });
 }
 
+/**
+ * Erholung geoeffnet: Muskeln, die gerade voll erholt sind (.fresh), atmen einmal sanft auf. Das zeigt, was
+ * heute trainierbar ist. Nur beim Oeffnen der Ansicht, nicht bei jedem Neuzeichnen.
+ */
+export function breathe(root) {
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  root.querySelectorAll('.body-map').forEach((m) => {
+    m.dataset.once = 'breathe'; // im Abzug fuers Zurueckwischen nicht noch einmal (router.js)
+    m.classList.add('breathe');
+    setTimeout(() => { m.classList.remove('breathe'); delete m.dataset.once; }, 2200);
+  });
+}
+
 /** Faerbt eine bestehende Figur neu, ohne sie neu aufzubauen. */
 export function applyClasses(root, classes = {}) {
   root.querySelectorAll('.m[data-muscle]').forEach((g) => {

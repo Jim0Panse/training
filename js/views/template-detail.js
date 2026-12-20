@@ -1,0 +1,122 @@
+// Ein Workout (Vorlage) ansehen (#/workouts/:id): Wochentage, Dauer, Hinweis, die Uebungen mit Saetzen,
+// Wiederholungen und dem besten Satz vom letzten Mal (Tipp -> Seite der Uebung), darunter kurz das Aufwaermen.
+// Kopfleiste: Stift (-> Vorlagen-Editor #/vorlage/:id) und ⋯ (Wochentage, Duplizieren, Loeschen).
+// Unten „Starten“, solange kein Workout laeuft; laeuft eines, dient die Seite nur zum Nachschlagen.
+
+import * as db from '../db.js';
+import { topbar } from '../components/header.js';
+import { actionSheet, confirmSheet } from '../components/sheet.js';
+import { openDaysSheet } from '../components/plan-parts.js';
+import { undoBar } from '../components/undo.js';
+import { startWorkout, groupInfo, sessionWarmup } from '../lib/workout.js';
+import { lastPerformance, setLabel } from '../lib/stats.js';
+import { planDays } from '../lib/plan.js';
+import { on, esc, uid, toast } from '../lib/dom.js';
+import { icon } from '../lib/icons.js';
+import { goBack } from '../router.js';
+import { templateFacts } from './templates.js';
+
+/** Vorgabe einer Uebung: „3 × 8–10 Wdh.“ oder „3 Sätze“ */
+function targetText(it) {
+  const n = it.sets || 0;
+  const lo = it.repsMin, hi = it.repsMax;
+  if (lo == null) return `${n} ${n === 1 ? 'Satz' : 'Sätze'}`;
+  return `${n} × ${hi != null && hi !== lo ? `${lo}–${hi}` : lo} Wdh.`;
+}
+
+/** Bester Arbeitssatz vom letzten Mal (schwerster, sonst der erste) */
+function lastBest(ex) {
+  const lp = lastPerformance(ex.id);
+  if (!lp || !lp.work.length) return '';
+  const top = lp.work.reduce((a, b) => ((b.kg ?? -1) > (a.kg ?? -1) ? b : a));
+  return `zuletzt ${setLabel(top, ex)}`;
+}
+
+/** Aufwaermen kompakt unter den Uebungen: Cardio als Zeile, die Mobility-Routine als eine Aufzaehlung */
+function warmHTML(w) {
+  const cardio = w.rows.filter((r) => r.kind === 'cardio');
+  const mob = w.rows.filter((r) => r.kind === 'mobility');
+  return `<h2 class="section-title">Aufwärmen</h2>
+    <div class="card tpl-warm">
+      ${cardio.map((r) => `<p>${esc(r.name)}</p>`).join('')}
+      ${mob.length ? `<p>${w.title ? `<strong>${esc(w.title)}:</strong> ` : ''}${mob.map((r) => esc(r.name) + (r.optional ? ' (optional)' : '')).join(', ')}</p>` : ''}
+    </div>`;
+}
+
+function viewHTML(t) {
+  const groups = groupInfo(t.items);
+  const warm = sessionWarmup(t);
+  const items = t.items.map((it, i) => ({ it, ex: db.exercise(it.exerciseId), g: groups[i] })).filter((x) => x.ex);
+  return `
+    <header class="detail-head">
+      <h1 class="title-lg">${esc(t.name)}</h1>
+      <p class="subtitle">${templateFacts(t)}</p>
+      ${t.cardNote ? `<p class="tpl-detail-note">${esc(t.cardNote)}</p>` : ''}
+    </header>
+    ${t.note ? `<div class="info-note mb-12">${icon('info')}<span>${esc(t.note)}</span></div>` : ''}
+    <h2 class="section-title">Übungen <span class="count">${items.length}</span></h2>
+    ${items.length ? `<div class="list">${items.map(({ it, ex, g }) => {
+      const sub = [targetText(it), lastBest(ex)].filter(Boolean).map((x) => `<span class="nowrap">${esc(x)}</span>`).join('\u2003');
+      return `<a class="row sd-row" href="#/uebung/${esc(ex.id)}"><span class="grow">
+          <span class="row-title">${g ? `<span class="ss-badge">${g.letter}${g.pos}</span>` : ''}${esc(ex.name)}</span>
+          <span class="row-sub">${sub}</span>
+          ${it.note ? `<span class="row-sub tpl-ex-note">${esc(it.note)}</span>` : ''}
+        </span>${icon('chevronRight', 'chev')}</a>`;
+    }).join('')}</div>` : '<div class="card empty"><strong>Noch keine Übungen</strong>Füge über den Stift Übungen hinzu.</div>'}
+    ${warm ? warmHTML(warm) : ''}
+    ${db.activeSession() ? '' : `<div class="sticky-actions"><button class="btn" type="button" data-start>${icon('play')}Starten</button></div>`}`;
+}
+
+export function render(root, { id }) {
+  root.classList.add('has-topbar');
+  const tpl = () => db.template(id);
+
+  const draw = () => {
+    const t = tpl();
+    root.innerHTML = t
+      ? `${topbar({ title: '', back: '#/workouts', right: `<a class="icon-btn" href="#/vorlage/${esc(t.id)}" aria-label="Bearbeiten">${icon('pencil')}</a><button class="icon-btn" type="button" data-menu aria-label="Weitere Optionen">${icon('more')}</button>` })}${viewHTML(t)}`
+      : `${topbar({ title: 'Workout', back: '#/workouts' })}<div class="empty"><strong>Workout nicht gefunden</strong>Vielleicht wurde es gelöscht.</div>`;
+  };
+
+  async function menu() {
+    const t = tpl();
+    if (!t) return;
+    const v = await actionSheet({
+      title: t.name,
+      actions: [
+        { label: planDays(t).length ? 'Wochentage ändern' : 'Wochentage festlegen', value: 'days', icon: 'calendar' },
+        { label: 'Duplizieren', value: 'dup', icon: 'layers' },
+        { label: 'Löschen', value: 'del', icon: 'trash', danger: true },
+      ],
+    });
+    if (v === 'days') openDaysSheet(t.id);
+    if (v === 'dup') {
+      const order = Math.max(-1, ...db.state.templates.map((x) => x.order ?? 0)) + 1;
+      await db.putTemplate({ ...JSON.parse(JSON.stringify(t)), id: uid(), name: `${t.name} (Kopie)`, builtIn: false, order, days: [], eventDays: [] });
+      toast('Dupliziert');
+    }
+    if (v === 'del') {
+      const ok = await confirmSheet({ title: `„${t.name}“ löschen?`, message: 'Deine bisherigen Workouts bleiben im Verlauf erhalten.', confirm: 'Löschen', danger: true });
+      if (!ok) return;
+      const old = db.template(t.id) || t;
+      await db.deleteTemplate(t.id);
+      goBack('#/workouts');
+      undoBar(`„${old.name}“ gelöscht`, () => db.putTemplate(old));
+    }
+  }
+
+  let starting = false;
+  draw();
+  const offs = [
+    on(root, 'click', '[data-menu]', menu),
+    on(root, 'click', '[data-start]', async () => {
+      const t = tpl();
+      if (!t || starting) return;
+      starting = true;
+      // Das Workout ersetzt diese Seite: Zurueck fuehrt aus ihm zur Liste deiner Workouts
+      try { await startWorkout(t, { replace: true }); } finally { starting = false; }
+    }),
+    db.subscribe(draw),
+  ];
+  return () => offs.forEach((f) => f());
+}

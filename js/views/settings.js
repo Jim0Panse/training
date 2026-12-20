@@ -1,5 +1,6 @@
 // Einstellungen: Darstellung, Geschlecht (Koerperfigur), Hauptsport (-> eigene Seite), Pausen-Stoppuhr, Daten (Backup
-// exportieren/importieren, alles loeschen), Info. Mit ?dev=1 zusaetzlich Testdaten erzeugen/loeschen.
+// exportieren/importieren, alles loeschen), Info, Testbereich (views/sandbox.js). Mit ?dev=1 zusaetzlich Testdaten
+// erzeugen/loeschen. Erklaertexte stehen hinter einem ⓘ rechts neben der Ueberschrift und klappen darunter auf.
 
 import * as db from '../db.js';
 import { topbar } from '../components/header.js';
@@ -70,6 +71,15 @@ function typedConfirm() {
   });
 }
 
+// ---------- Erklaertexte hinter ⓘ ----------
+// Offen bleibt, was man aufgeklappt hat, solange die App laeuft (die Seite zeichnet sich bei jeder Aenderung neu)
+const openInfo = new Set();
+/** Ueberschrift mit ⓘ rechts; key verbindet sie mit infoHTML() */
+const infoTitle = (title, key) => `<h2 class="section-title">${title}<button class="info-btn ${openInfo.has(key) ? 'on' : ''}" type="button" data-info="${key}"
+    aria-expanded="${openInfo.has(key)}" aria-controls="info-${key}" aria-label="Erklärung zu ${title}">${icon('info')}</button></h2>`;
+/** Aufklappbarer Text unter der Ueberschrift */
+const infoHTML = (key, html) => `<div class="info-fold ${openInfo.has(key) ? 'open' : ''}" id="info-${key}" ${openInfo.has(key) ? '' : 'inert'}><div class="info-fold-in">${html}</div></div>`;
+
 export function render(root) {
   root.classList.add('has-topbar');
   const dev = devMode();
@@ -103,7 +113,8 @@ export function render(root) {
             <span class="row-sub">${sp ? esc(slotText(sp)) : 'Z. B. Badminton: Trainings mit einem Tipp festhalten'}</span></span>${icon('chevronRight', 'chev')}</a>
       </div>
 
-      <h2 class="section-title">Pausen-Stoppuhr</h2>
+      ${infoTitle('Pausen-Stoppuhr', 'sw')}
+      ${infoHTML('sw', `<div class="info-note">${icon('timer')}<span>Die Stoppuhr zählt die Pause hoch. Im gewählten Abstand läuft ein Rahmen einmal um den Knopf, dann ertönt ein kurzes Startsignal. Töne gibt es nur bei geöffneter App; ist das iPhone stummgeschaltet, sind sie eventuell nicht zu hören.</span></div>`)}
       <div class="card set-card">
         <div class="set-label">Ton alle</div>
         <div class="seg sm mt-8" role="tablist" aria-label="Signalton-Abstand">
@@ -115,9 +126,11 @@ export function render(root) {
         </div>
         <button class="btn btn-secondary mt-12" type="button" data-test-tone>${icon('volume')}Testton abspielen</button>
       </div>
-      <p class="field-hint set-hint">Die Stoppuhr zählt die Pause hoch. Im gewählten Abstand läuft ein Rahmen einmal um den Knopf, dann ertönt ein kurzes Startsignal. Töne gibt es nur bei geöffneter App; ist das iPhone stummgeschaltet, sind sie eventuell nicht zu hören.</p>
 
-      <h2 class="section-title">Daten</h2>
+      ${infoTitle('Daten', 'data')}
+      ${infoHTML('data', `<div class="stack-sm">
+        <div class="info-note">${icon('lock')}<span><strong>Alle Daten liegen nur auf diesem iPhone.</strong> Die App sendet nichts ins Internet. Öffne sie immer über das Symbol auf dem Home-Bildschirm – sie hat einen eigenen Speicher, getrennt vom normalen Safari.</span></div>
+        <div class="info-note">${icon('share')}<span><strong>Backup:</strong> eine Datei mit allen Daten. Auf dem iPhone im Teilen-Menü „In Dateien sichern“ wählen, z. B. in iCloud Drive. Beim Import werden alle aktuellen Daten ersetzt.</span></div></div>`)}
       <div class="list">
         <div class="row"><span class="grow row-title">Letzte Sicherung</span><span class="row-value">${esc(lastBackupText())}</span></div>
       </div>
@@ -126,18 +139,16 @@ export function render(root) {
         <label class="btn btn-secondary" for="import-file">${icon('download')}Backup importieren</label>
         <input class="file-input" type="file" id="import-file" accept="application/json,.json">
       </div>
-      <p class="field-hint set-hint">Das Backup ist eine Datei mit allen Daten. Auf dem iPhone im Teilen-Menü „In Dateien sichern“ wählen, z. B. in iCloud Drive. Beim Import werden alle aktuellen Daten ersetzt.</p>
       <button class="btn btn-text danger mt-8" type="button" data-wipe>${icon('trash')}Alle Daten löschen</button>
 
-      <h2 class="section-title">Info</h2>
+      ${infoTitle('Info', 'info')}
+      ${infoHTML('info', `<div class="info-note">${icon('shortcut')}<span><strong>Erinnerung ans Training:</strong> In der Kurzbefehle-App unter „Automation“ eine neue Automation mit „Tageszeit“ anlegen (z. B. 7:00 an Trainingstagen) und als Aktion „App öffnen“ → „Training“ wählen.</span></div>`)}
       <div class="list">
         <div class="row"><img class="sloth app-logo" src="icons/icon-180.png" alt="" width="44" height="44"
             role="button" tabindex="0" aria-label="Faultier – antippen für einen Spruch" data-sloth="logo" data-quotes="motivate">
           <span class="grow"><span class="row-title">Training</span><span class="row-sub">Version ${esc(APP_VERSION)}</span></span></div>
-      </div>
-      <div class="stack-sm mt-12">
-        <div class="info-note">${icon('lock')}<span><strong>Alle Daten liegen nur auf diesem iPhone.</strong> Die App sendet nichts ins Internet. Öffne sie immer über das Symbol auf dem Home-Bildschirm – sie hat einen eigenen Speicher, getrennt vom normalen Safari.</span></div>
-        <div class="info-note">${icon('shortcut')}<span><strong>Erinnerung ans Training:</strong> In der Kurzbefehle-App unter „Automation“ eine neue Automation mit „Tageszeit“ anlegen (z. B. 7:00 an Trainingstagen) und als Aktion „App öffnen“ → „Training“ wählen.</span></div>
+        <a class="row" href="#/testbereich"><span class="icon-disc sm">${icon('flask')}</span>
+          <span class="grow"><span class="row-title">Testbereich</span><span class="row-sub">${db.inSandbox ? 'Aktiv: Beispieldaten statt deiner Daten' : 'Funktionen mit Beispieldaten ausprobieren'}</span></span>${icon('chevronRight', 'chev')}</a>
       </div>
 
       ${dev ? `
@@ -212,6 +223,16 @@ export function render(root) {
     on(root, 'click', '[data-sex]', (e, b) => db.saveSettings({ sex: b.dataset.sex })),
     on(root, 'click', '[data-interval]', (e, b) => db.saveSettings({ stopwatchIntervalSec: Number(b.dataset.interval) })),
     on(root, 'change', '#sw-auto', (e, inp) => db.saveSettings({ stopwatchAutoStart: inp.checked })),
+    on(root, 'click', '[data-info]', (e, b) => {
+      const key = b.dataset.info;
+      const open = !openInfo.has(key);
+      if (open) openInfo.add(key); else openInfo.delete(key);
+      b.classList.toggle('on', open);
+      b.setAttribute('aria-expanded', open);
+      const fold = root.querySelector(`#info-${key}`);
+      fold.classList.toggle('open', open);
+      fold.inert = !open;
+    }),
     on(root, 'click', '[data-test-tone]', () => { unlockAudio(); beep(); }),
     on(root, 'click', '[data-export]', async () => {
       const r = await exportBackup(); // direkt aus dem Tipp heraus (iOS-Teilen-Menue)

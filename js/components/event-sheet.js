@@ -1,8 +1,9 @@
 // Blatt „Spiel oder Turnier“ des Hauptsports: Art, Name, Ort, Datum, bei Turnieren die Dauer in Tagen, Uhrzeit
 // und ob die Woche als Turnierwoche gilt (dann greift der Plan fuer Turnierwochen, lib/plan.js).
+// Die Woerter kommen vom Sport (eventWords): Fussball traegt zuerst ein Spiel ein, Laufen nur Wettkaempfe.
 
 import { openSheet, confirmSheet } from './sheet.js';
-import { sport, sportEvents, saveEvent, removeEvent, eventTitle, eventKind, weekdayIdx, EVENT_KIND } from '../lib/sport.js';
+import { sport, sportEvents, saveEvent, removeEvent, eventTitle, eventKind, eventWords, weekdayIdx } from '../lib/sport.js';
 import { hasEventPlan, sportUnitsOn } from '../lib/plan.js';
 import { dateKey, fromKey, addDays, fmtDateShort } from '../lib/format.js';
 import { esc, toast } from '../lib/dom.js';
@@ -17,16 +18,19 @@ export function openEventSheet({ id = null, date = null, onSaved = null } = {}) 
   if (!sp) return;
   const old = id ? sportEvents().find((e) => e.id === id) : null;
   if (id && !old) return;
-  const ev = old ? { days: 1, ...old } : { kind: 'turnier', name: '', place: '', date: date || dateKey(new Date()), days: 1, start: TIMES.turnier[0], end: TIMES.turnier[1], week: true };
+  const W = eventWords(sp);
+  const first = W.first;
+  const ev = old ? { days: 1, ...old } : { kind: first, name: '', place: '', date: date || dateKey(new Date()), days: 1, start: TIMES[first][0], end: TIMES[first][1], week: first === 'turnier' };
+  if (!W.kinds.includes(ev.kind)) ev.kind = 'turnier'; // Sport ohne Spiele (z. B. Laufen)
   let timeSet = !!old, weekSet = !!old; // selbst gewaehlt: nicht mehr von der Art vorgeben lassen
   const seg = (attr, list, label) => `<div class="seg sm" role="tablist" aria-label="${label}">${list.map(([v, l]) => `<button type="button" data-${attr}="${v}" role="tab">${l}</button>`).join('')}</div>`;
   const txt = (idx, label, val, ph, max) => `<label class="field"><span class="field-label">${label}</span>
       <input class="input" id="${idx}" type="text" maxlength="${max}" autocomplete="off" enterkeyhint="done" placeholder="${esc(ph)}" value="${esc(val || '')}"></label>`;
   const time = (idx, val, label) => `<label class="tfield filled"><input class="input" type="time" step="300" id="${idx}" value="${esc(val)}" aria-label="${label}"></label>`;
   const s = openSheet({
-    title: old ? eventTitle(old) : 'Spiel oder Turnier',
+    title: old ? eventTitle(old) : eventKind(ev),
     body: `<div class="stack unit-form">
-      ${seg('ev-kind', Object.entries(EVENT_KIND), 'Art')}
+      ${W.kinds.length > 1 ? seg('ev-kind', W.kinds.map((k) => [k, eventKind({ kind: k })]), 'Art') : ''}
       ${txt('ev-name', 'Name', ev.name, 'z. B. Stadtmeisterschaft', 40)}
       <label class="field"><span class="field-label">Datum</span><input class="input" type="date" id="ev-date" value="${esc(ev.date)}"></label>
       <div class="field" id="ev-days"><span class="field-label">Dauer</span>${seg('ev-days', [[1, '1 Tag'], [2, '2 Tage'], [3, '3 Tage']], 'Dauer')}</div>
@@ -34,7 +38,7 @@ export function openEventSheet({ id = null, date = null, onSaved = null } = {}) 
         <div class="slot-edit">${time('ev-start', ev.start, 'von')}<span class="dash">–</span>${time('ev-end', ev.end, 'bis')}</div></div>
       ${txt('ev-place', 'Ort', ev.place, 'z. B. Sporthalle Nord', 60)}
       <div class="list"><div class="row">
-        <label class="grow" for="ev-week"><span class="row-title">Turnierwoche</span><span class="row-sub" id="ev-week-sub"></span></label>
+        <label class="grow" for="ev-week"><span class="row-title">${esc(W.week)}</span><span class="row-sub" id="ev-week-sub"></span></label>
         <label class="switch"><input type="checkbox" id="ev-week" ${ev.week ? 'checked' : ''}><span></span></label></div></div>
       <p class="field-hint" id="ev-info"></p>
       <button class="btn" type="button" data-ev-save>${icon('check')}${old ? 'Speichern' : 'Eintragen'}</button>
@@ -54,7 +58,7 @@ export function openEventSheet({ id = null, date = null, onSaved = null } = {}) 
     mark('ev-days', ev.days);
     $('#ev-days').hidden = ev.kind !== 'turnier';
     $('#ev-week-sub').textContent = !$('#ev-week').checked ? 'Aus: Dein normaler Plan gilt.'
-      : hasEventPlan() ? 'In dieser Woche gilt dein Plan für Turnierwochen.' : 'Im Wochenplan kannst du festlegen, was du in Turnierwochen trainierst.';
+      : hasEventPlan() ? `In dieser Woche gilt dein Plan für ${W.weeks}.` : `Im Wochenplan kannst du festlegen, was du in ${W.weeks} trainierst.`;
     let info = '';
     if (validDate()) {
       const n = ev.kind === 'turnier' ? ev.days : 1;
@@ -74,6 +78,8 @@ export function openEventSheet({ id = null, date = null, onSaved = null } = {}) 
     const t = (q) => e.target.closest(q);
     if (t('[data-ev-kind]')) {
       ev.kind = t('[data-ev-kind]').dataset.evKind;
+      const head = s.el.querySelector('.sheet-head h2');
+      if (!old && head) head.textContent = eventKind(ev);
       if (!timeSet) [$('#ev-start').value, $('#ev-end').value] = TIMES[ev.kind];
       if (!weekSet) $('#ev-week').checked = ev.kind === 'turnier';
       update();

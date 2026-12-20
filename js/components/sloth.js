@@ -7,6 +7,8 @@
 //   sleep  schlaeft auf dem Bauch (leere Zustaende); schnarcht, solange die Sprechblase steht
 //   sit    sitzt auf einer Kante, Beine baumeln (Verlauf, oben rechts auf dem Kalender; Sitzhoehe y = 0);
 //          richtet sich auf und laechelt, solange die Sprechblase steht
+// Je nach Datum traegt es ein Accessoire (season(), siehe „Jahreszeiten“); App-Icon und Bild zum
+// Teilen (slothArt) bleiben ohne.
 //   pullup (gerade nirgends im Einsatz) haengt von hinten gesehen an einer Kante (Unterkante y = 0) und
 //          macht Klimmzuege: beim Scrollen und beim Antippen je eine Wiederholung (sloth-motion.js
 //          bewegt es ueber pullupPose); dreht den Kopf zur Seite, solange die Sprechblase steht
@@ -47,12 +49,75 @@ function face(eye, mouth, blush = 0.55) {
     + `<ellipse cx="12.6" cy="8" rx="2.8" ry="1.6" fill="${C.blush}" opacity="${blush}"/>`;
 }
 
+// ---------- Jahreszeiten ----------
+// Ein Accessoire je nach Datum, die Haltungen bleiben: Weihnachtsmuetze im Dezember, Partyhut an Silvester
+// (beim Bewegen leichtes Feuerwerk, sloth-motion.js), Hasenohren zu Ostern (Palmsonntag bis Ostermontag),
+// Sonnenbrille im Sommer (Juni bis August). Herbst und Fruehling bleiben ohne. Gezeichnet im Kopf (Mitte 0,0,
+// dreht mit); back liegt hinter dem Kopf, front davor. Der Testbereich kann eine Zeit vorgeben.
+const ink = '#151A22';
+const burst = (x, y, col) => `<g><circle cx="${x}" cy="${y}" r="1.1" fill="${col}"/>${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => {
+  const r = (a * Math.PI) / 180, c = Math.cos(r), s = Math.sin(r);
+  return `<path d="M${r1(x + c * 2.8)} ${r1(y + s * 2.8)} L${r1(x + c * 6)} ${r1(y + s * 6)}" stroke="${col}" stroke-width="1.3" stroke-linecap="round"/>`;
+}).join('')}</g>`;
+const ACC = {
+  xmas: {
+    front: `<path d="M-16.6 -15.6 C-15.6 -27 -8 -36 3 -37.6 C11.4 -38.6 19.4 -35 24 -27 C20.4 -29.6 15 -30.6 11.6 -28 C14 -24 15.6 -20 16.8 -15.6 Z" fill="#D8433A"/>
+      <path d="M3 -37.6 C11.4 -38.6 19.4 -35 24 -27 C20.4 -29.6 15 -30.6 11.6 -28 C9 -32 6 -35 3 -37.6 Z" fill="#B4322B"/>
+      <rect x="-19.4" y="-20" width="38.8" height="7.6" rx="3.8" fill="#F6F0E6"/>
+      <circle cx="24.4" cy="-26.6" r="4.4" fill="#F6F0E6"/>`,
+  },
+  newyear: {
+    front: `<g transform="rotate(-14 0 -16)"><path d="M-8.6 -16 L0 -43 L8.6 -16 Z" fill="#F2B544"/>
+      <path d="M-6.7 -21.9 L6.7 -21.9 L5.3 -26.3 L-5.3 -26.3 Z" fill="#E4505E"/><path d="M-4.1 -30.1 L4.1 -30.1 L2.7 -34.4 L-2.7 -34.4 Z" fill="#E4505E"/>
+      <ellipse cx="0" cy="-16" rx="9.2" ry="2" fill="#D99A2B"/><circle cx="0" cy="-43.4" r="3.4" fill="#E4505E"/></g>
+      <g class="sl-fw">${burst(-27, -30, '#F2B544')}${burst(27, -38, '#E4505E')}${burst(-6, -54, '#5BC0F5')}</g>`,
+  },
+  easter: {
+    back: [[-9.6, -16], [10.4, 17]].map(([x, a]) => `<g transform="rotate(${a} ${x} -14)"><ellipse cx="${x}" cy="-31" rx="5.4" ry="14.4" fill="#F6F0E6"/>
+      <ellipse cx="${x}" cy="-30" rx="2.7" ry="10.6" fill="#F3B5C1"/></g>`).join(''),
+  },
+  summer: {
+    front: `<path d="M-14.6 -0.6 L-18.8 -2.4 M14.6 -0.6 L18.8 -2.4" stroke="${ink}" stroke-width="1.3" stroke-linecap="round"/>
+      <path d="M-1.8 0.3 Q0 -1.2 1.8 0.3" fill="none" stroke="${ink}" stroke-width="1.4" stroke-linecap="round"/>
+      ${[-1, 1].map((s) => `<path d="M${s * 1.6} -1.6 Q${s * 8.4} -3.4 ${s * 14.8} -1.8 Q${s * 15.4} 4.6 ${s * 9.4} 6.4 Q${s * 3.2} 7 ${s * 1.8} 2.2 Z" fill="${ink}"/>
+        <path d="M${s * 5.4} 0.2 Q${s * 7.6} -1.4 ${s * 10.6} -1.2" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1" stroke-linecap="round"/>`).join('')}`,
+  },
+};
+export const SEASONS = [['', 'Nach Datum'], ['xmas', 'Dezember'], ['newyear', 'Silvester'], ['easter', 'Ostern'], ['summer', 'Sommer'], ['none', 'Ohne']];
+let seasonOverride = '';
+/** Testbereich: Jahreszeit vorgeben ('' = nach Datum, 'none' = ohne) */
+export function setSeasonOverride(v) { seasonOverride = SEASONS.some(([k]) => k === v) ? v : ''; }
+
+/** Ostersonntag (Algorithmus von Meeus/Jones/Butcher) */
+function easterSunday(y) {
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4;
+  const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const n = h + l - 7 * m + 114;
+  return new Date(y, Math.floor(n / 31) - 1, (n % 31) + 1);
+}
+/** Accessoire fuer den Tag: 'xmas', 'newyear', 'easter', 'summer' oder '' */
+export function season(d = new Date()) {
+  if (seasonOverride) return seasonOverride === 'none' ? '' : seasonOverride;
+  const mo = d.getMonth(), day = d.getDate();
+  if ((mo === 11 && day === 31) || (mo === 0 && day === 1 && d.getHours() < 6)) return 'newyear'; // bis in die Nacht
+  if (mo === 11) return 'xmas';
+  const e = easterSunday(d.getFullYear());
+  const from = new Date(e.getFullYear(), e.getMonth(), e.getDate() - 7); // Palmsonntag
+  const to = new Date(e.getFullYear(), e.getMonth(), e.getDate() + 2); // bis Ende Ostermontag
+  if (d >= from && d < to) return 'easter';
+  if (mo >= 5 && mo <= 7) return 'summer';
+  return '';
+}
+let acc = ''; // Accessoire der Zeichnung, die gerade entsteht (sloth, slothArt)
+
 // alt = zweites Gesicht, das CSS zeigt, solange das Faultier spricht ({ eye, mouth, blush })
 function head(x, y, rot, { eye = 'open', mouth = 'smile', alt = null } = {}) {
   const faces = alt
     ? `<g class="sl-face">${face(eye, mouth)}</g><g class="sl-face-alt">${face(alt.eye || eye, alt.mouth || mouth, alt.blush || 0.55)}</g>`
     : face(eye, mouth);
-  return `<g transform="translate(${x} ${y}) rotate(${rot})">
+  const a = ACC[acc] || {};
+  return `<g transform="translate(${x} ${y}) rotate(${rot})">${a.back ? `<g class="sl-acc">${a.back}</g>` : ''}
     <path d="M-5.2 -16.2 Q-4.6 -22.6 -1.2 -19 Q0.6 -24.2 3.4 -18.6 Q6.8 -21.4 5.8 -15.8 Z" fill="${C.fur}"/>
     <ellipse rx="21" ry="18.6" fill="${C.fur}"/>
     <path d="M0 -7.2 C8.6 -11.6 17.6 -7.6 17.4 1.6 C17.2 10.4 9.4 15.6 0 15.6 C-9.4 15.6 -17.2 10.4 -17.4 1.6 C-17.6 -7.6 -8.6 -11.6 0 -7.2 Z" fill="${C.mask}"/>
@@ -60,7 +125,7 @@ function head(x, y, rot, { eye = 'open', mouth = 'smile', alt = null } = {}) {
     <ellipse cx="-8.6" cy="2" rx="6.6" ry="4" transform="rotate(-24 -8.6 2)" fill="${C.patch}"/>
     <ellipse cx="8.6" cy="2" rx="6.6" ry="4" transform="rotate(24 8.6 2)" fill="${C.patch}"/>
     <ellipse cx="0" cy="6.4" rx="3.4" ry="2.3" fill="${C.ink}"/>
-    ${faces}
+    ${faces}${a.front ? `<g class="sl-acc">${a.front}</g>` : ''}
   </g>`;
 }
 
@@ -126,7 +191,9 @@ function headBack() {
   return `<ellipse cx="-19.4" cy="2" rx="3.6" ry="4.8" fill="${C.furD}"/><ellipse cx="19.4" cy="2" rx="3.6" ry="4.8" fill="${C.furD}"/>`
     + `<path d="M-5.2 -16.2 Q-4.6 -22.6 -1.2 -19 Q0.6 -24.2 3.4 -18.6 Q6.8 -21.4 5.8 -15.8 Z" fill="${C.fur}"/>`
     + `<ellipse rx="21" ry="18.6" fill="${C.fur}"/>`
-    + `<path class="sl-band" d="M-15.4 -12.6 Q0 -17.4 15.4 -12.6 L19.2 -7.4 Q0 -12.8 -19.2 -7.4 Z" fill="${C.band}"/>`;
+    + `<path class="sl-band" d="M-15.4 -12.6 Q0 -17.4 15.4 -12.6 L19.2 -7.4 Q0 -12.8 -19.2 -7.4 Z" fill="${C.band}"/>`
+    // von hinten: Ohren und Huete liegen vor dem Hinterkopf, die Sonnenbrille sieht man nicht
+    + (acc === 'easter' ? ACC.easter.back : acc === 'xmas' || acc === 'newyear' ? ACC[acc].front : '');
 }
 
 // Ruecken mit Stummelschwanz; die Schultern (±sx auf Hoehe low) liegen innerhalb seines Umrisses
@@ -230,8 +297,11 @@ const POSES = {
 
 export function sloth(pose = 'hang', { cls = '', quotes = pose === 'lift' ? 'reward' : 'motivate' } = {}) {
   const p = POSES[pose] || POSES.hang;
+  acc = season();
+  const art = p.draw();
+  acc = '';
   return `<svg class="sloth sloth-${pose}${cls ? ` ${cls}` : ''}" viewBox="${p.box}" role="button" tabindex="0"
-    aria-label="Faultier – antippen für einen Spruch" data-sloth="${pose}" data-quotes="${quotes}">${p.draw()}</svg>`;
+    aria-label="Faultier – antippen für einen Spruch" data-sloth="${pose}" data-quotes="${quotes}">${art}</svg>`;
 }
 
 /** Nur die Zeichnung einer Haltung, ohne <svg> drumherum (App-Icon, Bild zum Teilen).

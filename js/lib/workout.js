@@ -200,6 +200,21 @@ export function templateKind(t) {
   return 'full';
 }
 
+/**
+ * Vorlagen nach Art gruppiert, in der Reihenfolge, in der die Arten zuerst vorkommen; Vorlagen ohne
+ * erkennbare Art kommen ans Ende (kind ''). -> [{ kind, list }]
+ */
+export function templateGroups(list = db.state.templates) {
+  const groups = [];
+  list.forEach((t) => {
+    const kind = templateKind(t) || '';
+    let g = groups.find((x) => x.kind === kind);
+    if (!g) groups.push((g = { kind, list: [] }));
+    g.list.push(t);
+  });
+  return groups.sort((a, b) => (a.kind ? 0 : 1) - (b.kind ? 0 : 1));
+}
+
 // ---------- Supersaetze ----------
 /** Pro Eintrag: null oder { letter, pos, size, first, last } (nur zusammenhaengende Gruppen ab 2) */
 export function groupInfo(items) {

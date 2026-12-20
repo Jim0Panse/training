@@ -5,7 +5,7 @@
 import * as db from '../db.js';
 import { topbar } from '../components/header.js';
 import { openSheet, confirmSheet, actionSheet } from '../components/sheet.js';
-import { bodyMapHTML, applyClasses, legendSelect } from '../components/body-map.js';
+import { bodyMapHTML, applyClasses } from '../components/body-map.js';
 import { openMusclePicker } from '../components/muscle-picker.js';
 import { MUSCLES, MUSCLE } from '../data/muscles.js';
 import { SPORT_PRESETS } from '../data/sports.js';
@@ -13,7 +13,7 @@ import {
   sport, sportLog, saveSport, addSlots, removeSlot, logSport, removeSportEntry, restoreSportEntry, doneEntries, quoteBetween,
   sportLoad, defaultMin, slotMin, toMin, fromMin, entryStart, entryEnd, WEEKDAYS, WEEKDAYS_SHORT, INTENSITY, DEFAULT_MIN,
   customSports, presetOf, sportIcon, sportKey, chooseSport, addCustomSport, removeCustomSport, SPORT_ICONS,
-  updateSlot, slotOf, slotTitle, slotIntensity, slotMuscles, ownMuscles, intensityLabel, weekdayIdx,
+  updateSlot, slotOf, slotTitle, slotIntensity, slotMuscles, ownMuscles, intensityLabel, weekdayIdx, eventWords,
 } from '../lib/sport.js';
 import { fmtDateShort, fmtRelDay, fmtTime, fmtNum, dateKey, fromKey, addDays, startOfMonth, startOfDay } from '../lib/format.js';
 import { on, esc, toast } from '../lib/dom.js';
@@ -21,7 +21,6 @@ import { undoBar } from '../components/undo.js';
 import { icon } from '../lib/icons.js';
 
 const LOG_ROWS = 8;
-const FIG_HINT = 'Hintergrund der Figur antippen für Vollbild';
 let lastSlot = { start: '19:00', end: '21:00' }; // Vorschlag fuer die naechste Trainingszeit
 
 /** Kennzahlen oben: diesen Monat, Quote der letzten 4 Wochen, zuletzt */
@@ -60,7 +59,7 @@ function slotsHTML(sp) {
     </div>
     <p class="field-hint set-hint">${list.length
       ? 'An Trainingstagen fragt die Startseite, ob du hingehst bzw. da warst. Tipp eine Einheit an, um sie zu benennen und Ort, Schwerpunkt, Belastung und Muskeln einzutragen.'
-      : 'Mit festen Zeiten fragt dich die Startseite an Trainingstagen, ob du da warst. Ohne Zeiten trägst du Trainings unten unter „Eingetragen“ nach.'} Spiele und Turniere trägst du im Wochenplan ein.</p>`;
+      : 'Mit festen Zeiten fragt dich die Startseite an Trainingstagen, ob du da warst. Ohne Zeiten trägst du Trainings unten unter „Eingetragen“ nach.'} ${esc(eventWords(sp).title)} trägst du im Wochenplan ein.</p>`;
 }
 
 function logHTML(sp) {
@@ -238,8 +237,7 @@ export function render(root) {
           <button type="button" class="btn btn-secondary btn-sm mp-open" data-bigpick>${icon('expand')}Vollbild</button>
         </div>
         <div class="edit-fig sport-fig mt-12">${bodyMapHTML({ classes: classes(), cls: 'tappable', hit: true })}</div>
-        <p class="tap-status" aria-live="polite">${esc(lastTap || FIG_HINT)}</p>
-        ${legendSelect()}
+        <p class="tap-status" aria-live="polite">${esc(lastTap)}</p>
       </section>
 
       <h2 class="section-title">Belastung</h2>
@@ -272,7 +270,7 @@ export function render(root) {
     root.querySelector('#sp-load').textContent = loadText(sp);
     root.querySelector('#sp-week').checked = !!sp.countWeek;
     applyClasses(root.querySelector('.edit-fig'), classes());
-    root.querySelector('.tap-status').textContent = lastTap || FIG_HINT;
+    root.querySelector('.tap-status').textContent = lastTap;
     root.querySelectorAll('[data-intensity]').forEach((b) => {
       const onNow = b.dataset.intensity === sp.intensity;
       if (b.classList.contains('on') !== onNow) { b.classList.toggle('on', onNow); b.setAttribute('aria-selected', onNow); }

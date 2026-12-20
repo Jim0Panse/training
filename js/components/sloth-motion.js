@@ -14,6 +14,8 @@
 // sitzenden haengen an einer zweiten, weicheren Feder; sie drehen sich ueber --sl-legs um die Knie.
 // Die rAF-Schleife laeuft nur, solange gescrollt wird, etwas nachschwingt oder ein Klimmzug laeuft;
 // „Bewegung reduzieren“ schaltet alles ab. Das schlafende Faultier bleibt liegen.
+// An Silvester (Partyhut, .sl-fw in sloth.js) zuendet ein Faultier beim Schwingen und beim Antippen
+// ein kleines Feuerwerk ueber dem Kopf, hoechstens alle 2,4 s (Klasse .fw-go, Animation in app.css).
 
 import { pullupPose } from './sloth.js';
 
@@ -51,6 +53,17 @@ function inView(r) {
 const state = new WeakMap();
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 let raf = 0, lastT = 0, lastScroll = 0;
+
+// Silvester-Feuerwerk: Klasse kurz setzen, CSS laesst die drei Funken aufgehen
+const fwAt = new WeakMap();
+function firework(el) {
+  if (reduced.matches || !el.querySelector('.sl-fw')) return;
+  const now = performance.now();
+  if (now - (fwAt.get(el) || -1e9) < 2400) return;
+  fwAt.set(el, now);
+  el.classList.add('fw-go');
+  setTimeout(() => el.classList.remove('fw-go'), 1900);
+}
 
 const blank = (y) => ({ y, v: 0, a: 0, w: 0, l: 0, lw: 0, act: false, last: 0, moved: 0, did: false, rep: 0 });
 
@@ -92,6 +105,7 @@ function step(t) {
       return;
     }
     s.v += ((Math.abs(dy) > 300 ? 0 : dy) / dt - s.v) * Math.min(1, dt * 14); // Spruenge zaehlen nicht
+    if (Math.abs(s.v) > 350) firework(el);
     const target = p.max * Math.tanh((s.v / 1000) * p.gain / p.max);
     s.w += (p.k * (target - s.a) - p.c * s.w) * dt;
     s.a += s.w * dt;
@@ -125,6 +139,8 @@ function onScroll() {
 
 // Antippen: eine Wiederholung (die Sprechblase kommt von sloth-talk.js)
 function onTap(e) {
+  const any = e.target.closest && e.target.closest('.sloth');
+  if (any) firework(any);
   const el = e.target.closest && e.target.closest('.sloth-pullup');
   if (!el || !el.parentElement || reduced.matches) return;
   let s = state.get(el);

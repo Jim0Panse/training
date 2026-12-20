@@ -8,6 +8,8 @@
 // Uebungskarte irgendwo gedrueckt halten: Karten werden etwas kompakter, die angehobene laesst sich direkt verschieben.
 // Nach einer fertigen Uebung rueckt die naechste offene sanft nach oben (bringNextUp).
 // Der naechste offene Satz ist zart blau hinterlegt (nextSet).
+// Der allerletzte offene Satz traegt die kleine Marke „Letzter Satz“ (finalSet).
+// Neben dem Namen fuehrt „Workouts“ zu allen Vorlagen (templates.js), um die anderen nachzuschlagen.
 // Fertige Uebungen klappen zu einer gruen getoenten Zeile zusammen; Antippen klappt sie wieder auf.
 // Geloeschte Saetze und Uebungen holt die Leiste unten zurueck (components/undo.js).
 // Eigener Scrollbereich, damit Stoppuhr und „Beenden“ auf iOS fest unten bleiben.
@@ -228,8 +230,22 @@ export function render(root, params, { isBack = false } = {}) {
     });
     sessionRecords(s).bySet.forEach((v, set) => c.prs.add(set));
     c.next = nextSet();
+    c.final = finalSet();
     return c;
   }
+
+  /** Offen = nicht abgehakt; offene Aufwaermsaetze zaehlen nicht mehr, sobald ein Arbeitssatz der Uebung geschafft ist */
+  const isOpen = (it, x) => !x.done && !(isWarm(x) && it.sets.some((y) => !isWarm(y) && y.done));
+  /**
+   * Der allerletzte offene Satz des Workouts bekommt die Marke „Letzter Satz“ (motiviert mehr als jede Zahl).
+   * Erst, wenn schon etwas abgehakt ist; sonst null.
+   */
+  function finalSet() {
+    let last = null, open = 0, any = false;
+    s.items.forEach((it) => it.sets.forEach((x) => { if (x.done) any = true; else if (isOpen(it, x)) { open += 1; last = x; } }));
+    return any && open === 1 ? last : null;
+  }
+  const finalTag = () => `<span class="last-tag">${icon('flame')}Letzter Satz</span>`;
 
   /**
    * Der Satz, der als Naechstes dran ist: der erste offene nach dem zuletzt abgehakten, erst im selben
@@ -238,7 +254,7 @@ export function render(root, params, { isBack = false } = {}) {
    */
   function nextSet() {
     const rows = blocks().map((b) => blockRows(b).map(([it, i]) => [it, it.sets[i]]));
-    const open = ([it, x]) => !x.done && !(isWarm(x) && it.sets.some((y) => !isWarm(y) && y.done));
+    const open = ([it, x]) => isOpen(it, x);
     let b = 0, r = -1, at = '';
     rows.forEach((list, bi) => list.forEach(([, x], ri) => { if (x.done && (x.doneAt || '') >= at) { at = x.doneAt || ''; b = bi; r = ri; } }));
     const order = rows.length ? [...rows[b].slice(r + 1), ...rows[b].slice(0, r + 1), ...rows.slice(b + 1).flat(), ...rows.slice(0, b).flat()] : [];
@@ -247,11 +263,18 @@ export function render(root, params, { isBack = false } = {}) {
   }
   function refreshNext() {
     const next = nextSet();
+    const fin = finalSet();
     root.querySelectorAll('.set-row').forEach((row) => {
       const item = itemById(row.dataset.item);
       const on = !!next && !!item && item.sets[Number(row.dataset.idx)] === next;
       row.classList.toggle('next', on);
       if (on) row.setAttribute('aria-current', 'step'); else row.removeAttribute('aria-current');
+      const isFinal = !!fin && !!item && item.sets[Number(row.dataset.idx)] === fin;
+      if (row.classList.contains('final') !== isFinal) {
+        row.classList.toggle('final', isFinal);
+        const prev = row.querySelector('.set-prev');
+        if (isFinal) prev.insertAdjacentHTML('afterbegin', finalTag()); else prev.querySelector('.last-tag')?.remove();
+      }
     });
   }
 
@@ -286,11 +309,11 @@ export function render(root, params, { isBack = false } = {}) {
       return `<input class="set-in" data-f="${f}" type="text" inputmode="${mode}" autocomplete="off" enterkeyhint="${n < inputs ? 'next' : 'done'}"
         value="${esc(fieldText(fieldValue(set, f), f))}" placeholder="${esc(phv || label)}" aria-label="${esc(label)}">`;
     };
-    return `<div class="set-row ${set.done ? 'done' : ''} ${warm ? 'warm' : ''} ${ctx.prs.has(set) ? 'pr' : ''} ${ctx.next === set ? 'next' : ''}" ${ctx.next === set ? 'aria-current="step" ' : ''}data-item="${item.id}" data-idx="${idx}">
+    return `<div class="set-row ${set.done ? 'done' : ''} ${warm ? 'warm' : ''} ${ctx.prs.has(set) ? 'pr' : ''} ${ctx.next === set ? 'next' : ''} ${ctx.final === set ? 'final' : ''}" ${ctx.next === set ? 'aria-current="step" ' : ''}data-item="${item.id}" data-idx="${idx}">
       <button class="set-del" type="button" data-del tabindex="-1">${icon('trash')}Löschen</button>
       <div class="set-main">
         <button class="set-no" type="button" data-type aria-label="Satz-Optionen: Satzart wechseln oder löschen">${badge ? `<small>${badge}</small>` : ''}${no}</button>
-        <span class="set-prev">${esc(prevText(item, idx, ex))}</span>
+        <span class="set-prev">${ctx.final === set ? finalTag() : ''}${esc(prevText(item, idx, ex))}</span>
         ${cols.map(cell).join('')}
         <button class="set-check" type="button" data-check aria-label="Satz abhaken">${icon('check')}<span class="pr-badge" title="Rekord">${icon('trophy')}</span></button>
       </div>
@@ -581,7 +604,7 @@ export function render(root, params, { isBack = false } = {}) {
         <div class="wk-pill"><span class="wk-clock" role="timer" aria-label="Dauer">${icon('timer')}<span id="wk-clock">${elapsed()}</span></span><span class="wk-left" id="wk-left" aria-label="Voraussichtliche Restdauer">${leftText()}</span></div>
         <button class="wk-finish" type="button" data-finish><svg class="wk-ring" aria-hidden="true"><path class="wk-ring-track"/><path class="wk-ring-prog"/></svg>Beenden</button>
       </header>
-      <div class="wk-title"><h1 class="wk-name">${esc(s.name)}</h1></div>
+      <div class="wk-title"><h1 class="wk-name">${esc(s.name)}</h1><a class="wk-lib" href="#/workouts" aria-label="Deine Workouts ansehen">${icon('layers')}<span>Workouts</span></a></div>
       ${warmupHTML()}
       ${s.templateNote ? `<div class="info-note mb-12">${icon('info')}<span>${esc(s.templateNote)}</span></div>` : ''}
       ${s.items.length

@@ -14,7 +14,7 @@ import { swipeRows } from '../lib/swipe.js';
 import { icon } from '../lib/icons.js';
 
 const RANGES = [['30', '30 Tage'], ['90', '90 Tage'], ['365', '1 Jahr'], ['all', 'Alle']];
-const PAGE = 30;
+const PAGE = 7; // so viele Eintraege zeigt die Liste, bis man „Alle anzeigen“ tippt
 const MIN_KG = 20, MAX_KG = 400;
 let range = '30'; // bleibt erhalten, solange die App offen ist
 
@@ -212,6 +212,7 @@ export function openBodyweight() {
       valueFormat: (v) => fmtNum(v, 1),
       unit: 'kg',
       label: 'Körpergewicht und 7-Tage-Mittel',
+      animate: true, // zeichnet sich beim Oeffnen des Blatts (spaetere Aenderungen nicht)
       empty: db.state.bodyweight.length ? 'Keine Einträge in diesem Zeitraum' : 'Noch keine Einträge – trag unten dein Gewicht ein.',
     };
     if (chart) chart.update(cfg); else chart = lineChart($('#bw-chart'), cfg);
@@ -307,7 +308,7 @@ export function openBodyweight() {
         </button>
       </div>`;
     }).join('')}</div>
-    ${!showAll && all.length > PAGE ? `<button class="btn btn-text" type="button" data-more>Alle ${all.length} Einträge anzeigen</button>` : ''}`;
+    ${!showAll && all.length > PAGE ? `<button class="btn btn-text" type="button" data-more>Alle anzeigen</button>` : ''}`;
   }
 
   function drawAll() { drawStats(); drawChart(); drawGoal(); drawList(); updateHint(); }

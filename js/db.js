@@ -7,7 +7,14 @@ import { TEMPLATES } from './data/templates.js';
 import { upgradeExerciseMuscles } from './data/muscles.js';
 import { DEFAULT_SPORT } from './data/sports.js';
 
-const DB_NAME = 'training';
+// Testbereich (views/sandbox.js): eine eigene Datenbank mit Beispieldaten. Welche geoeffnet wird, entscheidet
+// beim Start ein Schalter in localStorage; die echten Daten bleiben im Testbereich unberuehrt.
+export const SANDBOX_KEY = 'training-sandbox';
+export const inSandbox = (() => { try { return localStorage.getItem(SANDBOX_KEY) === '1'; } catch (e) { return false; } })();
+/** Eigener localStorage-Schluessel im Testbereich, damit er die Merker der echten App nicht verstellt */
+export const localKey = (k) => (inSandbox ? `${k}-test` : k);
+export const SANDBOX_DB = 'training-test';
+const DB_NAME = inSandbox ? SANDBOX_DB : 'training';
 const DB_VERSION = 1;
 const DATA_STORES = ['bodyweight', 'exercises', 'templates', 'sessions'];
 // 2: Trainingsplan Dezember 2026 (neue Uebungen, Vorlagen mit Aufwaermen + Mobility-Routine)
@@ -351,6 +358,9 @@ export async function bulkPut({ sessions = [], bodyweight = [] }) {
   await loadAll();
   emit('all');
 }
+
+/** Datenbank schliessen (vor dem Loeschen des Testbereichs); danach ist bis zum Neuladen nichts mehr moeglich */
+export function closeDB() { if (idb) idb.close(); idb = null; }
 
 /** Loescht viele Datensaetze auf einmal (Testdaten entfernen). */
 export async function bulkDelete({ sessions = [], bodyweight = [] }) {

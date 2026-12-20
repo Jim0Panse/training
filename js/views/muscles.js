@@ -8,13 +8,13 @@
 
 import * as db from '../db.js';
 import { topbar } from '../components/header.js';
-import { bodyMapHTML, weekClasses, weekLevel, legendWeek, legendRecovery } from '../components/body-map.js';
+import { bodyMapHTML, weekClasses, weekLevel, legendWeek, legendRecovery, breathe } from '../components/body-map.js';
 import { bodyModeSeg, getBodyMode, setBodyMode } from '../components/body-card.js';
 import { balanceSection, bindBalance } from '../components/balance-section.js';
 import { weekSets, recovery, recoveryClasses, RECOVERY_LABEL } from '../lib/muscle-load.js';
 import { MUSCLES, MUSCLE, muscleName } from '../data/muscles.js';
 import { isoWeek, startOfWeek, addDays, fmtDayMonthShort, fmtNum, fmtHours } from '../lib/format.js';
-import { sport, nextSlot, dayLabel, sportLoad, defaultMin, sportIcon, slotMuscles, eventKind } from '../lib/sport.js';
+import { sport, nextSlot, dayLabel, sportLoad, defaultMin, sportIcon, slotMuscles, nextText } from '../lib/sport.js';
 import { on, esc } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
@@ -52,7 +52,7 @@ function sportPlanHTML(rec) {
   }
   return `<a class="card card-tap sport-plan mt-12" href="#/sport" data-zoom="sport">
       <span class="icon-disc sport">${icon(sportIcon(sp))}</span>
-      <span class="grow"><span class="sp-k">${esc(sp.name)}\u2003nächstes ${n && n.slot.event ? eventKind(n.slot.event) : 'Training'}</span>
+      <span class="grow"><span class="sp-k">${esc(sp.name)}\u2003${nextText(n ? n.slot.event : null)}</span>
         <span class="row-title">${esc(when)}</span><span class="row-sub">${esc(msg)}</span></span>${icon('chevronRight', 'chev')}
     </a>`;
 }
@@ -122,6 +122,7 @@ export function render(root, params = {}, { isBack } = {}) {
   };
 
   draw();
+  if (!isBack && mode === 'recovery') breathe(root); // erholte Muskeln atmen einmal (nur beim Oeffnen)
 
   // Wochen blaettern: die Figur folgt dem Finger, Pfeile gleiten genauso
   const pg = pager(root, {
@@ -136,6 +137,7 @@ export function render(root, params = {}, { isBack } = {}) {
       mode = b.dataset.bodymode;
       if (mode !== 'balance') setBodyMode(mode); // Start kennt nur Woche und Erholung
       draw();
+      if (mode === 'recovery') breathe(root);
     }),
     ...bindBalance(root, {
       res: () => bal,

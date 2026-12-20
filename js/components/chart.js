@@ -2,9 +2,12 @@
 // Regeln: 2-px-Linien mit runden Enden, Punkte mit Ring in Kartenfarbe, dezente
 // durchgehende Gitterlinien, nur eine y-Achse, Legende erst ab zwei Reihen.
 // Antippen/Ziehen zeigt einen Tooltip; das Fadenkreuz rastet am naechsten Punkt ein.
+// Beim ersten Erscheinen zeichnet sich ein Diagramm: die Linie laeuft von links nach rechts, Balken wachsen
+// von unten (drawIn, einmal pro Seitenaufruf, nicht beim Zurueckkehren).
 
 import { esc, clamp } from '../lib/dom.js';
 import { fmtNum, fmtDM, fmtMonthShort, fmtDateShort, addDays, startOfDay } from '../lib/format.js';
+import { pageVisit } from '../router.js';
 
 const DAY = 864e5;
 const r1 = (v) => Math.round(v * 10) / 10;
@@ -59,6 +62,43 @@ function legendHTML(series) {
   if (items.length < 2) return '';
   return `<div class="chart-legend">${items.map((s) => `<span><i class="key ${s.line === false ? 'dot' : 'line'} ${s.cls || 'main'}"></i>${esc(s.label)}</span>`).join('')}</div>`;
 }
+
+// ---------- Einzeichnen ----------
+// Ansichten bauen ihre Diagramme bei jeder Aenderung neu. Darum merkt sich chart.js je Seitenaufruf, welche
+// Plaetze (id des Elements) sich schon gezeichnet haben: Nur das erste Diagramm an einem Platz zeichnet sich,
+// und erst, wenn es ins Bild kommt. cfg.animate: true = immer (Blatt Koerpergewicht), false = nie.
+let drawnOn = -1;
+const drawn = new Set();
+function wantsDrawIn(host, animate) {
+  if (animate === false || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return false;
+  if (animate === true) return true;
+  const v = pageVisit();
+  if (v.back) return false;
+  if (v.id !== drawnOn) { drawnOn = v.id; drawn.clear(); }
+  const key = host.id || (host.parentNode ? [...host.parentNode.children].indexOf(host) : 0);
+  if (drawn.has(key)) return false;
+  drawn.add(key);
+  return true;
+}
+/** Bis das Diagramm ins Bild kommt, bleibt es leer (chart-wait), dann zeichnet es sich (chart-in, app.css) */
+function drawIn(host) {
+  host.dataset.once = 'chart-wait chart-in'; // im Abzug fuers Zurueckwischen steht es fertig da (router.js)
+  host.classList.add('chart-wait');
+  const go = () => {
+    host.classList.remove('chart-wait');
+    host.classList.add('chart-in');
+    setTimeout(() => { host.classList.remove('chart-in'); delete host.dataset.once; }, 1500);
+  };
+  if (typeof IntersectionObserver === 'undefined') { requestAnimationFrame(go); return; }
+  const io = new IntersectionObserver((list) => {
+    if (!list.some((e) => e.isIntersecting)) return;
+    io.disconnect();
+    go();
+  }, { threshold: 0.4 });
+  io.observe(host);
+}
+/** Anteil 0–1 als Verzoegerung beim Einzeichnen (Punkte folgen der Linie, Balken wachsen nacheinander) */
+const lag = (f) => ` style="--d:${Math.round(clamp(f, 0, 1) * 100) / 100}"`;
 
 /** Gemeinsame Bedienung: Tippen/Ziehen -> pick(x), Tipp ausserhalb -> hide() */
 function interact(host, { pick, hide, render }) {
@@ -141,6 +181,7 @@ function yAxis(ticks, fmt) {
  */
 export function lineChart(host, cfg) {
   const o = { height: 190, yFormat: (v) => fmtNum(v, 1), valueFormat: null, unit: '', zeroBased: false, snap: 0, empty: 'Noch keine Daten', label: 'Diagramm', ...cfg };
+  const anim = wantsDrawIn(host, cfg.animate);
   host.classList.add('chart', 'no-sheet-drag');
   let geo = null;
 
@@ -185,7 +226,7 @@ export function lineChart(host, cfg) {
     // Hintergrund: Ziellinie, dann duenne Verbindungslinien – Daten liegen darueber
     if (o.goal) { const gy = r1(sy(o.goal.y)); svg += `<line class="goal" x1="${x0}" x2="${x1}" y1="${gy}" y2="${gy}"/>`; }
     series.filter((s) => s.connect && s.points.length > 1).forEach((s) => {
-      svg += `<path class="line connect" d="${s.points.map((p, i) => `${i ? 'L' : 'M'}${r1(sx(+p.x))},${r1(sy(p.y))}`).join('')}"/>`;
+      svg += `<path class="line connect" pathLength="1" d="${s.points.map((p, i) => `${i ? 'L' : 'M'}${r1(sx(+p.x))},${r1(sy(p.y))}`).join('')}"/>`;
     });
 
     series.forEach((s) => {
@@ -198,13 +239,14 @@ export function lineChart(host, cfg) {
           const [px, py] = pts[i - 1];
           if (s.points[i].gap) { dashed += `M${px},${py}L${x},${y}`; solid += `M${x},${y}`; } else solid += `L${x},${y}`;
         });
-        svg += `<path class="line ${cls}" d="${solid}"/>`;
+        svg += `<path class="line ${cls}" pathLength="1" d="${solid}"/>`; // pathLength: zum Einzeichnen (app.css)
         if (dashed) svg += `<path class="line ${cls} dashed" d="${dashed}"/>`;
       }
       const dots = s.dots || (s.line === false || pts.length <= 24 ? 'all' : 'last');
       const rad = s.line === false ? 3 : 4;
-      if (dots === 'all') svg += pts.map(([x, y]) => `<circle class="dot ${cls}" cx="${x}" cy="${y}" r="${rad}"/>`).join('');
-      else if (dots === 'last') { const [x, y] = pts[pts.length - 1]; svg += `<circle class="dot ${cls}" cx="${x}" cy="${y}" r="${rad}"/>`; }
+      const at = (x) => lag((x - x0) / Math.max(1, x1 - x0));
+      if (dots === 'all') svg += pts.map(([x, y]) => `<circle class="dot ${cls}" cx="${x}" cy="${y}" r="${rad}"${at(x)}/>`).join('');
+      else if (dots === 'last') { const [x, y] = pts[pts.length - 1]; svg += `<circle class="dot ${cls}" cx="${x}" cy="${y}" r="${rad}"${at(x)}/>`; }
     });
     svg += `<line class="cross" x1="0" x2="0" y1="${y0}" y2="${y1}" visibility="hidden"/><g class="focus"></g></svg>`;
     host.innerHTML = `${svg}<div class="chart-tip" hidden></div>${legendHTML(series)}`;
@@ -242,6 +284,7 @@ export function lineChart(host, cfg) {
 
   let ctl = null;
   render();
+  if (anim && geo) drawIn(host);
   ctl = interact(host, { pick, hide, render });
   ctl.setWidth(Math.round(host.clientWidth));
   return { update(next) { Object.assign(o, next); render(); }, destroy: () => ctl.destroy() };
@@ -255,6 +298,7 @@ export function lineChart(host, cfg) {
  */
 export function barChart(host, cfg) {
   const o = { height: 170, yFormat: (v) => fmtNum(v, 0), valueFormat: null, unit: '', band: null, bandLabel: '', labelHl: true, empty: 'Noch keine Daten', label: 'Balkendiagramm', ...cfg };
+  const anim = wantsDrawIn(host, cfg.animate);
   host.classList.add('chart', 'no-sheet-drag');
   let geo = null;
 
@@ -299,13 +343,13 @@ export function barChart(host, cfg) {
       if (v <= 0) return;
       const cx = x0 + slot * (i + 0.5), x = cx - bw / 2, top = sy(v), h = y1 - top;
       const rr = Math.min(4, bw / 2, h);
-      svg += `<path class="bar ${b.hl ? 'hl' : ''}" data-i="${i}" d="M${r1(x)},${y1}V${r1(top + rr)}Q${r1(x)},${r1(top)} ${r1(x + rr)},${r1(top)}H${r1(x + bw - rr)}Q${r1(x + bw)},${r1(top)} ${r1(x + bw)},${r1(top + rr)}V${y1}Z"/>`;
+      svg += `<path class="bar ${b.hl ? 'hl' : ''}" data-i="${i}"${lag(n > 1 ? i / (n - 1) : 0)} d="M${r1(x)},${y1}V${r1(top + rr)}Q${r1(x)},${r1(top)} ${r1(x + rr)},${r1(top)}H${r1(x + bw - rr)}Q${r1(x + bw)},${r1(top)} ${r1(x + bw)},${r1(top + rr)}V${y1}Z"/>`;
       if (b.hl && o.labelHl) {
         // Wert ueber dem hervorgehobenen Balken – am Rand nach innen geschoben, damit nichts abgeschnitten wird
         const txt = (o.hlFormat || fmtV)(v);
         const half = (txt.length * 6.8) / 2;
         const tx = clamp(cx, x0 + half, width - half);
-        svg += `<text class="val" x="${r1(tx)}" y="${r1(top - 6)}" text-anchor="middle">${esc(txt)}</text>`;
+        svg += `<text class="val"${lag(1)} x="${r1(tx)}" y="${r1(top - 6)}" text-anchor="middle">${esc(txt)}</text>`;
       }
     });
     svg += '</svg>';
@@ -333,6 +377,7 @@ export function barChart(host, cfg) {
 
   let ctl = null;
   render();
+  if (anim && geo) drawIn(host);
   ctl = interact(host, { pick, hide, render });
   ctl.setWidth(Math.round(host.clientWidth));
   return { update(next) { Object.assign(o, next); render(); }, destroy: () => ctl.destroy() };

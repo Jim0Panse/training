@@ -31,6 +31,9 @@ import * as exerciseEdit from './views/exercise-edit.js';
 import * as sport from './views/sport.js';
 import * as plan from './views/plan.js';
 import * as planEvent from './views/plan-event.js';
+import * as templates from './views/templates.js';
+import * as templateDetail from './views/template-detail.js';
+import * as sandbox from './views/sandbox.js';
 
 export { APP_VERSION } from './version.js';
 
@@ -42,6 +45,9 @@ defineRoutes([
   { pattern: '/sport', view: sport, tab: 'start' },
   { pattern: '/wochenplan', view: plan, tab: 'start' },
   { pattern: '/wochenplan/turnier', view: planEvent, tab: 'start' },
+  { pattern: '/workouts', view: templates, tab: 'start' },
+  { pattern: '/workouts/:id', view: templateDetail, tab: 'start' },
+  { pattern: '/testbereich', view: sandbox, tab: 'start' },
   { pattern: '/vorlage/:id', view: templateEdit, tabbar: false },
   { pattern: '/workout', view: activeWorkout, tabbar: false },
   { pattern: '/zusammenfassung/:id', view: summary, tabbar: false },
@@ -74,6 +80,7 @@ async function main() {
   }
   applyTheme(db.state.settings.theme);
   renderTabbar(document.getElementById('tabbar'));
+  if (db.inSandbox) showSandbox();
   initSlothTalk(); // Faultier antippen -> Spruch
   initSlothMotion(); // Faultiere schwingen beim Scrollen mit
   initSeg(); // Segment-Umschalter: gleitender, ziehbarer Knopf
@@ -117,6 +124,16 @@ async function main() {
   window.addEventListener('pagehide', () => db.flushAll());
 
   registerServiceWorker();
+}
+
+// ---------- Testbereich ----------
+// Eigene Datenbank mit Beispieldaten (views/sandbox.js): ein orangefarbener Rahmen um den Bildschirm und eine
+// Marke auf der Tableiste, die zur Seite „Testbereich“ fuehrt. Das Faultier traegt die dort gewaehlte Jahreszeit.
+function showSandbox() {
+  document.body.classList.add('sandbox');
+  document.body.insertAdjacentHTML('beforeend', '<div class="sandbox-frame" aria-hidden="true"></div>');
+  document.getElementById('tabbar').insertAdjacentHTML('beforeend', `<a class="sandbox-pill" href="#/testbereich">${icon('flask')}Testbereich</a>`);
+  sandbox.applySandboxSeason();
 }
 
 // ---------- Service Worker / Updates ----------

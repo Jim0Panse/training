@@ -75,7 +75,7 @@ export async function generateTestData({ weeks = 12 } = {}) {
   return { sessions: sessions.length, bodyweight: bodyweight.length };
 }
 
-function makeSession(t, start, kgOf) {
+export function makeSession(t, start, kgOf = new Map()) {
   let clock = start.getTime() + irand(6, 10) * 60e3; // Aufwaermen
   let warmupDone = false;
   const items = [];

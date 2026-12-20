@@ -87,8 +87,37 @@ export function slotMuscles(s, sp = sport()) {
 export const intensityLabel = (v) => (INTENSITY.find(([k]) => k === v) || INTENSITY[1])[1];
 
 // ---------- Spiele und Turniere ----------
+// Zwei Arten: 'spiel' (ein Abend) und 'turnier' (ganzer Tag, bis 3 Tage, macht die Woche zur Turnierwoche).
+// Wie die grosse Art heisst, haengt vom Sport ab (data/sports.js, events): Turnier, Wettkampf oder Rennen.
+// Laeufer und Schwimmer kennen keine Spiele, dort gibt es nur die grosse Art.
+const BIG = {
+  turnier: { one: 'Turnier', many: 'Turniere', week: 'Turnierwoche', weeks: 'Turnierwochen' },
+  wettkampf: { one: 'Wettkampf', many: 'Wettkämpfe', week: 'Wettkampfwoche', weeks: 'Wettkampfwochen', m: true },
+  rennen: { one: 'Rennen', many: 'Rennen', week: 'Rennwoche', weeks: 'Rennwochen' },
+};
+/**
+ * Bezeichnungen der Termine fuer den Sport: title (Abschnitt im Wochenplan), add (Knopf), kinds (Arten zur
+ * Wahl), first (Vorgabe fuer neue Termine), big (Name der grossen Art), week/weeks (Turnierwoche).
+ * Eigene Sportarten: Spiele und Turniere.
+ */
+export function eventWords(sp = sport()) {
+  const p = presetOf(sp);
+  const term = (p && p.events) || null;
+  const big = BIG[term] || BIG.turnier;
+  const games = !term || term === 'spiel' || term === 'turnier'; // gibt es Spiele?
+  const title = term === 'spiel' ? 'Spiele' : term ? big.many : 'Spiele und Turniere';
+  const one = term === 'spiel' ? 'Spiel' : term ? big.one : 'Spiel oder Turnier';
+  return {
+    title, one, add: `${one} eintragen`, big: big.one, bigM: !!big.m, week: big.week, weeks: big.weeks,
+    kinds: games ? ['spiel', 'turnier'] : ['turnier'],
+    first: term === 'spiel' ? 'spiel' : 'turnier',
+  };
+}
 export const EVENT_KIND = { spiel: 'Spiel', turnier: 'Turnier' };
-export const eventKind = (e) => EVENT_KIND[e.kind] || EVENT_KIND.turnier;
+/** „Spiel“ oder die grosse Art des Sports („Turnier“, „Wettkampf“, „Rennen“) */
+export const eventKind = (e) => (e && e.kind === 'spiel' ? EVENT_KIND.spiel : eventWords().big);
+/** „nächstes Training“, „nächstes Spiel“, „nächster Wettkampf“ (e: Termin oder null fuer ein Training) */
+export const nextText = (e) => (e && e.kind !== 'spiel' && eventWords().bigM ? `nächster ${eventKind(e)}` : `nächstes ${e ? eventKind(e) : 'Training'}`);
 const savedEvents = () => (Array.isArray(db.state.settings.sportEvents) ? db.state.settings.sportEvents : []);
 /** Alle Termine, der frueheste zuerst; ohne Hauptsport keine (sie bleiben aber gespeichert) */
 export function sportEvents() {

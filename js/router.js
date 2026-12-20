@@ -20,6 +20,7 @@ let viewEl = null;
 let current = null;
 let token = 0;
 let lastPath = null;
+let visit = { id: 0, back: false }; // gezeigte Seite: Nummer des Aufrufs, und ob man zu ihr zurueckgekehrt ist
 const STORE = 'training-stack'; // sessionStorage: Stapel ueber ein Neuladen (z. B. Update) retten
 const SNAPS = 6;                // so viele Abzuege bleiben hoechstens im Speicher
 
@@ -263,6 +264,8 @@ export function forgetPage(hash) {
 
 /** Fuer jeden Abzug einer Seite im Stapel fn(element): z. B. um die Koerperfigur darin zu tauschen. */
 export function eachSnapshot(fn) { stack.forEach((e) => { if (e.snap) fn(e.snap.el); }); }
+/** Die gezeigte Seite: { id: Nummer des Aufrufs, back: zu ihr zurueckgekehrt } (fuer Bewegungen nur beim ersten Oeffnen) */
+export const pageVisit = () => visit;
 
 /** Aktuelle Ansicht neu zeichnen (z. B. nach Datenimport). */
 export function rerender() { render({ keepScroll: true }); }
@@ -388,6 +391,7 @@ async function draw({ keepScroll = false, isBack = false } = {}) {
   document.body.classList.toggle('no-tabbar', m.route.tabbar === false);
   if (m.route.tab) setActiveTab(m.route.tab);
 
+  visit = { id: my, back: !!isBack };
   let cleanup = null;
   try {
     cleanup = await m.route.view.render(viewEl, m.params, { isBack });
@@ -420,6 +424,9 @@ let swallowClick = false;
 function snapshot() {
   const el = viewEl.cloneNode(true);
   el.removeAttribute('id');
+  // Einmalige Bewegungen (Diagramm zeichnet sich, Kachel fuellt sich, Muskeln atmen) spielen im Abzug nicht
+  // noch einmal: Solche Elemente nennen ihre Klassen dafuer in data-once
+  el.querySelectorAll('[data-once]').forEach((n) => { n.classList.remove(...n.dataset.once.split(' ')); n.removeAttribute('data-once'); });
   const offs = [];
   viewEl.querySelectorAll('*').forEach((n, i) => { if (n.scrollTop || n.scrollLeft) offs.push([i, n.scrollTop, n.scrollLeft]); });
   const bar = document.getElementById('tabbar');

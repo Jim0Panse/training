@@ -7,10 +7,11 @@
 import { pageHead } from '../components/header.js';
 import { sloth } from '../components/sloth.js';
 import { bodyCardInner, getBodyMode, setBodyMode } from '../components/body-card.js';
+import { breathe } from '../components/body-map.js';
 import { openBodyweight, openQuickWeight } from '../components/bodyweight-sheet.js';
 import { sportCard, bindSportCard } from '../components/sport-card.js';
 import { planCard } from '../components/plan-parts.js';
-import { todayPlan, hasPlan } from '../lib/plan.js';
+import { todayPlan, hasPlan, weekPlan } from '../lib/plan.js';
 import { startWorkout, runningIcon, runningText } from '../lib/workout.js';
 import { templateMinutes, fmtEstimate } from '../lib/estimate.js';
 import { sport, doneEntries, eventKind, weekdayIdx, WEEKDAYS } from '../lib/sport.js';
@@ -66,6 +67,26 @@ function bannersHTML() {
   return out;
 }
 
+/**
+ * Woche geschafft: Alle Workouts, die der Wochenplan fuer diese Woche vorsieht, sind erledigt. Dann ist die Kachel
+ * „Diese Woche“ gruen mit Haken; beim ersten Mal (einmal je Woche) fuellt sie sich sanft von unten.
+ */
+function weekDone(now = new Date()) {
+  if (!hasPlan()) return false;
+  const wp = weekPlan(now, now);
+  return wp.slots.length > 0 && wp.slots.every((s) => s.done);
+}
+const DONE_KEY = db.localKey('training-week-done');
+/** true nur beim ersten Mal in dieser Woche */
+function firstDone(now = new Date()) {
+  const week = dateKey(startOfWeek(now));
+  try {
+    if (localStorage.getItem(DONE_KEY) === week) return false;
+    localStorage.setItem(DONE_KEY, week);
+  } catch (e) { return false; }
+  return true;
+}
+
 function tilesHTML() {
   const l = latest();
   const ch = avgChange(7);
@@ -94,6 +115,9 @@ function tilesHTML() {
   const played = sp ? doneEntries(startOfWeek(new Date()).getTime(), addDays(startOfWeek(new Date()), 7).getTime()).length : 0;
   const sportLine = played ? `<div class="tile-line"><i class="pt sport"></i><span>${played}× ${esc(sp.name)}</span></div>` : '';
 
+  const done = weekDone();
+  const fill = done && firstDone() ? 'fill-anim' : '';
+
   // Das Faultier liegt neben dem Link (Antippen = Spruch, nicht Statistik); ab 10 Workouts braucht die Zahl den Platz.
   return `
     <div class="card tile bw-tile">
@@ -103,8 +127,9 @@ function tilesHTML() {
       ${lines}${enter}
     </div>
     <div class="tile-wrap">
-      <a class="card card-tap tile" href="#/statistik/woche" data-zoom="woche">
-        <span class="tile-head">${icon('calendar')}<span>Diese Woche</span></span>
+      <a class="card card-tap tile ${done ? 'week-done' : ''} ${fill}" href="#/statistik/woche" data-zoom="woche"${fill ? ' data-once="fill-anim"' : ''}>
+        ${done ? '<span class="tile-fill" aria-hidden="true"></span>' : ''}
+        <span class="tile-head">${icon(done ? 'check' : 'calendar')}<span>Diese Woche</span>${done ? '<span class="sr-only">: Woche geschafft</span>' : ''}</span>
         <span class="big-md"><span data-roll="wk-n">${w.count}</span><span class="unit">${w.count === 1 ? 'Workout' : 'Workouts'}</span></span>
         ${weekLine}
         ${sportLine}
@@ -237,6 +262,7 @@ export function render(root) {
       mode = b.dataset.bodymode;
       setBodyMode(mode);
       card.innerHTML = bodyCardInner(mode);
+      if (mode === 'recovery') breathe(card); // erholte Muskeln atmen einmal
     }),
     on(root, 'click', '[data-bw]', () => openBodyweight()),
     on(root, 'click', '[data-bw-today]', () => openQuickWeight()),

@@ -65,6 +65,7 @@ const P = {
   warn: '<path d="M12 4.5l8.5 15h-17z"/><path d="M12 10.5v4M12 17.3v.1"/>',
   lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',
   bolt: '<path d="M13 3L5.5 13.5H12L11 21l7.5-10.5H12z"/>',
+  flask: '<path d="M9.5 3.5h5M10.5 3.5v5.2L5.2 17.6A2 2 0 0 0 6.9 20.5h10.2a2 2 0 0 0 1.7-2.9L13.5 8.7V3.5"/><path d="M7.8 14h8.4"/>',
   repeat: '<path d="M4.5 12V10a4 4 0 0 1 4-4h11M16.5 3l3 3-3 3M19.5 12v2a4 4 0 0 1-4 4h-11M7.5 21l-3-3 3-3"/>',
   volume: '<path d="M4.5 9.5h3.5L12.5 5.5v13L8 14.5H4.5z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>',
   shortcut: '<rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="M9 9l6 6M15 9v6H9"/>',

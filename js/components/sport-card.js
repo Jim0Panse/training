@@ -7,7 +7,7 @@
 // - sonst: naechster Termin und wann zuletzt, ohne Knoepfe                                  (unten)
 // Nachtragen geht auf der Seite „Hauptsport“. Die ganze Karte fuehrt dorthin (geht aus der Karte auf).
 
-import { sport, sportLog, cardState, logSport, removeSportEntry, restoreSportEntry, dayLabel, entryStart, entryEnd, sportIcon, occText, slotOf, eventKind } from '../lib/sport.js';
+import { sport, sportLog, cardState, logSport, removeSportEntry, restoreSportEntry, dayLabel, entryStart, entryEnd, sportIcon, occText, slotOf, eventKind, nextText } from '../lib/sport.js';
 import { fmtRelDay, fmtTime, fromKey, dateKey } from '../lib/format.js';
 import { on, esc, toast } from '../lib/dom.js';
 import { undoBar } from './undo.js';
@@ -17,6 +17,7 @@ const btn = (act, label, primary, o) => `<button class="btn btn-sm ${primary ? '
 /** „beim Training“, „beim Spiel“ oder „beim Turnier“ */
 const atWhat = (slot) => `beim ${slot && slot.event ? eventKind(slot.event) : 'Training'}`;
 const unitName = (o) => (o.slot && (o.slot.name || '').trim()) || '';
+const cap = (t) => t[0].toUpperCase() + t.slice(1);
 
 /** -> { top: true, wenn die Karte heute etwas fragt (steht dann oben), html } */
 export function sportCard(now = new Date()) {
@@ -58,7 +59,7 @@ export function sportCard(now = new Date()) {
       const last = l ? `zuletzt ${fmtRelDay(fromKey(l.date), now)}` : '';
       if (nx) {
         const n = unitName(nx);
-        q = `Nächstes ${nx.slot.event ? eventKind(nx.slot.event) : 'Training'}: ${dayLabel(nx.startAt, now)}`;
+        q = `${cap(nextText(nx.slot.event))}: ${dayLabel(nx.startAt, now)}`;
         sub = [n, occText(nx), last].filter(Boolean).join('\u2003');
       } else if ((sp.schedule || []).length) {
         q = 'Kein Training in den nächsten Tagen';

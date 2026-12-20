@@ -1,6 +1,7 @@
 // Wochenplan: eine Woche von Montag bis Sonntag, Workouts mit festem Tag und die Trainingszeiten, Spiele und
 // Turniere des Hauptsports zusammen; Pfeile oder Wischen fuehren in spaetere Wochen. Tipp auf einen Tag oeffnet
-// sein Blatt zum Planen. Darunter Spiele und Turniere und, sobald ein Workout eingeplant ist, die Bewertung: in normalen Wochen nach der
+// sein Blatt zum Planen. Darunter eine Zeile zu allen Workouts (views/workouts.js), die Spiele oder Turniere
+// (Wort je nach Sport, nur mit Hauptsport) und, sobald ein Workout eingeplant ist, die Bewertung: in normalen Wochen nach der
 // Muskelbalance (lib/plan.js), vor einem Spiel oder Turnier die Frage, ob man bis dahin erholt ist.
 
 import * as db from '../db.js';
@@ -11,8 +12,8 @@ import { boxHTML, bits, slotHTML, unitHTML, dayRowHTML, openDaySheet, conflictsH
 import { openEventSheet } from '../components/event-sheet.js';
 import { analyzePlan, analyzeWeek, weekPlan, planStatus, isOver, hasPlan, hasEventPlan, workoutsOn, nameList, PLAN_COUNT_LABEL } from '../lib/plan.js';
 import { byNeed, topFindings } from '../lib/balance.js';
-import { sport, sportEvents, eventTitle, eventEnd, weekdayIdx, WEEKDAYS } from '../lib/sport.js';
-import { isoWeek, dateKey, fromKey, startOfWeek, addDays, dayDiff, fmtDateShort, fmtDayMonthShort } from '../lib/format.js';
+import { sport, sportEvents, eventTitle, eventEnd, eventWords, weekdayIdx, WEEKDAYS } from '../lib/sport.js';
+import { dateKey, fromKey, startOfWeek, addDays, dayDiff, fmtDateShort, fmtDayMonthShort } from '../lib/format.js';
 import { pager } from '../lib/pager.js';
 import { on, esc, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
@@ -37,8 +38,9 @@ const inWeeks = (week) => { const n = dayDiff(startOfWeek(new Date()), week) / 7
 function eventWeekHTML(wp) {
   if (!wp.eventWeek) return '';
   const own = hasEventPlan();
+  const W = eventWords();
   return `<a class="card card-tap plan-ev" href="#/wochenplan/turnier">${boxHTML('event', false)}
-      <span class="grow"><span class="row-title">Turnierwoche</span><span class="row-sub">${own ? 'Es gilt dein Plan für Turnierwochen.' : 'Noch gilt dein normaler Plan.'}</span></span>
+      <span class="grow"><span class="row-title">${esc(W.week)}</span><span class="row-sub">${own ? `Es gilt dein Plan für ${esc(W.weeks)}.` : 'Noch gilt dein normaler Plan.'}</span></span>
       <span class="plan-take">${own ? 'Ändern' : 'Festlegen'}</span></a>`;
 }
 
@@ -47,16 +49,29 @@ function weekHTML(wp, now) {
     { date: wp.days[i].date, today: wp.current && i === weekdayIdx(now) })).join('');
 }
 
+// ---------- Workouts ----------
+/** Eine Zeile zu allen Workouts: was es gibt, ansehen und bearbeiten (views/workouts.js) */
+function libraryHTML() {
+  const list = db.state.templates;
+  const names = list.slice(0, 3).map((t) => t.name);
+  const sub = !list.length ? 'Noch keine angelegt'
+    : `${names.join(', ')}${list.length > 3 ? ` und ${list.length - 3} ${list.length - 3 === 1 ? 'weiteres' : 'weitere'}` : ''}`;
+  return `<div class="list plan-lib"><a class="row" href="#/workouts" data-zoom="workouts">${boxHTML('gym', false)}
+      <span class="grow"><span class="row-title">Deine Workouts</span><span class="row-sub">${esc(sub)}</span></span>
+      ${list.length ? `<span class="row-value">${list.length}</span>` : ''}${icon('chevronRight', 'chev')}</a></div>`;
+}
+
 // ---------- Spiele und Turniere ----------
 function eventsHTML(now) {
+  const W = eventWords();
   const list = sportEvents().filter((e) => eventEnd(e) >= dateKey(now));
   const rows = list.map((e) => `<button class="row" type="button" data-event="${esc(e.id)}">${boxHTML('event', false)}
       <span class="grow"><span class="row-title">${esc(eventTitle(e))}</span><span class="row-sub">${bits([
     `${fmtDateShort(fromKey(e.date))}${e.days > 1 ? ` bis ${fmtDateShort(fromKey(eventEnd(e)))}` : ''}`, `${e.start}–${e.end} Uhr`, (e.place || '').trim()])}</span></span>${icon('chevronRight', 'chev')}</button>`).join('');
   const days = WEEKDAYS.filter((_, i) => workoutsOn(i, 'event').length);
   return `<div class="list">${rows}
-      <button class="row add-row" type="button" data-event-add>${icon('plus')}<span class="grow">Spiel oder Turnier eintragen</span></button>
-      <a class="row" href="#/wochenplan/turnier"><span class="grow"><span class="row-title">Plan für Turnierwochen</span><span class="row-sub">${
+      <button class="row add-row" type="button" data-event-add>${icon('plus')}<span class="grow">${esc(W.add)}</span></button>
+      <a class="row" href="#/wochenplan/turnier"><span class="grow"><span class="row-title">Plan für ${esc(W.weeks)}</span><span class="row-sub">${
   !hasEventPlan() ? 'Noch nicht festgelegt' : days.length ? `Workouts am ${nameList(days, 7)}` : 'Ohne Workouts'}</span></span>${icon('chevronRight', 'chev')}</a>
     </div>`;
 }
@@ -126,15 +141,15 @@ export function render(root, params, { isBack } = {}) {
       ${topbar({ title: 'Wochenplan', back: '#/start' })}
       <div class="week-nav">
         <button class="icon-btn" data-week="-1" ${canGo(-1) ? '' : 'disabled'} aria-label="Vorherige Woche">${icon('chevronLeft')}</button>
-        <div class="label"><strong>${inWeeks(week)}</strong><span>KW ${isoWeek(week).week}\u2003${fmtDayMonthShort(week)} – ${fmtDayMonthShort(addDays(week, 6))}</span></div>
+        <div class="label"><strong>${inWeeks(week)}</strong><span>${fmtDayMonthShort(week)} – ${fmtDayMonthShort(addDays(week, 6))}</span></div>
         <button class="icon-btn" data-week="1" ${canGo(1) ? '' : 'disabled'} aria-label="Nächste Woche">${icon('chevronRight')}</button>
       </div>
       ${eventWeekHTML(wp)}
       <div class="list plan-week">${weekHTML(wp, now)}</div>
       <p class="st-period plan-sum">${esc(summaryText(wp))}</p>
-      <p class="field-hint set-hint">${hasPlan() ? 'Tippe auf einen Tag, um ihn zu planen. ' + (wp.mode === 'event' ? 'Die Workouts gelten dann in jeder Turnierwoche.' : 'Workouts und Trainingszeiten gelten jede Woche.') : 'Tippe auf einen Tag und wähle, was du dann trainierst. Der Plan gilt jede Woche.'}</p>
-      <h2 class="section-title">Spiele und Turniere</h2>
-      ${eventsHTML(now)}
+      ${hasPlan() ? '' : '<p class="field-hint set-hint">Tippe auf einen Tag und wähle, was du dann trainierst. Der Plan gilt jede Woche.</p>'}
+      ${libraryHTML()}
+      ${sport() ? `<h2 class="section-title">${esc(eventWords().title)}</h2>${eventsHTML(now)}` : ''}
       ${rating}`;
   };
   // Nur die Seite selbst neu zeichnen, die Scrollposition bleibt

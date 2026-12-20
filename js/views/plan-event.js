@@ -7,8 +7,8 @@ import { topbar } from '../components/header.js';
 import { confirmSheet } from '../components/sheet.js';
 import { dayRowHTML, slotHTML, unitHTML, openDaySheet } from '../components/plan-parts.js';
 import { hasEventPlan, createEventPlan, removeEventPlan, daySlots, sportUnitsOn, planDays } from '../lib/plan.js';
-import { WEEKDAYS } from '../lib/sport.js';
-import { on } from '../lib/dom.js';
+import { WEEKDAYS, eventWords } from '../lib/sport.js';
+import { on, esc } from '../lib/dom.js';
 import { undoBar } from '../components/undo.js';
 import { icon } from '../lib/icons.js';
 
@@ -16,14 +16,15 @@ export function render(root) {
   root.classList.add('has-topbar');
   const draw = () => {
     const normal = db.state.templates.some((t) => planDays(t).length);
+    const W = eventWords(), weeks = esc(W.weeks), big = esc(W.big);
     root.innerHTML = `
-      ${topbar({ title: 'Turnierwochen', back: '#/wochenplan' })}
+      ${topbar({ title: W.weeks, back: '#/wochenplan' })}
       ${hasEventPlan() ? `
-        <p class="plan-lead">Diese Workouts gelten in jeder Turnierwoche statt deines normalen Plans.</p>
+        <p class="plan-lead">Diese Workouts gelten in jeder ${esc(W.week)} statt deines normalen Plans.</p>
         <div class="list plan-week mt-12">${WEEKDAYS.map((_, i) => dayRowHTML(i, [...daySlots(i, 'event').map(slotHTML), ...sportUnitsOn(i).map((s) => unitHTML({ s }))])).join('')}</div>
-        <p class="field-hint set-hint">Tippe auf einen Tag, um ihn zu ändern. Ob du bis zum Turnier erholt bist, siehst du im Wochenplan in der jeweiligen Woche.</p>
-        <button class="btn btn-text danger mt-8" type="button" data-ep-del>${icon('trash')}Plan für Turnierwochen löschen</button>`
-      : `<div class="card empty bal-empty">${icon('trophy')}<strong>Eigener Plan für Turnierwochen</strong>Lege fest, was du trainierst, wenn am Ende der Woche ein Turnier ansteht, zum Beispiel weniger Beine. In Turnierwochen gilt dann von selbst dieser Plan.
+        <p class="field-hint set-hint">Tippe auf einen Tag, um ihn zu ändern. Ob du bis zum ${big} erholt bist, siehst du im Wochenplan in der jeweiligen Woche.</p>
+        <button class="btn btn-text danger mt-8" type="button" data-ep-del>${icon('trash')}Plan für ${weeks} löschen</button>`
+      : `<div class="card empty bal-empty">${icon('trophy')}<strong>Eigener Plan für ${weeks}</strong>Lege fest, was du trainierst, wenn am Ende der Woche ein ${big} ansteht, zum Beispiel weniger Beine. In ${weeks} gilt dann von selbst dieser Plan.
           <div class="stack-sm mt-16">${normal ? '<button class="btn" type="button" data-ep="copy">Normalen Plan anpassen</button>' : ''}
             <button class="btn ${normal ? 'btn-secondary' : ''}" type="button" data-ep="empty">Leer beginnen</button></div></div>`}`;
   };
@@ -33,7 +34,7 @@ export function render(root) {
     on(root, 'click', '[data-ep]', (e, b) => createEventPlan(b.dataset.ep === 'copy')),
     on(root, 'click', '[data-day]', (e, b) => openDaySheet(Number(b.dataset.day), { mode: 'event' })),
     on(root, 'click', '[data-ep-del]', async () => {
-      const ok = await confirmSheet({ title: 'Plan für Turnierwochen löschen?', message: 'In Turnierwochen gilt dann wieder dein normaler Plan. Deine Workouts, Spiele und Turniere bleiben.', confirm: 'Löschen', danger: true });
+      const ok = await confirmSheet({ title: `Plan für ${eventWords().weeks} löschen?`, message: `In ${eventWords().weeks} gilt dann wieder dein normaler Plan. Deine Workouts und Termine bleiben.`, confirm: 'Löschen', danger: true });
       if (!ok) return;
       undoBar('Plan gelöscht', await removeEventPlan());
     }),
