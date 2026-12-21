@@ -13,7 +13,7 @@ import { sessionVolume, sessionWorkSets, sessionDuration, exerciseSeries, e1rmTr
 import { analyzeBalance, topFindings, waitText, byNeed } from '../lib/balance.js';
 import { findingHTML, stripHTML } from '../components/balance-parts.js';
 import {
-  fmtNum, fmtInt, fmtVolume, fmtDuration, fmtPct, fmtDayMonth, fmtDayMonthShort, fmtMonthShort, fmtMonthLong,
+  fmtNum, fmtInt, fmtVolume, toW, fromW, wu, weightUnit, fmtDuration, fmtPct, fmtDayMonth, fmtDayMonthShort, fmtMonthShort, fmtMonthLong,
   fmtMonthYear, isoWeek, startOfWeek, startOfMonth, startOfYear, addDays, addMonths,
 } from '../lib/format.js';
 import { on, esc } from '../lib/dom.js';
@@ -96,6 +96,7 @@ function timeHTML(min) {
   return `<span data-roll="st-h">${h}</span><span class="unit">h</span> <span data-roll="st-m">${m}</span><span class="unit">min</span>`;
 }
 function volumeHTML(kg) {
+  if (weightUnit() === 'lb') { const lb = toW(kg); return lb >= 100000 ? `<span data-roll="st-t">${fmtNum(lb / 1000, 0)}</span><span class="unit">k lbs</span>` : `<span data-roll="st-kg">${fmtInt(lb)}</span><span class="unit">lbs</span>`; }
   return kg >= 100000 ? `<span data-roll="st-t">${fmtNum(kg / 1000, 1)}</span><span class="unit">t</span>` : `<span data-roll="st-kg">${fmtInt(kg)}</span><span class="unit">kg</span>`;
 }
 
@@ -321,13 +322,15 @@ export function render(root, params = {}, { isBack } = {}) {
       </div>
       <div id="st-ex">${exercisesHTML(r, now)}</div>`; });
     const hasVolume = cd.bars.some((b) => b.value > 0);
+    const big = weightUnit() === 'lb' ? 'k lbs' : 't';
     chart = barChart(root.querySelector('#st-chart'), {
-      bars: hasVolume ? cd.bars : [],
+      // Balken in Tonnen bzw. in Tausend Pfund (k lbs)
+      bars: hasVolume ? cd.bars.map((b) => ({ ...b, value: toW(b.value) })) : [],
       height: 180,
       labelHl: cd.labelHl,
-      yFormat: (v, dec) => (v === 0 ? '0' : `${fmtNum(v, dec ?? 1, dec ?? 0)} t`),
-      valueFormat: (v) => fmtVolume(v * 1000),
-      hlFormat: (v) => (v >= 1 ? `${fmtNum(v, 1)} t` : `${fmtInt(v * 1000)} kg`),
+      yFormat: (v, dec) => (v === 0 ? '0' : `${fmtNum(v, dec ?? 1, dec ?? 0)} ${big}`),
+      valueFormat: (v) => fmtVolume(fromW(v) * 1000),
+      hlFormat: (v) => (v >= 1 ? `${fmtNum(v, 1)} ${big}` : `${fmtInt(v * 1000)} ${wu()}`),
       empty: 'Noch kein Volumen in diesem Zeitraum',
       label: cd.title,
       ...(grow === true ? { animate: true } : {}),

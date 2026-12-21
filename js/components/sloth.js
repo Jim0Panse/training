@@ -17,7 +17,6 @@
 // slothHead(el) -> Kopfmitte auf dem Bildschirm (fuer die Sprechblase)
 // logoSVG({ maskable }) -> App-Icon (strahlendes Faultier mit Hantel), Vorlage fuer icons/logo.svg
 
-import { skinOn } from '../lib/skin.js';
 
 const C = {
   fur: '#A27B59', furD: '#835F45', furL: '#C7A27D',
@@ -300,7 +299,7 @@ const POSES = {
 export function sloth(pose = 'hang', { cls = '', quotes = pose === 'lift' ? 'reward' : 'motivate' } = {}) {
   const p = POSES[pose] || POSES.hang;
   acc = season();
-  if (acc === 'xmas' && skinOn()) acc = ''; // Test-Design „Glut“: ohne Weihnachtsmuetze
+  if (acc === 'xmas') acc = ''; // Design „Glut“: ohne Weihnachtsmuetze
   const art = p.draw();
   acc = '';
   return `<svg class="sloth sloth-${pose}${cls ? ` ${cls}` : ''}" viewBox="${p.box}" role="button" tabindex="0"

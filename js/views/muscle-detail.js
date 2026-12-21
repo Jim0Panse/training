@@ -10,7 +10,7 @@ import { bodyMapHTML } from '../components/body-map.js';
 import { MUSCLE, muscleTarget } from '../data/muscles.js';
 import { weekSets, weeklySeries, recovery, RECOVERY_LABEL, doneWorkSets } from '../lib/muscle-load.js';
 import { exerciseSeries, exerciseRecords, e1rmTrend, setLabel, setE1rm, fmtSec, isWeighted } from '../lib/stats.js';
-import { fmtNum, fmtKg, fmtInt, fmtPct, fmtHours, fmtDM, isoWeek, addDays, startOfWeek, fmtDayMonthShort, fmtDateShort } from '../lib/format.js';
+import { fmtNum, fmtKg, fmtW, toW, wu, fmtInt, fmtPct, fmtHours, fmtDM, isoWeek, addDays, startOfWeek, fmtDayMonthShort, fmtDateShort } from '../lib/format.js';
 import { on, esc } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
@@ -29,7 +29,7 @@ function bestValue(ex, rec) {
     case 'zusatzgewicht_wdh': return rec.weight != null ? `+${fmtKg(rec.weight)}` : (rec.reps != null ? `${fmtInt(rec.reps)} Wdh.` : '–');
     case 'wdh': return rec.reps != null ? `${fmtInt(rec.reps)} Wdh.` : '–';
     case 'zeit': return rec.seconds != null ? fmtSec(rec.seconds) : '–';
-    case 'distanz_zeit': return rec.km != null ? `${fmtKg(rec.km)} km` : '–';
+    case 'distanz_zeit': return rec.km != null ? `${fmtNum(rec.km, 2)} km` : '–';
     default: return '–';
   }
 }
@@ -112,7 +112,7 @@ export function render(root, { id }) {
     const tableRow = (r) => `<button class="mt-row" type="button" data-ex="${esc(r.ex.id)}">
         <span class="mt-name"><span>${esc(r.ex.name)}</span><small>${r.role}${r.series.length ? `\u2003${r.series.length} ${r.series.length === 1 ? 'Einheit' : 'Einheiten'}` : ''}</small></span>
         <span class="mt-num">${esc(bestValue(r.ex, r.rec))}</span>
-        <span class="mt-num">${r.rec && r.rec.e1rm != null ? esc(fmtNum(r.rec.e1rm, 1)) : '–'}</span>
+        <span class="mt-num">${r.rec && r.rec.e1rm != null ? esc(fmtW(r.rec.e1rm, 1)) : '–'}</span>
         <span class="mt-num">${r.trend != null ? `<span class="trend ${r.trend >= 0 ? 'up' : 'down'}">${icon(r.trend >= 0 ? 'arrowUp' : 'arrowDown')}${esc(fmtPct(r.trend).replace(/^[+−]/, '').replace(' ', ' '))}</span>` : '–'}</span>
       </button>`;
 
@@ -157,7 +157,7 @@ export function render(root, { id }) {
             ? untrained.map(tableRow).join('')
             : `<button class="mt-more" type="button" data-more>${icon('chevronDown')}${untrained.length} weitere ${untrained.length === 1 ? 'Übung' : 'Übungen'} ohne Training</button>`) : ''}
         </div>
-        <p class="chart-foot">Gewichte in kg\u2003e1RM = geschätztes Maximalgewicht\u20034 Wo. = e1RM-Trend der letzten 4 Wochen</p>` : '<div class="card empty small">Keine Übung trainiert diesen Muskel.</div>'}
+        <p class="chart-foot">Gewichte in ${wu()}\u2003e1RM = geschätztes Maximalgewicht\u20034 Wo. = e1RM-Trend der letzten 4 Wochen</p>` : '<div class="card empty small">Keine Übung trainiert diesen Muskel.</div>'}
 
       ${candidates.length ? `
         <h2 class="section-title">Kraftverlauf</h2>
@@ -201,10 +201,10 @@ export function render(root, { id }) {
       line = lineChart(lh, {
         series: [{
           label: pick.ex.name,
-          points: pick.series.filter((x) => x.e1rm != null).map((x) => ({ x: x.date, y: Math.round(x.e1rm * 10) / 10, note: `Bester Satz ${setLabel(x.bestSet, pick.ex)}` })),
+          points: pick.series.filter((x) => x.e1rm != null).map((x) => ({ x: x.date, y: Math.round(toW(x.e1rm) * 10) / 10, note: `Bester Satz ${setLabel(x.bestSet, pick.ex)}` })),
         }],
         height: 170,
-        unit: 'kg',
+        unit: wu(),
         yFormat: (v, dec) => fmtNum(v, dec ?? 1, dec ?? 0),
         valueFormat: (v) => fmtNum(v, 1),
         tipDate: dateLabel,

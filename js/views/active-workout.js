@@ -27,7 +27,7 @@ import { stopwatchBar, unlockAudio } from '../components/stopwatch.js';
 import { lastPerformance, progressionHint, sessionRecords, sessionDuration, setLabel } from '../lib/stats.js';
 import { sessionItem, newSet, groupInfo, normalizeGroups, takeItem, presetWarmup, pauseWorkout, resumeWorkout, closeSession } from '../lib/workout.js';
 import { markFresh } from './summary.js';
-import { fmtClock, fmtKg, parseNum, numToInput } from '../lib/format.js';
+import { fmtClock, fmtKg, parseNum, numToInput, wu, wInput, parseW, stepKg, roundKg } from '../lib/format.js';
 import { remainingMinutes, totalMinutes } from '../lib/estimate.js';
 import { on, esc, debounce, toast } from '../lib/dom.js';
 import { swipeRows } from '../lib/swipe.js';
@@ -61,7 +61,11 @@ export function fieldValue(set, f) {
   if (f === 'min') return set.seconds != null ? Math.round((set.seconds / 60) * 100) / 100 : null;
   return set[f] ?? null;
 }
-export const fieldText = (v, f) => (v == null ? '' : (f === 'kg' || f === 'km' || f === 'min' ? numToInput(v) : String(v)));
+export const fieldText = (v, f) => (v == null ? '' : f === 'kg' ? wInput(v) : (f === 'km' || f === 'min' ? numToInput(v) : String(v)));
+/** Spaltenbeschriftung in der gewaehlten Gewichtseinheit („kg“ -> „lbs“) */
+export const colLabel = (l) => l.replace('kg', wu());
+/** Eingabe eines Felds lesen: Gewicht in der Anzeigeeinheit -> kg */
+export const parseField = (f, text) => (f === 'kg' ? parseW(text) : parseNum(text));
 
 const REP_BASED = ['gewicht_wdh', 'zusatzgewicht_wdh', 'wdh'];
 const WARM_CATS = ['kraft', 'plyometrie'];
@@ -119,8 +123,8 @@ function workKg(item, last) {
 /** Halbes Arbeitsgewicht, abgerundet auf den Steigerungsschritt (null ohne Arbeitsgewicht) */
 function halfKg(ex, ref) {
   if (!(ref > 0)) return null;
-  const step = ex.incrementKg || 2.5;
-  return Math.round(Math.max(step, Math.floor((ref * 0.5) / step + 1e-9) * step) * 100) / 100;
+  const step = stepKg(ex.incrementKg || 2.5);
+  return roundKg(Math.max(step, Math.floor((ref * 0.5) / step + 1e-9) * step));
 }
 
 /**
@@ -280,7 +284,7 @@ export function render(root, params, { isBack = false } = {}) {
 
   const setHeader = (tracking) => {
     const cols = COLS[tracking] || COLS.gewicht_wdh;
-    return `<div class="set-head"><span>Satz</span><span>Vorher</span>${cols.map(([f, l]) => `<span>${f ? l : ''}</span>`).join('')}<span>${icon('check')}</span></div>`;
+    return `<div class="set-head"><span>Satz</span><span>Vorher</span>${cols.map(([f, l]) => `<span>${f ? colLabel(l) : ''}</span>`).join('')}<button class="set-all" type="button" data-check-all aria-label="Alle Sätze abhaken">${icon('check')}</button></div>`;
   };
 
   /** Spalte „Vorher“: derselbe Satz (gleicher Index derselben Satzart) beim letzten Mal */
@@ -307,7 +311,7 @@ export function render(root, params, { isBack = false } = {}) {
       const phv = fieldText(fieldValue(ph, f), f);
       const mode = f === 'reps' || f === 'seconds' ? 'numeric' : 'decimal';
       return `<input class="set-in" data-f="${f}" type="text" inputmode="${mode}" autocomplete="off" enterkeyhint="${n < inputs ? 'next' : 'done'}"
-        value="${esc(fieldText(fieldValue(set, f), f))}" placeholder="${esc(phv || label)}" aria-label="${esc(label)}">`;
+        value="${esc(fieldText(fieldValue(set, f), f))}" placeholder="${esc(phv || colLabel(label))}" aria-label="${esc(colLabel(label))}">`;
     };
     return `<div class="set-row ${set.done ? 'done' : ''} ${warm ? 'warm' : ''} ${ctx.prs.has(set) ? 'pr' : ''} ${ctx.next === set ? 'next' : ''} ${ctx.final === set ? 'final' : ''}" ${ctx.next === set ? 'aria-current="step" ' : ''}data-item="${item.id}" data-idx="${idx}">
       <button class="set-del" type="button" data-del tabindex="-1">${icon('trash')}Löschen</button>
@@ -336,7 +340,7 @@ export function render(root, params, { isBack = false } = {}) {
       </div>
       <p class="ex-sum" data-item="${item.id}">${sumHTML(item)}</p>
       ${ex.id && ex.note ? `<button class="ex-note" type="button" data-ex-note aria-label="Notiz ändern: ${esc(ex.note)}">${icon('note')}<span>${esc(ex.note)}</span></button>` : ''}
-      ${hint ? `<button class="chip chip-accent prog-chip ${applied ? 'applied' : ''}" type="button" data-prog="${hint.kg}">${icon(applied ? 'check' : 'arrowUp')}${esc(fmtKg(hint.kg))} kg ${applied ? 'eingetragen' : 'versuchen'}</button>` : ''}
+      ${hint ? `<button class="chip chip-accent prog-chip ${applied ? 'applied' : ''}" type="button" data-prog="${hint.kg}">${icon(applied ? 'check' : 'arrowUp')}${esc(fmtKg(hint.kg))} ${wu()} ${applied ? 'eingetragen' : 'versuchen'}</button>` : ''}
       <div class="warm-slot" data-item="${item.id}">${warmHintHTML(item)}</div>
     </div>`;
   }
@@ -345,7 +349,7 @@ export function render(root, params, { isBack = false } = {}) {
   function warmHintHTML(item) {
     const kg = warmAdjust(item, ctx.last.get(item.id));
     if (kg == null) return '';
-    return `<button class="chip warm-chip" type="button" data-warm-adj="${kg}">${icon('flame')}<span>Mehr Gewicht – aufwärmen mit ${esc(fmtKg(kg))} kg?</span></button>`;
+    return `<button class="chip warm-chip" type="button" data-warm-adj="${kg}">${icon('flame')}<span>Mehr Gewicht – aufwärmen mit ${esc(fmtKg(kg))} ${wu()}?</span></button>`;
   }
   function refreshWarmHint(item) {
     const slot = root.querySelector(`.warm-slot[data-item="${item.id}"]`);
@@ -739,7 +743,7 @@ export function render(root, params, { isBack = false } = {}) {
         const inp = root.querySelector(`.set-row[data-item="${item.id}"][data-idx="${idx}"] .set-in[data-f="${missing === 'seconds' && ex.tracking === 'distanz_zeit' ? 'min' : missing}"]`);
         if (inp) inp.focus();
         toast(missing === 'kg' ? 'Bitte Gewicht eintragen' : missing === 'reps' ? 'Bitte Wiederholungen eintragen' : 'Bitte Wert eintragen');
-        return;
+        return false;
       }
       set.done = true;
       set.doneAt = new Date().toISOString();
@@ -754,6 +758,36 @@ export function render(root, params, { isBack = false } = {}) {
     syncFold(item, set.done);
     refreshPlaceholders(item, idx);
     refreshWarmHint(item);
+    return true;
+  }
+
+  /**
+   * Knopf ueber der Haken-Spalte: alle offenen Saetze eines Blocks nacheinander abhaken, von oben nach unten
+   * (im Supersatz abwechselnd), jeder mit seiner eigenen Haken-Animation. Fehlt irgendwo ein Wert, endet es dort
+   * mit demselben Hinweis wie beim einzelnen Haken. Sind schon alle abgehakt, nimmt der Knopf alle zurueck.
+   */
+  let allTimer = 0;
+  function checkAll(block) {
+    if (allTimer) return; // laeuft schon
+    const rows = blockRows(block).map(([it, r]) => [it, it.sets[r]]);
+    const open = rows.filter(([, set]) => !set.done);
+    if (!open.length) {
+      rows.forEach(([it, set]) => { const i = it.sets.indexOf(set); if (i >= 0 && set.done) check(it, i); });
+      return;
+    }
+    let k = 0;
+    const step = () => {
+      allTimer = 0;
+      while (k < open.length) {
+        const [it, set] = open[k++];
+        const i = it.sets.indexOf(set); // Saetze koennen inzwischen geloescht oder umsortiert sein
+        if (gone || i < 0 || set.done) continue;
+        if (check(it, i) === false) return;
+        if (k < open.length) allTimer = setTimeout(step, 170);
+        return;
+      }
+    };
+    step();
   }
 
   function itemFor(exerciseId) {
@@ -1083,7 +1117,7 @@ export function render(root, params, { isBack = false } = {}) {
       const { item, set, idx } = locate(inp);
       if (!set) return;
       const f = inp.dataset.f;
-      const v = f === 'reps' || f === 'seconds' ? (inp.value.replace(/\D/g, '') ? parseInt(inp.value.replace(/\D/g, ''), 10) : null) : parseNum(inp.value);
+      const v = f === 'reps' || f === 'seconds' ? (inp.value.replace(/\D/g, '') ? parseInt(inp.value.replace(/\D/g, ''), 10) : null) : parseField(f, inp.value);
       if (f === 'min') set.seconds = v == null ? null : Math.round(v * 60);
       else set[f] = v;
       save();
@@ -1103,6 +1137,11 @@ export function render(root, params, { isBack = false } = {}) {
       if (i >= 0 && next[i + 1]) next[i + 1].focus(); else inp.blur();
     }),
     on(root, 'click', '[data-check]', (e, b) => { const { item, idx } = locate(b); if (item) check(item, idx); }),
+    on(root, 'click', '[data-check-all]', (e, b) => {
+      const card = b.closest('.ex-card');
+      const block = card && blocks().find((bl) => bl[0].id === card.dataset.block);
+      if (block) checkAll(block);
+    }),
     // Einklappen: eingeklappte Karte antippen klappt sie auf, der Pfeil einer fertigen Karte wieder zu
     on(root, 'click', '.ex-card', (e, card) => {
       if (e.target.closest('[data-fold-toggle]')) { unfolded.delete(card.dataset.block); setFolded(card, true); return; }
@@ -1156,7 +1195,7 @@ export function render(root, params, { isBack = false } = {}) {
       item.sets.forEach((x) => { if (!x.done && isWarm(x)) x.kg = kg; });
       save();
       draw();
-      toast(`Aufwärmsatz: ${fmtKg(kg)} kg`);
+      toast(`Aufwärmsatz: ${fmtKg(kg)} ${wu()}`);
     }),
     on(root, 'click', '[data-ex-menu]', (e, b) => { const it = itemById(b.closest('[data-item]').dataset.item); if (it) itemMenu(it); }),
     on(root, 'click', '[data-ex-note]', (e, b) => { const it = itemById(b.closest('[data-item]').dataset.item); if (it && db.exercise(it.exerciseId)) editExerciseNote(db.exercise(it.exerciseId)); }),
@@ -1205,6 +1244,7 @@ export function render(root, params, { isBack = false } = {}) {
     if (undo) undo.close(); // gilt nur hier; „Workout verworfen“ bleibt stehen
     clearTimeout(wuTimer);
     foldTimers.forEach((t) => clearTimeout(t));
+    clearTimeout(allTimer);
     root.classList.remove('reordering');
     save.flush();
     offFlush();

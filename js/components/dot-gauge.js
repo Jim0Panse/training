@@ -115,8 +115,8 @@ export function streakCard(now = new Date()) {
   const { week, count, pause } = st;
   const open = planOpen();
   const frac = week.ok ? 1 : week.target ? week.done / week.target : 0;
-  // Laeuft die Woche noch, genuegt in der Kachel „x von y Workouts“; den Satz dazu zeigt nur die Seite „Serie“
-  const hint = st.on && !pause && !week.ok && !week.neutral ? '' : streakHint(st);
+  // Laeuft die Woche noch oder ist sie geschafft, genuegt in der Kachel „x von y Workouts“; den Satz dazu zeigt nur die Seite „Serie“
+  const hint = st.on && !pause && !week.neutral ? '' : streakHint(st);
   const label = `Serie: ${weeks(count)} in Folge. Diese Woche ${week.done} von ${workouts(week.target)}.`;
   const f = Math.max(0, Math.min(N, Math.round(N * frac)));
   return `<section class="card dg-card ${open ? 'plan-open' : ''} ${pause ? 'is-paused' : ''}" data-week="${dateKey(startOfWeek(now))}" data-f="${f}" data-count="${count}">

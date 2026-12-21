@@ -1,12 +1,12 @@
 // Bausteine des Wochenplans, die mehrere Ansichten zeigen: Zeilen der Tage und das Blatt eines Tages (Woche und
-// Plan fuer Turnierwochen), Karte auf der Startseite, Blatt „Wochentage“ einer Vorlage, Hinweise zu wenig
+// Plan fuer Turnierwochen), Blatt „Wochentage“ einer Vorlage, Hinweise zu wenig
 // Erholung und „nur eine Empfehlung“ (Wochenplan und Muskelbalance).
 
 import * as db from '../db.js';
 import { openSheet } from './sheet.js';
 import { openEventSheet } from './event-sheet.js';
-import { planDays, workoutsOn, sportUnitsOn, isAlt, setAlt, hasPlan, hasEventPlan, weekPlan, toggleDay, applyMove, slotName, nameList } from '../lib/plan.js';
-import { sport, sportIcon, weekdayIdx, eventsOn, eventTitle, eventKind, eventWords, sportEvents, eventEnd, WEEKDAYS, WEEKDAYS_SHORT } from '../lib/sport.js';
+import { planDays, workoutsOn, sportUnitsOn, isAlt, setAlt, hasEventPlan, weekPlan, toggleDay, applyMove, slotName, nameList } from '../lib/plan.js';
+import { sport, sportIcon, eventsOn, eventTitle, eventKind, eventWords, sportEvents, eventEnd, WEEKDAYS, WEEKDAYS_SHORT } from '../lib/sport.js';
 import { templateKind, KIND_LABEL } from '../lib/workout.js';
 import { templateMinutes, fmtEstimate } from '../lib/estimate.js';
 import { addDays, dateKey, fromKey, dayDiff, startOfWeek, isoWeek, fmtNum, fmtDayMonth, fmtDateShort } from '../lib/format.js';
@@ -120,33 +120,6 @@ export function openDaySheet(day, { mode = 'normal', date = null, onEvent = null
     else if (t('[data-new]')) { s.close(); navigate('#/vorlage/neu'); }
     else if (t('[data-ok]')) s.close();
   });
-}
-
-// ---------- Startseite ----------
-/** Die ganze Woche auf einen Blick; fuehrt zum Wochenplan */
-export function planCard(now = new Date()) {
-  const sp = sport();
-  const planned = hasPlan();
-  const wp = weekPlan(now, now);
-  const today = weekdayIdx(now);
-  const total = wp.slots.length, ok = wp.slots.filter((s) => s.done).length;
-  const cells = WEEKDAYS_SHORT.map((l, i) => {
-    const d = wp.days[i];
-    const text = [...d.slots.map((s) => `${s.t.name}${s.done ? ', erledigt' : ''}`), ...d.units.map((u) => `${u.s.event ? eventTitle(u.s.event) : sp.name}${u.done ? ', erledigt' : ''}`)].join(', ') || 'frei';
-    return `<li class="pw-d ${i === today ? 'today' : ''} ${i < today ? 'past' : ''}">
-        <span class="pw-l" aria-hidden="true">${l}</span>
-        ${d.slots.map((s) => boxHTML('gym', s.done)).join('')}${d.units.map((u) => boxHTML(unitKind(u.s), u.done)).join('')}
-        ${d.slots.length + d.units.length ? '' : '<span class="pw-free" aria-hidden="true"></span>'}
-        <span class="sr-only">${WEEKDAYS[i]}: ${esc(text)}</span>
-      </li>`;
-  }).join('');
-  const count = !planned || !total ? '' : wp.eventWeek ? `${ok} von ${total}` : ok ? `${ok} von ${total} Workouts` : `${total} ${total === 1 ? 'Workout' : 'Workouts'}`;
-  const right = [wp.eventWeek ? eventWords().week : '', count].filter(Boolean).join('\u2003');
-  return `<a class="card card-tap plan-card" href="#/wochenplan" data-zoom="wochenplan">
-      <span class="plan-card-head">${icon('calendar')}<span class="grow">Wochenplan</span>${right ? `<small>${right}</small>` : ''}${icon('chevronRight', 'chev')}</span>
-      ${planned || cells.includes('pbox') ? `<ul class="pw">${cells}</ul>` : ''}
-      ${planned ? '' : '<span class="plan-card-hint">Gib deinen Workouts feste Tage, dann zeigt der Startknopf, was heute dran ist.</span>'}
-    </a>`;
 }
 
 // ---------- Blatt „Wochentage“ einer Vorlage ----------

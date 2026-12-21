@@ -8,8 +8,6 @@
 //   („Letzter Satz“). Wer es beendet, sieht den gewaehlten Meilenstein und danach „Woche geschafft“.
 // - „Wie neu installiert“: nur die vorgespeicherten Uebungen und Workouts (leere Zustaende)
 // Dazu die Jahreszeit des Faultiers (gilt nur hier). Verlassen loescht alle Testdaten und laedt die echten.
-// Ganz oben, auch ohne Testdaten: das Test-Design „Glut“ (lib/skin.js). Es aendert nur die Darstellung und
-// zeigt keinen Rahmen, damit es sich wie die echte App anfuehlt.
 
 import * as db from '../db.js';
 import { topbar } from '../components/header.js';
@@ -22,7 +20,6 @@ import { dateKey, addDays, startOfWeek, startOfDay } from '../lib/format.js';
 import { on, esc, uid, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
-import { skinOn, setSkin } from '../lib/skin.js';
 
 export const SEASON_KEY = 'training-sandbox-season';
 const MILESTONES = [10, 25, 50, 100];
@@ -168,17 +165,6 @@ const PRESETS = [
 ];
 
 
-// ---------- Test-Design ----------
-function designHTML() {
-  return `
-    <h2 class="section-title">Design</h2>
-    <div class="card set-card">
-      <div class="set-line" style="margin-top:0;padding-top:0;box-shadow:none">
-        <label class="grow" for="sb-skin"><span class="row-title">Neues Design „Glut“</span><span class="row-sub">Beige mit Orange, Glaskacheln, Punkt-Fortschritt. Gilt auch für deine eigenen Daten und ändert nichts daran.</span></label>
-        <label class="switch"><input type="checkbox" id="sb-skin" ${skinOn() ? 'checked' : ''}><span></span></label>
-      </div>
-    </div>`;
-}
 
 // ---------- Seite ----------
 function outsideHTML() {
@@ -225,13 +211,12 @@ export function render(root) {
   root.classList.add('has-topbar');
   let busy = false;
   const draw = () => {
-    root.innerHTML = `${topbar({ title: 'Testbereich', back: '#/einstellungen' })}${designHTML()}<h2 class="section-title">Beispieldaten</h2>${db.inSandbox ? insideHTML() : outsideHTML()}`;
+    root.innerHTML = `${topbar({ title: 'Testbereich', back: '#/einstellungen' })}<h2 class="section-title">Beispieldaten</h2>${db.inSandbox ? insideHTML() : outsideHTML()}`;
   };
   draw();
 
   const offs = [
     on(root, 'click', '[data-enter]', () => enter()),
-    on(root, 'change', '#sb-skin', (e, el) => setSkin(el.checked)),
     on(root, 'click', '[data-leave]', async () => {
       const ok = await confirmSheet({ title: 'Testbereich verlassen?', message: 'Alle Testdaten werden gelöscht. Deine eigenen Daten bleiben, wie sie sind.', confirm: 'Verlassen', danger: true });
       if (ok) leave();

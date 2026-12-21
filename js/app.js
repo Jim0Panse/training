@@ -16,6 +16,7 @@ import { icon } from './lib/icons.js';
 
 import * as home from './views/home.js';
 import * as settings from './views/settings.js';
+import * as appearance from './views/appearance.js';
 import * as workoutSelect from './views/workout-select.js';
 import * as templateEdit from './views/template-edit.js';
 import * as activeWorkout from './views/active-workout.js';
@@ -43,6 +44,7 @@ export { APP_VERSION } from './version.js';
 defineRoutes([
   { pattern: '/start', view: home, tab: 'start', root: true },
   { pattern: '/einstellungen', view: settings, tab: 'start' },
+  { pattern: '/erscheinungsbild', view: appearance, tab: 'start' },
   { pattern: '/workout-auswahl', view: workoutSelect, tab: 'start' },
   { pattern: '/sport', view: sport, tab: 'start' },
   { pattern: '/wochenplan', view: plan, tab: 'start' },

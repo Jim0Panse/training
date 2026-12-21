@@ -110,7 +110,9 @@ A hash router that never creates browser-history entries, so iOS offers no swipe
   - The preview already is the finished PNG, because iOS only opens the share menu directly from a tap.
 - **Data leaves the device** only through `shareFile()` in `lib/share-file.js` (backup and share image), and only when the user taps.
 - **Styles:** everything is in `css/app.css`. Design tokens are CSS variables, switched between dark and light by `html[data-theme]`.
-- **Test design „Glut“** (`lib/skin.js`, `css/skin.css`): a switch on the Testbereich page sets `html[data-skin="glut"]` (stored in localStorage, set by `boot.js` before the first paint). It only overrides tokens and surfaces, hides the sandbox frame, and adds the dot gauge „Wochenziel“ on Start (`components/dot-gauge.js`). Without the switch it changes nothing.
+- **Design „Glut“** (since 1.34 the only design): its rules are the last part of `css/app.css`, written as `html:root…` so they keep the specificity of the former `html[data-skin="glut"]` rules and still override the base rules above them. `lib/skin.js` holds the status-bar colour and the accent colour, which Einstellungen › Erscheinungsbild (`views/appearance.js`) sets; `boot.js` applies the stored accent CSS before the first paint. Start shows the streak tile with the dot gauge (`components/dot-gauge.js`); starting a workout goes through the play button in the tab bar.
+- **Weight unit** (`settings.unit`, `'kg'` or `'lb'`): data is always stored in kg. Only display and input convert, through the helpers in `lib/format.js`: `fmtKg`/`fmtW`/`fmtVolume` and `wu()` for the label, `wInput`/`parseW` for input fields, `stepKg`/`roundKg` for suggested weights. New code that shows or reads a weight must use them.
+- **Portrait only:** iOS ignores the manifest's orientation, so a `.rotate-lock` overlay in `index.html` covers the app on a phone held sideways.
 - **iOS rules** (PLAN.md §2 lists more):
   - Inputs need a font size of at least 16 px.
   - Number fields accept the German decimal comma.

@@ -1,5 +1,7 @@
 // Zahlen, Datum, Kalenderwoche, Komma-Eingabe (alles de-DE).
 
+import { state } from '../db.js';
+
 const nfCache = new Map();
 function nf(min, max) {
   const k = min + ':' + max;
@@ -12,7 +14,39 @@ export function fmtNum(v, maxDec = 2, minDec = 0) {
   if (v == null || !Number.isFinite(v)) return '–';
   return nf(minDec, maxDec).format(v);
 }
-export const fmtKg = (v) => fmtNum(v, 2);
+// ---------- Gewichtseinheit (Einstellungen › Einheit) ----------
+// Gespeichert wird immer in kg. Nur Anzeige und Eingabe rechnen in die gewaehlte Einheit um: Werte mit
+// toW() in die Anzeige, Eingaben mit parseW() zurueck in kg. Die Einheit steht in den Einstellungen.
+export const LB_KG = 0.45359237;
+/** 'kg' oder 'lb' */
+export const weightUnit = () => (state.settings && state.settings.unit === 'lb' ? 'lb' : 'kg');
+const isLb = () => weightUnit() === 'lb';
+/** Beschriftung der Einheit: „kg“ oder „lbs“ */
+export const wu = () => (isLb() ? 'lbs' : 'kg');
+/** kg -> Anzeigeeinheit */
+export const toW = (kg) => (kg == null || !Number.isFinite(kg) ? kg : isLb() ? kg / LB_KG : kg);
+/** Anzeigeeinheit -> kg */
+export const fromW = (v) => (v == null || !Number.isFinite(v) ? v : isLb() ? v * LB_KG : v);
+/** Gewicht (kg) in der Anzeigeeinheit, Pfund mit einer Nachkommastelle */
+export const fmtKg = (v) => fmtNum(toW(v), isLb() ? 1 : 2);
+/** Gewicht oder Gewichtsdifferenz (kg) mit fester Stellenzahl in der Anzeigeeinheit */
+export const fmtW = (v, maxDec = 1, minDec = 0) => fmtNum(toW(v), maxDec, minDec);
+/** Gewicht (kg) fuer ein Eingabefeld in der Anzeigeeinheit */
+export const wInput = (kg) => (kg == null || !Number.isFinite(kg) ? '' : numToInput(isLb() ? Math.round(toW(kg) * 10) / 10 : kg));
+/** Eingabe in der Anzeigeeinheit -> kg (null bei leer/ungueltig) */
+export const parseW = (text) => fromW(parseNum(text));
+/**
+ * Steigerungsschritt in kg. In Pfund auf glatte Schritte von 2,5 lbs gerundet (2,5 kg -> 5 lbs,
+ * 1,25 kg -> 2,5 lbs), damit Vorschlaege zu den Scheiben passen.
+ */
+export function stepKg(incKg = 2.5) {
+  if (!isLb()) return incKg;
+  return Math.max(2.5, Math.round(incKg / LB_KG / 2.5) * 2.5) * LB_KG;
+}
+/** Gewicht (kg) runden: in kg auf 0,01, in Pfund auf 0,1 lbs (ohne Rundungsrest in der Anzeige) */
+export function roundKg(kg) {
+  return isLb() ? Math.round((kg / LB_KG) * 10) / 10 * LB_KG : Math.round(kg * 100) / 100;
+}
 export const fmtInt = (v) => (v == null || !Number.isFinite(v) ? '–' : nf(0, 0).format(Math.round(v)));
 export const fmtOne = (v) => fmtNum(v, 1);
 
@@ -28,9 +62,10 @@ export function fmtPct(v) {
   return fmtSigned(v * 100, 0) + ' %';
 }
 
-/** Volumen kompakt: 12.400 kg, ab 100.000 als 124 t */
+/** Volumen kompakt: 12.400 kg, ab 100.000 als 124 t; in Pfund 27.337 lbs, ab 100.000 als 124k lbs */
 export function fmtVolume(kg) {
   if (kg == null || !Number.isFinite(kg)) return '–';
+  if (isLb()) { const lb = toW(kg); return lb >= 100000 ? fmtNum(lb / 1000, 0) + 'k lbs' : fmtInt(lb) + ' lbs'; }
   if (kg >= 100000) return fmtNum(kg / 1000, 1) + ' t';
   return fmtInt(kg) + ' kg';
 }

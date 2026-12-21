@@ -1,7 +1,6 @@
-// Startseite: Hinweisleisten (laufendes Workout, Backup-Erinnerung), Kacheln Koerpergewicht
-// und Diese Woche (mit haengendem Faultier), Startknopf (ohne Scrollen erreichbar; laut Wochenplan gleich mit
-// dem Workout, das heute dran ist), Karte des Hauptsports (an Trainingstagen oben mit Frage, sonst unten),
-// Wochenplan auf einen Blick, Muskel-Mensch (Woche | Erholung).
+// Startseite: Hinweisleisten (laufendes Workout, Backup-Erinnerung), Kachel „Serie“ mit aufklappbarem Wochenplan,
+// Kacheln Koerpergewicht und Diese Woche (mit haengendem Faultier), Karte des Hauptsports (an Trainingstagen oben
+// mit Frage, sonst unten), Muskel-Mensch (Woche | Erholung). Gestartet wird ueber den Play-Knopf in der Tab-Leiste.
 // Kacheln mit data-zoom gehen in ihre Seite auf und schrumpfen beim Zurueck wieder hinein (router.js).
 
 import { pageHead } from '../components/header.js';
@@ -10,14 +9,10 @@ import { bodyCardInner, getBodyMode, setBodyMode } from '../components/body-card
 import { breathe } from '../components/body-map.js';
 import { openBodyweight, openQuickWeight } from '../components/bodyweight-sheet.js';
 import { sportCard, bindSportCard } from '../components/sport-card.js';
-import { planCard } from '../components/plan-parts.js';
 import { streakCard, togglePlan, playStreak } from '../components/dot-gauge.js';
-import { skinOn } from '../lib/skin.js';
-import { todayPlan, hasPlan, weekPlan } from '../lib/plan.js';
-import { startWorkout, runningIcon, runningText } from '../lib/workout.js';
-import { templateMinutes, fmtEstimate } from '../lib/estimate.js';
-import { sport, doneEntries, eventKind, weekdayIdx, WEEKDAYS } from '../lib/sport.js';
-import { zoomNext } from '../router.js';
+import { hasPlan, weekPlan } from '../lib/plan.js';
+import { runningIcon, runningText } from '../lib/workout.js';
+import { sport, doneEntries } from '../lib/sport.js';
 import * as db from '../db.js';
 import { latest, avgChange, weightGoal, goalBase } from '../lib/bodyweight.js';
 import { rollSwap } from '../lib/roll.js';
@@ -25,7 +20,7 @@ import { sessionVolume, sessionWorkSets, sessionDuration } from '../lib/stats.js
 import { exportBackup, backupDue, daysSinceBackup } from '../lib/backup.js';
 import { icon } from '../lib/icons.js';
 import { on, esc, toast } from '../lib/dom.js';
-import { fmtDateShort, fmtDayMonthShort, fmtKg, fmtNum, fmtVolume, fmtClock, dateKey, startOfWeek, addDays } from '../lib/format.js';
+import { fmtDayMonthShort, fmtKg, fmtW, wu, fmtVolume, fmtClock, dateKey, startOfWeek, addDays } from '../lib/format.js';
 
 /** Begruessung oben links nach Tageszeit: 4–11 Uhr Morgen, 11–17 Uhr Mittag, sonst Abend */
 export function greeting(d = new Date()) {
@@ -92,7 +87,6 @@ function firstDone(now = new Date()) {
 function tilesHTML() {
   const l = latest();
   const ch = avgChange(7);
-  let lines = '';
   let enter = ''; // heute noch nichts eingetragen: eigener Knopf in der Kachel, ohne Umweg ueber das Menue
   let delta = '';
   if (ch != null) {
@@ -102,9 +96,8 @@ function tilesHTML() {
     const down = g ? g.kg <= (g.startKg ?? goalBase() ?? g.kg) : null;
     const tone = !g || r === 0 ? '' : (r < 0) === down ? 'good' : 'bad';
     const sign = r > 0 ? '+' : r < 0 ? '−' : '±';
-    // Glut: die Veraenderung steht klein neben der Zahl, damit die Kachel flacher wird
-    if (skinOn()) delta = `<span class="bw-delta ${tone}"><span class="bw-d-num"><span data-roll="bw-ch">${sign}${esc(fmtNum(Math.abs(r), 1))}</span> kg</span><span>7 Tage</span></span>`;
-    else lines += `<div class="tile-line ${tone}">${icon(r < 0 ? 'arrowDown' : r > 0 ? 'arrowUp' : 'minus')}<span><span data-roll="bw-ch">${sign}${esc(fmtNum(Math.abs(r), 1))}</span> kg in 7 Tagen</span></div>`;
+    // Die Veraenderung steht klein neben der Zahl, damit die Kachel flacher wird
+    delta = `<span class="bw-delta ${tone}"><span class="bw-d-num"><span data-roll="bw-ch">${sign}${esc(fmtW(Math.abs(r), 1))}</span> ${wu()}</span><span>7 Tage</span></span>`;
   }
   if (!l || l.date !== dateKey(new Date())) enter = `<button class="bw-today" type="button" data-bw-today>${icon('plus')}Heute eintragen</button>`;
 
@@ -128,8 +121,8 @@ function tilesHTML() {
     <div class="card tile bw-tile">
       <button class="stretch-link" type="button" data-bw aria-label="Körpergewicht öffnen"></button>
       <span class="tile-head">${icon('scale')}<span>Körpergewicht</span></span>
-      <span class="bw-row"><span class="big-md"><span data-roll="bw-kg">${l ? esc(fmtKg(l.kg)) : '–'}</span><span class="unit">kg</span></span>${delta}</span>
-      ${lines}${enter}
+      <span class="bw-row"><span class="big-md"><span data-roll="bw-kg">${l ? esc(fmtKg(l.kg)) : '–'}</span><span class="unit">${wu()}</span></span>${delta}</span>
+      ${enter}
     </div>
     <div class="tile-wrap">
       <a class="card card-tap tile ${done ? 'week-done' : ''} ${fill}" href="#/statistik/woche" data-zoom="woche"${fill ? ' data-once="fill-anim"' : ''}>
@@ -159,16 +152,13 @@ export function render(root) {
       <div class="contents" id="home-banners">${bannersHTML()}</div>
       <div class="contents" id="home-goal"></div>
       <div class="grid-2" id="home-tiles">${tilesHTML()}</div>
-      <div class="contents" id="home-start">${skinOn() ? "" : startHTML(active)}</div>
       <div class="contents" id="home-sport"></div>
-      <div class="contents" id="home-plan">${skinOn() ? "" : planCard(now)}</div>
       <section class="card body-card" id="body-card" data-zoom="muskeln">${bodyCardInner(mode)}</section>
       <div class="contents" id="home-sport-low"></div>
       <div class="contents" id="home-new">${newHTML(active)}</div>
     </div>`;
 
   const card = root.querySelector('#body-card');
-  let starting = false;
   // Sport-Karte oben (fragt heute etwas) oder unten unter der Muskelfigur
   const drawSport = () => {
     const c = sportCard();
@@ -195,9 +185,7 @@ export function render(root) {
     root.querySelector('#home-banners').innerHTML = bannersHTML();
     drawGoal();
     rollSwap(root.querySelector('#home-tiles'), (box) => { box.innerHTML = tilesHTML(); });
-    root.querySelector('#home-start').innerHTML = skinOn() ? '' : startHTML(a);
     drawSport();
-    root.querySelector('#home-plan').innerHTML = skinOn() ? '' : planCard();
     root.querySelector('#home-new').innerHTML = newHTML(a);
     card.innerHTML = bodyCardInner(mode);
   };
@@ -284,13 +272,6 @@ export function render(root) {
     }),
     on(root, 'click', '[data-bw]', () => openBodyweight()),
     on(root, 'click', '[data-bw-today]', () => openQuickWeight()),
-    on(root, 'click', '[data-start-today]', async (e, b) => {
-      const t = db.template(b.dataset.startToday);
-      if (!t || starting) return;
-      starting = true; // Doppeltipp: nur ein Workout anlegen
-      zoomNext('workout'); // das Workout geht aus dem Knopf auf
-      try { await startWorkout(t); } finally { starting = false; }
-    }),
     on(root, 'click', '[data-plan-toggle]', (e, b) => togglePlan(b)),
     on(root, 'click', '[data-snooze]', snooze),
     on(root, 'click', '[data-backup]', async () => {
@@ -310,31 +291,10 @@ export function render(root) {
   };
 }
 
-/**
- * Startknopf. Laeuft ein Workout, uebernimmt die Leiste oben das „Fortsetzen“.
- * - Laut Wochenplan ist heute ein Workout offen: Der Knopf nennt und startet es direkt, daneben geht es zur Auswahl.
- * - Sonst fuehrt er zur Auswahl (sie geht aus dem Knopf auf und schrumpft beim Zurueck-Pfeil wieder hinein);
- *   mit Plan steht darunter, ob heute alles erledigt oder frei ist und was als Naechstes kommt.
- */
-function startHTML(active) {
-  if (active) return '';
-  const { items, open, events, next } = hasPlan() ? todayPlan() : { items: [], open: null, events: [], next: null };
-  if (open) {
-    const sub = ['Heute dran', fmtEstimate(templateMinutes(open))].filter(Boolean).map((x) => `<span class="nowrap">${esc(x)}</span>`).join('\u2003');
-    return `<div class="start-row">
-        <button class="btn start-btn" type="button" data-start-today="${esc(open.id)}" data-zoom="workout">${icon('play')}<span class="start-txt"><strong>${esc(open.name)} starten</strong><small>${sub}</small></span></button>
-        <a class="btn btn-card start-other" href="#/workout-auswahl" data-zoom="workout-auswahl" aria-label="Anderes Workout wählen">${icon('list')}<small>Andere</small></a>
-      </div>`;
-  }
-  const when = next && (next.inDays === 1 ? 'Morgen' : next.inDays < 7 ? WEEKDAYS[weekdayIdx(next.date)] : fmtDateShort(next.date));
-  const sub = next ? `${items.length ? 'Schon erledigt' : events.length ? `Heute ${eventKind(events[0])}` : 'Heute frei'}\u2003${when}: ${next.t.name}` : '';
-  return `<a class="btn ${sub ? 'start-btn' : ''}" href="#/workout-auswahl" data-zoom="workout-auswahl">${icon('play')}${sub ? `<span class="start-txt"><strong>Workout starten</strong><small>${esc(sub)}</small></span>` : 'Workout starten'}</a>`;
-}
-
-/** Test-Design „Glut“: Serie mit Punkt-Bogen und aufklappbarem Wochenplan oben auf Start (components/dot-gauge.js).
+/** Serie mit Punkt-Bogen und aufklappbarem Wochenplan oben auf Start (components/dot-gauge.js).
  *  Der Startknopf sitzt dort als Play-Knopf in der Tab-Leiste (components/tabbar.js), der Wochenplan in der Kachel. */
 function goalHTML() {
-  return skinOn() ? streakCard() : '';
+  return streakCard();
 }
 
 function newHTML(active) {

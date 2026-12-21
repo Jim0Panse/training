@@ -10,7 +10,7 @@ import { CATEGORIES, EQUIPMENT, TRACKING, DEFAULT_INCREMENT, suggestTracking } f
 import { confirmSheet } from '../components/sheet.js';
 import { on, esc, uid, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
-import { parseNum, numToInput } from '../lib/format.js';
+import { parseW, wInput, wu, stepKg } from '../lib/format.js';
 import { navigate, goBack, forgetPage } from '../router.js';
 import { undoBar } from '../components/undo.js';
 import { exerciseUseCount } from '../lib/stats.js';
@@ -132,7 +132,7 @@ export function render(root, params) {
         ${WEIGHTED(d.tracking) ? `
         <label class="field">
           <span class="field-label">Steigerungsschritt</span>
-          <div class="input-unit"><input class="input" name="inc" type="text" inputmode="decimal" autocomplete="off" value="${esc(numToInput(d.incrementKg))}"><span>kg</span></div>
+          <div class="input-unit"><input class="input" name="inc" type="text" inputmode="decimal" autocomplete="off" value="${esc(wInput(stepKg(d.incrementKg)))}"><span>${wu()}</span></div>
           <span class="field-hint">So viel schlägt die App vor draufzupacken, wenn du alle Sätze geschafft hast.</span>
         </label>` : ''}
         ${d.category === 'stretching' ? `
@@ -169,7 +169,7 @@ export function render(root, params) {
     d.note = f.elements.note.value;
     if (f.elements.effect && (d.effect || f.elements.effect.value)) d.effect = f.elements.effect.value;
     if (f.elements.inc) {
-      const v = parseNum(f.elements.inc.value);
+      const v = parseW(f.elements.inc.value);
       if (v != null && v > 0) d.incrementKg = v;
     }
   };

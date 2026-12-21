@@ -9,7 +9,7 @@ import { sloth } from '../components/sloth.js';
 import { muscleName } from '../data/muscles.js';
 import { CATEGORIES, EQUIPMENT, TRACKING } from '../data/exercises.js';
 import { exerciseSeries, exerciseRecords, e1rmTrend, setLabel, fmtSec, isWeighted } from '../lib/stats.js';
-import { fmtKg, fmtNum, fmtInt, fmtDateShort, fmtDayMonthShort, fmtPct, fmtRelDay } from '../lib/format.js';
+import { fmtKg, fmtW, toW, wu, fmtNum, fmtInt, fmtDateShort, fmtDayMonthShort, fmtPct, fmtRelDay } from '../lib/format.js';
 import { on, esc, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 
@@ -36,10 +36,10 @@ function recordTiles(ex, rec, series) {
     case 'zusatzgewicht_wdh': {
       const add = ex.tracking === 'zusatzgewicht_wdh';
       return [
-        tile(add ? 'Höchstes Zusatzgewicht' : 'Höchstes Gewicht', rec.weight != null ? (add ? '+' : '') + fmtKg(rec.weight) : '–', 'kg', rec.weight != null ? `${sl('weight')}\u2003${when('weight')}` : ''),
-        tile('Bestes e1RM', rec.e1rm != null ? fmtNum(rec.e1rm, 1) : '–', 'kg', rec.e1rm != null ? `aus ${sl('e1rm')}` : ''),
+        tile(add ? 'Höchstes Zusatzgewicht' : 'Höchstes Gewicht', rec.weight != null ? (add ? '+' : '') + fmtKg(rec.weight) : '–', wu(), rec.weight != null ? `${sl('weight')}\u2003${when('weight')}` : ''),
+        tile('Bestes e1RM', rec.e1rm != null ? fmtW(rec.e1rm, 1) : '–', wu(), rec.e1rm != null ? `aus ${sl('e1rm')}` : ''),
         tile('Meiste Wdh.', rec.reps != null ? fmtInt(rec.reps) : '–', '', rec.reps != null ? `${sl('reps')}\u2003${when('reps')}` : ''),
-        tile('Bestes Satz-Volumen', rec.volume != null ? fmtInt(rec.volume) : '–', 'kg', rec.volume != null ? sl('volume') : ''),
+        tile('Bestes Satz-Volumen', rec.volume != null ? fmtW(rec.volume, 0) : '–', wu(), rec.volume != null ? sl('volume') : ''),
       ].join('');
     }
     case 'wdh':
@@ -48,7 +48,7 @@ function recordTiles(ex, rec, series) {
       return [tile('Längste Zeit', rec.seconds != null ? esc(fmtSec(rec.seconds)) : '–', '', when('seconds')), ...extra].join('');
     case 'distanz_zeit':
       return [
-        tile('Längste Distanz', rec.km != null ? fmtKg(rec.km) : '–', 'km', when('km')),
+        tile('Längste Distanz', rec.km != null ? fmtNum(rec.km, 2) : '–', 'km', when('km')),
         tile('Längste Zeit', rec.seconds != null ? esc(fmtSec(rec.seconds)) : '–', '', when('seconds')),
       ].join('');
     default: return extra.join('');
@@ -62,10 +62,10 @@ function chartSpec(ex, series) {
     const mode = chartMode === 'kg' || !hasE ? 'kg' : 'e1rm';
     const pts = series.filter((x) => (mode === 'e1rm' ? x.e1rm != null : x.maxKg != null)).map((x) => ({
       x: x.date,
-      y: mode === 'e1rm' ? Math.round(x.e1rm * 10) / 10 : x.maxKg,
+      y: Math.round(toW(mode === 'e1rm' ? x.e1rm : x.maxKg) * 10) / 10,
       note: mode === 'e1rm' ? `Bester Satz ${setLabel(x.bestSet, ex)}` : x.session.name,
     }));
-    return { mode, hasE, pts, unit: 'kg', fmt: (v) => fmtNum(v, 1), label: mode === 'e1rm' ? 'Geschätztes Maximalgewicht (e1RM)' : (ex.tracking === 'zusatzgewicht_wdh' ? 'Höchstes Zusatzgewicht' : 'Höchstgewicht') };
+    return { mode, hasE, pts, unit: wu(), weight: true, fmt: (v) => fmtNum(v, 1), label: mode === 'e1rm' ? 'Geschätztes Maximalgewicht (e1RM)' : (ex.tracking === 'zusatzgewicht_wdh' ? 'Höchstes Zusatzgewicht' : 'Höchstgewicht') };
   }
   if (ex.tracking === 'wdh') return { pts: series.filter((x) => x.maxReps != null).map((x) => ({ x: x.date, y: x.maxReps })), unit: 'Wdh.', fmt: (v) => fmtInt(v), label: 'Meiste Wiederholungen' };
   if (ex.tracking === 'zeit') return { pts: series.filter((x) => x.maxSec != null).map((x) => ({ x: x.date, y: x.maxSec })), unit: '', fmt: (v) => fmtSec(v), label: 'Längste Zeit' };
@@ -158,7 +158,7 @@ export function render(root, { id }) {
     if (host) {
       chart = lineChart(host, {
         series: [{ label: spec.label, points: spec.pts }],
-        unit: spec.unit, yFormat: (v, dec) => (spec.unit === 'kg' && dec != null ? fmtNum(v, dec, dec) : spec.fmt(v)), valueFormat: spec.fmt, height: 180,
+        unit: spec.unit, yFormat: (v, dec) => (spec.weight && dec != null ? fmtNum(v, dec, dec) : spec.fmt(v)), valueFormat: spec.fmt, height: 180,
         label: `${spec.label} über die Zeit`,
       });
     }

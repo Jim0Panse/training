@@ -2,11 +2,10 @@
 
 import * as db from '../db.js';
 import { doneWorkSets } from './muscle-load.js';
-import { dateKey, startOfDay, addDays, fmtKg } from './format.js';
+import { dateKey, startOfDay, addDays, fmtKg, fmtNum, stepKg, roundKg } from './format.js';
 
 export { doneWorkSets };
 
-const round2 = (v) => Math.round(v * 100) / 100;
 
 /** Geschaetztes Maximalgewicht (Epley), nur fuer 1–12 Wiederholungen */
 export function e1rm(kg, reps) {
@@ -96,7 +95,7 @@ export function setLabel(set, ex) {
     case 'zusatzgewicht_wdh': return set.kg ? `+${fmtKg(set.kg)} × ${set.reps ?? '–'}` : `${set.reps ?? '–'} Wdh.`;
     case 'wdh': return `${set.reps ?? '–'} Wdh.`;
     case 'zeit': return fmtSec(set.seconds);
-    case 'distanz_zeit': return `${set.km != null ? fmtKg(set.km) + ' km' : '–'}${set.seconds ? '\u2003' + fmtSec(set.seconds) : ''}`;
+    case 'distanz_zeit': return `${set.km != null ? fmtNum(set.km, 2) + ' km' : '–'}${set.seconds ? '\u2003' + fmtSec(set.seconds) : ''}`;
     default: return '';
   }
 }
@@ -225,7 +224,7 @@ export function progressionHint(exId, repsMax, excludeSessionId = null) {
   if (!kgs.every((k) => k === kgs[0])) return null;
   if (ex.tracking === 'gewicht_wdh' && !(kgs[0] > 0)) return null;
   if (!last.work.every((s) => (s.reps ?? 0) >= repsMax)) return null;
-  return { kg: round2(kgs[0] + (ex.incrementKg || 2.5)), from: kgs[0] };
+  return { kg: roundKg(kgs[0] + stepKg(ex.incrementKg || 2.5)), from: kgs[0] };
 }
 
 // ---------- Verlaeufe ----------

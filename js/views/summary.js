@@ -14,7 +14,7 @@ import { sessionVolume, sessionWorkSets, sessionDuration, sessionRecords, setLab
 import { sessionMuscleSets } from '../lib/muscle-load.js';
 import { canReopen, reopenWorkout, IDLE_MS } from '../lib/workout.js';
 import { countUp } from '../lib/roll.js';
-import { fmtDuration, fmtVolume, fmtInt, fmtKg, fmtNum, fmtPct, fmtDateShort, fmtTime, fmtDayMonthShort } from '../lib/format.js';
+import { fmtDuration, fmtVolume, fmtInt, fmtKg, fmtW, fmtNum, wu, fmtPct, fmtDateShort, fmtTime, fmtDayMonthShort } from '../lib/format.js';
 import { esc, on, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
@@ -22,12 +22,12 @@ import { navigate } from '../router.js';
 /** Rekordwert lesbar: „82,5 kg“, „10 Wdh. bei 80 kg“, „1:30 min“ … */
 export function recordValue(r, ex) {
   switch (r.type) {
-    case 'weight': return `${ex && ex.tracking === 'zusatzgewicht_wdh' ? '+' : ''}${fmtKg(r.value)} kg`;
-    case 'e1rm': return `${fmtNum(r.value, 1)} kg`;
-    case 'volume': return `${fmtInt(r.value)} kg`;
-    case 'reps': return r.kg != null && r.kg > 0 ? `${fmtInt(r.value)} Wdh. bei ${fmtKg(r.kg)} kg` : `${fmtInt(r.value)} Wdh.`;
+    case 'weight': return `${ex && ex.tracking === 'zusatzgewicht_wdh' ? '+' : ''}${fmtKg(r.value)} ${wu()}`;
+    case 'e1rm': return `${fmtW(r.value, 1)} ${wu()}`;
+    case 'volume': return `${fmtW(r.value, 0)} ${wu()}`;
+    case 'reps': return r.kg != null && r.kg > 0 ? `${fmtInt(r.value)} Wdh. bei ${fmtKg(r.kg)} ${wu()}` : `${fmtInt(r.value)} Wdh.`;
     case 'seconds': return fmtSec(r.value);
-    case 'km': return `${fmtKg(r.value)} km`;
+    case 'km': return `${fmtNum(r.value, 2)} km`;
     default: return fmtNum(r.value, 1);
   }
 }

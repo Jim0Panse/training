@@ -1,4 +1,4 @@
-// Einstellungen: Darstellung, Geschlecht (Koerperfigur), Hauptsport (-> eigene Seite), Pausen-Stoppuhr, Daten (Backup
+// Einstellungen: Darstellung (-> Erscheinungsbild), Einheit kg/lbs, Geschlecht (Koerperfigur), Hauptsport (-> eigene Seite), Pausen-Stoppuhr, Daten (Backup
 // exportieren/importieren, alles loeschen), Info, Testbereich (views/sandbox.js). Mit ?dev=1 zusaetzlich Testdaten
 // erzeugen/loeschen. Erklaertexte stehen hinter einem ⓘ rechts neben der Ueberschrift und klappen darunter auf.
 
@@ -7,18 +7,18 @@ import { topbar } from '../components/header.js';
 import { confirmSheet, openSheet } from '../components/sheet.js';
 import { bodyMapHTML, bodySex } from '../components/body-map.js';
 import { unlockAudio, beep } from '../components/stopwatch.js';
-import { applyTheme } from '../lib/theme.js';
+import { applyTheme, isDark } from '../lib/theme.js';
 import { exportBackup, readBackupFile, summaryText } from '../lib/backup.js';
-import { fmtDateNum, fmtRelDay } from '../lib/format.js';
+import { fmtDateNum, fmtRelDay, weightUnit } from '../lib/format.js';
 import { on, esc, toast } from '../lib/dom.js';
 import { undoBar } from '../components/undo.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
 import { APP_VERSION } from '../version.js';
 import { sport, sportIcon, WEEKDAYS_SHORT } from '../lib/sport.js';
-import { skinOn, accent, setAccent, ACCENTS } from '../lib/skin.js';
+import { THEMES, accentName } from './appearance.js';
 
-const THEMES = [['system', 'System'], ['light', 'Hell'], ['dark', 'Dunkel']];
+const UNITS = [['kg', 'Kilogramm (kg)'], ['lb', 'Pfund (lbs)']];
 const SEXES = [['m', 'Männlich'], ['w', 'Weiblich']];
 const INTERVALS = [[30, '30 s'], [60, '60 s'], [90, '90 s'], [120, '120 s'], [0, 'Aus']];
 
@@ -94,11 +94,17 @@ export function render(root) {
       ${topbar({ title: 'Einstellungen', back: '#/start' })}
 
       <h2 class="section-title">Darstellung</h2>
-      <div class="seg" role="tablist" aria-label="Darstellung">
-        ${THEMES.map(([v, l]) => `<button type="button" data-theme-set="${v}" class="${st.theme === v ? 'on' : ''}" role="tab" aria-selected="${st.theme === v}">${l}</button>`).join('')}
+      <div class="list">
+        <a class="row" href="#/erscheinungsbild"><span class="icon-disc sm">${icon(isDark() ? 'moon' : 'sun')}</span>
+          <span class="grow"><span class="row-title">Erscheinungsbild</span>
+            <span class="row-sub">${esc(`${(THEMES.find(([v]) => v === st.theme) || THEMES[0])[1]}\u2003${accentName()}`)}</span></span>${icon('chevronRight', 'chev')}</a>
       </div>
 
-      ${skinOn() ? accentHTML() : ''}
+      <h2 class="section-title">Einheit</h2>
+      <div class="seg" role="tablist" aria-label="Gewichtseinheit">
+        ${UNITS.map(([v, l]) => `<button type="button" data-unit="${v}" class="${weightUnit() === v ? 'on' : ''}" role="tab" aria-selected="${weightUnit() === v}">${l}</button>`).join('')}
+      </div>
+      <p class="field-hint set-hint">Gilt für alle Gewichte in der App. Ein Wechsel rechnet nur die Anzeige um, deine Daten bleiben gleich.</p>
 
       <h2 class="section-title">Geschlecht</h2>
       <div class="card set-card">
@@ -151,7 +157,7 @@ export function render(root) {
             role="button" tabindex="0" aria-label="Faultier – antippen für einen Spruch" data-sloth="logo" data-quotes="motivate">
           <span class="grow"><span class="row-title">SlothyCoach</span><span class="row-sub">Version ${esc(APP_VERSION)}</span></span></div>
         <a class="row" href="#/testbereich"><span class="icon-disc sm">${icon('flask')}</span>
-          <span class="grow"><span class="row-title">Testbereich</span><span class="row-sub">${db.inSandbox ? 'Aktiv: Beispieldaten statt deiner Daten' : 'Neues Design und Beispieldaten ausprobieren'}</span></span>${icon('chevronRight', 'chev')}</a>
+          <span class="grow"><span class="row-title">Testbereich</span><span class="row-sub">${db.inSandbox ? 'Aktiv: Beispieldaten statt deiner Daten' : 'Beispieldaten ausprobieren'}</span></span>${icon('chevronRight', 'chev')}</a>
       </div>
 
       ${dev ? `
@@ -206,11 +212,11 @@ export function render(root) {
     });
     if (!ok || !(await typedConfirm())) return;
     const st = db.state.settings;
-    const keep = { theme: st.theme, sex: st.sex, stopwatchIntervalSec: st.stopwatchIntervalSec, stopwatchAutoStart: st.stopwatchAutoStart };
+    const keep = { theme: st.theme, unit: st.unit, sex: st.sex, stopwatchIntervalSec: st.stopwatchIntervalSec, stopwatchAutoStart: st.stopwatchAutoStart };
     await db.flushAll();
     const before = db.exportData();
     await db.wipeAll();
-    await db.saveSettings(keep); // Darstellung, Koerper und Stoppuhr bleiben wie eingestellt
+    await db.saveSettings(keep); // Darstellung, Einheit, Koerper und Stoppuhr bleiben wie eingestellt
     applyTheme(keep.theme);
     navigate('#/start', { replace: true });
     undoBar('Alle Daten gelöscht', () => db.replaceAll(before), { ms: 12000 });
@@ -218,16 +224,7 @@ export function render(root) {
 
   draw();
   const offs = [
-    on(root, 'click', '[data-theme-set]', async (e, b) => {
-      const v = b.dataset.themeSet;
-      applyTheme(v);
-      await db.saveSettings({ theme: v });
-    }),
-    // Hauptfarbe (Test-Design „Glut“): gilt sofort, liegt nur in localStorage (lib/skin.js). Nie neu zeichnen,
-    // solange der Farbmischer offen ist: Er gehoert zum Eingabefeld und schloesse sich mit ihm.
-    on(root, 'click', '[data-accent]', (e, b) => { setAccent(b.dataset.accent); markAccent(root); }),
-    on(root, 'input', '#accent-custom', (e, inp) => { setAccent(inp.value); markAccent(root); }),
-    on(root, 'change', '#accent-custom', (e, inp) => { setAccent(inp.value); markAccent(root); }),
+    on(root, 'click', '[data-unit]', (e, b) => db.saveSettings({ unit: b.dataset.unit })),
     on(root, 'click', '[data-sex]', (e, b) => db.saveSettings({ sex: b.dataset.sex })),
     on(root, 'click', '[data-interval]', (e, b) => db.saveSettings({ stopwatchIntervalSec: Number(b.dataset.interval) })),
     on(root, 'change', '#sw-auto', (e, inp) => db.saveSettings({ stopwatchAutoStart: inp.checked })),
@@ -263,30 +260,3 @@ export function render(root) {
   return () => offs.forEach((f) => f());
 }
 
-/** Hauptfarbe waehlen (nur im Test-Design „Glut“): Vorgaben als runde Felder, dazu eine freie Farbe */
-function accentHTML() {
-  const cur = accent();
-  const preset = ACCENTS.some(([c]) => c === cur);
-  return `<h2 class="section-title">Hauptfarbe</h2>
-    <div class="card set-card">
-      <div class="accent-row" role="radiogroup" aria-label="Hauptfarbe">
-        ${ACCENTS.map(([c, l]) => `<button type="button" class="accent-sw ${c === cur ? 'on' : ''}" data-accent="${c}" role="radio" aria-checked="${c === cur}" aria-label="${l}" style="--sw:${c}"></button>`).join('')}
-        <label class="accent-sw accent-free ${preset ? '' : 'on'}" style="--sw:${preset ? 'transparent' : cur}" aria-label="Eigene Farbe wählen">
-          <input type="color" id="accent-custom" value="${cur.toLowerCase()}">${icon('plus')}</label>
-      </div>
-      <p class="field-hint mt-8" id="accent-hint">${accentHint(cur)}</p>
-    </div>`;
-}
-
-const accentHint = (cur) => `${esc((ACCENTS.find(([c]) => c === cur) || [, 'Eigene Farbe'])[1])}. Färbt Fortschritt, Muskeln, Glut und alles Antippbare.`;
-
-/** Auswahl der Hauptfarbe auf den neuen Stand bringen, ohne das Eingabefeld zu ersetzen */
-function markAccent(root) {
-  const cur = accent();
-  const preset = ACCENTS.some(([c]) => c === cur);
-  root.querySelectorAll('[data-accent]').forEach((b) => { const on = b.dataset.accent === cur; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
-  const free = root.querySelector('.accent-free');
-  if (free) { free.classList.toggle('on', !preset); free.style.setProperty('--sw', preset ? 'transparent' : cur); }
-  const hint = root.querySelector('#accent-hint');
-  if (hint) hint.innerHTML = accentHint(cur);
-}

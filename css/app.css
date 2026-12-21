@@ -1138,6 +1138,15 @@ html[data-theme="light"] {
 .set-head, .set-main { display: grid; grid-template-columns: 30px minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr) 44px; gap: 6px; align-items: center; }
 .set-head { margin-top: 12px; padding: 0 14px 2px; font-size: 13px; font-weight: 600; color: var(--text-2); text-align: center; margin-inline: -14px; }
 .set-head svg { width: 15px; height: 15px; margin: 0 auto; stroke-width: 2.2; }
+/* „Alle abhaken“ ueber der Haken-Spalte: kleiner umrandeter Knopf, die Trefferflaeche ist groesser als das Sichtbare */
+.set-all {
+  position: relative; justify-self: center; display: grid; place-items: center;
+  width: 44px; height: 30px; margin: -4px 0; color: var(--text-2);
+}
+.set-all::before { content: ""; position: absolute; left: 50%; top: 50%; width: 32px; height: 22px; margin: -11px 0 0 -16px; border-radius: 7px; box-shadow: inset 0 0 0 1.5px currentColor; opacity: .55; }
+.set-all svg { position: relative; width: 14px; height: 14px; stroke-width: 2.6; }
+.set-all:active { color: var(--good-ink); }
+.ex-card.complete .set-all { color: var(--good-ink); }
 .sets { display: grid; margin: 0 -14px; }
 .set-row { position: relative; overflow: hidden; touch-action: pan-y; }
 .set-main { position: relative; z-index: 1; min-height: 46px; padding: 0 14px; background: var(--card); transition: transform 200ms var(--ease), background 200ms; }
@@ -1153,7 +1162,16 @@ html[data-theme="light"] {
 html[data-theme="light"] .set-row:has(.set-check.press-down) { box-shadow: 0 5px 18px rgba(0, 0, 0, .16); }
 .set-row:has(.set-check.press-down) .set-main { --lift: color-mix(in srgb, var(--text) 7%, transparent); background-image: linear-gradient(var(--lift), var(--lift)); }
 html[data-theme="light"] .set-row:has(.set-check.press-down) .set-main { --lift: transparent; }
-.set-row.done .set-main { background: color-mix(in srgb, var(--good) 14%, var(--card)); }
+/* Abgehakt: Das Gruen laeuft vom Haken aus (rechts) nach links ueber die Zeile, beim Zuruecknehmen wieder hinaus.
+   Eigene Ebene unter dem Inhalt (z-index -1 im Stapelkontext von .set-main), nur transform, damit es fluessig bleibt. */
+.set-main::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: color-mix(in srgb, var(--good) 14%, transparent);
+  transform: scaleX(0); transform-origin: right center;
+  transition: transform 380ms cubic-bezier(.3, .7, .2, 1);
+}
+.set-row.done .set-main::before { transform: scaleX(1); }
+@media (prefers-reduced-motion: reduce) { .set-main::before { transition-duration: 1ms; } }
 /* Naechster offener Satz: zart im App-Blau, damit man nach der Pause gleich weiss, wo es weitergeht */
 .set-row.next .set-main { background: color-mix(in srgb, var(--accent) 16%, var(--card)); }
 html[data-theme="light"] .set-row.next .set-main { background: color-mix(in srgb, var(--accent) 10%, var(--card)); }
@@ -2153,3 +2171,453 @@ body.no-tabbar .sandbox-pill { display: none; }
 .cal-d.pause::before { content: ""; position: absolute; inset: 3px 0; background: color-mix(in srgb, var(--text-2) 16%, transparent); }
 .cal-d.pause i { position: relative; }
 .cal-key.pause { border-radius: 3px; width: 14px; background: color-mix(in srgb, var(--text-2) 28%, transparent); }
+
+/* =========================================================
+   Design „Glut“ (seit 1.34 das einzige Design): Beige mit weicher Orange-Glut, Kacheln aus Glas, Punkt-Fortschritt.
+   Farben: Beige, Orange, Weiss, Schwarz. Gruen bleibt fuer Erledigtes, Rot/Orange fuer Erholung.
+   Eine Schrift: Unterschiede nur ueber Groesse, Staerke und Deckkraft.
+   html:root haelt die Spezifitaet der frueheren Regeln html[data-skin="glut"], damit sie die Grundregeln oben
+   weiter ueberstimmen. Die eigene Hauptfarbe (lib/skin.js, accentCSS) haengt sich ebenso an html:root.
+   ========================================================= */
+
+
+/* ---------- Tokens hell ---------- */
+html:root[data-theme="light"] {
+  --bg: #EFE6DA;
+  --card: rgba(255, 255, 255, .34);
+  --card-2: rgba(21, 17, 14, .06);
+  --line: rgba(21, 17, 14, .14);
+  --text: #15110E;
+  --text-2: #685F57; /* mind. 4,5 : 1 auf Beige */
+  --accent: #A4400D; /* Antippbares als Schrift: dunkles Orange, 5 : 1 auf Beige */
+  --accent-ink: #A4400D;
+  --accent-fill: #15110E; /* Knoepfe: schwarz mit weisser Schrift */
+  --on-accent: #FFFFFF;
+  --accent-soft: rgba(255, 122, 46, .16);
+  --ink: rgba(255, 122, 46, .11); /* Farbkreis beim Druecken: blass, damit Tippen nicht aufdringlich wirkt */
+  --ink-glut: var(--ink);
+  --warn: #F07A2A;
+  --warn-ink: #9A3A0A;
+  --card-edge: rgba(255, 255, 255, .62);
+  --shadow: 0 10px 30px rgba(140, 70, 20, .09);
+  --bar-bg: #EFE6DA;
+  --glass-bar: rgba(239, 230, 218, .3);
+  --sheet-bg: #F4EDE4;
+  --sheet-glass: rgba(244, 237, 228, .74);
+  --sheet-card: rgba(255, 255, 255, .72);
+  --sheet-card-2: rgba(21, 17, 14, .06);
+  --seg-bg: rgba(255, 255, 255, .32);
+  --seg-on: rgba(255, 255, 255, .62);
+  --glass: rgba(255, 255, 255, .5);
+  --glass-strong: rgba(255, 255, 255, .72);
+  --glass-tab: rgba(255, 255, 255, .42);
+  --glass-lens: rgba(255, 255, 255, .55);
+  --glass-pill: rgba(255, 255, 255, .5);
+  --glass-sheen: rgba(255, 255, 255, .12);
+  --switch-off: rgba(21, 17, 14, .14);
+  --fill: rgba(21, 17, 14, .07);
+  --bubble: #15110E;
+  --bubble-line: rgba(255, 255, 255, .6);
+  --gym: #FF7A2E;
+  --gym-soft: rgba(255, 122, 46, .16);
+  --gym-ink: #A4400D;
+  --sport: #15110E;
+  --sport-ink: #15110E;
+  --sport-soft: rgba(21, 17, 14, .08);
+  --sport-fill: #15110E;
+  --on-sport: #FFFFFF;
+  --muscle-0: #E4D9CB; --body-hi: #FBF6F0; --body-lo: #E7DDD0; --body-crease: #B8A898;
+  --lvl-1: #FFD3B3; --lvl-2: #FFA866; --lvl-3: #FF7A2E; --lvl-4: #C94A0C;
+  --b-low: #E8620F; --b-mid: #FFB27A;
+}
+
+/* ---------- Tokens dunkel: schlicht ---------- */
+/* Fast schwarz, ein einziger schwacher Schein oben rechts, Kacheln nur leicht aufgehellt.
+   Orange nur dort, wo es etwas bedeutet (Fortschritt, Antippbares). */
+html:root[data-theme="dark"] {
+  --bg: #0E0C0A;
+  --card: rgba(255, 255, 255, .05);
+  --card-2: rgba(255, 255, 255, .07);
+  --line: rgba(255, 255, 255, .1);
+  --text: #F4EEE7;
+  --text-2: #A39A91;
+  --accent: #FF9A55;
+  --accent-ink: #FF9A55;
+  --accent-fill: #F4EEE7; /* Knoepfe: hell mit dunkler Schrift */
+  --on-accent: #15110E;
+  --accent-soft: rgba(255, 138, 61, .14);
+  --ink: rgba(255, 138, 61, .1);
+  --ink-glut: var(--ink);
+  --warn: #FF9A55;
+  --warn-ink: #FF9A55;
+  --card-edge: rgba(255, 255, 255, .07);
+  --shadow: 0 0 0 transparent;
+  --bar-bg: #0E0C0A;
+  --glass-bar: rgba(14, 12, 10, .3);
+  --sheet-bg: #181512;
+  --sheet-glass: rgba(24, 21, 18, .8);
+  --sheet-card: rgba(255, 255, 255, .06);
+  --sheet-card-2: rgba(255, 255, 255, .09);
+  --seg-bg: rgba(255, 255, 255, .06);
+  --seg-on: rgba(255, 255, 255, .14);
+  --glass-tab: rgba(24, 21, 18, .66);
+  --glass-lens: rgba(255, 255, 255, .13);
+  --glass-pill: rgba(30, 27, 24, .72);
+  --glass-sheen: transparent;
+  --switch-off: rgba(255, 255, 255, .14);
+  --fill: rgba(255, 255, 255, .08);
+  --bubble: #2A2420;
+  --gym: #FF8A3D;
+  --gym-soft: rgba(255, 138, 61, .14);
+  --gym-ink: #FF9A55;
+  --sport: #F4EEE7;
+  --sport-ink: #F4EEE7;
+  --sport-soft: rgba(244, 238, 231, .1);
+  --sport-fill: #F4EEE7;
+  --on-sport: #15110E;
+  --muscle-0: #26221F; --body-hi: #2A2623; --body-lo: #1A1715; --body-crease: #0A0908;
+  --lvl-1: #4A2A18; --lvl-2: #8A4319; --lvl-3: #E0661F; --lvl-4: #FFA266;
+  --b-low: #FF8A3D; --b-mid: #8A4319;
+}
+
+/* ---------- Grundlagen ---------- */
+html:root {
+  --radius: 22px;
+  --radius-btn: 16px;
+  --font-num: var(--font); /* eine Schrift */
+}
+html:root body { background: transparent; }
+/* Grund: steht still, die Kacheln gleiten darueber (iOS kennt kein background-attachment: fixed) */
+html:root body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+}
+html:root[data-theme="light"] body::before {
+  background:
+    radial-gradient(62% 38% at 0% 0%, var(--glow-1, rgba(255, 106, 31, .7)), transparent 72%),
+    radial-gradient(48% 30% at 100% 40%, var(--glow-2, rgba(255, 142, 74, .5)), transparent 72%),
+    radial-gradient(70% 34% at 15% 100%, var(--glow-3, rgba(255, 176, 122, .55)), transparent 72%),
+    radial-gradient(40% 26% at 70% 12%, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0) 72%),
+    #EFE6DA;
+}
+html:root[data-theme="dark"] body::before {
+  background:
+    radial-gradient(80% 34% at 90% 0%, var(--glow-1, rgba(255, 106, 31, .2)), transparent 72%),
+    radial-gradient(70% 30% at 0% 78%, var(--glow-2, rgba(255, 120, 50, .1)), transparent 72%),
+    #0E0C0A;
+}
+
+/* Kacheln aus Glas: der Grund schimmert unscharf durch */
+html:root :is(.card, .list, .banner-soft, .btn-card) {
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+  box-shadow: var(--shadow), inset 0 0 0 1px var(--card-edge), inset 0 1px 0 var(--card-edge);
+}
+html:root[data-theme="dark"] :is(.card, .list, .banner-soft, .btn-card) {
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+/* Im Blatt und in Kacheln kein zweites Glas */
+html:root :is(.sheet, .card) :is(.card, .list, .btn-card) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* Zahlen kraeftig wie im Original (gut lesbar), Einheiten etwas leichter */
+html:root .big-md { letter-spacing: -.02em; }
+
+/* ---------- Glas-Pillen ----------
+   Aktives Segment (seg.js) und aktiver Tab: durchsichtige Glas-Pille mit Lichtkante, die Schrift bleibt dunkel */
+html:root .seg button.on,
+html:root .seg.dragging > button.seg-over { color: var(--text); }
+html:root .seg-knob::before {
+  -webkit-backdrop-filter: blur(8px) saturate(180%); backdrop-filter: blur(8px) saturate(180%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .75), inset 0 0 0 .5px rgba(255, 255, 255, .5), 0 3px 10px -4px rgba(60, 30, 10, .25);
+}
+html:root[data-theme="dark"] .seg-knob::before { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 0 0 .5px rgba(255, 255, 255, .12); }
+html:root .tab.on,
+html:root .tabbar.dragging .tab.over { color: var(--text); }
+html:root .tabbar::before {
+  width: calc((100% - 10px - var(--tab-gap)) / var(--tab-n, 4));
+  transform: translateX(calc(var(--tab-i, 0) * 100% + var(--tab-past, 0) * var(--tab-gap)));
+  -webkit-backdrop-filter: blur(8px) saturate(180%); backdrop-filter: blur(8px) saturate(180%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), inset 0 0 0 .5px rgba(255, 255, 255, .55), 0 4px 12px -6px rgba(60, 30, 10, .3);
+}
+html:root[data-theme="dark"] .tabbar::before { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), inset 0 0 0 .5px rgba(255, 255, 255, .12); }
+html:root .tabbar.pressing::before { transform: translateX(calc(var(--tab-i, 0) * 100% + var(--tab-past, 0) * var(--tab-gap))) scale(1.1); }
+/* Ziehen (tabbar.js): Die Linse folgt dem Finger; ohne diese Regel hielte die Glut-Position sie am aktiven Tab fest */
+html:root .tabbar.dragging::before { transform: translateX(var(--lens-x, 0px)) scale(1.1); transition: opacity 200ms; }
+
+/* ---------- Tab-Leiste mit Play-Knopf (components/tabbar.js) ----------
+   Die Glas-Pille hat oben in der Mitte eine runde Aussparung (Maske); darin liegt der schwarze Knopf halb ueber
+   dem Rand. Der Knopf ist ein eigenes Element neben der Leiste, so verschwimmt die Leiste selbst den Inhalt
+   dahinter (eine Unschaerfe auf einem Pseudo-Element in der Leiste sieht nichts dahinter).
+   Die Aussparung: Kreis (Radius 36,5, Mitte 2 px unter der Oberkante), an der Oberkante mit Radius 8
+   ausgerundet. Die SVG-Form wird aus der vollen Flaeche ausgeschnitten (exclude); dieselbe Linie ohne Deckel
+   zeichnet ::after als hellen Rand nach, in der Farbe der Lichtkante oben an der Leiste. */
+.tab-play { display: none; }
+html:root .tabbar {
+  --tab-gap: 74px;
+  --notch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='50'%3E%3Cpath d='M5.91 0A8 8 0 0 1 13.84 6.92A36.5 36.5 0 0 0 86.16 6.92A8 8 0 0 1 94.09 0Z'/%3E%3C/svg%3E");
+  -webkit-backdrop-filter: blur(18px) saturate(180%); backdrop-filter: blur(18px) saturate(180%);
+  -webkit-mask: var(--notch) 50% 0 / 100px 50px no-repeat, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: var(--notch) 50% 0 / 100px 50px no-repeat exclude, linear-gradient(#000 0 0);
+}
+html:root .tabbar::after {
+  content: ""; position: absolute; top: 0; left: 50%; width: 100px; height: 50px; margin-left: -50px;
+  pointer-events: none;
+  background-color: var(--glass-hi);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='50'%3E%3Cpath d='M5.91 0A8 8 0 0 1 13.84 6.92A36.5 36.5 0 0 0 86.16 6.92A8 8 0 0 1 94.09 0' fill='none' stroke='%23000' stroke-width='2'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='50'%3E%3Cpath d='M5.91 0A8 8 0 0 1 13.84 6.92A36.5 36.5 0 0 0 86.16 6.92A8 8 0 0 1 94.09 0' fill='none' stroke='%23000' stroke-width='2'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+}
+html:root[data-theme="light"] .tabbar { background-color: rgba(250, 245, 239, .4); }
+html:root[data-theme="dark"] .tabbar { background-color: rgba(30, 26, 23, .5); }
+html:root .tabbar > .tab:nth-child(3) { margin-left: var(--tab-gap); }
+/* Icons und Beschriftung deutlicher: dunkle Schrift, etwas kraeftigere Striche */
+html:root .tab { color: var(--text); opacity: .72; font-weight: 650; }
+html:root .tab svg { stroke-width: 2.1; }
+html:root .tab.on, html:root .tabbar.dragging .tab.over { opacity: 1; }
+html:root .tabbar.dragging .tab.on:not(.over) { opacity: .72; }
+html:root .tab-play {
+  position: fixed; z-index: 41; left: 50%; width: 60px; height: 60px; margin-left: -30px;
+  /* Mitte 2 px unter der Oberkante der Leiste (Leiste 62 px hoch, Abstand unten wie .tabbar) */
+  bottom: calc(max(10px, calc(var(--safe-bottom) - 12px)) + 30px);
+  display: grid; place-items: center; border-radius: 50%;
+  background: var(--accent-fill); color: var(--on-accent);
+  box-shadow: 0 10px 22px -8px rgba(40, 20, 8, .55), inset 0 1px 0 rgba(255, 255, 255, .14);
+  transition: transform 460ms var(--spring);
+  view-transition-name: tab-play; /* steht beim Seitenwechsel still wie die Leiste */
+}
+html:root body.no-tabbar .tab-play { display: none; }
+html:root .tab-play:active { transform: scale(.92); transition-duration: 120ms; }
+html:root .tab-play svg { width: 26px; height: 26px; margin-left: 3px; fill: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+::view-transition-group(tab-play) { animation: none; }
+::view-transition-old(tab-play) { display: none; }
+::view-transition-new(tab-play) { animation: none; }
+::view-transition-old(tab-play):only-child { display: block; animation: vt-bar-out 260ms cubic-bezier(.4, 0, .6, 1) both; }
+::view-transition-new(tab-play):only-child { animation: vt-bar-in 480ms cubic-bezier(.3, 1.3, .5, 1) both; }
+html:root .sandbox-pill { left: auto; right: max(32px, calc(50% - 192px)); translate: 0 0; }
+
+/* ---------- Faultier: dunkles Fell wie in der Vorlage, Augen wie im Original, Band in der Hauptfarbe ---------- */
+html:root svg.sloth [fill="#A27B59"] { fill: #57473A; }
+html:root svg.sloth [fill="#835F45"] { fill: #44362D; }
+html:root svg.sloth [stroke="#835F45"] { stroke: #44362D; }
+html:root svg.sloth [fill="#C7A27D"] { fill: #6D5A4A; }
+html:root svg.sloth [fill="#F6EAD8"] { fill: #F6EFE6; }
+html:root svg.sloth [fill="#F09B92"] { fill: var(--gym); }
+html:root svg.sloth [fill="#3584D3"], html:root .sl-band { fill: var(--gym); }
+
+/* Testbereich: kein Rahmen, damit es sich wie die echte App anfuehlt (die Marke an der Tableiste bleibt) */
+html:root .sandbox-frame { display: none; }
+
+/* ---------- Muskelmensch als Punktraster (components/body-map.js, Muster gp-…) ----------
+   Feiner als die Vorlage, mit zarter Kontur je Muskel, damit jeder einzeln erkennbar bleibt. */
+.gpc-skin { fill: var(--text); opacity: .16; }
+.gpc-0 { fill: var(--text); opacity: .26; }
+.gpc-l1 { fill: var(--lvl-1); } .gpc-l2 { fill: var(--lvl-2); } .gpc-l3 { fill: var(--lvl-3); } .gpc-l4 { fill: var(--lvl-4); }
+.gpc-pri { fill: var(--lvl-4); } .gpc-sec { fill: var(--lvl-2); }
+.gpc-tired { fill: var(--bad); } .gpc-almost { fill: var(--warn); } .gpc-fresh { fill: var(--good); }
+.gpc-b-low { fill: var(--b-low); } .gpc-b-mid { fill: var(--b-mid); } .gpc-b-ok { fill: var(--b-ok); } .gpc-b-high { fill: var(--b-high); }
+.gpc-core { fill: #FFE3CC; }
+html[data-theme="light"] .gpc-l1 { fill: var(--lvl-2); opacity: .75; } /* hell: die zarteste Stufe sonst kaum sichtbar */
+html:root .body-fig .floor { display: none; }
+html:root .body-fig .silhouette { fill: url(#gp-skin); stroke: var(--text); stroke-opacity: .2; stroke-width: .7; }
+html:root .body-fig .rim { stroke: none; }
+html:root .body-fig .m { fill: url(#gp-0); stroke: var(--text); stroke-opacity: .2; stroke-width: .45; }
+html:root .body-fig .m .sh { display: none; }
+html:root .body-fig .seps path { stroke: var(--text); stroke-opacity: .18; stroke-width: .5; }
+html:root .body-fig .m.l1 { fill: url(#gp-l1); }
+html:root .body-fig .m.l2 { fill: url(#gp-l2); }
+html:root .body-fig .m.l3 { fill: url(#gp-l3); }
+html:root .body-fig .m.l4 { fill: url(#gp-l4); }
+html:root .body-fig .m.pri { fill: url(#gp-pri); }
+html:root .body-fig .m.sec { fill: url(#gp-sec); }
+html:root .body-fig .m.tired { fill: url(#gp-tired); }
+html:root .body-fig .m.almost { fill: url(#gp-almost); }
+html:root .body-fig .m.fresh { fill: url(#gp-fresh); }
+html:root .body-fig .m.b-low { fill: url(#gp-b-low); }
+html:root .body-fig .m.b-mid { fill: url(#gp-b-mid); }
+html:root .body-fig .m.b-ok { fill: url(#gp-b-ok); }
+html:root .body-fig .m.b-high { fill: url(#gp-b-high); }
+html:root .body-fig .m:is(.l1, .l2, .l3, .l4, .pri, .sec, .tired, .almost, .fresh, .b-low, .b-mid, .b-ok, .b-high) { stroke-opacity: .32; }
+html:root .body-fig .m.hl { stroke: var(--text); stroke-opacity: 1; stroke-width: 1; }
+
+/* ---------- Kachel „Serie“ (components/dot-gauge.js) ---------- */
+/* Die ganze Kachel fuehrt zur Seite „Serie“ (stretch-link); nur der Wochenplan-Knopf und der aufgeklappte Plan
+   bleiben eigene Ziele darueber */
+.dg-card { position: relative; display: block; padding: 12px 16px 6px; }
+.dg-card > :not(.stretch-link, .ink, .dg-toggle, .dg-plan) { position: relative; z-index: 1; pointer-events: none; }
+.dg-card > :is(.dg-toggle, .dg-plan) { position: relative; z-index: 1; }
+.dg-wrap { position: relative; display: block; max-width: 330px; margin: 0 auto; }
+.dg-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.dg-off { fill: var(--text); opacity: .2; }
+.dg-num { position: absolute; left: 0; right: 0; bottom: -2%; display: flex; flex-direction: column; align-items: center; }
+.flame { position: relative; display: block; flex: none; }
+.flame svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 6px 10px rgba(120, 50, 10, .22)); }
+html[data-theme="dark"] .flame svg { filter: none; }
+/* Zahl im Bauch des hellen Kerns (Mitte bei 76 % der Hoehe) */
+.flame-num { position: absolute; left: 0; right: 0; top: 76%; translate: 0 -50%; text-align: center; font-weight: 800; letter-spacing: -.04em; line-height: 1; }
+.dg-of { margin-top: 3px; font-size: 14px; font-weight: 600; color: var(--text-2); }
+.dg-prog { margin-top: 1px; font-size: 13px; font-weight: 700; color: var(--text-2); font-variant-numeric: tabular-nums; }
+/* Leere Punkte unter gefuellten Strichen ausblenden; beim Aufleuchten (playStreak) stehen sie kurz noch da */
+.dg-off .f { display: none; }
+.dg-anim .dg-off .f.dg-was { display: inline; animation: dgOut 300ms ease both; animation-delay: calc(var(--i) * 55ms + 220ms); }
+.dg-anim .dg-new { transform-box: view-box; animation: dgIn 520ms var(--ease) both; animation-delay: calc(var(--i) * 55ms); }
+.dg-anim .dg-glow { animation: dgGlow 900ms ease both; }
+@keyframes dgIn { from { opacity: 0; filter: brightness(1.8); } 40% { opacity: 1; filter: brightness(1.6); } }
+@keyframes dgOut { to { opacity: 0; } }
+@keyframes dgGlow { from { opacity: 0; } }
+/* Serie gewachsen (litFlame in dot-gauge.js): Die Flamme duckt sich, schiesst hell nach oben auf und setzt sich
+   federnd. Dahinter weitet sich ein weicher Schein, ein paar Funken steigen auf; die neue Zahl rollt von unten herein. */
+.flame { transform-origin: 50% 88%; }
+.flame::before {
+  content: ""; position: absolute; left: 50%; top: 60%; z-index: -1; width: 210%; aspect-ratio: 1; translate: -50% -50%;
+  border-radius: 50%; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle, color-mix(in srgb, var(--gym) 42%, transparent) 0%, color-mix(in srgb, var(--gym) 14%, transparent) 38%, transparent 66%);
+}
+.flame-lit { animation: flameLit 1150ms cubic-bezier(.25, .8, .25, 1) both; }
+.flame-lit::before { animation: flameHalo 1300ms cubic-bezier(.2, .7, .3, 1) 300ms both; }
+@keyframes flameLit {
+  0% { transform: none; filter: none; }
+  16% { transform: scale(1.04, .88); filter: none; }
+  36% { transform: scale(1.12, 1.26) translateY(-3%); filter: brightness(1.28) saturate(1.15); }
+  56% { transform: scale(.97, .95); filter: brightness(1.08); }
+  74% { transform: scale(1.02, 1.03); filter: none; }
+  100% { transform: none; filter: none; }
+}
+@keyframes flameHalo { 0% { opacity: 0; scale: .35; } 28% { opacity: 1; } 100% { opacity: 0; scale: 1.25; } }
+.ember {
+  position: absolute; left: 50%; top: 46%; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%;
+  pointer-events: none; opacity: 0;
+  background: color-mix(in srgb, var(--gym) 55%, #FFF1E0);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--gym) 80%, transparent);
+  animation: ember 950ms cubic-bezier(.2, .6, .35, 1) var(--d, 400ms) both;
+}
+@keyframes ember {
+  0% { opacity: 0; transform: translate(0, 0) scale(.5); }
+  18% { opacity: 1; transform: translate(calc(var(--dx) * .2), calc(var(--dy) * .2)) scale(1); }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.3); }
+}
+.num-out { animation: numOut 240ms cubic-bezier(.5, 0, .75, 0) both; }
+.num-in { animation: numIn 620ms var(--spring) both; }
+@keyframes numOut { to { opacity: 0; transform: translateY(-45%) scale(.8); } }
+@keyframes numIn { from { opacity: 0; transform: translateY(55%) scale(.7); } 45% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .dg-anim *, .flame-lit, .flame-lit::before, .ember, .num-out, .num-in { animation: none !important; } .ember { display: none; } }
+.dg-hint { display: block; margin-top: 10px; font-size: 14px; line-height: 1.4; color: var(--text-2); }
+.dg-hint strong { color: var(--text); font-weight: 700; }
+.dg-toggle {
+  display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; min-height: 44px; margin-top: 14px;
+  border-top: 1px solid var(--line); font-size: 14px; font-weight: 650; color: var(--accent);
+}
+.dg-toggle svg { width: 16px; height: 16px; stroke-width: 2.2; transition: transform 300ms var(--ease); }
+.plan-open .dg-toggle svg { transform: rotate(180deg); }
+/* Aufklappen: Hoehe gleitet von 0 auf den Inhalt */
+.dg-plan { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 360ms var(--ease); }
+.plan-open .dg-plan { grid-template-rows: 1fr; }
+.dg-plan-in { min-height: 0; overflow: hidden; opacity: 0; transition: opacity 240ms; }
+.plan-open .dg-plan-in { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .dg-plan, .dg-plan-in, .dg-toggle svg { transition: none; } }
+
+/* Wochenplan als Punkte: Kraft in der Hauptfarbe, Hauptsport schwarz (dunkel: hell); gefuellt = erledigt */
+.sw-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; margin: 4px 0 0; padding: 0; list-style: none; }
+.sw-d { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px 0 10px; border-radius: 12px; }
+.sw-d.today { background: var(--fill); }
+.sw-l { font-size: 12px; font-weight: 600; color: var(--text-2); }
+.sw-d.today .sw-l { color: var(--text); font-weight: 700; }
+.sw-dots { display: flex; flex-direction: column; align-items: center; gap: 5px; min-height: 12px; }
+.sd { display: block; width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--c); --c: var(--gym); }
+.sd.sport { --c: var(--sport); }
+.sd.done { background: var(--c); }
+.sd.free { width: 4px; height: 4px; margin: 4px 0; background: var(--text-2); opacity: .45; box-shadow: none; }
+.sw-d.past .sd:not(.done):not(.free) { opacity: .45; }
+.sw-d.paused .sw-dots { opacity: .3; }
+.sw-d.paused .sw-l { text-decoration: line-through; }
+.sw-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin-top: 4px; font-size: 12px; font-weight: 600; color: var(--text-2); }
+.sw-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.sw-legend .sd { width: 9px; height: 9px; box-shadow: inset 0 0 0 1.6px var(--c); }
+.sw-link { display: flex; align-items: center; justify-content: center; gap: 2px; min-height: 44px; font-size: 14px; font-weight: 650; color: var(--accent); }
+.sw-link svg { width: 15px; height: 15px; stroke-width: 2.2; }
+
+/* Blatt „Serie pausieren“ */
+.pause-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pause-dates .input { min-width: 0; }
+
+/* Einstellungen › Hauptfarbe */
+.accent-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.accent-sw {
+  position: relative; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%;
+  background: var(--sw); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12);
+}
+.accent-sw::after { content: ""; position: absolute; inset: -3px; } /* Tippflaeche 44 px */
+.accent-sw.on { box-shadow: 0 0 0 2px var(--card-2, transparent), 0 0 0 2px var(--bg), 0 0 0 4px var(--text); }
+.accent-free { background: conic-gradient(#FF5A4E, #F5B82E, #6FD36A, #14B8A6, #3A8DFF, #8B6CEF, #E8559A, #FF5A4E); overflow: hidden; }
+.accent-free.on { background: var(--sw); }
+.accent-free svg { width: 18px; height: 18px; color: #fff; stroke-width: 2.6; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .35)); }
+.accent-free.on svg { display: none; }
+.accent-free input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; padding: 0; cursor: pointer; }
+
+/* ---------- Seite „Serie“ (views/streak.js) ---------- */
+.sh-hero { display: flex; flex-direction: column; align-items: center; padding: 22px 16px 18px; text-align: center; }
+.sh-title { margin-top: 10px; font-size: 20px; font-weight: 700; }
+.sh-best { margin-top: 4px; font-size: 14px; font-weight: 600; color: var(--text-2); }
+.sh-best strong { color: var(--text); }
+.sh-card { padding: 14px 14px 4px; }
+.sh-hint { margin: 0 2px 4px; font-size: 15px; line-height: 1.4; color: var(--text-2); }
+.sh-hint strong { color: var(--text); }
+.sh-weeks { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2px; margin: 2px 0 0; padding: 0; list-style: none; }
+.sh-w { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 0 8px; border-radius: 10px; }
+.sh-w.current { background: var(--fill); }
+.sh-dot { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--gym); }
+.sh-w.ok .sh-dot { background: var(--gym); color: var(--on-gym, #fff); box-shadow: none; }
+.sh-dot svg { width: 13px; height: 13px; stroke-width: 3; }
+.sh-w.miss .sh-dot { box-shadow: inset 0 0 0 2px var(--text-2); opacity: .45; }
+.sh-w.pause .sh-dot { box-shadow: none; background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--text-2) 45%, transparent) 0 2px, transparent 2px 5px); }
+.sh-kw { font-size: 11px; font-weight: 600; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.sh-w.current .sh-kw { color: var(--text); font-weight: 700; }
+.sh-key { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
+.sh-key.ok { background: var(--gym); }
+.sh-key.miss { box-shadow: inset 0 0 0 1.6px var(--text-2); }
+.sh-key.pause { background: color-mix(in srgb, var(--text-2) 40%, transparent); }
+.sh-card .sw-legend { margin-bottom: 10px; }
+
+/* ---------- Kacheln Koerpergewicht und Diese Woche: flacher ----------
+   Die Veraenderung in 7 Tagen steht klein neben dem Gewicht, der Knopf „Heute eintragen“ ist etwas kleiner.
+   Diese Woche zieht mit engeren Abstaenden mit, damit beide gleich hoch bleiben. */
+html:root .tile { padding: 13px 14px 12px; }
+html:root .tile .big-md, html:root .bw-row { margin-top: 6px; }
+html:root .tile .bw-row .big-md { margin-top: 0; }
+html:root .tile-vol { margin-top: 3px; }
+html:root .tile-line { margin-top: 4px; }
+.bw-delta { display: flex; flex-direction: column; font-size: 11px; font-weight: 600; line-height: 1.25; color: var(--text-2); white-space: nowrap; }
+.bw-d-num { font-size: 13px; font-weight: 750; color: var(--text); font-variant-numeric: tabular-nums; }
+.bw-delta.good .bw-d-num { color: var(--good-ink, var(--good)); }
+.bw-delta.bad .bw-d-num { color: var(--bad); }
+html:root .bw-today { min-height: 30px; margin-top: 8px; font-size: 13px; gap: 3px; }
+html:root .bw-today svg { width: 14px; height: 14px; }
+
+/* Tastenfeedback (press.js): Knoepfe mit eigener Orange-Tinte nehmen denselben blassen Farbkreis wie alles andere
+   (sonst --accent-soft, das wirkt in Orange zu kraeftig) */
+html:root :is(.btn-secondary, .btn-card, .btn-text:not(.danger), .banner-soft, .bw-today, .bal-act) { --ink: var(--ink-glut); }
+
+/* Erholung geoeffnet (breathe in body-map.js): Im Punktraster fuellt sich der Muskel nicht, sondern jeder Punkt
+   der erholten Muskeln wird kurz groesser und heller. Alle .fresh-Muskeln teilen das Muster gp-fresh, darum
+   atmet der Punkt im Muster (die Klasse sitzt am gemeinsamen <svg class="body-defs">). */
+html:root .body-map.breathe .m.fresh { animation: none; }
+/* feste Toene: color-mix in Keyframes fuer fill rechnet Chromium falsch (schwarz) */
+html[data-theme="dark"] .body-defs { --good-glow: #A6F0B8; }
+html[data-theme="light"] .body-defs { --good-glow: #74E392; }
+.body-defs.breathe .gpc-fresh { transform-box: fill-box; transform-origin: 50% 50%; animation: dotBreathe 1.7s ease-in-out .25s both; }
+@keyframes dotBreathe {
+  0%, 100% { transform: none; }
+  45% { transform: scale(1.4); fill: var(--good-glow); }
+}
+
+/* ---------- Nur Hochformat ----------
+   Das Manifest verlangt Hochformat, iOS haelt sich bei Web-Apps aber nicht daran. Liegt ein Telefon quer
+   (niedrige Hoehe), deckt diese Flaeche die App ab, bis es wieder hochkant steht. Tablets und Rechner bleiben frei. */
+.rotate-lock { display: none; }
+@media (orientation: landscape) and (max-height: 500px) {
+  .rotate-lock {
+    position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+    background: var(--bg); color: var(--text); font-size: 17px; font-weight: 600; text-align: center;
+  }
+  .rotate-lock img { border-radius: 16px; }
+  body { overflow: hidden; }
+}

@@ -12,11 +12,11 @@ import { openShareSheet } from '../components/share-sheet.js';
 import { sessionVolume, sessionWorkSets, sessionDuration, sessionRecords, setLabel } from '../lib/stats.js';
 import { groupInfo, newSet, sessionItem, normalizeGroups, takeItem } from '../lib/workout.js';
 import { undoBar } from '../components/undo.js';
-import { fmtDuration, fmtVolume, fmtDateFull, fmtTime, parseNum } from '../lib/format.js';
+import { fmtDuration, fmtVolume, fmtDateFull, fmtTime } from '../lib/format.js';
 import { on, esc, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { goBack, navigate } from '../router.js';
-import { COLS, REQUIRED, fieldValue, fieldText } from './active-workout.js';
+import { COLS, REQUIRED, fieldValue, fieldText, colLabel, parseField } from './active-workout.js';
 import { recordValue } from './summary.js';
 
 // ‑ = geschuetzter Bindestrich, damit „Satz-Volumen“ nicht am Zeilenende getrennt wird
@@ -97,7 +97,7 @@ export function render(root, { id }) {
       <div class="set-main">
         <button class="set-no" type="button" data-type aria-label="Satzart wechseln (Arbeitssatz/Aufwärmsatz)">${setNo(it.sets, si)}</button>
         ${cols.map(([f, label]) => (f
-          ? `<input class="set-in ${errors.has(`${ii}:${si}:${f}`) ? 'invalid' : ''}" data-f="${f}" type="text" inputmode="${f === 'reps' || f === 'seconds' ? 'numeric' : 'decimal'}" autocomplete="off" value="${esc(fieldText(fieldValue(set, f), f))}" placeholder="${esc(label)}" aria-label="${esc(label)}">`
+          ? `<input class="set-in ${errors.has(`${ii}:${si}:${f}`) ? 'invalid' : ''}" data-f="${f}" type="text" inputmode="${f === 'reps' || f === 'seconds' ? 'numeric' : 'decimal'}" autocomplete="off" value="${esc(fieldText(fieldValue(set, f), f))}" placeholder="${esc(colLabel(label))}" aria-label="${esc(colLabel(label))}">`
           : '<span></span>')).join('')}
         <button class="set-check ed-del" type="button" data-del-set aria-label="Satz löschen">${icon('trash')}</button>
       </div>
@@ -128,7 +128,7 @@ export function render(root, { id }) {
               <div class="grow ex-name">${g ? `<span class="ss-badge">${g.letter}${g.pos}</span>` : ''}${esc(ex.name)}</div>
               <button class="icon-btn plain sm" type="button" data-item-menu aria-label="Optionen">${icon('more')}</button>
             </div>
-            <div class="set-head"><span>Satz</span>${cols.map(([f, l]) => `<span>${f ? esc(l) : ''}</span>`).join('')}<span></span></div>
+            <div class="set-head"><span>Satz</span>${cols.map(([f, l]) => `<span>${f ? esc(colLabel(l)) : ''}</span>`).join('')}<span></span></div>
             <div class="sets">${it.sets.map((_, si) => editRow(it, ii, si, ex)).join('')}</div>
             <button class="add-set" type="button" data-add-set>${icon('plus')}Satz</button>
           </section>`;
@@ -263,7 +263,7 @@ export function render(root, { id }) {
       if (!set) return;
       const f = inp.dataset.f;
       const digits = inp.value.replace(/\D/g, '');
-      const v = f === 'reps' || f === 'seconds' ? (digits ? parseInt(digits, 10) : null) : parseNum(inp.value);
+      const v = f === 'reps' || f === 'seconds' ? (digits ? parseInt(digits, 10) : null) : parseField(f, inp.value);
       if (f === 'min') set.seconds = v == null ? null : Math.round(v * 60);
       else set[f] = v;
       inp.classList.remove('invalid');

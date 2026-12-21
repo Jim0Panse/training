@@ -77,8 +77,9 @@ function logHTML(sp) {
       ${icon('more', 'chev')}
     </button>`;
   }).join('');
-  return `<div class="list">${rows || `<div class="row"><span class="grow row-sub">Noch nichts eingetragen.</span></div>`}
+  return `<div class="list">
       <button class="row add-row" type="button" data-log-add>${icon('plus')}<span class="grow">Training nachtragen</span></button>
+      ${rows || `<div class="row"><span class="grow row-sub">Noch nichts eingetragen.</span></div>`}
     </div>`;
 }
 

@@ -1,13 +1,12 @@
 // Service Worker: haelt die komplette App offline verfuegbar (Cache zuerst).
 // WICHTIG: Bei jeder Aenderung an App-Dateien CACHE_VERSION erhoehen!
-const CACHE_VERSION = 'training-v48';
+const CACHE_VERSION = 'training-v49';
 
 const FILES = [
   './',
   'index.html',
   'manifest.webmanifest',
   'css/app.css',
-  'css/skin.css',
   'icons/icon-180.png',
   'icons/icon-192.png',
   'icons/icon-512.png',
@@ -72,6 +71,7 @@ const FILES = [
   'js/components/share-sheet.js',
   'js/views/home.js',
   'js/views/settings.js',
+  'js/views/appearance.js',
   'js/views/workout-select.js',
   'js/views/template-edit.js',
   'js/views/active-workout.js',

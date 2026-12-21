@@ -1,13 +1,11 @@
-// Test-Design „Glut“ (Testbereich): Beige mit weicher Orange-Glut, Glaskacheln, Punkt-Fortschritt.
-// Nur eine Darstellung: Der Schalter liegt in localStorage, gilt fuer echte und Testdaten und aendert keine Daten.
-// boot.js setzt html[data-skin] schon vor dem ersten Zeichnen; css/skin.css haengt alles daran.
+// Design „Glut“: Beige mit weicher Orange-Glut, Glaskacheln, Punkt-Fortschritt (css/app.css, Teil „Glut“).
+// Seit 1.34 das einzige Design. Hier liegen die Farbe der Statusleiste und die Hauptfarbe.
 //
-// Hauptfarbe (Einstellungen › Darstellung, nur mit „Glut“): Orange ist die Vorgabe und steht von Hand in
-// skin.css. Jede andere Farbe ergibt hier alle abgeleiteten Tokens fuer hell und dunkel; sie landen als
+// Hauptfarbe (Einstellungen › Erscheinungsbild): Orange ist die Vorgabe und steht von Hand in
+// app.css. Jede andere Farbe ergibt hier alle abgeleiteten Tokens fuer hell und dunkel; sie landen als
 // <style id="accent-style"> im Kopf. Den fertigen CSS-Text merkt sich localStorage, damit boot.js ihn schon
 // vor dem ersten Zeichnen einsetzen kann.
 
-export const SKIN_KEY = 'training-skin';
 const ACCENT_KEY = 'training-accent';
 const ACCENT_CSS_KEY = 'training-accent-css';
 export const DEFAULT_ACCENT = '#FF7A2E';
@@ -16,23 +14,13 @@ export const ACCENTS = [
   ['#8B6CEF', 'Violett'], ['#3A8DFF', 'Blau'], ['#14B8A6', 'Türkis'],
 ];
 
-export function skinOn() {
-  return document.documentElement.getAttribute('data-skin') === 'glut';
-}
 
-export function setSkin(on) {
-  try { if (on) localStorage.setItem(SKIN_KEY, 'glut'); else localStorage.removeItem(SKIN_KEY); } catch (e) { /* privat-Modus */ }
-  if (on) document.documentElement.setAttribute('data-skin', 'glut');
-  else document.documentElement.removeAttribute('data-skin');
-  themeColor();
-}
-
-/** Farbe der Statusleiste passend zu Design und Schema */
+/** Farbe der Statusleiste passend zum Schema */
 export function themeColor() {
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
   const meta = document.querySelector('meta[name="theme-color"]');
   if (!meta) return;
-  meta.setAttribute('content', skinOn() ? (dark ? '#0E0C0A' : '#EFE6DA') : (dark ? '#090B0E' : '#F2F4F7'));
+  meta.setAttribute('content', dark ? '#0E0C0A' : '#EFE6DA');
 }
 
 // ---------- Hauptfarbe ----------
@@ -88,10 +76,10 @@ export function accentCSS(hex) {
     '--glow-1': rgba(c, 0.2), '--glow-2': rgba(mix(c, W, 0.1), 0.1),
   };
   const block = (o) => Object.entries(o).map(([k, v]) => `${k}: ${v};`).join(' ');
-  return `html[data-skin="glut"][data-theme="light"] { ${block(light)} }\nhtml[data-skin="glut"][data-theme="dark"] { ${block(dark)} }`;
+  return `html:root[data-theme="light"] { ${block(light)} }\nhtml:root[data-theme="dark"] { ${block(dark)} }`;
 }
 
-/** CSS-Text in den Kopf (leer = Vorgabe aus skin.css) */
+/** CSS-Text in den Kopf (leer = Vorgabe aus app.css) */
 export function applyAccentCSS(css) {
   let st = document.getElementById('accent-style');
   if (!css) { if (st) st.remove(); return; }
