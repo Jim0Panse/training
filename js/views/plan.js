@@ -8,7 +8,7 @@ import * as db from '../db.js';
 import { topbar } from '../components/header.js';
 import { bodyMapHTML, legendBalance } from '../components/body-map.js';
 import { findingHTML, stripHTML } from '../components/balance-parts.js';
-import { boxHTML, bits, slotHTML, unitHTML, dayRowHTML, openDaySheet, conflictsHTML, adviceHTML, takeMove } from '../components/plan-parts.js';
+import { boxHTML, bits, eventsListHTML, slotHTML, unitHTML, dayRowHTML, openDaySheet, conflictsHTML, adviceHTML, takeMove } from '../components/plan-parts.js';
 import { openEventSheet } from '../components/event-sheet.js';
 import { analyzePlan, analyzeWeek, weekPlan, planStatus, isOver, hasPlan, hasEventPlan, workoutsOn, nameList, PLAN_COUNT_LABEL } from '../lib/plan.js';
 import { byNeed, topFindings } from '../lib/balance.js';
@@ -59,21 +59,6 @@ function libraryHTML() {
   return `<div class="list plan-lib"><a class="row" href="#/workouts" data-zoom="workouts">${boxHTML('gym', false)}
       <span class="grow"><span class="row-title">Deine Workouts</span><span class="row-sub">${esc(sub)}</span></span>
       ${list.length ? `<span class="row-value">${list.length}</span>` : ''}${icon('chevronRight', 'chev')}</a></div>`;
-}
-
-// ---------- Spiele und Turniere ----------
-function eventsHTML(now) {
-  const W = eventWords();
-  const list = sportEvents().filter((e) => eventEnd(e) >= dateKey(now));
-  const rows = list.map((e) => `<button class="row" type="button" data-event="${esc(e.id)}">${boxHTML('event', false)}
-      <span class="grow"><span class="row-title">${esc(eventTitle(e))}</span><span class="row-sub">${bits([
-    `${fmtDateShort(fromKey(e.date))}${e.days > 1 ? ` bis ${fmtDateShort(fromKey(eventEnd(e)))}` : ''}`, `${e.start}–${e.end} Uhr`, (e.place || '').trim()])}</span></span>${icon('chevronRight', 'chev')}</button>`).join('');
-  const days = WEEKDAYS.filter((_, i) => workoutsOn(i, 'event').length);
-  return `<div class="list">${rows}
-      <button class="row add-row" type="button" data-event-add>${icon('plus')}<span class="grow">${esc(W.add)}</span></button>
-      <a class="row" href="#/wochenplan/turnier"><span class="grow"><span class="row-title">Plan für ${esc(W.weeks)}</span><span class="row-sub">${
-  !hasEventPlan() ? 'Noch nicht festgelegt' : days.length ? `Workouts am ${nameList(days, 7)}` : 'Ohne Workouts'}</span></span>${icon('chevronRight', 'chev')}</a>
-    </div>`;
 }
 
 // ---------- Bewertung ----------
@@ -149,7 +134,7 @@ export function render(root, params, { isBack } = {}) {
       <p class="st-period plan-sum">${esc(summaryText(wp))}</p>
       ${hasPlan() ? '' : '<p class="field-hint set-hint">Tippe auf einen Tag und wähle, was du dann trainierst. Der Plan gilt jede Woche.</p>'}
       ${libraryHTML()}
-      ${sport() ? `<h2 class="section-title">${esc(eventWords().title)}</h2>${eventsHTML(now)}` : ''}
+      ${sport() ? `<h2 class="section-title">${esc(eventWords().title)}</h2>${eventsListHTML(now)}` : ''}
       ${rating}`;
   };
   // Nur die Seite selbst neu zeichnen, die Scrollposition bleibt

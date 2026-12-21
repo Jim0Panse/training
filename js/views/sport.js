@@ -15,7 +15,9 @@ import {
   customSports, presetOf, sportIcon, sportKey, chooseSport, addCustomSport, removeCustomSport, SPORT_ICONS,
   updateSlot, slotOf, slotTitle, slotIntensity, slotMuscles, ownMuscles, intensityLabel, weekdayIdx, eventWords,
 } from '../lib/sport.js';
-import { fmtDateShort, fmtRelDay, fmtTime, fmtNum, dateKey, fromKey, addDays, startOfMonth, startOfDay } from '../lib/format.js';
+import { fmtDateShort, fmtRelDay, fmtTime, fmtNum, dateKey, fromKey, addDays, startOfMonth, startOfDay, startOfWeek } from '../lib/format.js';
+import { eventsListHTML } from '../components/plan-parts.js';
+import { openEventSheet } from '../components/event-sheet.js';
 import { on, esc, toast } from '../lib/dom.js';
 import { undoBar } from '../components/undo.js';
 import { icon } from '../lib/icons.js';
@@ -59,7 +61,7 @@ function slotsHTML(sp) {
     </div>
     <p class="field-hint set-hint">${list.length
       ? 'An Trainingstagen fragt die Startseite, ob du hingehst bzw. da warst. Tipp eine Einheit an, um sie zu benennen und Ort, Schwerpunkt, Belastung und Muskeln einzutragen.'
-      : 'Mit festen Zeiten fragt dich die Startseite an Trainingstagen, ob du da warst. Ohne Zeiten trägst du Trainings unten unter „Eingetragen“ nach.'} ${esc(eventWords(sp).title)} trägst du im Wochenplan ein.</p>`;
+      : 'Mit festen Zeiten fragt dich die Startseite an Trainingstagen, ob du da warst. Ohne Zeiten trägst du Trainings unten unter „Eingetragen“ nach.'}</p>`;
 }
 
 function logHTML(sp) {
@@ -230,6 +232,9 @@ export function render(root) {
       <h2 class="section-title">Trainingszeiten<a class="link" href="#/wochenplan">Wochenplan</a></h2>
       <div id="sp-slots">${slotsHTML(sp)}</div>
 
+      <h2 class="section-title">${esc(eventWords().title)}</h2>
+      <div id="sp-events">${eventsListHTML()}</div>
+
       <h2 class="section-title">Beanspruchte Muskeln</h2>
       <section class="card muscle-pick">
         <div class="row-flex">
@@ -266,6 +271,8 @@ export function render(root) {
     root.querySelector('#sp-kind').innerHTML = kindHTML(sp);
     root.querySelector('#sp-stats').innerHTML = statsHTML();
     root.querySelector('#sp-slots').innerHTML = slotsHTML(sp);
+    root.querySelector('#sp-events').innerHTML = eventsListHTML();
+    root.querySelector('#sp-events').previousElementSibling.textContent = eventWords().title;
     root.querySelector('#sp-log').innerHTML = logHTML(sp);
     root.querySelector('#sp-load').textContent = loadText(sp);
     root.querySelector('#sp-week').checked = !!sp.countWeek;
@@ -293,6 +300,14 @@ export function render(root) {
     // Trainingszeiten
     on(root, 'click', '[data-slot-add]', () => openSlotSheet()),
     on(root, 'click', '[data-slot]', (e, b) => openUnitSheet(b.dataset.slot)),
+    // Spiele und Turniere (Liste aus plan-parts.js); neue Termine meist am kommenden Samstag
+    on(root, 'click', '[data-event]', (e, b) => openEventSheet({ id: b.dataset.event })),
+    on(root, 'click', '[data-event-add]', () => {
+      const today = startOfDay(new Date());
+      let sat = addDays(startOfWeek(today), 5);
+      if (sat < today) sat = addDays(sat, 7);
+      openEventSheet({ date: dateKey(sat) });
+    }),
     // Muskeln: Muskel antippen schaltet um, der Hintergrund der Figur oeffnet das Vollbild
     on(root, 'click', '[data-bigpick]', () => bigPick()),
     on(root, 'click', '.edit-fig', (e) => {

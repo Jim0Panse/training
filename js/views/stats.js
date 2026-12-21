@@ -110,7 +110,7 @@ function tile(iconName, label, valueHTML, sub) {
   return `<div class="card st-tile">
     <div class="st-tile-head"><span class="icon-disc">${icon(iconName)}</span><span class="st-label">${esc(label)}</span></div>
     <div class="st-value">${valueHTML}</div>
-    ${sub}
+    ${sub || '<div class="st-sub" aria-hidden="true">&nbsp;</div>'}
   </div>`;
 }
 

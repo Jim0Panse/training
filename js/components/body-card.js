@@ -31,7 +31,7 @@ export function bodyCardInner(mode, { title = 'Muskeln', hint = true } = {}) {
       </div>
       ${bodyModeSeg(mode)}
     </div>
-    <a class="body-card-fig" href="#/muskeln" aria-label="Muskeln im Detail" data-zoom-hero="muskeln">${bodyMapHTML({ classes, cls: 'tappable' })}</a>
+    <a class="body-card-fig" href="#/muskeln" data-press-card aria-label="Muskeln im Detail" data-zoom-hero="muskeln">${bodyMapHTML({ classes, cls: 'tappable' })}</a>
     <div class="mt-12">${mode === 'week' ? legendWeek() : legendRecovery()}</div>
     ${hint ? `<div class="body-card-more">${icon('chevronRight')}</div>` : ''}`;
 }

@@ -147,6 +147,14 @@ export function breathe(root) {
     m.classList.add('breathe');
     setTimeout(() => { m.classList.remove('breathe'); delete m.dataset.once; }, 2200);
   });
+  // Punktraster (Glut): Der Punkt im gemeinsamen Muster atmet; Klasse neu setzen startet die Bewegung von vorn
+  const defs = document.querySelector('.body-defs');
+  if (!defs || !root.querySelector('.body-map')) return;
+  clearTimeout(breathe.t);
+  defs.classList.remove('breathe');
+  void defs.getBoundingClientRect();
+  defs.classList.add('breathe');
+  breathe.t = setTimeout(() => defs.classList.remove('breathe'), 2200);
 }
 
 /** Faerbt eine bestehende Figur neu, ohne sie neu aufzubauen. */

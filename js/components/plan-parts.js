@@ -5,11 +5,11 @@
 import * as db from '../db.js';
 import { openSheet } from './sheet.js';
 import { openEventSheet } from './event-sheet.js';
-import { planDays, workoutsOn, sportUnitsOn, isAlt, setAlt, hasPlan, weekPlan, toggleDay, applyMove, slotName, nameList } from '../lib/plan.js';
-import { sport, sportIcon, weekdayIdx, eventsOn, eventTitle, eventKind, eventWords, WEEKDAYS, WEEKDAYS_SHORT } from '../lib/sport.js';
+import { planDays, workoutsOn, sportUnitsOn, isAlt, setAlt, hasPlan, hasEventPlan, weekPlan, toggleDay, applyMove, slotName, nameList } from '../lib/plan.js';
+import { sport, sportIcon, weekdayIdx, eventsOn, eventTitle, eventKind, eventWords, sportEvents, eventEnd, WEEKDAYS, WEEKDAYS_SHORT } from '../lib/sport.js';
 import { templateKind, KIND_LABEL } from '../lib/workout.js';
 import { templateMinutes, fmtEstimate } from '../lib/estimate.js';
-import { addDays, dateKey, dayDiff, startOfWeek, isoWeek, fmtNum, fmtDayMonth } from '../lib/format.js';
+import { addDays, dateKey, fromKey, dayDiff, startOfWeek, isoWeek, fmtNum, fmtDayMonth, fmtDateShort } from '../lib/format.js';
 import { esc, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
@@ -230,4 +230,21 @@ export async function takeMove(mv) {
   if (!mv) return;
   await applyMove(mv);
   toast('Wochenplan angepasst');
+}
+
+// ---------- Spiele und Turniere ----------
+/** Kommende Termine des Hauptsports mit „Turnier eintragen“ und dem Plan fuer Turnierwochen (Wochenplan und
+ *  Hauptsport). Die Ansicht faengt data-event und data-event-add selbst. */
+export function eventsListHTML(now = new Date()) {
+  const W = eventWords();
+  const list = sportEvents().filter((e) => eventEnd(e) >= dateKey(now));
+  const rows = list.map((e) => `<button class="row" type="button" data-event="${esc(e.id)}">${boxHTML('event', false)}
+      <span class="grow"><span class="row-title">${esc(eventTitle(e))}</span><span class="row-sub">${bits([
+    `${fmtDateShort(fromKey(e.date))}${e.days > 1 ? ` bis ${fmtDateShort(fromKey(eventEnd(e)))}` : ''}`, `${e.start}–${e.end} Uhr`, (e.place || '').trim()])}</span></span>${icon('chevronRight', 'chev')}</button>`).join('');
+  const days = WEEKDAYS.filter((_, i) => workoutsOn(i, 'event').length);
+  return `<div class="list">${rows}
+      <button class="row add-row" type="button" data-event-add>${icon('plus')}<span class="grow">${esc(W.add)}</span></button>
+      <a class="row" href="#/wochenplan/turnier"><span class="grow"><span class="row-title">Plan für ${esc(W.weeks)}</span><span class="row-sub">${
+  !hasEventPlan() ? 'Noch nicht festgelegt' : days.length ? `Workouts am ${nameList(days, 7)}` : 'Ohne Workouts'}</span></span>${icon('chevronRight', 'chev')}</a>
+    </div>`;
 }

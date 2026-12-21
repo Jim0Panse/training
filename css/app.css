@@ -1198,7 +1198,7 @@ html[data-theme="light"] .set-row.next .set-main { background: color-mix(in srgb
 /* „Satz“ / „Aufwärmsatz“: graue Knoepfe ueber die ganze Breite */
 .add-set { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; border-radius: var(--radius-sm); background: var(--card-2); color: var(--text); font-weight: 600; font-size: 15px; }
 .add-set svg { width: 18px; height: 18px; stroke-width: 2.2; }
-.add-row { display: flex; gap: 8px; margin-top: 10px; }
+.add-row:not(.row) { display: flex; gap: 8px; margin-top: 10px; } /* nur die Satz-Knoepfe im Workout, nicht die Listenzeilen „… hinzufuegen“ */
 .add-row .add-set { flex: 1; min-width: 0; }
 .add-set.add-warm svg { color: var(--warn-ink); }
 .ss-title { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; font-size: 15px; font-weight: 600; color: var(--text-2); }

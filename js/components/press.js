@@ -20,7 +20,9 @@ function target(e) {
   const t = e.target instanceof Element ? e.target : null;
   const el = t && t.closest(SEL);
   if (!el || el.closest(SKIP) || el.getAttribute('aria-disabled') === 'true') return null;
-  // Ein Link, der unsichtbar eine ganze Karte bedeckt (.stretch-link): Die Karte gibt nach
+  // Ein Link, der unsichtbar eine ganze Karte bedeckt (.stretch-link), oder ein Teil, der zum selben Ziel fuehrt
+  // (data-press-card, z. B. die Figur der Muskelkachel): Die ganze Karte gibt nach und faerbt sich
+  if (el.hasAttribute('data-press-card') && el.closest('.card')) return el.closest('.card');
   return el.classList.contains('stretch-link') && el.parentElement ? el.parentElement : el;
 }
 

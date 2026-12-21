@@ -174,8 +174,8 @@ export function flameHTML(count, { paused = false, size = 'md' } = {}) {
 
 // ---------- Bewegung, wenn sich etwas getan hat ----------
 // Gemerkt wird, was die Kachel zuletzt gezeigt hat (Woche, gefuellte Striche, Serie). Ist seitdem ein Workout
-// dazugekommen, leuchten die neuen Striche nacheinander auf; ist die Serie gewachsen, wird die Flamme kurz
-// groesser und die Zahl schuettelt sich in die neue. Beim allerersten Mal und bei weniger Bewegung: nur merken.
+// dazugekommen, leuchten die neuen Striche nacheinander auf; ist die Serie gewachsen, lodert danach die Flamme
+// auf (litFlame). Beim allerersten Mal und bei weniger Bewegung: nur merken.
 const SEEN_KEY = 'training-streak-seen';
 const STROKE_MS = 55, FILL_MS = 520;
 
@@ -215,10 +215,24 @@ export function playStreak(root) {
     num.textContent = String(seen.c);
     setTimeout(() => {
       if (!num.isConnected) return;
-      flame.classList.add('flame-grow');
-      num.classList.add('num-shake');
-      setTimeout(() => { num.textContent = end; }, 260); // mitten im Schuetteln wechselt die Zahl
-      setTimeout(() => { flame.classList.remove('flame-grow'); num.classList.remove('num-shake'); }, 900);
+      litFlame(flame, num, end);
     }, wait + 120);
   }
+}
+
+// Serie gewachsen: Die Flamme duckt sich kurz, schiesst dann hell auf und setzt sich federnd; dahinter weitet
+// sich ein weicher Schein, ein paar Funken steigen auf. Auf dem Hoehepunkt rollt die neue Zahl von unten herein.
+const EMBERS = [[-26, -46, 0], [18, -58, 60], [-8, -70, 120], [30, -38, 40], [-34, -30, 170], [6, -52, 220], [24, -66, 260]];
+function litFlame(flame, num, end) {
+  flame.querySelectorAll('.ember').forEach((n) => n.remove());
+  flame.insertAdjacentHTML('beforeend', EMBERS.map(([dx, dy, d]) =>
+    `<i class="ember" style="--dx:${dx}px;--dy:${dy}px;--d:${380 + d}ms"></i>`).join(''));
+  flame.classList.add('flame-lit');
+  num.classList.add('num-out');
+  setTimeout(() => { num.textContent = end; num.classList.remove('num-out'); num.classList.add('num-in'); }, 400);
+  setTimeout(() => {
+    flame.classList.remove('flame-lit');
+    num.classList.remove('num-in');
+    flame.querySelectorAll('.ember').forEach((n) => n.remove());
+  }, 1700);
 }
