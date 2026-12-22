@@ -9,8 +9,8 @@ import { barChart, lineChart } from '../components/chart.js';
 import { bodyMapHTML } from '../components/body-map.js';
 import { MUSCLE, muscleTarget } from '../data/muscles.js';
 import { weekSets, weeklySeries, recovery, RECOVERY_LABEL, doneWorkSets } from '../lib/muscle-load.js';
-import { exerciseSeries, exerciseRecords, e1rmTrend, setLabel, setE1rm, fmtSec, isWeighted } from '../lib/stats.js';
-import { fmtNum, fmtKg, fmtW, toW, wu, fmtInt, fmtPct, fmtHours, fmtDM, isoWeek, addDays, startOfWeek, fmtDayMonthShort, fmtDateShort } from '../lib/format.js';
+import { exerciseSeries, exerciseRecords, exerciseTrend, setLabel, setE1rm, fmtSec, isWeighted, isPlyo } from '../lib/stats.js';
+import { fmtNum, fmtKg, fmtW, toW, wu, fmtInt, fmtHours, fmtDM, isoWeek, addDays, startOfWeek, fmtDayMonthShort, fmtDateShort } from '../lib/format.js';
 import { on, esc } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
@@ -73,7 +73,7 @@ export function render(root, { id }) {
       .filter((ex) => ex.primary.includes(id) || ex.secondary.includes(id))
       .map((ex) => {
         const series = exerciseSeries(ex.id);
-        return { ex, role: ex.primary.includes(id) ? 'Haupt' : 'Neben', series, rec: series.length ? exerciseRecords(ex.id) : null, trend: series.length && isWeighted(ex) ? e1rmTrend(ex.id, now) : null };
+        return { ex, role: ex.primary.includes(id) ? 'Haupt' : 'Neben', series, rec: series.length ? exerciseRecords(ex.id) : null, trend: series.length ? exerciseTrend(ex, now) : null };
       })
       .filter((r) => !r.ex.archived || r.series.length)
       .sort((a, b) => (b.series.length > 0) - (a.series.length > 0) || (a.role === 'Haupt' ? -1 : 0) - (b.role === 'Haupt' ? -1 : 0)
@@ -81,12 +81,14 @@ export function render(root, { id }) {
     const trained = rows.filter((r) => r.series.length);
     const untrained = rows.filter((r) => !r.series.length);
 
-    // e1RM-Graph: wichtigste Hauptuebung (meiste Einheiten in 12 Wochen), Auswahl merkbar
+    // Kraftverlauf (e1RM, bei Plyometrie das Gewicht): wichtigste Hauptuebung (meiste Einheiten in 12 Wochen), Auswahl merkbar
     const since = addDays(startOfWeek(now), -7 * 11).getTime();
-    const candidates = trained.filter((r) => isWeighted(r.ex) && r.series.some((x) => x.e1rm != null));
+    const candidates = trained.filter((r) => isWeighted(r.ex) && r.series.some((x) => (isPlyo(r.ex) ? x.maxKg > 0 : x.e1rm != null)));
     const recentCount = (r) => r.series.filter((x) => x.date.getTime() >= since).length;
     const auto = [...candidates].sort((a, b) => (a.role === 'Haupt' ? -1 : 0) - (b.role === 'Haupt' ? -1 : 0) || recentCount(b) - recentCount(a) || b.series.length - a.series.length)[0];
     let pick = candidates.find((r) => r.ex.id === chosen.get(id)) || auto;
+    const lineKey = pick && isPlyo(pick.ex) ? 'maxKg' : 'e1rm';
+    const lineName = lineKey === 'e1rm' ? 'e1RM' : pick.ex.tracking === 'zusatzgewicht_wdh' ? 'Höchstes Zusatzgewicht' : 'Höchstgewicht';
 
     // Letzte Einheiten (neueste zuerst)
     const recent = [];
@@ -113,7 +115,7 @@ export function render(root, { id }) {
         <span class="mt-name"><span>${esc(r.ex.name)}</span><small>${r.role}${r.series.length ? `\u2003${r.series.length} ${r.series.length === 1 ? 'Einheit' : 'Einheiten'}` : ''}</small></span>
         <span class="mt-num">${esc(bestValue(r.ex, r.rec))}</span>
         <span class="mt-num">${r.rec && r.rec.e1rm != null ? esc(fmtW(r.rec.e1rm, 1)) : '–'}</span>
-        <span class="mt-num">${r.trend != null ? `<span class="trend ${r.trend >= 0 ? 'up' : 'down'}">${icon(r.trend >= 0 ? 'arrowUp' : 'arrowDown')}${esc(fmtPct(r.trend).replace(/^[+−]/, '').replace(' ', ' '))}</span>` : '–'}</span>
+        <span class="mt-num">${r.trend != null ? `<span class="trend ${r.trend.value >= 0 ? 'up' : 'down'}">${icon(r.trend.value >= 0 ? 'arrowUp' : 'arrowDown')}${esc(r.trend.text.replace(/^[+−]/, '').replace(' ', ' '))}</span>` : '–'}</span>
       </button>`;
 
     root.innerHTML = `
@@ -157,13 +159,13 @@ export function render(root, { id }) {
             ? untrained.map(tableRow).join('')
             : `<button class="mt-more" type="button" data-more>${icon('chevronDown')}${untrained.length} weitere ${untrained.length === 1 ? 'Übung' : 'Übungen'} ohne Training</button>`) : ''}
         </div>
-        <p class="chart-foot">Gewichte in ${wu()}\u2003e1RM = geschätztes Maximalgewicht\u20034 Wo. = e1RM-Trend der letzten 4 Wochen</p>` : '<div class="card empty small">Keine Übung trainiert diesen Muskel.</div>'}
+        <p class="chart-foot">Gewichte in ${wu()}\u2003e1RM = geschätztes Maximalgewicht\u20034 Wo. = Trend der letzten 4 Wochen (e1RM, bei Plyometrie Gewicht)</p>` : '<div class="card empty small">Keine Übung trainiert diesen Muskel.</div>'}
 
       ${candidates.length ? `
         <h2 class="section-title">Kraftverlauf</h2>
         <section class="card">
           ${candidates.length > 1 ? `<div class="chips-scroll md-pick">${candidates.map((r) => `<button class="chip ${r === pick ? 'on' : ''}" type="button" data-pick="${esc(r.ex.id)}">${esc(r.ex.name)}</button>`).join('')}</div>` : ''}
-          <div class="card-sub ${candidates.length > 1 ? 'mt-8' : ''}">e1RM\u2003${esc(pick.ex.name)}</div>
+          <div class="card-sub ${candidates.length > 1 ? 'mt-8' : ''}">${lineName}\u2003${esc(pick.ex.name)}</div>
           <div id="md-line" class="mt-12"></div>
         </section>` : ''}
 
@@ -195,20 +197,20 @@ export function render(root, { id }) {
       label: `Effektive Sätze pro Woche für ${m.name}`,
     });
 
-    // Linie: e1RM der gewaehlten Uebung
+    // Linie: e1RM bzw. Gewicht der gewaehlten Uebung
     const lh = root.querySelector('#md-line');
     if (lh && pick) {
       line = lineChart(lh, {
         series: [{
           label: pick.ex.name,
-          points: pick.series.filter((x) => x.e1rm != null).map((x) => ({ x: x.date, y: Math.round(toW(x.e1rm) * 10) / 10, note: `Bester Satz ${setLabel(x.bestSet, pick.ex)}` })),
+          points: pick.series.filter((x) => x[lineKey] != null).map((x) => ({ x: x.date, y: Math.round(toW(x[lineKey]) * 10) / 10, note: `Bester Satz ${setLabel(x.bestSet, pick.ex)}` })),
         }],
         height: 170,
         unit: wu(),
         yFormat: (v, dec) => fmtNum(v, dec ?? 1, dec ?? 0),
         valueFormat: (v) => fmtNum(v, 1),
         tipDate: dateLabel,
-        label: `e1RM-Verlauf ${pick.ex.name}`,
+        label: `${lineName} im Verlauf: ${pick.ex.name}`,
       });
     }
   };

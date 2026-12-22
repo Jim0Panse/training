@@ -2,7 +2,7 @@
 // Alle Daten werden beim Start einmal geladen (die Mengen sind klein) und bei jeder
 // Aenderung sofort in IndexedDB geschrieben. Statistiken werden immer live berechnet.
 
-import { EXERCISES, RENAMED } from './data/exercises.js';
+import { EXERCISES, RENAMED, trackingAllowed } from './data/exercises.js';
 import { TEMPLATES } from './data/templates.js';
 import { upgradeExerciseMuscles } from './data/muscles.js';
 import { DEFAULT_SPORT } from './data/sports.js';
@@ -145,10 +145,15 @@ async function loadAll() {
 
 /** Aeltere Datenstaende angleichen (z. B. „Bauch“ -> obere/untere Bauchmuskeln). Laeuft bei jedem Start, aendert nur Veraltetes. */
 async function upgradeData() {
+  const trained = (id) => state.sessions.some((s) => s.items.some((it) => it.exerciseId === id));
   const changed = state.exercises.map((ex) => {
-    const m = upgradeExerciseMuscles(ex);
+    let m = upgradeExerciseMuscles(ex);
     // Die Kategorie „Mobilität“ heisst seit 1.15 „Stretching“
-    return ex.category === 'mobilitaet' ? { ...(m || ex), category: 'stretching' } : m;
+    if (ex.category === 'mobilitaet') m = { ...(m || ex), category: 'stretching' };
+    // Plyometrie hat seit 1.36 immer ein Gewichtsfeld. Schon trainierte Uebungen mit Zeit oder Distanz
+    // bleiben, sonst waeren ihre bisherigen Saetze nicht mehr zu sehen.
+    if (!trackingAllowed(ex.category, ex.tracking) && (ex.tracking === 'wdh' || !trained(ex.id))) m = { ...(m || ex), tracking: 'zusatzgewicht_wdh' };
+    return m;
   }).filter(Boolean);
   if (!changed.length) return;
   const tx = idb.transaction('exercises', 'readwrite');

@@ -2,7 +2,7 @@
 
 import * as db from '../db.js';
 import { doneWorkSets } from './muscle-load.js';
-import { dateKey, startOfDay, addDays, fmtKg, fmtNum, stepKg, roundKg } from './format.js';
+import { dateKey, startOfDay, addDays, fmtKg, fmtNum, fmtPct, wu, stepKg, roundKg } from './format.js';
 
 export { doneWorkSets };
 
@@ -23,8 +23,16 @@ export function bodyweightAt(date) {
 
 export const isWeighted = (ex) => ex && (ex.tracking === 'gewicht_wdh' || ex.tracking === 'zusatzgewicht_wdh');
 
-/** Last eines Satzes in kg: gewicht_wdh -> kg, zusatzgewicht_wdh -> Koerpergewicht + Zusatz */
+/**
+ * Plyometrie: Es zaehlt nur das eingetragene Gewicht, nichts eingetragen = 0 (nur Koerpergewicht).
+ * Kein e1RM (Explosivitaet, nicht Maximalkraft), Verlauf und Trend laufen ueber das Gewicht.
+ */
+export const isPlyo = (ex) => !!ex && ex.category === 'plyometrie';
+const setKg = (set, ex) => set.kg ?? (isPlyo(ex) && isWeighted(ex) ? 0 : null);
+
+/** Last eines Satzes in kg: gewicht_wdh und Plyometrie -> kg, sonst zusatzgewicht_wdh -> Koerpergewicht + Zusatz */
 export function setLoad(set, ex, date) {
+  if (isPlyo(ex)) return setKg(set, ex) || 0;
   if (ex.tracking === 'gewicht_wdh') return set.kg || 0;
   if (ex.tracking === 'zusatzgewicht_wdh') return (bodyweightAt(date) || 0) + (set.kg || 0);
   return 0;
@@ -34,7 +42,7 @@ export function setVolume(set, ex, date) {
   return setLoad(set, ex, date) * (set.reps || 0);
 }
 export function setE1rm(set, ex, date) {
-  if (!isWeighted(ex)) return null;
+  if (!isWeighted(ex) || isPlyo(ex)) return null;
   return e1rm(setLoad(set, ex, date), set.reps);
 }
 
@@ -132,7 +140,8 @@ function addToBest(best, s, ex, date, session) {
     if (best[key] == null || v > best[key]) { best[key] = v; best.sets[key] = { set: s, date, session, value: v }; }
   };
   if (ex.tracking === 'gewicht_wdh' || ex.tracking === 'zusatzgewicht_wdh') {
-    if (ex.tracking === 'gewicht_wdh' ? s.kg > 0 : s.kg != null) upd('weight', s.kg);
+    const kg = setKg(s, ex);
+    if (ex.tracking === 'gewicht_wdh' && !isPlyo(ex) ? kg > 0 : kg != null) upd('weight', kg);
     upd('e1rm', setE1rm(s, ex, date));
     upd('volume', setVolume(s, ex, date) || null);
     upd('reps', s.reps);
@@ -223,7 +232,8 @@ export function progressionHint(exId, repsMax, excludeSessionId = null) {
   if (!last || !last.work.length) return null;
   const kgs = last.work.map((s) => s.kg ?? 0);
   if (!kgs.every((k) => k === kgs[0])) return null;
-  if (ex.tracking === 'gewicht_wdh' && !(kgs[0] > 0)) return null;
+  // Plyometrie nur mit Koerpergewicht: kein Zusatzgewicht aufdraengen
+  if ((ex.tracking === 'gewicht_wdh' || isPlyo(ex)) && !(kgs[0] > 0)) return null;
   if (!last.work.every((s) => (s.reps ?? 0) >= repsMax)) return null;
   return { kg: roundKg(kgs[0] + stepKg(ex.incrementKg || 2.5)), from: kgs[0] };
 }
@@ -238,24 +248,49 @@ export function exerciseSeries(exId) {
     for (const s of sets) {
       const e = setE1rm(s, ex, session.startedAt);
       if (e != null && (bestE == null || e > bestE)) { bestE = e; bestSet = s; }
-      if (s.kg != null && (maxKg == null || s.kg > maxKg)) maxKg = s.kg;
+      const kg = setKg(s, ex);
+      if (kg != null && (maxKg == null || kg > maxKg)) maxKg = kg;
       if (s.reps != null && (maxReps == null || s.reps > maxReps)) maxReps = s.reps;
       if (s.seconds != null && (maxSec == null || s.seconds > maxSec)) maxSec = s.seconds;
       vol += setVolume(s, ex, session.startedAt);
     }
+    // Plyometrie: schwerster Satz, bei gleichem Gewicht der mit den meisten Wdh.
+    if (isPlyo(ex) && isWeighted(ex)) bestSet = sets.reduce((a, b) => (setKg(b, ex) - setKg(a, ex) || (b.reps || 0) - (a.reps || 0)) > 0 ? b : a);
     if (!bestSet) bestSet = sets.reduce((a, b) => ((b.reps || 0) > (a.reps || 0) ? b : a), sets[0]);
     return { date: new Date(session.startedAt), session, sets, e1rm: bestE, maxKg, maxReps, maxSec, volume: vol, bestSet };
   });
 }
 
-/** Trend des besten e1RM: letzte 4 Wochen gegen die 4 Wochen davor -> Anteil (0.05 = +5 %) */
-export function e1rmTrend(exId, now = new Date()) {
+/** Bestwerte (e1rm oder maxKg) der letzten 4 Wochen und der 4 Wochen davor -> { recent, before } */
+function fourWeekBest(exId, key, now) {
   const series = exerciseSeries(exId);
   const t0 = startOfDay(addDays(now, -27)).getTime();
   const t1 = startOfDay(addDays(now, -55)).getTime();
-  const max = (arr) => arr.reduce((m, x) => (x.e1rm != null && (m == null || x.e1rm > m) ? x.e1rm : m), null);
+  const max = (arr) => arr.reduce((m, x) => (x[key] != null && (m == null || x[key] > m) ? x[key] : m), null);
   const recent = max(series.filter((x) => x.date.getTime() >= t0));
   const before = max(series.filter((x) => x.date.getTime() >= t1 && x.date.getTime() < t0));
+  return { recent, before };
+}
+
+/** Trend des besten e1RM: letzte 4 Wochen gegen die 4 Wochen davor -> Anteil (0.05 = +5 %) */
+export function e1rmTrend(exId, now = new Date()) {
+  const { recent, before } = fourWeekBest(exId, 'e1rm', now);
   if (recent == null || before == null || before === 0) return null;
   return recent / before - 1;
+}
+
+/**
+ * Trend einer Uebung fuer die Anzeige -> { value, text } oder null. Kraft: e1RM in Prozent. Plyometrie:
+ * hoechstes Gewicht in kg, denn von 0 kg aus gibt es keine Prozente; ohne Veraenderung null.
+ */
+export function exerciseTrend(ex, now = new Date()) {
+  if (!isWeighted(ex)) return null;
+  if (!isPlyo(ex)) {
+    const value = e1rmTrend(ex.id, now);
+    return value == null ? null : { value, text: fmtPct(value) };
+  }
+  const { recent, before } = fourWeekBest(ex.id, 'maxKg', now);
+  if (recent == null || before == null || recent === before) return null;
+  const value = recent - before;
+  return { value, text: `${value > 0 ? '+' : '−'}${fmtKg(Math.abs(value))} ${wu()}` };
 }

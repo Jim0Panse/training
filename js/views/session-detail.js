@@ -9,7 +9,7 @@ import { topbar } from '../components/header.js';
 import { confirmSheet, actionSheet } from '../components/sheet.js';
 import { pickExercises } from '../components/exercise-picker.js';
 import { openShareSheet } from '../components/share-sheet.js';
-import { sessionVolume, sessionWorkSets, sessionDuration, sessionRecords, setLabel } from '../lib/stats.js';
+import { sessionVolume, sessionWorkSets, sessionDuration, sessionRecords, setLabel, isPlyo } from '../lib/stats.js';
 import { groupInfo, newSet, sessionItem, normalizeGroups, takeItem } from '../lib/workout.js';
 import { undoBar } from '../components/undo.js';
 import { fmtDuration, fmtVolume, fmtDateFull, fmtTime } from '../lib/format.js';
@@ -203,6 +203,7 @@ export function render(root, { id }) {
       const req = REQUIRED[ex.tracking] || [];
       it.sets.forEach((set, si) => {
         if (!hasValue(set)) return;
+        if (isPlyo(ex) && req.includes('reps') && set.kg == null) set.kg = 0; // ohne Eintrag nur Koerpergewicht
         req.forEach((f) => { if (set[f] == null) errors.add(`${ii}:${si}:${f === 'seconds' && ex.tracking === 'distanz_zeit' ? 'min' : f}`); });
       });
     });

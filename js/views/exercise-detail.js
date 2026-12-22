@@ -1,4 +1,4 @@
-// Uebungs-Detail: Muskeln (Mini-Figur), Notiz, Rekorde, Verlauf (e1RM / Hoechstgewicht), alle Einheiten.
+// Uebungs-Detail: Muskeln (Mini-Figur), Notiz, Rekorde, Verlauf (e1RM / Hoechstgewicht, Plyometrie nur Gewicht), alle Einheiten.
 // Archivieren und Loeschen stehen auf der Seite „Bearbeiten“ (exercise-edit.js).
 
 import * as db from '../db.js';
@@ -8,8 +8,8 @@ import { lineChart } from '../components/chart.js';
 import { sloth } from '../components/sloth.js';
 import { muscleName } from '../data/muscles.js';
 import { CATEGORIES, EQUIPMENT, TRACKING } from '../data/exercises.js';
-import { exerciseSeries, exerciseRecords, e1rmTrend, setLabel, fmtSec, isWeighted } from '../lib/stats.js';
-import { fmtKg, fmtW, toW, wu, fmtNum, fmtInt, fmtDateShort, fmtDayMonthShort, fmtPct, fmtRelDay } from '../lib/format.js';
+import { exerciseSeries, exerciseRecords, exerciseTrend, setLabel, fmtSec, isWeighted, isPlyo } from '../lib/stats.js';
+import { fmtKg, fmtW, toW, wu, fmtNum, fmtInt, fmtDateShort, fmtDayMonthShort, fmtRelDay } from '../lib/format.js';
 import { on, esc, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 
@@ -39,9 +39,10 @@ function recordTiles(ex, rec, series) {
       const add = ex.tracking === 'zusatzgewicht_wdh';
       return [
         tile(add ? 'Höchstes Zusatzgewicht' : 'Höchstes Gewicht', rec.weight != null ? (add ? '+' : '') + fmtKg(rec.weight) : '–', wu(), rec.weight != null ? `${sl('weight')}\u2003${when('weight')}` : ''),
-        tile('Bestes e1RM', rec.e1rm != null ? fmtW(rec.e1rm, 1) : '–', wu(), rec.e1rm != null ? `aus ${sl('e1rm')}` : ''),
+        isPlyo(ex) ? '' : tile('Bestes e1RM', rec.e1rm != null ? fmtW(rec.e1rm, 1) : '–', wu(), rec.e1rm != null ? `aus ${sl('e1rm')}` : ''),
         tile('Meiste Wdh.', rec.reps != null ? fmtInt(rec.reps) : '–', '', rec.reps != null ? `${sl('reps')}\u2003${when('reps')}` : ''),
         tile('Bestes Satz-Volumen', rec.volume != null ? fmtW(rec.volume, 0) : '–', wu(), rec.volume != null ? sl('volume') : ''),
+        ...(isPlyo(ex) ? extra : []),
       ].join('');
     }
     case 'wdh':
@@ -59,6 +60,12 @@ function recordTiles(ex, rec, series) {
 
 /** Werte fuer den Graphen je nach Erfassungsart */
 function chartSpec(ex, series) {
+  if (isWeighted(ex) && isPlyo(ex)) {
+    return {
+      pts: series.map((x) => ({ x: x.date, y: Math.round(toW(x.maxKg) * 10) / 10, note: `Bester Satz ${setLabel(x.bestSet, ex)}` })),
+      unit: wu(), weight: true, fmt: (v) => fmtNum(v, 1), label: ex.tracking === 'zusatzgewicht_wdh' ? 'Höchstes Zusatzgewicht' : 'Höchstgewicht',
+    };
+  }
   if (isWeighted(ex)) {
     const hasE = series.some((x) => x.e1rm != null);
     const mode = chartMode === 'kg' || !hasE ? 'kg' : 'e1rm';
@@ -92,7 +99,7 @@ export function render(root, { id }) {
     const rec = exerciseRecords(id);
     const spec = chartSpec(ex, series);
     const lastPt = spec.pts[spec.pts.length - 1];
-    const trend = spec.mode === 'e1rm' ? e1rmTrend(id) : null;
+    const trend = spec.mode === 'e1rm' || isPlyo(ex) ? exerciseTrend(ex) : null;
     const classes = Object.fromEntries([...ex.primary.map((m) => [m, 'pri']), ...ex.secondary.filter((m) => !ex.primary.includes(m)).map((m) => [m, 'sec'])]);
     const names = (arr) => arr.map((m) => esc(muscleName(m))).join(', ');
 
@@ -136,7 +143,7 @@ export function render(root, { id }) {
             <div class="card-sub">${esc(spec.label)}</div>
             <div class="big-md mt-4">${lastPt ? esc(spec.fmt(lastPt.y)) : '–'}${spec.unit ? `<span class="unit">${esc(spec.unit)}</span>` : ''}</div>
             <div class="chart-meta">${lastPt ? `Letzte Einheit\u2003${esc(dateLabel(lastPt.x))}` : ''}
-              ${trend != null ? `<span class="trend ${trend >= 0 ? 'up' : 'down'}">${icon(trend >= 0 ? 'arrowUp' : 'arrowDown')}${esc(fmtPct(trend))} in 4 Wochen</span>` : ''}</div>
+              ${trend != null ? `<span class="trend ${trend.value >= 0 ? 'up' : 'down'}">${icon(trend.value >= 0 ? 'arrowUp' : 'arrowDown')}${esc(trend.text)} in 4 Wochen</span>` : ''}</div>
           </div>
           <div class="chart-host mt-12" id="ex-chart"></div>
           ${spec.mode === 'e1rm' ? '<p class="chart-foot">e1RM = geschätztes Maximalgewicht für 1 Wiederholung (Epley), aus Sätzen mit 1–12 Wdh.</p>' : ''}
@@ -144,7 +151,7 @@ export function render(root, { id }) {
 
         <h2 class="section-title">Alle Einheiten <span class="count">${series.length}</span></h2>
         <div class="list">${[...series].reverse().map((x) => {
-          const right = isWeighted(ex)
+          const right = isWeighted(ex) && !isPlyo(ex)
             ? (x.e1rm != null ? `<span class="row-value"><strong>${esc(fmtNum(x.e1rm, 1))}</strong><small>e1RM</small></span>` : '')
             : `<span class="row-value"><strong>${esc(setLabel(x.bestSet, ex))}</strong><small>Bester Satz</small></span>`;
           return `<a class="row" href="#/verlauf/${esc(x.session.id)}">

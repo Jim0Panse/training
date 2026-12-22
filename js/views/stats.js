@@ -9,11 +9,11 @@ import { pageHead } from '../components/header.js';
 import { barChart, sparkline } from '../components/chart.js';
 import { sloth } from '../components/sloth.js';
 import { doneWorkSets } from '../lib/muscle-load.js';
-import { sessionVolume, sessionWorkSets, sessionDuration, exerciseSeries, e1rmTrend, isWeighted } from '../lib/stats.js';
+import { sessionVolume, sessionWorkSets, sessionDuration, exerciseSeries, exerciseTrend, isPlyo, isWeighted } from '../lib/stats.js';
 import { analyzeBalance, topFindings, waitText, byNeed } from '../lib/balance.js';
 import { findingHTML, stripHTML } from '../components/balance-parts.js';
 import {
-  fmtNum, fmtInt, fmtVolume, toW, fromW, wu, weightUnit, fmtDuration, fmtPct, fmtDayMonth, fmtDayMonthShort, fmtMonthShort, fmtMonthLong,
+  fmtNum, fmtInt, fmtVolume, toW, fromW, wu, weightUnit, fmtDuration, fmtDayMonth, fmtDayMonthShort, fmtMonthShort, fmtMonthLong,
   fmtMonthYear, isoWeek, startOfWeek, startOfMonth, startOfYear, addDays, addMonths,
 } from '../lib/format.js';
 import { on, esc } from '../lib/dom.js';
@@ -258,6 +258,7 @@ function exerciseRows(r) {
 /** Werte fuer die Mini-Trendlinie: letzte 10 Einheiten */
 function sparkValues(ex) {
   const series = exerciseSeries(ex.id).slice(-10);
+  if (isPlyo(ex) && isWeighted(ex)) return series.map((x) => x.maxKg);
   switch (ex.tracking) {
     case 'gewicht_wdh':
     case 'zusatzgewicht_wdh': return series.map((x) => (x.e1rm != null ? x.e1rm : x.maxReps));
@@ -269,8 +270,8 @@ function sparkValues(ex) {
 }
 
 function exRow({ ex, sets, sessions }, now) {
-  const t = isWeighted(ex) ? e1rmTrend(ex.id, now) : null;
-  const trend = t == null ? '' : `<span class="trend ${Math.round(t * 100) > 0 ? 'up' : 'down'}">${esc(fmtPct(t))}</span>`;
+  const t = exerciseTrend(ex, now);
+  const trend = t == null ? '' : `<span class="trend ${(isPlyo(ex) ? t.value : Math.round(t.value * 100)) > 0 ? 'up' : 'down'}">${esc(t.text)}</span>`;
   return `<a class="row st-ex" href="#/uebung/${esc(ex.id)}">
     <span class="grow"><span class="row-title">${esc(ex.name)}</span>
       <span class="row-sub">${sets} ${sets === 1 ? 'Satz' : 'Sätze'}\u2003${sessions} ${sessions === 1 ? 'Einheit' : 'Einheiten'}</span></span>
@@ -290,7 +291,7 @@ function exercisesHTML(r, now) {
     <div class="list">${shown.map((x) => exRow(x, now)).join('')}
       ${rows.length > shown.length ? `<button class="row st-more" type="button" data-more-ex>Alle ${rows.length} Übungen anzeigen</button>` : ''}
     </div>
-    <p class="st-foot">Sortiert nach Sätzen im Zeitraum. Linie: bestes e1RM der letzten 10 Einheiten (ohne Gewicht: Wiederholungen bzw. Zeit). Prozent: letzte 4 Wochen gegenüber den 4 Wochen davor.</p>`;
+    <p class="st-foot">Sortiert nach Sätzen im Zeitraum. Linie: bestes e1RM der letzten 10 Einheiten (Plyometrie: höchstes Gewicht, ohne Gewicht: Wiederholungen bzw. Zeit). Veränderung: letzte 4 Wochen gegenüber den 4 Wochen davor.</p>`;
 }
 
 // ---------- Seite ----------

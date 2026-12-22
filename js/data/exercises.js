@@ -16,11 +16,13 @@ export const TRACKING = {
 };
 export const DEFAULT_INCREMENT = { langhantel: 2.5, kurzhantel: 2, maschine: 2.5, kabel: 2.5, koerpergewicht: 2.5, sonstiges: 2.5 };
 
+/** Erfassungsarten einer Kategorie: Plyometrie immer mit Gewicht oder Zusatzgewicht */
+export const trackingAllowed = (category, tracking) => category !== 'plyometrie' || tracking === 'gewicht_wdh' || tracking === 'zusatzgewicht_wdh';
+
 /** Erfassungsart-Vorschlag aus Kategorie + Equipment (im Formular aenderbar). */
 export function suggestTracking(category, equipment) {
   if (category === 'cardio') return 'distanz_zeit';
   if (category === 'stretching') return 'zeit';
-  if (category === 'plyometrie') return 'wdh';
   if (equipment === 'koerpergewicht') return 'zusatzgewicht_wdh';
   return 'gewicht_wdh';
 }
@@ -57,12 +59,12 @@ export const EXERCISES = [
   ex('leg-curl', 'Leg Curl', ['beinbeuger'], [], 'maschine'),
   ex('calf-raise', 'Calf Raise', ['waden'], [], 'maschine'),
   ex('abdominal', 'Abdominal', ['bauch_oben'], ['bauch_unten'], 'maschine'),
-  ex('drop-jumps', 'Drop Jumps', ['quadrizeps', 'waden'], ['gesaess'], 'koerpergewicht', 'wdh', 'plyometrie'),
-  ex('pogo-jumps', 'Pogo Jumps', ['waden'], ['quadrizeps'], 'koerpergewicht', 'wdh', 'plyometrie'),
-  ex('weitsprung', 'Weitsprung', ['quadrizeps', 'gesaess'], ['waden', 'beinbeuger'], 'koerpergewicht', 'wdh', 'plyometrie'),
+  ex('drop-jumps', 'Drop Jumps', ['quadrizeps', 'waden'], ['gesaess'], 'koerpergewicht', 'zusatzgewicht_wdh', 'plyometrie'),
+  ex('pogo-jumps', 'Pogo Jumps', ['waden'], ['quadrizeps'], 'koerpergewicht', 'zusatzgewicht_wdh', 'plyometrie'),
+  ex('weitsprung', 'Weitsprung', ['quadrizeps', 'gesaess'], ['waden', 'beinbeuger'], 'koerpergewicht', 'zusatzgewicht_wdh', 'plyometrie'),
   ex('hack-squat', 'Hack Squat', ['quadrizeps'], ['gesaess', 'adduktoren'], 'maschine', 'gewicht_wdh', 'kraft', 5),
   ex('push-press-kh', 'Push Press (Kurzhantel)', ['schulter_vorne'], ['schulter_seite', 'trizeps', 'quadrizeps'], 'kurzhantel', 'gewicht_wdh', 'plyometrie'),
-  ex('explosive-liegestuetze', 'Explosive Liegestütze', ['brust'], ['trizeps', 'schulter_vorne'], 'koerpergewicht', 'wdh', 'plyometrie'),
+  ex('explosive-liegestuetze', 'Explosive Liegestütze', ['brust'], ['trizeps', 'schulter_vorne'], 'koerpergewicht', 'zusatzgewicht_wdh', 'plyometrie'),
   ex('schraegbank-lh', 'Schrägbankdrücken', ['brust', 'schulter_vorne'], ['trizeps'], 'langhantel'),
   ex('klimmzuege', 'Klimmzüge', ['latissimus'], ['bizeps', 'trapez', 'schulter_hinten', 'unterarme'], 'koerpergewicht', 'zusatzgewicht_wdh'),
   ex('dips', 'Dips', ['brust', 'trizeps'], ['schulter_vorne'], 'koerpergewicht', 'zusatzgewicht_wdh'),
@@ -82,8 +84,8 @@ export const EXERCISES = [
   // Plyo-Liegestuetze = grosser Brustmuskel, Trizeps, vordere Schulter; Kabelrotation und Pallof Press =
   // schraege Bauchmuskeln (Rotation bzw. Anti-Rotation), gerader Bauchmuskel stabilisiert;
   // seitliche Split-Squat-Spruenge = Quadrizeps und Gesaess, dazu Adduktoren und Waden.
-  ex('plyo-pushup-plates', 'Plyo Push-up on Plates', ['brust'], ['trizeps', 'schulter_vorne'], 'koerpergewicht', 'wdh', 'plyometrie'),
-  ex('ss-jumps-seitlich', 'Split Squat Jumps (seitlich)', ['quadrizeps', 'gesaess'], ['adduktoren', 'waden'], 'koerpergewicht', 'wdh', 'plyometrie'),
+  ex('plyo-pushup-plates', 'Plyo Push-up on Plates', ['brust'], ['trizeps', 'schulter_vorne'], 'koerpergewicht', 'zusatzgewicht_wdh', 'plyometrie'),
+  ex('ss-jumps-seitlich', 'Split Squat Jumps (seitlich)', ['quadrizeps', 'gesaess'], ['adduktoren', 'waden'], 'koerpergewicht', 'zusatzgewicht_wdh', 'plyometrie'),
   ex('kabelrotation', 'Kabelrotation', ['seitl_bauch'], ['bauch_oben', 'bauch_unten'], 'kabel'),
   ex('pallof-press', 'Pallof Press', ['seitl_bauch'], ['bauch_oben', 'bauch_unten'], 'kabel'),
 
@@ -113,7 +115,7 @@ export const EXERCISES = [
   ex('beinheben-haengend', 'Hängendes Beinheben', ['bauch_unten'], ['seitl_bauch', 'unterarme', 'bauch_oben'], 'koerpergewicht', 'wdh'),
   ex('plank', 'Plank', ['bauch_oben', 'bauch_unten'], ['seitl_bauch'], 'koerpergewicht', 'zeit'),
   ex('russian-twists', 'Russian Twists', ['seitl_bauch'], ['bauch_oben', 'bauch_unten'], 'koerpergewicht', 'zusatzgewicht_wdh'),
-  ex('box-jumps', 'Box Jumps', ['quadrizeps', 'gesaess'], ['waden'], 'koerpergewicht', 'wdh', 'plyometrie'),
+  ex('box-jumps', 'Box Jumps', ['quadrizeps', 'gesaess'], ['waden'], 'koerpergewicht', 'zusatzgewicht_wdh', 'plyometrie'),
 
   // ---- Stretching: aus dem Aufwaermen des Nutzers (Seed-Version 3) ----
   stretch('band-pass-through', 'Band Pass-Through', 'Schultermobilisation mit Band', ['schulter_vorne', 'brust'], ['schulter_hinten', 'latissimus'], 'wdh',

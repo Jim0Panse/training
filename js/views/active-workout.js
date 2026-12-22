@@ -24,7 +24,7 @@ import { openSheet, confirmSheet, actionSheet } from '../components/sheet.js';
 import { undoBar } from '../components/undo.js';
 import { pickExercises } from '../components/exercise-picker.js';
 import { stopwatchBar, unlockAudio } from '../components/stopwatch.js';
-import { lastPerformance, progressionHint, sessionRecords, sessionDuration, setLabel } from '../lib/stats.js';
+import { lastPerformance, progressionHint, sessionRecords, sessionDuration, setLabel, isPlyo } from '../lib/stats.js';
 import { sessionItem, newSet, groupInfo, normalizeGroups, takeItem, presetWarmup, pauseWorkout, resumeWorkout, closeSession } from '../lib/workout.js';
 import { markFresh } from './summary.js';
 import { fmtClock, fmtKg, parseNum, numToInput, wu, wInput, parseW, stepKg, roundKg } from '../lib/format.js';
@@ -163,11 +163,19 @@ function warmAdjust(item, last) {
   return kg;
 }
 
+/** Platzhalter je Satz; Plyometrie ohne Vorwert: 0 kg (nur Koerpergewicht), das uebernimmt auch der Haken */
+function placeholderFor(item, idx, last) {
+  const ph = suggestionFor(item, idx, last);
+  const ex = db.exercise(item.exerciseId);
+  if (!isPlyo(ex) || !WEIGHTED.includes(ex.tracking)) return ph;
+  return { reps: null, seconds: null, km: null, ...ph, kg: ph?.kg ?? 0 };
+}
+
 /**
- * Platzhalter je Satz. Gewicht passt sich an (letztes Mal / vorheriger Satz / gesteigertes Gewicht),
+ * Vorschlag je Satz. Gewicht passt sich an (letztes Mal / vorheriger Satz / gesteigertes Gewicht),
  * Wiederholungen zeigen immer das Ziel aus der Vorlage, auch beim Aufwaermsatz.
  */
-function placeholderFor(item, idx, last) {
+function suggestionFor(item, idx, last) {
   if (isWarm(item.sets[idx])) return warmSuggestion(item, idx, last);
   const prev = previousValues(item, idx, last);
   const reps = targetReps(item);
@@ -1127,7 +1135,9 @@ export function render(root, params, { isBack = false } = {}) {
       refreshWarmHint(item);
     }),
     on(root, 'change', '.set-in', (e, inp) => {
-      const { set } = locate(inp);
+      const { item, set } = locate(inp);
+      // Gewicht eines abgehakten Plyometrie-Satzes geleert: 0
+      if (set && set.done && inp.dataset.f === 'kg' && set.kg == null && isPlyo(exOf(item))) { set.kg = 0; save(); }
       if (set) inp.value = fieldText(fieldValue(set, inp.dataset.f), inp.dataset.f);
     }),
     on(root, 'keydown', '.set-in', (e, inp) => {

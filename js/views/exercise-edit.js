@@ -6,7 +6,7 @@ import * as db from '../db.js';
 import { bodyMapHTML, applyClasses, legendSelect, musclesIn } from '../components/body-map.js';
 import { openMusclePicker } from '../components/muscle-picker.js';
 import { MUSCLES, MUSCLE, MUSCLE_GROUPS } from '../data/muscles.js';
-import { CATEGORIES, EQUIPMENT, TRACKING, DEFAULT_INCREMENT, suggestTracking } from '../data/exercises.js';
+import { CATEGORIES, EQUIPMENT, TRACKING, DEFAULT_INCREMENT, suggestTracking, trackingAllowed } from '../data/exercises.js';
 import { confirmSheet } from '../components/sheet.js';
 import { on, esc, uid, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
@@ -48,6 +48,7 @@ export function render(root, params) {
     : { name: prefill.name || '', primary: [], secondary: [], category: 'kraft', equipment: 'langhantel', tracking: 'gewicht_wdh', incrementKg: 2.5, note: '' };
   d.noHint = !!d.noHint;
   prefill.name = ''; prefill.onSaved = null;
+  if (!trackingAllowed(d.category, d.tracking)) d.tracking = suggestTracking(d.category, d.equipment);
   let trackingTouched = !!existing && d.tracking !== suggestTracking(d.category, d.equipment);
   let incTouched = !!existing && d.incrementKg !== DEFAULT_INCREMENT[d.equipment];
   const original = JSON.stringify(d);
@@ -128,7 +129,7 @@ export function render(root, params) {
         </div>
         <div class="field">
           <span class="field-label">Erfassung${trackingTouched ? '' : ' <span class="hint-inline">Vorschlag</span>'}</span>
-          <div class="chips">${Object.entries(TRACKING).map(([k, v]) => chip('data-tr', k, v, d.tracking === k)).join('')}</div>
+          <div class="chips">${Object.entries(TRACKING).filter(([k]) => trackingAllowed(d.category, k)).map(([k, v]) => chip('data-tr', k, v, d.tracking === k)).join('')}</div>
         </div>
         ${WEIGHTED(d.tracking) ? `
         <div class="field">
@@ -258,6 +259,7 @@ export function render(root, params) {
     on(root, 'click', '[data-cat]', (e, b) => {
       readInputs();
       d.category = b.dataset.cat;
+      if (!trackingAllowed(d.category, d.tracking)) trackingTouched = false;
       if (!trackingTouched) d.tracking = suggestTracking(d.category, d.equipment);
       draw();
     }),
