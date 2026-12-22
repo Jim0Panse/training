@@ -8,7 +8,7 @@ import { lineChart } from '../components/chart.js';
 import { sloth } from '../components/sloth.js';
 import { muscleName } from '../data/muscles.js';
 import { CATEGORIES, EQUIPMENT, TRACKING } from '../data/exercises.js';
-import { exerciseSeries, exerciseRecords, e1rmTrend, setLabel, fmtSec, isWeighted, usesE1rm } from '../lib/stats.js';
+import { exerciseSeries, exerciseRecords, e1rmTrend, setLabel, fmtSec, isWeighted } from '../lib/stats.js';
 import { fmtKg, fmtW, toW, wu, fmtNum, fmtInt, fmtDateShort, fmtDayMonthShort, fmtPct, fmtRelDay } from '../lib/format.js';
 import { on, esc, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
@@ -39,10 +39,9 @@ function recordTiles(ex, rec, series) {
       const add = ex.tracking === 'zusatzgewicht_wdh';
       return [
         tile(add ? 'Höchstes Zusatzgewicht' : 'Höchstes Gewicht', rec.weight != null ? (add ? '+' : '') + fmtKg(rec.weight) : '–', wu(), rec.weight != null ? `${sl('weight')}\u2003${when('weight')}` : ''),
-        usesE1rm(ex) ? tile('Bestes e1RM', rec.e1rm != null ? fmtW(rec.e1rm, 1) : '–', wu(), rec.e1rm != null ? `aus ${sl('e1rm')}` : '') : '',
+        tile('Bestes e1RM', rec.e1rm != null ? fmtW(rec.e1rm, 1) : '–', wu(), rec.e1rm != null ? `aus ${sl('e1rm')}` : ''),
         tile('Meiste Wdh.', rec.reps != null ? fmtInt(rec.reps) : '–', '', rec.reps != null ? `${sl('reps')}\u2003${when('reps')}` : ''),
         tile('Bestes Satz-Volumen', rec.volume != null ? fmtW(rec.volume, 0) : '–', wu(), rec.volume != null ? sl('volume') : ''),
-        ...(usesE1rm(ex) ? [] : extra),
       ].join('');
     }
     case 'wdh':
@@ -129,11 +128,11 @@ export function render(root, { id }) {
 
         <h2 class="section-title">Verlauf</h2>
         <section class="card">
-          ${spec.mode && usesE1rm(ex) ? `<div class="seg sm" role="tablist" aria-label="Graph">
+          ${spec.mode ? `<div class="seg sm" role="tablist" aria-label="Graph">
               <button data-mode="e1rm" class="${spec.mode === 'e1rm' ? 'on' : ''}" ${spec.hasE ? '' : 'disabled'}>e1RM</button>
               <button data-mode="kg" class="${spec.mode === 'kg' ? 'on' : ''}">${ex.tracking === 'zusatzgewicht_wdh' ? 'Zusatzgewicht' : 'Höchstgewicht'}</button>
             </div>` : ''}
-          <div class="chart-head ${spec.mode && usesE1rm(ex) ? 'mt-12' : ''}">
+          <div class="chart-head ${spec.mode ? 'mt-12' : ''}">
             <div class="card-sub">${esc(spec.label)}</div>
             <div class="big-md mt-4">${lastPt ? esc(spec.fmt(lastPt.y)) : '–'}${spec.unit ? `<span class="unit">${esc(spec.unit)}</span>` : ''}</div>
             <div class="chart-meta">${lastPt ? `Letzte Einheit\u2003${esc(dateLabel(lastPt.x))}` : ''}

@@ -9,7 +9,7 @@ import { pageHead } from '../components/header.js';
 import { barChart, sparkline } from '../components/chart.js';
 import { sloth } from '../components/sloth.js';
 import { doneWorkSets } from '../lib/muscle-load.js';
-import { sessionVolume, sessionWorkSets, sessionDuration, exerciseSeries, e1rmTrend, isWeighted, usesE1rm } from '../lib/stats.js';
+import { sessionVolume, sessionWorkSets, sessionDuration, exerciseSeries, e1rmTrend, isWeighted } from '../lib/stats.js';
 import { analyzeBalance, topFindings, waitText, byNeed } from '../lib/balance.js';
 import { findingHTML, stripHTML } from '../components/balance-parts.js';
 import {
@@ -258,12 +258,9 @@ function exerciseRows(r) {
 /** Werte fuer die Mini-Trendlinie: letzte 10 Einheiten */
 function sparkValues(ex) {
   const series = exerciseSeries(ex.id).slice(-10);
-  // Plyometrie: nur das Gewicht; ohne Gewicht gibt es keinen sinnvollen Wert
-  if (ex.category === 'plyometrie') return isWeighted(ex) ? series.map((x) => x.maxKg) : [];
   switch (ex.tracking) {
     case 'gewicht_wdh':
-    // Einheiten ohne e1RM (nur ueber 12 Wdh.) fallen weg, statt Wiederholungen beizumischen
-    case 'zusatzgewicht_wdh': return series.map((x) => x.e1rm);
+    case 'zusatzgewicht_wdh': return series.map((x) => (x.e1rm != null ? x.e1rm : x.maxReps));
     case 'wdh': return series.map((x) => x.maxReps);
     case 'zeit': return series.map((x) => x.maxSec);
     case 'distanz_zeit': return series.map((x) => Math.max(0, ...x.sets.map((s) => s.km || 0)) || null);
@@ -272,7 +269,7 @@ function sparkValues(ex) {
 }
 
 function exRow({ ex, sets, sessions }, now) {
-  const t = usesE1rm(ex) ? e1rmTrend(ex.id, now) : null;
+  const t = isWeighted(ex) ? e1rmTrend(ex.id, now) : null;
   const trend = t == null ? '' : `<span class="trend ${Math.round(t * 100) > 0 ? 'up' : 'down'}">${esc(fmtPct(t))}</span>`;
   return `<a class="row st-ex" href="#/uebung/${esc(ex.id)}">
     <span class="grow"><span class="row-title">${esc(ex.name)}</span>
@@ -293,7 +290,7 @@ function exercisesHTML(r, now) {
     <div class="list">${shown.map((x) => exRow(x, now)).join('')}
       ${rows.length > shown.length ? `<button class="row st-more" type="button" data-more-ex>Alle ${rows.length} Übungen anzeigen</button>` : ''}
     </div>
-    <p class="st-foot">Sortiert nach Sätzen im Zeitraum. Linie: letzte 10 Einheiten, bei Kraft bestes e1RM, bei Plyometrie höchstes Gewicht (ohne Gewicht keine Linie). Prozent: letzte 4 Wochen gegenüber den 4 Wochen davor.</p>`;
+    <p class="st-foot">Sortiert nach Sätzen im Zeitraum. Linie: bestes e1RM der letzten 10 Einheiten (ohne Gewicht: Wiederholungen bzw. Zeit). Prozent: letzte 4 Wochen gegenüber den 4 Wochen davor.</p>`;
 }
 
 // ---------- Seite ----------
