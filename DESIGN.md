@@ -165,7 +165,7 @@ Neutrale iOS-Grautöne tragen alles; Farbe kommt nur dort hinzu, wo sie etwas be
 
 ### Primary
 - **App-Blau** (#1560C2 hell, #3A8BDB dunkel): Links, Symbole in Navigationsleisten, Kartenköpfe (Symbol und Name), Diagramme, Fortschrittsrahmen der Pause, Fokusrahmen. Das Blau hat der Nutzer abgestimmt; es bleibt statt des iOS-Systemblaus.
-- **Blau als Fläche** (#3176BA dunkel, hell wie das App-Blau): hinter weißer Schrift, also Hauptknöpfe, gewählte Chips, Plaketten, Hinweisleisten, Schalter und die Sprechblase des Faultiers.
+- **Blau als Fläche** (#3176BA dunkel, hell wie das App-Blau): hinter weißer Schrift, also Hauptknöpfe, gewählte Chips, Plaketten, Hinweisleisten und die Sprechblase des Faultiers.
 - **Blau als Tinte** (#5AA2EE dunkel, hell wie das App-Blau): blaue Schrift auf grauen und getönten Flächen, also graue Knöpfe, alles in Sheets und blaue Chips auf Tönung.
 
 ### Secondary
@@ -230,6 +230,7 @@ Die Fläche ist flach: Karten, Listen und Kacheln haben keinen Schatten und kein
 - **Glas** (`0 10px 28px rgba(0,0,0,.13)` hell, `0 10px 30px rgba(0,0,0,.45)` dunkel): schwebende Tab-Leiste.
 - **Glasrinne** (innen: Lichtkante oben, feiner heller Rand, Tiefe unten; außen `0 6px 18px -12px rgba(0,0,0,.3)`; Weichzeichnung 7px): die Spur der Segment-Umschalter.
 - **Schieber** (`0 2px 7px rgba(0,0,0,.13)` mit heller Innenkante hell, `0 2px 7px rgba(0,0,0,.35)` dunkel): die weiße Pille im Segment-Umschalter. Gedrückt wächst sie über die Rinne hinaus (`0 6px 16px rgba(0,0,0,.2)` hell, `0 6px 18px rgba(0,0,0,.55)` dunkel).
+- **Schalter:** getönte Rinne, an in der Hauptfarbe (`--gym`), mit breitem weißem Knopf. Beim Drücken und Umlegen wird der Knopf zur klaren Glaslinse, die über die Rinne hinausragt, und federt zurück (`switch.js`).
 
 ### Named Rules
 **The Flat Group Rule.** Was im Inhalt liegt, ist flach. Glas und Schatten gibt es nur für schwebende Leisten und Sheets. Einzige Ausnahme sind die Segment-Umschalter (Woche | Monat | Jahr): Sie liegen als durchsichtige Glasrinne über dem Hintergrund, die weiße Pille darin wächst beim Drücken wie ein Rahmen über die Rinne hinaus. Innerhalb einer Karte bleibt auch die Rinne flach.

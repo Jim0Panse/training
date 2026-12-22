@@ -48,6 +48,8 @@ function prepare(shapes) {
 }
 const BODIES = { m: prepare(MALE), w: prepare(FEMALE) };
 const LABEL = { front: 'Vorne', back: 'Hinten' };
+/** Muskeln, die man in einer Ansicht ('front', 'back') sieht */
+export const musclesIn = (view) => new Set(BODIES[bodySex()][view].muscles.map((m) => m.id));
 /** Gewaehlter Koerper: 'm' (Vorgabe) oder 'w' */
 export const bodySex = () => (state.settings.sex === 'w' ? 'w' : 'm');
 

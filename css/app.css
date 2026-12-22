@@ -452,17 +452,32 @@ select.input {
 .search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--text-2); pointer-events: none; }
 .search .input { padding-left: 36px; background: var(--seg-bg); height: 42px; border-radius: var(--radius-sm); }
 
-/* Schalter */
-.switch { position: relative; width: 51px; height: 31px; flex: none; }
-.switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 1; }
-.switch span { position: absolute; inset: 0; border-radius: 999px; background: var(--switch-off); transition: background var(--t); pointer-events: none; }
-.switch span::after {
-  content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px;
-  border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(0, 0, 0, .22);
-  transition: transform var(--t) var(--ease);
+/* Schalter aus Glas: getoente Rinne, darin ein breiter heller Knopf. Beim Druecken und Umlegen (switch.js, .lens)
+   wird er zur klaren Linse, die ueber die Rinne hinausragt, und setzt sich danach federnd wieder. */
+.switch { position: relative; display: block; width: 60px; height: 30px; flex: none; }
+.switch input { position: absolute; inset: -7px 0; width: 100%; height: 44px; margin: 0; opacity: 0; cursor: pointer; z-index: 1; }
+.switch span {
+  position: absolute; inset: 0; border-radius: 999px; background: var(--switch-off); pointer-events: none;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .14), inset 0 0 0 .5px var(--glass-rim), inset 0 -1px .5px var(--glass-hi);
+  transition: background 260ms ease;
 }
-.switch input:checked + span { background: var(--accent-fill); box-shadow: none; }
-.switch input:checked + span::after { transform: translateX(20px); }
+.switch span::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 36px; height: 24px;
+  border-radius: 999px; background: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .2), inset 0 0 0 .5px rgba(255, 255, 255, .9);
+  transition: translate 420ms var(--spring), scale 420ms var(--spring), background 260ms ease, box-shadow 260ms ease;
+}
+.switch input:checked + span { background: var(--gym); }
+.switch input:checked + span::after { translate: 18px 0; }
+.switch input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 3px; }
+.switch.lens span::after {
+  scale: 1.32 1.42; background: rgba(255, 255, 255, .2);
+  -webkit-backdrop-filter: blur(1.5px) saturate(180%) brightness(1.12);
+  backdrop-filter: blur(1.5px) saturate(180%) brightness(1.12);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, .95), inset 0 -1px 1.5px rgba(255, 255, 255, .55), inset 3px 0 4px -3px rgba(255, 255, 255, .8), inset -3px 0 4px -3px rgba(255, 255, 255, .8), 0 0 0 .5px rgba(0, 0, 0, .08), 0 5px 12px -3px rgba(0, 0, 0, .3);
+  transition-duration: 420ms, 150ms, 120ms, 120ms; transition-timing-function: var(--spring), ease-out, ease, ease;
+}
+@media (prefers-reduced-motion: reduce) { .switch span::after { transition: none; } .switch.lens span::after { scale: none; } }
 
 /* Stepper */
 .stepper { display: inline-flex; align-items: center; gap: 2px; background: var(--card-2); border-radius: var(--radius-sm); padding: 2px; }
@@ -932,6 +947,9 @@ html[data-theme="light"] {
 .field-error { color: var(--bad-ink); font-size: 13px; font-weight: 600; padding-left: 2px; }
 .field-hint { color: var(--text-2); font-size: 12.5px; line-height: 1.35; padding-left: 2px; }
 .hint-inline { font-weight: 500; }
+/* Uebung bearbeiten: schmaler Steigerungsschritt, daneben der Schalter fuer die Empfehlung */
+.inc-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--gap); }
+.inc-rec { display: flex; align-items: center; justify-content: space-between; padding-right: 10px; cursor: pointer; }
 .input-unit { position: relative; }
 .input-unit .input { padding-right: 46px; }
 .input-unit span { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--text-2); font-weight: 600; pointer-events: none; }
@@ -943,8 +961,8 @@ html[data-theme="light"] {
 .m-chip.sec { background: var(--accent-soft); color: var(--accent-ink); box-shadow: none; }
 
 /* Vollbild-Muskelauswahl: Figur fuellt den freien Platz, darunter Status, Legende, Auswahl */
-.mp-open { flex: none; gap: 6px; padding: 0 12px; color: var(--accent-ink); }
-.mp-open svg { width: 18px; height: 18px; }
+.mp-open { flex: none; width: 44px; min-height: 44px; padding: 0; color: var(--accent-ink); }
+.mp-open svg { width: 20px; height: 20px; }
 .mp-sheet .sheet-body { display: flex; flex-direction: column; overflow: hidden; padding-bottom: calc(14px + var(--safe-bottom)); }
 .mp { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
 .mp-seg { flex: none; width: 220px; margin: 0 auto; }
@@ -2410,7 +2428,7 @@ html:root svg.sloth [fill="#3584D3"], html:root .sl-band { fill: var(--gym); }
 html:root .sandbox-frame { display: none; }
 
 /* ---------- Muskelmensch als Punktraster (components/body-map.js, Muster gp-…) ----------
-   Feiner als die Vorlage, mit zarter Kontur je Muskel, damit jeder einzeln erkennbar bleibt. */
+   Feiner als die Vorlage, mit deutlicher Kontur je Muskel, damit jeder einzeln erkennbar bleibt. */
 .gpc-skin { fill: var(--text); opacity: .16; }
 .gpc-0 { fill: var(--text); opacity: .26; }
 .gpc-l1 { fill: var(--lvl-1); } .gpc-l2 { fill: var(--lvl-2); } .gpc-l3 { fill: var(--lvl-3); } .gpc-l4 { fill: var(--lvl-4); }
@@ -2420,11 +2438,11 @@ html:root .sandbox-frame { display: none; }
 .gpc-core { fill: #FFE3CC; }
 html[data-theme="light"] .gpc-l1 { fill: var(--lvl-2); opacity: .75; } /* hell: die zarteste Stufe sonst kaum sichtbar */
 html:root .body-fig .floor { display: none; }
-html:root .body-fig .silhouette { fill: url(#gp-skin); stroke: var(--text); stroke-opacity: .2; stroke-width: .7; }
+html:root .body-fig .silhouette { fill: url(#gp-skin); stroke: var(--text); stroke-opacity: .32; stroke-width: .85; }
 html:root .body-fig .rim { stroke: none; }
-html:root .body-fig .m { fill: url(#gp-0); stroke: var(--text); stroke-opacity: .2; stroke-width: .45; }
+html:root .body-fig .m { fill: url(#gp-0); stroke: var(--text); stroke-opacity: .42; stroke-width: .65; }
 html:root .body-fig .m .sh { display: none; }
-html:root .body-fig .seps path { stroke: var(--text); stroke-opacity: .18; stroke-width: .5; }
+html:root .body-fig .seps path { stroke: var(--text); stroke-opacity: .36; stroke-width: .65; }
 html:root .body-fig .m.l1 { fill: url(#gp-l1); }
 html:root .body-fig .m.l2 { fill: url(#gp-l2); }
 html:root .body-fig .m.l3 { fill: url(#gp-l3); }
@@ -2438,7 +2456,7 @@ html:root .body-fig .m.b-low { fill: url(#gp-b-low); }
 html:root .body-fig .m.b-mid { fill: url(#gp-b-mid); }
 html:root .body-fig .m.b-ok { fill: url(#gp-b-ok); }
 html:root .body-fig .m.b-high { fill: url(#gp-b-high); }
-html:root .body-fig .m:is(.l1, .l2, .l3, .l4, .pri, .sec, .tired, .almost, .fresh, .b-low, .b-mid, .b-ok, .b-high) { stroke-opacity: .32; }
+html:root .body-fig .m:is(.l1, .l2, .l3, .l4, .pri, .sec, .tired, .almost, .fresh, .b-low, .b-mid, .b-ok, .b-high) { stroke-opacity: .55; }
 html:root .body-fig .m.hl { stroke: var(--text); stroke-opacity: 1; stroke-width: 1; }
 
 /* ---------- Kachel „Serie“ (components/dot-gauge.js) ---------- */

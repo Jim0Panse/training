@@ -239,8 +239,8 @@ export function render(root) {
       <h2 class="section-title">Beanspruchte Muskeln</h2>
       <section class="card muscle-pick">
         <div class="row-flex">
-          <div class="grow"><div class="card-title">Muskeln</div><div class="card-sub">1× tippen Haupt\u20032× Neben\u20033× entfernen</div></div>
-          <button type="button" class="btn btn-secondary btn-sm mp-open" data-bigpick>${icon('expand')}Vollbild</button>
+          <div class="grow"><div class="card-title">Muskeln</div><div class="card-sub">1× tippen Haupt\u20032×&nbsp;Neben\u20033×&nbsp;entfernen</div></div>
+          <button type="button" class="btn btn-secondary btn-sm mp-open" data-bigpick aria-label="Vollbild">${icon('expand')}</button>
         </div>
         <div class="edit-fig sport-fig mt-12">${bodyMapHTML({ classes: classes(), cls: 'tappable', hit: true })}</div>
         <p class="tap-status" aria-live="polite">${esc(lastTap)}</p>

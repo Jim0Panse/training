@@ -16,6 +16,8 @@ import { icon } from '../lib/icons.js';
 let chartMode = 'e1rm';
 
 const dateLabel = (d) => (d.getFullYear() === new Date().getFullYear() ? fmtDateShort(d) : `${fmtDateShort(d)} ${d.getFullYear()}`);
+/** In der Liste „Alle Einheiten“ reicht das Datum ohne Wochentag */
+const listDate = (d) => (d.getFullYear() === new Date().getFullYear() ? fmtDayMonthShort(d) : `${fmtDayMonthShort(d)} ${d.getFullYear()}`);
 
 function tile(label, value, unit, sub) {
   return `<div class="card stat-tile"><div class="card-sub">${esc(label)}</div>
@@ -146,7 +148,7 @@ export function render(root, { id }) {
             ? (x.e1rm != null ? `<span class="row-value"><strong>${esc(fmtNum(x.e1rm, 1))}</strong><small>e1RM</small></span>` : '')
             : `<span class="row-value"><strong>${esc(setLabel(x.bestSet, ex))}</strong><small>Bester Satz</small></span>`;
           return `<a class="row" href="#/verlauf/${esc(x.session.id)}">
-            <span class="grow"><span class="row-title">${esc(dateLabel(x.date))} <span class="row-tag">${esc(x.session.name)}</span></span>
+            <span class="grow"><span class="row-title">${esc(listDate(x.date))} <span class="row-tag">${esc(x.session.name)}</span></span>
               <span class="row-sub sets-line">${x.sets.map((st) => esc(setLabel(st, ex))).join('\u2003')}</span></span>
             ${right}${icon('chevronRight', 'chev')}</a>`;
         }).join('')}</div>

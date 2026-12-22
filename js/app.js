@@ -8,6 +8,7 @@ import { initSlothTalk } from './components/sloth-talk.js';
 import { initSlothMotion } from './components/sloth-motion.js';
 import { initSeg } from './components/seg.js';
 import { initPress } from './components/press.js';
+import { initSwitch } from './components/switch.js';
 import { bodySex, swapFigures } from './components/body-map.js';
 import { applyTheme, watchSystemTheme } from './lib/theme.js';
 import { accent, setAccent } from './lib/skin.js';
@@ -91,6 +92,7 @@ async function main() {
   initSlothMotion(); // Faultiere schwingen beim Scrollen mit
   initSeg(); // Segment-Umschalter: gleitender, ziehbarer Knopf
   initPress(); // Tastenfeedback: nachgeben, zurueckfedern, Farbkreis vom Finger aus
+  initSwitch(); // Schalter: Knopf wird beim Umlegen zur Glaslinse
 
   // „Vergessen zu beenden?“: Ein seit Stunden unberuehrtes Workout endet beim letzten Haken und die App
   // zeigt gleich seine Zusammenfassung (lib/workout.js)

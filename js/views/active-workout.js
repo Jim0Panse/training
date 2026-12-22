@@ -146,11 +146,12 @@ function warmSuggestion(item, idx, last) {
 /**
  * Empfehlung, das Aufwaermgewicht anzupassen: Das Arbeitsgewicht liegt heute hoeher als zu Beginn des
  * letzten Workouts (dort gesteigert, oder heute mehr eingetragen), das Aufwaermgewicht kommt aber noch
- * von damals. -> vorgeschlagenes Gewicht (halbes Arbeitsgewicht) oder null
+ * von damals. -> vorgeschlagenes Gewicht (halbes Arbeitsgewicht) oder null (auch, wenn die Empfehlung fuer die
+ * Uebung ausgeschaltet ist)
  */
 function warmAdjust(item, last) {
   const ex = db.exercise(item.exerciseId);
-  if (!ex || ex.tracking !== 'gewicht_wdh' || !last || !last.warmup.length || !last.work.length) return null;
+  if (!ex || ex.noHint || ex.tracking !== 'gewicht_wdh' || !last || !last.warmup.length || !last.work.length) return null;
   if (item.sets.some((x) => !isWarm(x) && x.done)) return null; // Arbeitssaetze laufen schon
   const ref = workKg(item, last);
   if (!(ref > (last.work[0].kg ?? Infinity))) return null;

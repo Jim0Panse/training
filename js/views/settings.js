@@ -222,12 +222,14 @@ export function render(root) {
     undoBar('Alle Daten gelöscht', () => db.replaceAll(before), { ms: 12000 });
   }
 
+  let quiet = false;
   draw();
   const offs = [
     on(root, 'click', '[data-unit]', (e, b) => db.saveSettings({ unit: b.dataset.unit })),
     on(root, 'click', '[data-sex]', (e, b) => db.saveSettings({ sex: b.dataset.sex })),
     on(root, 'click', '[data-interval]', (e, b) => db.saveSettings({ stopwatchIntervalSec: Number(b.dataset.interval) })),
-    on(root, 'change', '#sw-auto', (e, inp) => db.saveSettings({ stopwatchAutoStart: inp.checked })),
+    // Ohne Neuzeichnen, sonst waere der Schalter ausgetauscht, bevor sein Knopf drueben ist
+    on(root, 'change', '#sw-auto', async (e, inp) => { quiet = true; await db.saveSettings({ stopwatchAutoStart: inp.checked }); quiet = false; }),
     on(root, 'click', '[data-info]', (e, b) => {
       const key = b.dataset.info;
       const open = !openInfo.has(key);
@@ -255,7 +257,7 @@ export function render(root) {
       const r = await t.removeTestData();
       undoBar('Testdaten gelöscht', r.undo);
     }),
-    db.subscribe(draw),
+    db.subscribe(() => { if (!quiet) draw(); }),
   ];
   return () => offs.forEach((f) => f());
 }

@@ -214,10 +214,11 @@ export function exerciseRecords(exId) {
 /**
  * Wenn in der letzten Session dieser Uebung ALLE Arbeitssaetze mit demselben Gewicht
  * mindestens repsMax erreicht haben -> Gewicht + Steigerungsschritt vorschlagen.
+ * Nie, wenn die Empfehlung fuer die Uebung ausgeschaltet ist (ex.noHint).
  */
 export function progressionHint(exId, repsMax, excludeSessionId = null) {
   const ex = db.exercise(exId);
-  if (!ex || !repsMax || !isWeighted(ex)) return null;
+  if (!ex || ex.noHint || !repsMax || !isWeighted(ex)) return null;
   const last = lastPerformance(exId, excludeSessionId);
   if (!last || !last.work.length) return null;
   const kgs = last.work.map((s) => s.kg ?? 0);

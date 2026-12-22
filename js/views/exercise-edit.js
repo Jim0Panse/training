@@ -1,9 +1,9 @@
 // Uebung anlegen / bearbeiten: Name, Muskeln per Figur (1x Haupt, 2x Neben, 3x weg) + Chips,
-// Kategorie, Equipment, Erfassungsart (Vorschlag), Steigerungsschritt, Notiz. Ganz unten bei bestehenden
-// Uebungen: Archivieren (schon trainiert) bzw. Loeschen.
+// Kategorie, Equipment, Erfassungsart (Vorschlag), Steigerungsschritt mit Schalter fuer die Empfehlung, Notiz.
+// Ganz unten bei bestehenden Uebungen: Archivieren (schon trainiert) bzw. Loeschen.
 
 import * as db from '../db.js';
-import { bodyMapHTML, applyClasses, legendSelect } from '../components/body-map.js';
+import { bodyMapHTML, applyClasses, legendSelect, musclesIn } from '../components/body-map.js';
 import { openMusclePicker } from '../components/muscle-picker.js';
 import { MUSCLES, MUSCLE, MUSCLE_GROUPS } from '../data/muscles.js';
 import { CATEGORIES, EQUIPMENT, TRACKING, DEFAULT_INCREMENT, suggestTracking } from '../data/exercises.js';
@@ -46,6 +46,7 @@ export function render(root, params) {
   const d = existing
     ? { ...existing, primary: [...existing.primary], secondary: [...existing.secondary] }
     : { name: prefill.name || '', primary: [], secondary: [], category: 'kraft', equipment: 'langhantel', tracking: 'gewicht_wdh', incrementKg: 2.5, note: '' };
+  d.noHint = !!d.noHint;
   prefill.name = ''; prefill.onSaved = null;
   let trackingTouched = !!existing && d.tracking !== suggestTracking(d.category, d.equipment);
   let incTouched = !!existing && d.incrementKg !== DEFAULT_INCREMENT[d.equipment];
@@ -71,7 +72,8 @@ export function render(root, params) {
   });
 
   const chip = (attr, val, label, on) => `<button type="button" class="chip ${on ? 'on' : ''}" ${attr}="${val}">${esc(label)}</button>`;
-  const muscleChips = () => ORDERED_MUSCLES.map((m) => {
+  // Nur die Muskeln, die man in der gezeigten Ansicht sieht; die ganze Auswahl steht in summary()
+  const muscleChips = () => ORDERED_MUSCLES.filter((m) => musclesIn(figView).has(m)).map((m) => {
     const s = state(m);
     return `<button type="button" class="chip m-chip ${s}" data-mchip="${m}" aria-pressed="${!!s}">${esc(MUSCLE[m].name)}${s ? `<small>${s === 'pri' ? 'Haupt' : 'Neben'}</small>` : ''}</button>`;
   }).join('');
@@ -79,6 +81,10 @@ export function render(root, params) {
     const names = (arr) => arr.map((m) => MUSCLE[m].name).join(', ') || '–';
     return `<div><span class="field-label">Haupt</span> ${esc(names(d.primary))}</div><div><span class="field-label">Neben</span> ${esc(names(d.secondary))}</div>`;
   };
+
+  const recHint = () => (d.noHint
+    ? 'Die App schlägt dir bei dieser Übung kein neues Gewicht vor.'
+    : 'So viel schlägt die App vor draufzupacken, wenn du alle Sätze geschafft hast.');
 
   const removeHTML = () => {
     if (!existing || existing.archived) return '';
@@ -102,8 +108,8 @@ export function render(root, params) {
 
         <section class="card muscle-pick ${err.muscles ? 'invalid' : ''}">
           <div class="row-flex">
-            <div class="grow"><div class="card-title">Muskeln</div><div class="card-sub">1× tippen Haupt\u20032× Neben\u20033× entfernen</div></div>
-            <button type="button" class="btn btn-secondary btn-sm mp-open" data-bigpick>${icon('expand')}Vollbild</button>
+            <div class="grow"><div class="card-title">Muskeln</div><div class="card-sub">1× tippen Haupt\u20032×&nbsp;Neben\u20033×&nbsp;entfernen</div></div>
+            <button type="button" class="btn btn-secondary btn-sm mp-open" data-bigpick aria-label="Vollbild">${icon('expand')}</button>
           </div>
           <div class="seg sm mt-12" role="tablist" aria-label="Ansicht">
             <button type="button" data-view="front" class="${figView === 'front' ? 'on' : ''}">Vorne</button>
@@ -130,11 +136,20 @@ export function render(root, params) {
           <div class="chips">${Object.entries(TRACKING).map(([k, v]) => chip('data-tr', k, v, d.tracking === k)).join('')}</div>
         </div>
         ${WEIGHTED(d.tracking) ? `
-        <label class="field">
-          <span class="field-label">Steigerungsschritt</span>
-          <div class="input-unit"><input class="input" name="inc" type="text" inputmode="decimal" autocomplete="off" value="${esc(wInput(stepKg(d.incrementKg)))}"><span>${wu()}</span></div>
-          <span class="field-hint">So viel schlägt die App vor draufzupacken, wenn du alle Sätze geschafft hast.</span>
-        </label>` : ''}
+        <div class="field">
+          <div class="inc-row">
+            <label class="field">
+              <span class="field-label">Steigerungsschritt</span>
+              <div class="input-unit"><input class="input" name="inc" type="text" inputmode="decimal" autocomplete="off" value="${esc(wInput(stepKg(d.incrementKg)))}"><span>${wu()}</span></div>
+            </label>
+            <label class="field">
+              <span class="field-label">Empfehlung</span>
+              <span class="input inc-rec"><span data-rec-state>${d.noHint ? 'Aus' : 'An'}</span>
+                <span class="switch"><input type="checkbox" name="rec" ${d.noHint ? '' : 'checked'}><span></span></span></span>
+            </label>
+          </div>
+          <span class="field-hint" data-rec-hint>${recHint()}</span>
+        </div>` : ''}
         ${d.category === 'stretching' ? `
         <label class="field">
           <span class="field-label">Wirkung</span>
@@ -144,7 +159,7 @@ export function render(root, params) {
           <span class="field-label">Notiz</span>
           <textarea class="input" name="note" rows="2" placeholder="z. B. Sitz Stufe 4">${esc(d.note)}</textarea>
         </label>
-        <div class="info-note">${icon('info')}<span>Ob du Maximalkraft oder Muskelaufbau trainierst, legst du im Workout über Sätze und Wiederholungen fest – nicht hier.</span></div>
+        <div class="info-note">${icon('info')}<span>Zielwiederholungen und geplante Sätze legst du im Workout fest.</span></div>
       </form>
       ${removeHTML()}
       <div class="sticky-actions"><button class="btn" data-save>${icon('check')}Speichern</button></div>`;
@@ -194,6 +209,7 @@ export function render(root, params) {
       equipment: d.equipment,
       tracking: d.tracking,
       incrementKg: d.incrementKg,
+      noHint: d.noHint,
       note: d.note.trim(),
     };
     if (d.effect != null) ex.effect = d.effect.trim();
@@ -224,14 +240,26 @@ export function render(root, params) {
     undoBar(`${ex.name} ${used ? 'archiviert' : 'gelöscht'}`, async () => { await db.putExercise(ex); await putBack(); });
   }
 
+  /** Vollbild; danach zeigt die Seite dieselbe Ansicht (vorne/hinten) wie zuletzt dort */
+  const bigPick = async () => {
+    const view = await openMusclePicker({ state, cycle, view: figView });
+    if (!root.isConnected) return;
+    if (view !== figView) { readInputs(); figView = view; draw(); }
+    refreshMuscles();
+  };
+
   draw();
   const offs = [
-    on(root, 'click', '[data-view]', (e, b) => { readInputs(); figView = b.dataset.view; draw(); }),
-    on(root, 'click', '[data-bigpick]', async () => {
-      await openMusclePicker({ state, cycle, view: figView });
+    // Nur im Umschalter: Die Figur traegt selbst data-view (body-map.js)
+    on(root, 'click', '.seg [data-view]', (e, b) => { readInputs(); figView = b.dataset.view; draw(); }),
+    on(root, 'click', '[data-bigpick]', () => bigPick()),
+    // Muskel antippen schaltet um, der Hintergrund der Figur oeffnet das Vollbild
+    on(root, 'click', '.edit-fig', (e) => {
+      const g = e.target.closest('[data-muscle]');
+      if (!g) { bigPick(); return; }
+      cycle(g.dataset.muscle);
       refreshMuscles();
     }),
-    on(root, 'click', '.edit-fig [data-muscle]', (e, g) => { cycle(g.dataset.muscle); refreshMuscles(); }),
     on(root, 'click', '[data-mchip]', (e, b) => { cycle(b.dataset.mchip); refreshMuscles(); }),
     on(root, 'click', '[data-cat]', (e, b) => {
       readInputs();
@@ -248,6 +276,11 @@ export function render(root, params) {
     }),
     on(root, 'click', '[data-tr]', (e, b) => { readInputs(); d.tracking = b.dataset.tr; trackingTouched = true; draw(); }),
     on(root, 'input', 'input[name="inc"]', () => { incTouched = true; }),
+    on(root, 'change', 'input[name="rec"]', (e, inp) => {
+      d.noHint = !inp.checked;
+      root.querySelector('[data-rec-state]').textContent = d.noHint ? 'Aus' : 'An';
+      root.querySelector('[data-rec-hint]').textContent = recHint();
+    }),
     on(root, 'input', 'input[name="name"]', () => {
       if (showErrors && root.querySelector('input[name="name"]').value.trim()) {
         root.querySelector('input[name="name"]').classList.remove('invalid');
