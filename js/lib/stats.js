@@ -23,6 +23,9 @@ export function bodyweightAt(date) {
 
 export const isWeighted = (ex) => ex && (ex.tracking === 'gewicht_wdh' || ex.tracking === 'zusatzgewicht_wdh');
 
+/** e1RM nur bei Kraft mit Gewicht: bei Plyometrie zaehlt Explosivitaet, nicht Maximalkraft */
+export const usesE1rm = (ex) => isWeighted(ex) && ex.category !== 'plyometrie';
+
 /** Last eines Satzes in kg: gewicht_wdh -> kg, zusatzgewicht_wdh -> Koerpergewicht + Zusatz */
 export function setLoad(set, ex, date) {
   if (ex.tracking === 'gewicht_wdh') return set.kg || 0;
@@ -34,7 +37,7 @@ export function setVolume(set, ex, date) {
   return setLoad(set, ex, date) * (set.reps || 0);
 }
 export function setE1rm(set, ex, date) {
-  if (!isWeighted(ex)) return null;
+  if (!usesE1rm(ex)) return null;
   return e1rm(setLoad(set, ex, date), set.reps);
 }
 

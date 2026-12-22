@@ -39,7 +39,9 @@ function bestSetOf(sets, ex, date) {
   let best = null, score = -Infinity;
   for (const s of sets) {
     let v;
-    if (isWeighted(ex)) v = setE1rm(s, ex, date) ?? ((s.kg || 0) * 1000 + (s.reps || 0) / 1000);
+    // Saetze mit e1RM gehen vor, sonst entscheidet Gewicht, dann Wdh.
+    const e = setE1rm(s, ex, date);
+    if (isWeighted(ex)) v = e != null ? 1e9 + e : (s.kg || 0) * 1000 + (s.reps || 0) / 1000;
     else if (ex.tracking === 'wdh') v = s.reps || 0;
     else if (ex.tracking === 'zeit') v = s.seconds || 0;
     else v = s.km || 0;
