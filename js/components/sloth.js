@@ -4,8 +4,8 @@
 // sloth(pose, { cls, quotes }) -> SVG-String; antippbar (data-sloth, data-quotes -> sloth-talk.js)
 //   hang   haengt mit beiden Armen an einer Kante (Startseite, Kachel „Diese Woche“; Griffhoehe y = 0)
 //   lift   steht und stemmt eine kleine Hantel (Zusammenfassung nach dem Workout; belohnende Sprueche)
-//   sleep  schlaeft auf dem Bauch (leere Zustaende); schnarcht beim Scrollen (.snoring, sloth-motion.js), hebt
-//          verschlafen den Kopf, solange die Sprechblase steht, und schlaeft danach schnarchend wieder ein
+//   sleep  schlaeft auf dem Bauch (leere Zustaende); schnarcht dauerhaft (CSS), hebt
+//          verschlafen den Kopf, solange die Sprechblase steht, und schlaeft danach wieder ein
 //   sit    sitzt auf einer Kante, Beine baumeln (Verlauf, oben rechts auf dem Kalender; Sitzhoehe y = 0);
 //          richtet sich auf und laechelt, solange die Sprechblase steht
 // Je nach Datum traegt es ein Accessoire (season(), siehe „Jahreszeiten“); App-Icon und Bild zum
@@ -116,10 +116,9 @@ export function season(d = new Date()) {
 let acc = ''; // Accessoire der Zeichnung, die gerade entsteht (sloth, slothArt)
 
 // alt = zweites Gesicht, das CSS zeigt, solange das Faultier spricht ({ eye, mouth, blush })
-// snore = zusaetzlich ein schnarchendes Gesicht (.sl-face-snore), sichtbar mit der Klasse .snoring
-function head(x, y, rot, { eye = 'open', mouth = 'smile', alt = null, snore = false } = {}) {
+function head(x, y, rot, { eye = 'open', mouth = 'smile', alt = null } = {}) {
   const faces = alt
-    ? `<g class="sl-face">${face(eye, mouth)}</g><g class="sl-face-alt">${face(alt.eye || eye, alt.mouth || mouth, alt.blush || 0.55)}</g>${snore ? `<g class="sl-face-snore">${face(eye, 'snore')}</g>` : ''}`
+    ? `<g class="sl-face">${face(eye, mouth)}</g><g class="sl-face-alt">${face(alt.eye || eye, alt.mouth || mouth, alt.blush || 0.55)}</g>`
     : face(eye, mouth);
   const a = ACC[acc] || {};
   return `<g transform="translate(${x} ${y}) rotate(${rot})">${a.back ? `<g class="sl-acc">${a.back}</g>` : ''}
@@ -255,10 +254,10 @@ const POSES = {
         + `<ellipse cx="33" cy="47.5" rx="6.4" ry="5" fill="${C.furD}"/>`
         + claws([[38.4, 46, 2.6, 1.6], [38.6, 49.4, 2.6, 1.2]])
         + `<ellipse class="sl-back" cx="13" cy="42" rx="25" ry="12.4" fill="${C.fur}"/>`
-        + `<g class="sl-wake"><g class="sl-headg">${head(-12, 31, -8, { eye: 'closed', mouth: 'calm', alt: { eye: 'drowsy' }, snore: true })}</g></g>`
+        + `<g class="sl-wake"><g class="sl-headg">${head(-12, 31, -8, { eye: 'closed', mouth: 'snore', alt: { eye: 'drowsy', mouth: 'calm' } })}</g></g>`
         + limb('M2 48.5 C-8 50.5 -18 50.5 -26 48.6', 8.2)
         + claws([[-29.6, 45.4, -1.6, 2.6], [-30.4, 48.6, -1.8, 2.2]])
-        // in Ruhe ein festes „zZ“; beim Schnarchen steigen nacheinander drei z auf (CSS)
+        // drei z steigen nacheinander auf (CSS); das feste „zZ“ steht nur bei „Bewegung reduzieren“
         + `<g class="sl-zz">${z(13, 12, 10, 'z')}${z(21, 3, 14, 'Z')}</g>`
         + `<g class="sl-zz-snore">${z(9, 22, 11, 'z', 0.75).repeat(3)}</g>`;
     },

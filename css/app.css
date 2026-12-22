@@ -1595,24 +1595,21 @@ html[data-theme="light"] :is(.sloth-tile, .sloth-cal) { filter: drop-shadow(0 2p
 .sloth-sit .sl-leg { transform-box: view-box; transform: rotate(var(--sl-legs, 0deg)); }
 .sloth-sit .sl-leg-l { transform-origin: -8.6px 1.5px; }
 .sloth-sit .sl-leg-r { transform-origin: 8.6px 1.5px; transform: rotate(calc(var(--sl-legs, 0deg) * .8)); }
-/* Schlafendes Faultier. Schnarchen (.snoring: beim Scrollen und beim Einschlafen, sloth-motion.js): Ruecken hebt und
-   senkt sich, der Mund atmet mit, drei z steigen nacheinander auf; .snore-out blendet die z am Ende aus */
-.sl-face-snore, .sl-zz-snore text { opacity: 0; }
-.sloth-sleep :is(.sl-face, .sl-face-alt, .sl-face-snore) { transition: opacity 180ms ease; }
-.sloth-sleep :is(.sl-zz, .sl-zz-snore) { transition: opacity 400ms ease; }
-.sloth-sleep.snoring:not(.speaking, .snore-out) :is(.sl-face, .sl-zz) { opacity: 0; }
-.sloth-sleep.snoring:not(.speaking, .snore-out) .sl-face-snore { opacity: 1; }
-.sloth-sleep:is(.speaking, .snore-out) .sl-zz-snore { opacity: 0; }
-.sloth-sleep.snoring:not(.speaking, .snore-out) .sl-back { transform-box: fill-box; transform-origin: 50% 100%; animation: sloth-breathe 2.2s ease-in-out infinite; }
-.sloth-sleep.snoring:not(.speaking, .snore-out) .sl-headg { animation: sloth-nod 2.2s ease-in-out infinite; }
-.sloth-sleep.snoring:not(.speaking, .snore-out) .sl-snore { transform-box: fill-box; transform-origin: center; animation: sloth-snore 2.2s ease-in-out infinite; }
-.sloth-sleep.snoring .sl-zz-snore text { transform-box: fill-box; transform-origin: center; animation: sloth-z 2.2s ease-out infinite both; }
-.sloth-sleep.snoring .sl-zz-snore text:nth-child(2) { animation-delay: .73s; }
-.sloth-sleep.snoring .sl-zz-snore text:nth-child(3) { animation-delay: 1.47s; }
+/* Schlafendes Faultier: schnarcht dauerhaft. Ruecken hebt und senkt sich, der Mund atmet mit, drei z steigen
+   nacheinander auf. Beim Sprechen atmet es weiter, damit nichts springt; nur die z verblassen */
+.sl-zz, .sl-zz-snore text { opacity: 0; }
+.sloth-sleep :is(.sl-face, .sl-face-alt) { transition: opacity 180ms ease; }
+.sloth-sleep .sl-zz-snore { transition: opacity 400ms ease; }
+.sloth-sleep.speaking .sl-zz-snore { opacity: 0; }
+.sloth-sleep .sl-back { transform-box: fill-box; transform-origin: 50% 100%; animation: sloth-breathe 2.2s ease-in-out infinite; }
+.sloth-sleep .sl-headg { animation: sloth-nod 2.2s ease-in-out infinite; }
+.sloth-sleep .sl-snore { transform-box: fill-box; transform-origin: center; animation: sloth-snore 2.2s ease-in-out infinite; }
+.sloth-sleep .sl-zz-snore text { transform-box: fill-box; transform-origin: center; animation: sloth-z 2.2s ease-out infinite both; }
+.sloth-sleep .sl-zz-snore text:nth-child(2) { animation-delay: .73s; }
+.sloth-sleep .sl-zz-snore text:nth-child(3) { animation-delay: 1.47s; }
 /* Aufwachen beim Antippen: hebt verschlafen den Kopf und blinzelt; danach sinkt er langsam zurueck */
 .sloth-sleep .sl-wake { transform-box: view-box; transform-origin: -12px 45px; transition: transform 800ms ease-in-out; }
 .sloth-sleep.speaking .sl-wake { transform: translateY(-5px) rotate(9deg); transition: transform 620ms cubic-bezier(.3, 1.3, .5, 1); }
-.sloth-sleep.speaking .sl-zz { opacity: 0; }
 .sloth-sleep.speaking .sl-lid { transform-box: fill-box; transform-origin: center; animation: sloth-blink 3.8s ease-in-out infinite; }
 @keyframes sloth-blink { 0%, 100% { transform: scaleY(.1); } 9%, 16% { transform: none; } 19% { transform: scaleY(.1); } 24%, 95% { transform: none; } }
 @keyframes sloth-breathe { 0%, 100% { transform: none; } 45% { transform: scale(1.03, 1.12); } }
@@ -1625,8 +1622,9 @@ html[data-theme="light"] :is(.sloth-tile, .sloth-cal) { filter: drop-shadow(0 2p
   100% { opacity: 0; transform: translate(21px, -13px) scale(1.45); }
 }
 @media (prefers-reduced-motion: reduce) {
-  /* ohne Bewegung: kein Blinzeln (Endlos-Animationen wuerden sonst flackern); geschnarcht wird gar nicht */
-  .sloth-sleep.speaking .sl-lid { animation: none !important; }
+  /* ohne Bewegung: das feste „zZ“ (Endlos-Animationen wuerden sonst flackern) */
+  .sloth-sleep :is(.sl-back, .sl-headg, .sl-snore, .sl-lid, .sl-zz-snore text) { animation: none !important; }
+  .sloth-sleep:not(.speaking) .sl-zz { opacity: 1; }
 }
 
 /* Sprechblase: haengt fest am Bildschirm, die Spitze (--tail) zeigt auf den Kopf */

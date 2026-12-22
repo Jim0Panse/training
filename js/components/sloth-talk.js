@@ -7,7 +7,6 @@
 
 import { QUOTES } from '../data/quotes.js';
 import { slothHead } from './sloth.js';
-import { snore } from './sloth-motion.js';
 
 const EDGE = 12; // Mindestabstand zum Bildschirmrand
 const GAP = 10;  // Abstand zwischen Blase und Kopf (die Spitze ragt hinein)
@@ -93,10 +92,7 @@ function hide() {
   if (!bubble || !bubble.classList.contains('show')) return;
   clearTimeout(timer);
   bubble.classList.remove('show');
-  if (speaker) {
-    speaker.classList.remove('speaking');
-    snore(speaker); // das schlafende schlaeft wieder ein
-  }
+  if (speaker) speaker.classList.remove('speaking');
   speaker = null;
 }
 
