@@ -145,14 +145,12 @@ async function loadAll() {
 
 /** Aeltere Datenstaende angleichen (z. B. „Bauch“ -> obere/untere Bauchmuskeln). Laeuft bei jedem Start, aendert nur Veraltetes. */
 async function upgradeData() {
-  const trained = (id) => state.sessions.some((s) => s.items.some((it) => it.exerciseId === id));
   const changed = state.exercises.map((ex) => {
     let m = upgradeExerciseMuscles(ex);
     // Die Kategorie „Mobilität“ heisst seit 1.15 „Stretching“
     if (ex.category === 'mobilitaet') m = { ...(m || ex), category: 'stretching' };
-    // Plyometrie hat seit 1.36 immer ein Gewichtsfeld. Schon trainierte Uebungen mit Zeit oder Distanz
-    // bleiben, sonst waeren ihre bisherigen Saetze nicht mehr zu sehen.
-    if (!trackingAllowed(ex.category, ex.tracking) && (ex.tracking === 'wdh' || !trained(ex.id))) m = { ...(m || ex), tracking: 'zusatzgewicht_wdh' };
+    // Plyometrie hat seit 1.36 immer ein Gewichtsfeld (alte Saetze mit Zeit oder Distanz zeigt setLabel weiter an)
+    if (!trackingAllowed(ex.category, ex.tracking)) m = { ...(m || ex), tracking: 'zusatzgewicht_wdh' };
     return m;
   }).filter(Boolean);
   if (!changed.length) return;

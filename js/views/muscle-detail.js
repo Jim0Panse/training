@@ -83,12 +83,12 @@ export function render(root, { id }) {
 
     // Kraftverlauf (e1RM, bei Plyometrie das Gewicht): wichtigste Hauptuebung (meiste Einheiten in 12 Wochen), Auswahl merkbar
     const since = addDays(startOfWeek(now), -7 * 11).getTime();
-    const candidates = trained.filter((r) => isWeighted(r.ex) && r.series.some((x) => (isPlyo(r.ex) ? x.maxKg > 0 : x.e1rm != null)));
+    const candidates = trained.filter((r) => isWeighted(r.ex) && (isPlyo(r.ex) || r.series.some((x) => x.e1rm != null)));
     const recentCount = (r) => r.series.filter((x) => x.date.getTime() >= since).length;
     const auto = [...candidates].sort((a, b) => (a.role === 'Haupt' ? -1 : 0) - (b.role === 'Haupt' ? -1 : 0) || recentCount(b) - recentCount(a) || b.series.length - a.series.length)[0];
     let pick = candidates.find((r) => r.ex.id === chosen.get(id)) || auto;
     const lineKey = pick && isPlyo(pick.ex) ? 'maxKg' : 'e1rm';
-    const lineName = lineKey === 'e1rm' ? 'e1RM' : pick.ex.tracking === 'zusatzgewicht_wdh' ? 'Höchstes Zusatzgewicht' : 'Höchstgewicht';
+    const lineName = lineKey === 'e1rm' ? 'e1RM' : 'Höchstes Gewicht';
 
     // Letzte Einheiten (neueste zuerst)
     const recent = [];

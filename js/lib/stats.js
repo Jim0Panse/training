@@ -98,6 +98,11 @@ export function lastPerformance(exId, excludeSessionId = null) {
 
 /** Kurzform eines Satzes: „80 × 8“, „12 Wdh.“, „+10 × 8“, „1:30 min“, „5 km  25:00“ (Geviert-Leerzeichen) */
 export function setLabel(set, ex) {
+  if (isPlyo(ex) && isWeighted(ex)) {
+    // Saetze aus der Zeit, als die Uebung noch Zeit oder Distanz erfasste
+    if (set.reps == null && (set.seconds || set.km)) return setLabel(set, { tracking: set.km ? 'distanz_zeit' : 'zeit' });
+    if (!set.kg) return `${set.reps ?? '–'} Wdh.`;
+  }
   switch (ex.tracking) {
     case 'gewicht_wdh': return `${set.kg != null ? fmtKg(set.kg) : '–'} × ${set.reps ?? '–'}`;
     case 'zusatzgewicht_wdh': return set.kg ? `+${fmtKg(set.kg)} × ${set.reps ?? '–'}` : `${set.reps ?? '–'} Wdh.`;
@@ -232,8 +237,8 @@ export function progressionHint(exId, repsMax, excludeSessionId = null) {
   if (!last || !last.work.length) return null;
   const kgs = last.work.map((s) => s.kg ?? 0);
   if (!kgs.every((k) => k === kgs[0])) return null;
-  // Plyometrie nur mit Koerpergewicht: kein Zusatzgewicht aufdraengen
-  if ((ex.tracking === 'gewicht_wdh' || isPlyo(ex)) && !(kgs[0] > 0)) return null;
+  // Plyometrie wird immer ueber das Gewicht gesteigert, auch von 0 kg aus
+  if (ex.tracking === 'gewicht_wdh' && !isPlyo(ex) && !(kgs[0] > 0)) return null;
   if (!last.work.every((s) => (s.reps ?? 0) >= repsMax)) return null;
   return { kg: roundKg(kgs[0] + stepKg(ex.incrementKg || 2.5)), from: kgs[0] };
 }

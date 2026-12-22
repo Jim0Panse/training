@@ -38,7 +38,7 @@ function recordTiles(ex, rec, series) {
     case 'zusatzgewicht_wdh': {
       const add = ex.tracking === 'zusatzgewicht_wdh';
       return [
-        tile(add ? 'Höchstes Zusatzgewicht' : 'Höchstes Gewicht', rec.weight != null ? (add ? '+' : '') + fmtKg(rec.weight) : '–', wu(), rec.weight != null ? `${sl('weight')}\u2003${when('weight')}` : ''),
+        tile(add && !isPlyo(ex) ? 'Höchstes Zusatzgewicht' : 'Höchstes Gewicht', rec.weight != null ? (add ? '+' : '') + fmtKg(rec.weight) : '–', wu(), rec.weight != null ? `${sl('weight')}\u2003${when('weight')}` : ''),
         isPlyo(ex) ? '' : tile('Bestes e1RM', rec.e1rm != null ? fmtW(rec.e1rm, 1) : '–', wu(), rec.e1rm != null ? `aus ${sl('e1rm')}` : ''),
         tile('Meiste Wdh.', rec.reps != null ? fmtInt(rec.reps) : '–', '', rec.reps != null ? `${sl('reps')}\u2003${when('reps')}` : ''),
         tile('Bestes Satz-Volumen', rec.volume != null ? fmtW(rec.volume, 0) : '–', wu(), rec.volume != null ? sl('volume') : ''),
@@ -63,7 +63,7 @@ function chartSpec(ex, series) {
   if (isWeighted(ex) && isPlyo(ex)) {
     return {
       pts: series.map((x) => ({ x: x.date, y: Math.round(toW(x.maxKg) * 10) / 10, note: `Bester Satz ${setLabel(x.bestSet, ex)}` })),
-      unit: wu(), weight: true, fmt: (v) => fmtNum(v, 1), label: ex.tracking === 'zusatzgewicht_wdh' ? 'Höchstes Zusatzgewicht' : 'Höchstgewicht',
+      unit: wu(), weight: true, fmt: (v) => fmtNum(v, 1), label: 'Höchstes Gewicht',
     };
   }
   if (isWeighted(ex)) {
