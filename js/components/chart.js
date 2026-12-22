@@ -293,7 +293,7 @@ export function lineChart(host, cfg) {
 }
 
 /**
- * Balkendiagramm.
+ * Balkendiagramm. Tooltip nur dort, wo ein Balken steht (die ganze Spalte zaehlt, auch ueber niedrigen Balken).
  * cfg.bars: [{ label (x-Achse), tip (Tooltip-Titel), value, hl (hervorheben), note }]
  * cfg: height, yFormat, valueFormat (Tooltip), hlFormat (Wert ueber hervorgehobenen Balken), unit,
  *      band [von, bis] (dezenter Zielbereich), bandLabel, labelHl, empty, label
@@ -362,8 +362,9 @@ export function barChart(host, cfg) {
 
   function pick(px) {
     if (!geo) return;
-    const i = clamp(Math.floor((px - geo.x0) / geo.slot), 0, geo.n - 1);
+    const i = Math.floor((px - geo.x0) / geo.slot);
     const b = geo.bars[i];
+    if (!b || !(b.value > 0)) { hide(); return; } // ins Leere getippt: kein Tooltip
     host.querySelectorAll('.bar.sel').forEach((p) => p.classList.remove('sel'));
     const bar = host.querySelector(`.bar[data-i="${i}"]`);
     if (bar) bar.classList.add('sel');

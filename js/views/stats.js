@@ -148,7 +148,7 @@ function tilesHTML(p, r, now) {
 // ---------- Volumen-Balken ----------
 function chartData(p, now) {
   const done = db.doneSessions();
-  const note = (b) => (b.count ? `${b.count} ${b.count === 1 ? 'Workout' : 'Workouts'}\u2003${b.sets} ${b.sets === 1 ? 'Satz' : 'Sätze'}` : 'kein Training');
+  const note = (b) => `${b.count} ${b.count === 1 ? 'Workout' : 'Workouts'}\u2003${b.sets} ${b.sets === 1 ? 'Satz' : 'Sätze'}`;
   if (p === 'woche' || p === 'monat') {
     const cur = startOfWeek(now);
     // Monat: bis zu 26 Wochen, aber keine leeren Wochen vor dem ersten Workout (mind. 12)
@@ -303,7 +303,7 @@ function exercisesHTML(r) {
     <div class="list">${shown.map((x) => exRow(x, r.from)).join('')}
       ${rows.length > shown.length ? `<button class="row st-more" type="button" data-more-ex>Alle ${rows.length} Übungen anzeigen</button>` : ''}
     </div>
-    <p class="st-foot">Sortiert nach Sätzen im Zeitraum. Linie und Steigerung passen zum gewählten Zeitraum und beginnen bei der letzten Einheit davor. Kraftübungen: e1RM, Plyometrie: höchstes Gewicht, immer in ${wu()}.</p>`;
+    <p class="st-foot">Linie und Steigerung passen zum gewählten Zeitraum und beginnen bei der letzten Einheit davor. Kraftübungen: e1RM, Plyometrie: höchstes Gewicht, immer in ${wu()}.</p>`;
 }
 
 // ---------- Seite ----------

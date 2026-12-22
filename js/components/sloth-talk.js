@@ -3,10 +3,11 @@
 // (motivate | reward). Die Sprueche kommen gemischt und wiederholen sich erst, wenn alle dran waren.
 // Die Blase haengt fest am Bildschirm und verschwindet nach ein paar Sekunden, beim Tippen daneben,
 // beim Scrollen und beim Seitenwechsel. Solange sie steht, traegt das Faultier .speaking
-// (das schlafende schnarcht, das sitzende laechelt); .talking startet die kurze Bewegung beim Antippen.
+// (das schlafende wacht kurz auf, das sitzende laechelt); .talking startet die kurze Bewegung beim Antippen.
 
 import { QUOTES } from '../data/quotes.js';
 import { slothHead } from './sloth.js';
+import { snore } from './sloth-motion.js';
 
 const EDGE = 12; // Mindestabstand zum Bildschirmrand
 const GAP = 10;  // Abstand zwischen Blase und Kopf (die Spitze ragt hinein)
@@ -73,7 +74,7 @@ function talk(s) {
   const text = nextQuote(s.dataset.quotes);
   const b = ensureBubble();
   clearTimeout(timer);
-  // Bewegung, Schnarchen und Aufpoppen jedes Mal neu starten; gemessen wird ohne laufende Animation
+  // Bewegung, Aufwachen und Aufpoppen jedes Mal neu starten; gemessen wird ohne laufende Animation
   if (speaker) speaker.classList.remove('speaking');
   s.classList.remove('talking', 'speaking');
   b.style.transition = 'none';
@@ -92,7 +93,10 @@ function hide() {
   if (!bubble || !bubble.classList.contains('show')) return;
   clearTimeout(timer);
   bubble.classList.remove('show');
-  if (speaker) speaker.classList.remove('speaking');
+  if (speaker) {
+    speaker.classList.remove('speaking');
+    snore(speaker); // das schlafende schlaeft wieder ein
+  }
   speaker = null;
 }
 

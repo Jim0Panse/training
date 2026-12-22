@@ -13,7 +13,8 @@
 // app.css), so addiert sie sich zu den Antipp-Animationen, die `transform` nutzen. Die Beine des
 // sitzenden haengen an einer zweiten, weicheren Feder; sie drehen sich ueber --sl-legs um die Knie.
 // Die rAF-Schleife laeuft nur, solange gescrollt wird, etwas nachschwingt oder ein Klimmzug laeuft;
-// „Bewegung reduzieren“ schaltet alles ab. Das schlafende Faultier bleibt liegen.
+// „Bewegung reduzieren“ schaltet alles ab. Das schlafende Faultier bleibt liegen und
+// schnarcht, solange gescrollt wird (Klasse .snoring, Animation in app.css); den letzten Atemzug macht es zu Ende.
 // An Silvester (Partyhut, .sl-fw in sloth.js) zuendet ein Faultier beim Schwingen und beim Antippen
 // ein kleines Feuerwerk ueber dem Kopf, hoechstens alle 2,4 s (Klasse .fw-go, Animation in app.css).
 
@@ -134,7 +135,9 @@ const run = () => { if (!raf) raf = requestAnimationFrame(step); };
 
 function onScroll() {
   lastScroll = performance.now();
-  if (!reduced.matches) run();
+  if (reduced.matches) return;
+  document.querySelectorAll('.sloth-sleep').forEach(snore);
+  run();
 }
 
 // Antippen: eine Wiederholung (die Sprechblase kommt von sloth-talk.js)
@@ -149,7 +152,23 @@ function onTap(e) {
   run();
 }
 
+// Schnarchen: laeuft, solange gescrollt wird, und endet erst mit einem ganzen Atemzug, damit nichts springt.
+// Danach verblassen die aufsteigenden z (.snore-out), das feste zZ kommt zurueck.
+export function snore(el) {
+  if (reduced.matches || !el.classList.contains('sloth-sleep')) return;
+  el.classList.remove('snore-out');
+  el.classList.add('snoring');
+}
+function onBreath(e) {
+  if (e.animationName !== 'sloth-breathe' || performance.now() - lastScroll < 300) return;
+  const el = e.target.closest('.sloth-sleep');
+  if (!el) return;
+  el.classList.add('snore-out');
+  setTimeout(() => { if (el.classList.contains('snore-out')) el.classList.remove('snoring', 'snore-out'); }, 450);
+}
+
 export function initSlothMotion() {
+  document.addEventListener('animationiteration', onBreath);
   window.addEventListener('scroll', onScroll, { passive: true });
   document.addEventListener('click', onTap);
 }
