@@ -1896,9 +1896,11 @@ button.cal-d::after { content: ""; position: absolute; inset: -5px; }
 .st-chart-card { padding: 16px 14px 12px; }
 .st-chart-card .card-sub { font-size: 13px; }
 .st-hint { margin-top: 10px; text-align: center; font-size: 12px; color: var(--text-2); }
-.st-ex-r { display: flex; align-items: center; gap: 8px; flex: none; }
-.st-ex-r .trend { min-width: 42px; justify-content: flex-end; font-size: 13px; }
+.st-ex-r { display: flex; align-items: center; gap: 6px; flex: none; }
+.st-ex-r .trend { min-width: 62px; justify-content: flex-end; font-size: 13px; }
 .st-more { justify-content: center; min-height: 48px; color: var(--accent); font-size: 15px; font-weight: 650; text-align: center; }
+.st-ex-head { margin-top: 20px; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.st-ex-head .seg { flex: none; width: 116px; margin-bottom: 8px; }
 .st-foot { margin: 8px 4px 0; font-size: 12px; line-height: 1.4; color: var(--text-2); }
 
 /* ---------- Einstellungen ---------- */

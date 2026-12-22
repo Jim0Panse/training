@@ -9,7 +9,7 @@ import { pageHead } from '../components/header.js';
 import { barChart, sparkline } from '../components/chart.js';
 import { sloth } from '../components/sloth.js';
 import { doneWorkSets } from '../lib/muscle-load.js';
-import { sessionVolume, sessionWorkSets, sessionDuration, exerciseSeries, exerciseTrend, isPlyo, isWeighted } from '../lib/stats.js';
+import { sessionVolume, sessionWorkSets, sessionDuration, exerciseSeries, progressKey, progressText, isWeighted } from '../lib/stats.js';
 import { analyzeBalance, topFindings, waitText, byNeed } from '../lib/balance.js';
 import { findingHTML, stripHTML } from '../components/balance-parts.js';
 import {
@@ -255,43 +255,55 @@ function exerciseRows(r) {
     .sort((a, b) => b.sets - a.sets || a.ex.name.localeCompare(b.ex.name, 'de'));
 }
 
-/** Werte fuer die Mini-Trendlinie: letzte 10 Einheiten */
-function sparkValues(ex) {
-  const series = exerciseSeries(ex.id).slice(-10);
-  if (isPlyo(ex) && isWeighted(ex)) return series.map((x) => x.maxKg);
-  switch (ex.tracking) {
-    case 'gewicht_wdh':
-    case 'zusatzgewicht_wdh': return series.map((x) => (x.e1rm != null ? x.e1rm : x.maxReps));
-    case 'wdh': return series.map((x) => x.maxReps);
-    case 'zeit': return series.map((x) => x.maxSec);
-    case 'distanz_zeit': return series.map((x) => Math.max(0, ...x.sets.map((s) => s.km || 0)) || null);
-    default: return [];
+/**
+ * Mini-Linie und Steigerung im gewaehlten Zeitraum. Startpunkt ist die letzte Einheit davor, damit auch eine
+ * Woche mit nur einer Einheit zeigt, was sich getan hat. -> { values, trend: { value, text } | null }
+ */
+function progressIn(ex, from) {
+  const series = exerciseSeries(ex.id);
+  const first = series.findIndex((x) => x.date >= from);
+  if (first < 0) return { values: [], trend: null };
+  const inPeriod = (get) => {
+    const before = series.slice(0, first).map(get).filter((v) => v != null).slice(-1);
+    const now = series.slice(first).map(get).filter((v) => v != null);
+    return now.length ? [...before, ...now] : [];
+  };
+  if (isWeighted(ex)) {
+    const values = inPeriod((x) => x[progressKey(ex)]);
+    if (values.length) return { values, trend: values.length > 1 ? progressText(ex, values[0], values[values.length - 1]) : null };
+    return { values: inPeriod((x) => x.maxReps), trend: null }; // nur Saetze ueber 12 Wdh.: kein e1RM
   }
+  const get = { wdh: (x) => x.maxReps, zeit: (x) => x.maxSec, distanz_zeit: (x) => Math.max(0, ...x.sets.map((s) => s.km || 0)) || null }[ex.tracking];
+  return { values: get ? inPeriod(get) : [], trend: null };
 }
 
-function exRow({ ex, sets, sessions }, now) {
-  const t = exerciseTrend(ex, now);
-  const trend = t == null ? '' : `<span class="trend ${(isPlyo(ex) ? t.value : Math.round(t.value * 100)) > 0 ? 'up' : 'down'}">${esc(t.text)}</span>`;
+function exRow({ ex, sets, sessions }, from) {
+  const { values, trend: t } = progressIn(ex, from);
+  const trend = t == null ? '' : `<span class="trend ${t.value > 0 ? 'up' : 'down'}">${esc(t.text)}</span>`;
   return `<a class="row st-ex" href="#/uebung/${esc(ex.id)}">
     <span class="grow"><span class="row-title">${esc(ex.name)}</span>
-      <span class="row-sub">${sets} ${sets === 1 ? 'Satz' : 'Sätze'}\u2003${sessions} ${sessions === 1 ? 'Einheit' : 'Einheiten'}</span></span>
-    <span class="st-ex-r">${sparkline(sparkValues(ex))}${trend}</span>${icon('chevronRight', 'chev')}
+      <span class="row-sub">${sets}&nbsp;${sets === 1 ? 'Satz' : 'Sätze'}\u2003${sessions}&nbsp;${sessions === 1 ? 'Einheit' : 'Einheiten'}</span></span>
+    <span class="st-ex-r">${sparkline(values)}${trend}</span>${icon('chevronRight', 'chev')}
   </a>`;
 }
 
-function exercisesHTML(r, now) {
+function exercisesHTML(r) {
   const rows = exerciseRows(r);
   const head = `<h2 class="section-title">Übungen <span class="count">${rows.length}</span></h2>`;
   if (!rows.length) {
     return `${head}<div class="card empty">${sloth('sleep', { cls: 'sloth-empty' })}<strong>Keine Workouts</strong>In diesem Zeitraum wurde noch nicht trainiert.</div>`;
   }
   // „Alle anzeigen“ erst, wenn sich das Aufklappen lohnt (mehr als 2 versteckte Uebungen)
+  const unit = db.state.settings.trendUnit === 'kg' ? 'kg' : 'pct';
   const shown = showAllEx || rows.length <= EX_LIMIT + 2 ? rows : rows.slice(0, EX_LIMIT);
-  return `${head}
-    <div class="list">${shown.map((x) => exRow(x, now)).join('')}
+  return `<div class="st-ex-head">${head}
+      <div class="seg sm" role="tablist" aria-label="Steigerung der Kraftübungen anzeigen in">
+        ${[['pct', '%', 'Prozent'], ['kg', wu(), wu()]].map(([k, l, name]) => `<button type="button" data-trend-unit="${k}" class="${k === unit ? 'on' : ''}" role="tab" aria-selected="${k === unit}" aria-label="${name}">${l}</button>`).join('')}
+      </div></div>
+    <div class="list">${shown.map((x) => exRow(x, r.from)).join('')}
       ${rows.length > shown.length ? `<button class="row st-more" type="button" data-more-ex>Alle ${rows.length} Übungen anzeigen</button>` : ''}
     </div>
-    <p class="st-foot">Sortiert nach Sätzen im Zeitraum. Linie: bestes e1RM der letzten 10 Einheiten (Plyometrie: höchstes Gewicht, ohne Gewicht: Wiederholungen bzw. Zeit). Veränderung: letzte 4 Wochen gegenüber den 4 Wochen davor.</p>`;
+    <p class="st-foot">Sortiert nach Sätzen im Zeitraum. Linie und Steigerung passen zum gewählten Zeitraum und beginnen bei der letzten Einheit davor. Kraftübungen: e1RM, Plyometrie: höchstes Gewicht, immer in ${wu()}.</p>`;
 }
 
 // ---------- Seite ----------
@@ -321,7 +333,7 @@ export function render(root, params = {}, { isBack } = {}) {
         </section>
         ${balanceHTML(now)}
       </div>
-      <div id="st-ex">${exercisesHTML(r, now)}</div>`; });
+      <div id="st-ex">${exercisesHTML(r)}</div>`; });
     const hasVolume = cd.bars.some((b) => b.value > 0);
     const big = weightUnit() === 'lb' ? 'k lbs' : 't';
     chart = barChart(root.querySelector('#st-chart'), {
@@ -348,8 +360,11 @@ export function render(root, params = {}, { isBack } = {}) {
     }),
     on(root, 'click', '[data-more-ex]', () => {
       showAllEx = true;
-      const now = new Date();
-      root.querySelector('#st-ex').innerHTML = exercisesHTML(rangeOf(period, now), now);
+      root.querySelector('#st-ex').innerHTML = exercisesHTML(rangeOf(period, new Date()));
+    }),
+    // Gilt auch fuer den 4-Wochen-Trend auf den Seiten der Uebungen und Muskeln; subscribe zeichnet neu
+    on(root, 'click', '[data-trend-unit]', (e, b) => {
+      if (b.dataset.trendUnit !== (db.state.settings.trendUnit || 'pct')) db.saveSettings({ trendUnit: b.dataset.trendUnit });
     }),
     db.subscribe(draw),
   ];

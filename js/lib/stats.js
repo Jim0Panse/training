@@ -2,7 +2,7 @@
 
 import * as db from '../db.js';
 import { doneWorkSets } from './muscle-load.js';
-import { dateKey, startOfDay, addDays, fmtKg, fmtNum, fmtPct, wu, stepKg, roundKg } from './format.js';
+import { dateKey, startOfDay, addDays, fmtKg, fmtNum, fmtPct, fmtSigned, toW, wu, stepKg, roundKg } from './format.js';
 
 export { doneWorkSets };
 
@@ -277,25 +277,27 @@ function fourWeekBest(exId, key, now) {
   return { recent, before };
 }
 
-/** Trend des besten e1RM: letzte 4 Wochen gegen die 4 Wochen davor -> Anteil (0.05 = +5 %) */
-export function e1rmTrend(exId, now = new Date()) {
-  const { recent, before } = fourWeekBest(exId, 'e1rm', now);
-  if (recent == null || before == null || before === 0) return null;
-  return recent / before - 1;
-}
+/** Messwert einer Uebung mit Gewicht: Plyometrie hoechstes Gewicht, sonst e1RM (Feld aus exerciseSeries) */
+export const progressKey = (ex) => (isPlyo(ex) ? 'maxKg' : 'e1rm');
 
 /**
- * Trend einer Uebung fuer die Anzeige -> { value, text } oder null. Kraft: e1RM in Prozent. Plyometrie:
- * hoechstes Gewicht in kg, denn von 0 kg aus gibt es keine Prozente; ohne Veraenderung null.
+ * Steigerung von einem Messwert zum anderen fuer die Anzeige -> { value, text }; value ist gerundet wie der Text.
+ * Kraft in % oder kg (settings.trendUnit), Plyometrie immer in kg, denn von 0 kg aus gibt es keine Prozente.
  */
+export function progressText(ex, from, to) {
+  if (!isPlyo(ex) && db.state.settings.trendUnit !== 'kg' && from > 0) {
+    const p = to / from - 1;
+    return { value: Math.round(p * 100), text: fmtPct(p) };
+  }
+  const dec = isPlyo(ex) ? 2 : 1;
+  const d = toW(to - from);
+  return { value: Number(d.toFixed(dec)), text: `${fmtSigned(d, dec)} ${wu()}` };
+}
+
+/** 4-Wochen-Trend einer Uebung fuer die Anzeige -> { value, text } oder null; Plyometrie ohne Veraenderung null */
 export function exerciseTrend(ex, now = new Date()) {
   if (!isWeighted(ex)) return null;
-  if (!isPlyo(ex)) {
-    const value = e1rmTrend(ex.id, now);
-    return value == null ? null : { value, text: fmtPct(value) };
-  }
-  const { recent, before } = fourWeekBest(ex.id, 'maxKg', now);
-  if (recent == null || before == null || recent === before) return null;
-  const value = recent - before;
-  return { value, text: `${value > 0 ? '+' : '−'}${fmtKg(Math.abs(value))} ${wu()}` };
+  const { recent, before } = fourWeekBest(ex.id, progressKey(ex), now);
+  if (recent == null || before == null || (isPlyo(ex) && recent === before)) return null;
+  return progressText(ex, before, recent);
 }
