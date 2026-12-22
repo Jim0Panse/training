@@ -72,15 +72,11 @@ export function render(root, params) {
   });
 
   const chip = (attr, val, label, on) => `<button type="button" class="chip ${on ? 'on' : ''}" ${attr}="${val}">${esc(label)}</button>`;
-  // Nur die Muskeln, die man in der gezeigten Ansicht sieht; die ganze Auswahl steht in summary()
+  // Nur die Muskeln, die man in der gezeigten Ansicht sieht
   const muscleChips = () => ORDERED_MUSCLES.filter((m) => musclesIn(figView).has(m)).map((m) => {
     const s = state(m);
     return `<button type="button" class="chip m-chip ${s}" data-mchip="${m}" aria-pressed="${!!s}">${esc(MUSCLE[m].name)}${s ? `<small>${s === 'pri' ? 'Haupt' : 'Neben'}</small>` : ''}</button>`;
   }).join('');
-  const summary = () => {
-    const names = (arr) => arr.map((m) => MUSCLE[m].name).join(', ') || '–';
-    return `<div><span class="field-label">Haupt</span> ${esc(names(d.primary))}</div><div><span class="field-label">Neben</span> ${esc(names(d.secondary))}</div>`;
-  };
 
   const recHint = () => (d.noHint
     ? 'Die App schlägt dir bei dieser Übung kein neues Gewicht vor.'
@@ -119,7 +115,6 @@ export function render(root, params) {
           <p class="tap-status" aria-live="polite">${esc(lastTap)}</p>
           ${legendSelect()}
           <div class="chips m-chips mt-12">${muscleChips()}</div>
-          <div class="muscle-summary mt-12">${summary()}</div>
           ${err.muscles ? `<p class="field-error mt-8">${err.muscles}</p>` : ''}
         </section>
 
@@ -168,7 +163,6 @@ export function render(root, params) {
   const refreshMuscles = () => {
     applyClasses(root.querySelector('.edit-fig'), classes());
     root.querySelector('.m-chips').innerHTML = muscleChips();
-    root.querySelector('.muscle-summary').innerHTML = summary();
     root.querySelector('.tap-status').textContent = lastTap;
     if (showErrors) {
       const errMuscles = errors().muscles;

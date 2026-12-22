@@ -455,7 +455,7 @@ select.input {
 /* Schalter aus Glas: getoente Rinne, darin ein breiter heller Knopf. Beim Druecken und Umlegen (switch.js, .lens)
    wird er zur klaren Linse, die ueber die Rinne hinausragt, und setzt sich danach federnd wieder. */
 .switch { position: relative; display: block; width: 60px; height: 30px; flex: none; }
-.switch input { position: absolute; inset: -7px 0; width: 100%; height: 44px; margin: 0; opacity: 0; cursor: pointer; z-index: 1; }
+.switch input { position: absolute; inset: -7px 0; width: 100%; height: 44px; margin: 0; opacity: 0; cursor: pointer; touch-action: pan-y; z-index: 1; }
 .switch span {
   position: absolute; inset: 0; border-radius: 999px; background: var(--switch-off); pointer-events: none;
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, .14), inset 0 0 0 .5px var(--glass-rim), inset 0 -1px .5px var(--glass-hi);
@@ -477,6 +477,9 @@ select.input {
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, .95), inset 0 -1px 1.5px rgba(255, 255, 255, .55), inset 3px 0 4px -3px rgba(255, 255, 255, .8), inset -3px 0 4px -3px rgba(255, 255, 255, .8), 0 0 0 .5px rgba(0, 0, 0, .08), 0 5px 12px -3px rgba(0, 0, 0, .3);
   transition-duration: 420ms, 150ms, 120ms, 120ms; transition-timing-function: var(--spring), ease-out, ease, ease;
 }
+/* Ziehen (switch.js): Knopf und Farbe der Rinne folgen dem Finger, --p von 0 (aus) bis 1 (an) */
+.switch.dragging input + span { background: color-mix(in srgb, var(--gym) calc(var(--p) * 100%), var(--switch-off)); transition: none; }
+.switch.dragging input + span::after { translate: calc(var(--p) * 18px) 0; transition-duration: 0s, 150ms, 120ms, 120ms; }
 @media (prefers-reduced-motion: reduce) { .switch span::after { transition: none; } .switch.lens span::after { scale: none; } }
 
 /* Stepper */
@@ -957,8 +960,16 @@ html[data-theme="light"] {
 .edit-fig .body-fig { max-height: 330px; }
 .tap-status { min-height: 20px; margin: 6px 0 8px; text-align: center; font-size: 14px; font-weight: 650; color: var(--text); }
 .m-chip small { font-size: 12px; font-weight: 500; }
-.m-chip.pri { background: var(--accent-fill); color: var(--on-accent); box-shadow: none; }
-.m-chip.sec { background: var(--accent-soft); color: var(--accent-ink); box-shadow: none; }
+/* Gewaehlte Muskeln in derselben Farbe wie auf der Figur. Die Schrift wird je nach Helligkeit der Farbe hell oder
+   dunkel, denn die Hauptfarbe ist frei waehlbar (ohne Unterstuetzung: passend zu den Vorgabefarben) */
+.m-chip.pri { --mc: var(--lvl-4); --mt: #fff; }
+.m-chip.sec { --mc: var(--lvl-2); --mt: #15110E; }
+html[data-theme="dark"] .m-chip.pri { --mt: #15110E; }
+html[data-theme="dark"] .m-chip.sec { --mt: #fff; }
+@supports (color: oklch(from red calc((.62 - l) * 100) 0 0)) {
+  html[data-theme] .m-chip:is(.pri, .sec) { --mt: oklch(from var(--mc) calc((.62 - l) * 100) 0 0); }
+}
+.m-chip:is(.pri, .sec) { background: var(--mc); color: var(--mt); box-shadow: none; }
 
 /* Vollbild-Muskelauswahl: Figur fuellt den freien Platz, darunter Status, Legende, Auswahl */
 .mp-open { flex: none; width: 44px; min-height: 44px; padding: 0; color: var(--accent-ink); }
@@ -975,8 +986,6 @@ html[data-theme="light"] {
 .mp .legend { flex: none; }
 .mp-sel { flex: none; height: 76px; padding: 1px 0; overflow-y: auto; align-content: flex-start; justify-content: center; overscroll-behavior: contain; }
 .mp-empty { width: 100%; line-height: 34px; text-align: center; font-size: 14px; color: var(--text-2); }
-.muscle-summary { display: grid; gap: 4px; font-size: 14px; }
-.muscle-summary .field-label { display: inline-block; min-width: 50px; padding: 0; }
 .input-sm { height: 44px; padding: 0 12px; font-size: 16px; border-radius: var(--radius-sm); }
 .sticky-actions {
   position: sticky; bottom: 0; z-index: 20;
