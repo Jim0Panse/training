@@ -1736,7 +1736,9 @@ html[data-theme="light"] :is(.sloth-tile, .sloth-cal) { filter: drop-shadow(0 2p
 .cal-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .cal-key { width: 9px; height: 9px; border-radius: 50%; background: var(--gym); }
 .cal-key.sport { background: var(--sport); }
-.cal-d.today i { opacity: 1; box-shadow: 0 0 0 2px var(--card), 0 0 0 3.5px var(--text); }
+/* Heute: schmaler grauer Ring (Weiss steht schon fuer den Hauptsport), gleich gross mit und ohne Training */
+.cal-d.today i { opacity: 1; outline: 1.5px solid var(--text-2); outline-offset: 4px; }
+.cal-d.today:is(.on, .sport) i { outline-offset: 2px; }
 button.cal-d::after { content: ""; position: absolute; inset: -5px; }
 .cal-m { display: flex; flex-direction: column; }
 .cal-mc { margin-top: auto; padding-top: 8px; text-align: center; font-size: 12px; font-weight: 600; color: var(--text-2); }
@@ -2587,8 +2589,11 @@ html:root .tile-vol { margin-top: 3px; }
 html:root .tile-line { margin-top: 4px; }
 .bw-delta { display: flex; flex-direction: column; font-size: 11px; font-weight: 600; line-height: 1.25; color: var(--text-2); white-space: nowrap; }
 .bw-d-num { font-size: 13px; font-weight: 750; color: var(--text); font-variant-numeric: tabular-nums; }
-.bw-delta.good .bw-d-num { color: var(--good-ink, var(--good)); }
-.bw-delta.bad .bw-d-num { color: var(--bad); }
+.bw-delta.good, .bw-delta.good .bw-d-num { color: var(--good-ink, var(--good)); }
+.bw-delta.bad, .bw-delta.bad .bw-d-num { color: var(--bad); }
+/* Heute schon eingetragen: Ohne Knopf steht die Veraenderung unter der Zahl, beides mittig im freien Platz */
+.bw-tile.entered .bw-row { flex: 1; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; }
+.bw-tile.entered .bw-delta { flex-direction: row; align-items: baseline; gap: 5px; font-size: 12px; }
 html:root .bw-today { min-height: 30px; margin-top: 8px; font-size: 13px; gap: 3px; }
 html:root .bw-today svg { width: 14px; height: 14px; }
 

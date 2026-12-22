@@ -118,7 +118,7 @@ function tilesHTML() {
 
   // Das Faultier liegt neben dem Link (Antippen = Spruch, nicht Statistik); ab 10 Workouts braucht die Zahl den Platz.
   return `
-    <div class="card tile bw-tile">
+    <div class="card tile bw-tile${enter ? '' : ' entered'}">
       <button class="stretch-link" type="button" data-bw aria-label="Körpergewicht öffnen"></button>
       <span class="tile-head">${icon('scale')}<span>Körpergewicht</span></span>
       <span class="bw-row"><span class="big-md"><span data-roll="bw-kg">${l ? esc(fmtKg(l.kg)) : '–'}</span><span class="unit">${wu()}</span></span>${delta}</span>
