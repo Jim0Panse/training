@@ -3,7 +3,7 @@
 // weiblich; welcher Koerper erscheint, bestimmt settings.sex (Einstellungen › Geschlecht). Alle Ansichten
 // zeichnen ihre Figuren hier, darum wechselt er ueberall zugleich.
 
-import { MUSCLE } from '../data/muscles.js';
+import { MUSCLE, TARGETS } from '../data/muscles.js';
 import { MALE, FEMALE } from '../data/body-shapes.js';
 import { state } from '../db.js';
 import { esc } from '../lib/dom.js';
@@ -80,7 +80,7 @@ const PITCH = 2.6;
 const DOTS = [
   ['skin', 0.42], ['0', 0.5], ['l1', 0.62], ['l2', 0.78], ['l3', 0.94], ['l4', 1.08, 0.42],
   ['tired', 1.0], ['almost', 0.86], ['fresh', 0.72], ['pri', 1.08, 0.42], ['sec', 0.78],
-  ['b-low', 0.94], ['b-mid', 0.86], ['b-ok', 0.8], ['b-high', 1.08],
+  ['b-low', 0.94], ['b-mid', 0.86], ['b-ok', 0.8], ['b-much', 0.94], ['b-high', 1.08],
 ];
 
 /**
@@ -189,7 +189,7 @@ export const RECOVERY_CLASS = { tired: 'tired', almost: 'almost', fresh: 'fresh'
 function scaleLegend(label, items) {
   return `<div class="legend legend-scale" role="group" aria-label="${label}" style="--n:${items.length}">
     ${items.map(([c], k) => `<i class="sw ${c} ${k === items.length - 1 ? 'end' : ''}" aria-hidden="true"></i>`).join('')}
-    ${items.map(([, t]) => `<span>${t}</span>`).join('')}
+    ${items.map(([, t, n]) => `<span>${t}${n ? `<small>${n}</small>` : ''}</span>`).join('')}
   </div>`;
 }
 export function legendWeek() {
@@ -198,9 +198,11 @@ export function legendWeek() {
 export function legendRecovery() {
   return scaleLegend('Legende: Erholung', [['fresh', 'Erholt'], ['almost', 'Fast erholt'], ['tired', 'Ermüdet']]);
 }
-/** plan: im Wochenplan steht Rot fuer „ueberlastet“ (zu wenig Erholung oder sehr viele Saetze) */
-export function legendBalance({ plan = false } = {}) {
-  return scaleLegend('Legende: Muskelbalance', [['b-low', 'Vernachlässigt'], ['b-mid', 'Ausbaufähig'], ['b-ok', 'Im Ziel'], ['b-high', plan ? 'Überlastet' : 'Sehr hoch']]);
+/** Mit den Saetzen pro Woche der grossen Muskeln (TARGETS.std). Im Plan heisst Rot auch: zu wenig Erholung */
+export function legendBalance() {
+  const t = TARGETS.std;
+  return scaleLegend('Legende: Muskelbalance, Sätze pro Woche', [['b-low', 'Wenig', `0–${t.min - 1}`], ['b-mid', 'Solide', `${t.min}–${t.from - 1}`],
+    ['b-ok', 'Ziel', `${t.from}–${t.to}`], ['b-much', 'Viel', `${t.to + 1}–${t.over - 1}`], ['b-high', 'Überlastet', `${t.over}+`]]);
 }
 export function legendSelect() {
   return `<div class="legend"><span class="pill"><i class="sw pri"></i>Hauptmuskel</span><span class="pill"><i class="sw sec"></i>Nebenmuskel</span></div>`;

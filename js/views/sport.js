@@ -253,7 +253,7 @@ export function render(root) {
         </div>
         <p class="field-hint mt-8" id="sp-load">${esc(loadText(sp))}</p>
         <div class="set-line">
-          <label class="grow" for="sp-week"><span class="row-title">In der Muskelübersicht mitzählen</span><span class="row-sub">bei den Sätzen pro Woche. Für die Erholung zählt es immer.</span></label>
+          <label class="grow" for="sp-week"><span class="row-title">In der Muskelübersicht mitzählen</span><span class="row-sub">bei den Sätzen der Woche. Für die Balance wählst du es dort, für die Erholung zählt es immer.</span></label>
           <label class="switch"><input type="checkbox" id="sp-week" ${sp.countWeek ? 'checked' : ''}><span></span></label>
         </div>
       </div>

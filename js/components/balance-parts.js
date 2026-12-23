@@ -15,9 +15,9 @@ export function findingHTML(f) {
 }
 
 /** Farbstreifen (ein Feld je Muskel) und die Anzahl je Status darunter */
-export function stripHTML(muscles, { statusOf = (m) => m.status, labels = STATUS_COUNT_LABEL } = {}) {
+export function stripHTML(muscles, { statusOf = (m) => m.status } = {}) {
   const count = {};
   muscles.forEach((m) => { const s = statusOf(m); count[s] = (count[s] || 0) + 1; });
   return `<div class="bal-strip" aria-hidden="true">${muscles.map((m) => `<i class="b-${statusOf(m)}"></i>`).join('')}</div>
-    <div class="bal-counts">${STATUS_KEYS.filter((k) => count[k]).map((k) => `<span><i class="bdot b-${k}"></i>${count[k]} ${labels[k]}</span>`).join('')}</div>`;
+    <div class="bal-counts">${STATUS_KEYS.filter((k) => count[k]).map((k) => `<span><i class="bdot b-${k}"></i>${count[k]} ${STATUS_COUNT_LABEL[k]}</span>`).join('')}</div>`;
 }

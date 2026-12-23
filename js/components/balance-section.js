@@ -2,6 +2,7 @@
 // kurz – und wie gleicht man das aus?
 // Figur nach Status, Vorschlaege passend zu den genutzten Workouts, Verhaeltnisse (Druck/Zug …),
 // alle Muskeln mit Richtwert, Haeufigkeit und Kraftverlauf, dazu die Berechnung mit Quellen.
+// Zeitraum, Lesehilfe und der Schalter fuer den Hauptsport liegen mit in der Kachel der Figur.
 // Dritter Zeitraum „Wochenplan“: dieselbe Analyse fuer die geplante Woche
 // (lib/plan.js), dazu die Einheiten mit zu wenig Erholung.
 
@@ -9,8 +10,8 @@ import { bodyMapHTML, legendBalance } from './body-map.js';
 import { analyzeBalance, byNeed, ratioText, waitText, STATUS_LABEL, PAIR_LABEL } from '../lib/balance.js';
 import { analyzePlan, planStatus } from '../lib/plan.js';
 import { conflictsHTML, adviceHTML, takeMove } from './plan-parts.js';
-import { sport } from '../lib/sport.js';
-import { MUSCLES } from '../data/muscles.js';
+import { sport, sportInBalance, sportLoad, defaultMin, doneEntries, saveSport } from '../lib/sport.js';
+import { MUSCLES, TARGETS } from '../data/muscles.js';
 import { fmtNum, fmtPct, fmtDayMonthShort } from '../lib/format.js';
 import { on, esc } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
@@ -22,12 +23,14 @@ let showInfo = false;
 const trendHTML = (v) => `<span class="trend ${Math.round(v * 100) > 0 ? 'up' : 'down'}">${esc(fmtPct(v))}</span>`;
 const setsWord = (n) => (n === 1 ? 'Satz' : 'Sätze');
 
+const unitsText = (res) => (res.units ? `\u2003${res.units}× ${sport().name}` : '');
+
 function periodText(res) {
-  if (res.plan) return res.enough ? `Geplante Woche\u2003${res.workouts} ${res.workouts === 1 ? 'Workout' : 'Workouts'}${res.units ? `\u2003${res.units}× ${sport().name}` : ''}` : 'Noch nichts geplant';
+  if (res.plan) return res.enough ? `Geplante Woche\u2003${res.workouts} ${res.workouts === 1 ? 'Workout' : 'Workouts'}${unitsText(res)}` : 'Noch nichts geplant';
   if (!res.first) return 'Noch keine Workouts';
   const now = new Date();
   const year = res.from.getFullYear() !== now.getFullYear() ? ` ${res.from.getFullYear()}` : '';
-  return `${fmtDayMonthShort(res.from)}${year} – heute\u2003${res.sessions} ${res.sessions === 1 ? 'Workout' : 'Workouts'}`;
+  return `${fmtDayMonthShort(res.from)}${year} – heute\u2003${res.sessions} ${res.sessions === 1 ? 'Workout' : 'Workouts'}${unitsText(res)}`;
 }
 
 // ---------- Hinweise ----------
@@ -77,7 +80,7 @@ function suggestionsHTML(res) {
   const cards = res.suggestions.map(suggestionHTML);
   const high = res.muscles.filter((m) => m.status === 'high').sort((a, b) => b.perWeek - a.perWeek);
   if (high.length) {
-    cards.push(`<div class="info-note">${icon('clock')}<span><strong>Hier kannst du Zeit sparen:</strong> ${high.map((m) => `${esc(m.name)} (${fmtNum(m.perWeek, 1)} Sätze)`).join(', ')}. Über ${high[0].target.to} Sätzen pro Woche bringt jeder weitere Satz nur noch wenig – die Zeit ist bei schwächeren Muskeln besser angelegt.</span></div>`);
+    cards.push(`<div class="info-note">${icon('clock')}<span><strong>Hier kannst du Zeit sparen:</strong> ${high.map((m) => `${esc(m.name)} (${fmtNum(m.perWeek, 1)} Sätze)`).join(', ')}. Bei so vielen Sätzen pro Woche bringt jeder weitere nur noch wenig und die Erholung fällt schwerer – die Zeit ist bei schwächeren Muskeln besser angelegt.</span></div>`);
   }
   if (!cards.length) {
     const text = res.conflicts && res.conflicts.length ? 'Kein weiterer Muskel kommt zu kurz.' : 'Alle Muskeln liegen im oder knapp am Zielbereich.';
@@ -148,10 +151,11 @@ function infoHTML() {
     <button class="bal-info-head" type="button" data-info aria-expanded="${showInfo}">${icon('info')}<span class="grow">So wird gerechnet</span>${icon(showInfo ? 'chevronUp' : 'chevronDown', 'chev')}</button>
     ${showInfo ? `<div class="bal-info-body">
       <p><strong>Gezählt</strong> werden erledigte Arbeitssätze aus Kraftübungen: Hauptmuskel 1 Satz, Nebenmuskel ½ Satz. Diese Zählweise passt laut einer großen Meta-Analyse am besten zu den gemessenen Muskelzuwächsen. Aufwärmsätze, Sprung- und Explosivübungen, Cardio und Mobilität zählen nicht – die Richtwerte stammen aus Studien mit Kraftsätzen nahe am Muskelversagen.</p>
-      <p><strong>Richtwerte pro Woche:</strong> Unter 4 Sätzen ist kaum Muskelaufbau zu erwarten. Mehr Sätze bringen mehr Wachstum, 10–20 gelten als guter Bereich; darüber bringt jeder Satz nur noch wenig. Vordere Schulter, Unterarme, unterer Rücken, Adduktoren und die einzelnen Bauchbereiche arbeiten bei vielen Übungen mit – für sie gilt Minimum 2, Ziel 4–12.</p>
+      <p><strong>Richtwerte pro Woche:</strong> Unter 4 Sätzen ist kaum Muskelaufbau zu erwarten. Mit 4–9 baust du schon solide auf, 10–15 sind das Ziel. Mehr Sätze bringen noch etwas mehr, aber jeder einzelne immer weniger: 16–19 sind viel, ab 20 zeigt die App „Überlastet“. Das ist eine Faustregel, keine gemessene Grenze; manche vertragen mehr. Vordere Schulter, Unterarme, unterer Rücken, Adduktoren und die einzelnen Bauchbereiche arbeiten bei vielen Übungen mit. Für sie gilt: solide ab 2, Ziel 4–8, überlastet ab 12.</p>
+      <p><strong>Hauptsport:</strong> Schaltest du ihn oben ein, zählt jedes Training je nach Dauer und Belastung wie einige Sätze für die Muskeln, die du beim Hauptsport gewählt hast. Bei 4 und 12 Wochen zählen die eingetragenen Trainings, im Wochenplan die festen Trainingszeiten. Das ist nur grob mit Kraftsätzen vergleichbar.</p>
       <p><strong>Verhältnisse:</strong> Freizeit-Kraftsportler trainieren oft mehr Druck als Zug und vernachlässigen die hintere Schulter; Studien finden bei ihnen häufiger muskuläre Ungleichgewichte an der Schulter. Empfehlung: mindestens so viel Zug wie Druck. Druck/Zug und Ober-/Unterkörper zählen die Sätze nach den Hauptmuskeln der Übung, die übrigen Paare die effektiven Sätze.</p>
       <p><strong>Zeitraum:</strong> rollierend 4 oder 12 Wochen, damit bei Split-Plänen alle Workouts drin sind – eine einzelne Woche wäre verzerrt. Kraft: bestes e1RM der letzten 4 Wochen gegenüber dem Vergleichszeitraum, gemittelt über die Hauptübungen.</p>
-      <p><strong>Wochenplan:</strong> Dieselbe Rechnung mit den geplanten statt den erledigten Sätzen. Wechseln sich Workouts an einem Tag ab, zählt ihr Schnitt. Dein Hauptsport zählt bei den Sätzen mit, wenn er das laut Einstellung soll. Dazu prüft die App, welche Muskeln von den Einheiten davor noch müde sind: Je mehr Sätze, desto länger die Erholung, je nach Muskel etwa 1½ bis 4 Tage. Als Beginn eines Workouts gilt deine übliche Uhrzeit.</p>
+      <p><strong>Wochenplan:</strong> Dieselbe Rechnung mit den geplanten statt den erledigten Sätzen. Wechseln sich Workouts an einem Tag ab, zählt ihr Schnitt. Dazu prüft die App, welche Muskeln von den Einheiten davor noch müde sind: Je mehr Sätze, desto länger die Erholung, je nach Muskel etwa 1½ bis 4 Tage. Als Beginn eines Workouts gilt deine übliche Uhrzeit.</p>
       <p><strong>Vorschläge:</strong> höchstens 6 Sätze mehr pro Woche und Muskel als erster Schritt, verteilt auf zwei Workouts. Mehr als etwa 11 Sätze pro Muskel und Training bringen kaum zusätzlich.</p>
       <p><strong>Grenzen:</strong> Die Werte sind Richtwerte für Muskelaufbau, für reine Kraft reichen oft weniger Sätze. Wie nah am Muskelversagen du trainierst, kann die App nicht messen, ebenso wenig Schlaf, Stress oder Muskelkater. Alles hier ist eine Empfehlung; dein Körpergefühl geht vor.</p>
       <p class="bal-src">Quellen: Schoenfeld, Ogborn &amp; Krieger 2017 (J Sports Sci)\u2003Iversen et al. 2021 (Sports Med)\u2003Pelland et al. 2024 (SportRxiv)\u2003Remmert et al. 2025 (SportRxiv)\u2003Kolber et al. 2009 (J Strength Cond Res)</p>
@@ -161,24 +165,52 @@ function infoHTML() {
 
 function emptyHTML(res) {
   if (res.plan) {
-    return `<div class="card empty bal-empty">${icon('calendar')}<strong>Noch kein Wochenplan</strong>Gib deinen Workouts feste Wochentage, dann siehst du hier, ob der Plan Muskeln vernachlässigt oder überlastet.
+    return `<div class="empty bal-empty">${icon('calendar')}<strong>Noch kein Wochenplan</strong>Gib deinen Workouts feste Wochentage, dann siehst du hier, ob der Plan Muskeln vernachlässigt oder überlastet.
       <a class="btn btn-secondary mt-16" href="#/wochenplan">Wochenplan öffnen</a></div>`;
   }
   const title = !res.first ? 'Noch keine Workouts' : !res.sessions ? 'Kein Training im Zeitraum' : 'Noch zu wenig Daten';
-  return `<div class="card empty bal-empty">${icon('balance')}<strong>${title}</strong>${esc(waitText(res))}
+  return `<div class="empty bal-empty">${icon('balance')}<strong>${title}</strong>${esc(waitText(res))}
     ${res.sessions ? '<span class="bal-empty-sub">Bei einem Plan mit mehreren Workouts im Wechsel wäre eine kürzere Zeitspanne nicht aussagekräftig.</span>' : ''}</div>`;
 }
 
-function contentHTML(res) {
+// ---------- Kachel mit der Figur ----------
+/** Lesehilfe direkt unter der Farbskala */
+function howtoHTML(res) {
+  const { std, small } = TARGETS;
+  return `<p class="bal-howto">Die Farbe zeigt, wie viele Sätze ein Muskel pro Woche ${res.plan ? 'laut Plan' : 'im Schnitt'} bekommt. <strong>${std.from}–${std.to} sind ideal</strong>, bei oft mitarbeitenden Muskeln wie Bauch oder Unterarmen reichen ${small.from}–${small.to}.${res.plan ? ' Rot heißt auch: noch müde wieder dran.' : ''} Tippe einen Muskel an für Details.</p>`;
+}
+
+/** Schalter: Zaehlt der Hauptsport in allen drei Zeitraeumen mit? */
+function sportHTML(res) {
+  const sp = sport();
+  if (!sp) return '';
+  const any = res.plan ? (sp.schedule || []).length : doneEntries(res.from.getTime()).length;
+  const sub = any ? `je Training etwa ${fmtNum(sportLoad(defaultMin(sp), sp), 1)} Sätze für die Hauptmuskeln`
+    : res.plan ? 'noch keine Trainingszeiten festgelegt' : 'in diesem Zeitraum kein Training eingetragen';
+  return `<div class="set-line">
+      <label class="grow" for="bal-sport"><span class="row-title">${esc(sp.name)} mitzählen</span><span class="row-sub">${esc(sub)}</span></label>
+      <label class="switch"><input type="checkbox" id="bal-sport" ${sportInBalance(sp) ? 'checked' : ''}><span></span></label>
+    </div>`;
+}
+
+function figureHTML(res, range) {
   const classes = Object.fromEntries(res.muscles.map((m) => [m.id, `b-${planStatus(m)}`]));
+  return `<section class="card body-card bal-fig mt-12">
+      <div class="seg sm bal-range" role="tablist" aria-label="Zeitraum">
+        ${RANGES.map(([k, l]) => `<button type="button" data-range="${k}" class="${k === range ? 'on' : ''}" role="tab" aria-selected="${k === range}">${l}</button>`).join('')}
+      </div>
+      ${res.enough ? `<p class="bal-period">${esc(periodText(res))}</p>
+      ${bodyMapHTML({ classes, cls: 'tappable', hit: true })}
+      <div class="mt-12">${legendBalance()}</div>
+      ${howtoHTML(res)}
+      ${sportHTML(res)}` : emptyHTML(res)}
+    </section>`;
+}
+
+function contentHTML(res) {
   const conf = res.plan ? conflictsHTML(res, 5) : '';
   return `
-    ${res.plan ? `<div class="mb-12">${adviceHTML()}</div>` : ''}
-    <section class="card body-card bal-fig">
-      ${bodyMapHTML({ classes, cls: 'tappable', hit: true })}
-      <div class="mt-12">${legendBalance({ plan: !!res.plan })}</div>
-      <p class="st-hint">Muskel antippen für Details</p>
-    </section>
+    ${res.plan ? `<div class="mt-12">${adviceHTML()}</div>` : ''}
     ${res.notes.length ? `<div class="stack mt-12">${notesHTML(res)}</div>` : ''}
     ${conf ? `<h2 class="section-title">Zu wenig Erholung</h2>${conf}` : ''}
     <h2 class="section-title">Vorschläge</h2>
@@ -194,11 +226,8 @@ function contentHTML(res) {
 export function balanceSection(range) {
   const res = range === 'plan' ? analyzePlan() : analyzeBalance({ weeks: Number(range) });
   const html = `
-      <div class="seg sm mt-12" role="tablist" aria-label="Zeitraum">
-        ${RANGES.map(([k, l]) => `<button type="button" data-range="${k}" class="${k === range ? 'on' : ''}" role="tab" aria-selected="${k === range}">${l}</button>`).join('')}
-      </div>
-      <p class="st-period">${esc(periodText(res))}</p>
-      <div class="mt-12">${res.enough ? contentHTML(res) : emptyHTML(res)}</div>
+      ${figureHTML(res, range)}
+      ${res.enough ? contentHTML(res) : ''}
       <div class="mt-24">${infoHTML()}</div>`;
   return { html, res };
 }
@@ -207,6 +236,7 @@ export function balanceSection(range) {
 export function bindBalance(root, { res, setRange, draw }) {
   return [
     on(root, 'click', '[data-range]', (e, b) => { if (!b.classList.contains('on')) setRange(b.dataset.range); }),
+    on(root, 'change', '#bal-sport', (e, inp) => saveSport({ countBalance: inp.checked })),
     on(root, 'click', '[data-plan-move]', () => takeMove(res() && res().move)),
     on(root, 'click', '[data-info]', () => {
       showInfo = !showInfo;

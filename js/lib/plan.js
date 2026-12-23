@@ -16,7 +16,7 @@
 //
 // Bewertung (analyzePlan): dieselbe Rechnung wie die Muskelbalance (lib/balance.js), nur mit den geplanten
 // statt den erledigten Saetzen. Wechseln sich Workouts ab, zaehlt der Schnitt ueber einen ganzen Durchlauf. Der
-// Hauptsport zaehlt bei den Saetzen mit, wenn er das laut Einstellung soll. Dazu eine Probe der Erholung
+// Hauptsport zaehlt bei den Saetzen mit, wenn er das in der Muskelbalance soll. Dazu eine Probe der Erholung
 // (lib/muscle-load.js): Der Durchlauf laeuft im Kreis, und fuer jede Einheit wird geschaut, welche Muskeln
 // von den Einheiten davor noch ermuedet sind. Fuer Wochen mit Spiel oder Turnier prueft analyzeWeek() nur das.
 
@@ -24,7 +24,7 @@ import * as db from '../db.js';
 import { MUSCLE } from '../data/muscles.js';
 import { muscleSets, sessionMuscleSets, fatigueAfter, TIRED } from './muscle-load.js';
 import { newTally, tallyLoad, tallyWorkout, evaluateTally, volumeNote } from './balance.js';
-import { sport, unitMuscleSets, slotMin, toMin, weekdayIdx, entryOn, sportEvents, eventsOn, eventSlot, eventEnd } from './sport.js';
+import { sport, sportInBalance, unitMuscleSets, slotMin, toMin, weekdayIdx, entryOn, sportEvents, eventsOn, eventSlot, eventEnd } from './sport.js';
 import { templateMinutes } from './estimate.js';
 import { startOfWeek, addDays, dateKey } from './format.js';
 
@@ -370,10 +370,11 @@ export function analyzePlan() {
   }
   const workouts = slots.length;
   const units = (sp && sp.schedule) || [];
+  const counts = sportInBalance(sp);
   for (const s of units) {
     const b = sportBase(s, sp);
     for (let week = 0; week < weeks; week++) {
-      if (sp.countWeek) tallyLoad(tally, b.load);
+      if (counts) tallyLoad(tally, b.load);
       list.push({ ...b, day: s.day, week });
     }
   }
@@ -385,7 +386,8 @@ export function analyzePlan() {
   const vol = workouts ? volumeNote(muscles) : null;
   const res = {
     plan: true, workouts, weeks, enough: workouts > 0,
-    sportCounts: !!(sp && sp.countWeek && units.length),
+    sportCounts: counts && units.length > 0,
+    units: counts ? units.length : 0,
     muscles, pairs, notes: vol ? [vol] : [], tplFreq,
     suggestions: workouts ? suggestions : [],
     conflicts: workouts ? conflicts : [],
@@ -434,12 +436,10 @@ export function analyzeWeek(wp, now = new Date()) {
   return { events, tired: conflicts.filter((c) => c.to.event), conflicts };
 }
 
-/** Zaehlt im Plan als ueberlastet: kommt ermuedet wieder dran oder liegt ueber dem Zielbereich */
+/** Zaehlt im Plan als ueberlastet: kommt ermuedet wieder dran oder hat zu viele Saetze */
 export const isOver = (m) => m.tight || m.status === 'high';
 /** Farbe eines Muskels in Figur und Liste des Plans */
 export const planStatus = (m) => (isOver(m) ? 'high' : m.status);
-export const PLAN_LABEL = { low: 'Vernachlässigt', mid: 'Ausbaufähig', ok: 'Im Ziel', high: 'Überlastet' };
-export const PLAN_COUNT_LABEL = { low: 'vernachlässigt', mid: 'ausbaufähig', ok: 'im Ziel', high: 'überlastet' };
 
 const N = ['', 'Ein Muskel', 'Zwei Muskeln', 'Drei Muskeln'];
 const count = (n) => N[n] || `${n} Muskeln`;

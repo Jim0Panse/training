@@ -776,6 +776,7 @@ html[data-theme="light"] {
 .legend-scale .sw:first-child { border-radius: 3px 0 0 3px; }
 .legend-scale .sw.end { border-radius: 0 3px 3px 0; }
 .legend-scale span { text-align: center; white-space: nowrap; font-size: 11.5px; font-weight: 600; letter-spacing: -.01em; line-height: 1.2; color: var(--text-2); }
+.legend-scale small { display: block; margin-top: 1px; font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; }
 
 /* Muskel-Karte */
 .body-card { padding: 16px 14px 14px; }
@@ -1986,24 +1987,26 @@ html[data-theme="light"] { --kind-upper: #4659E6; --kind-lower: #1F86CF; --kind-
 .link-btn.inline { min-height: 0; margin-left: 8px; font-size: 13px; vertical-align: baseline; }
 
 /* ---------- Muskelbalance ---------- */
-/* Status: Hellblau vernachlaessigt, Orange ausbaufaehig, Gruen im Ziel, Rot sehr hoch/ueberlastet.
+/* Status: Hauptfarbe wenig, helle Hauptfarbe solide, Gruen im Ziel, Gelbgruen viel, Rot ueberlastet.
    Immer mit Text daneben (Legende, Liste) – nie Farbe allein. */
 html[data-theme] {
   --b-low: #64D2FF;
   --b-mid: var(--warn);
   --b-ok: color-mix(in srgb, var(--good) 80%, var(--muscle-0));
+  --b-much: #DAD24A;
   --b-high: var(--bad);
 }
-html[data-theme="light"] { --b-low: #47B4EC; }
+html[data-theme="light"] { --b-low: #47B4EC; --b-much: #B5B01E; }
 /* Hell: das dunkle Warn-Orange wirkt auf der schattierten Figur braun – dort ein helleres Orange */
 html[data-theme="light"] .bal-fig { --b-mid: #E9A23B; }
 .b-low { --b: var(--b-low); }
 .p-strong { --b: var(--bad); } /* deutlich unausgeglichenes Paar bleibt rot */
 .b-mid, .p-mild { --b: var(--b-mid); }
 .b-ok, .p-ok { --b: var(--b-ok); }
+.b-much { --b: var(--b-much); }
 .b-high { --b: var(--b-high); }
 .p-none { --b: var(--muscle-0); }
-.body-fig .m.b-low, .body-fig .m.b-mid, .body-fig .m.b-ok, .body-fig .m.b-high { fill: var(--b); }
+.body-fig .m.b-low, .body-fig .m.b-mid, .body-fig .m.b-ok, .body-fig .m.b-much, .body-fig .m.b-high { fill: var(--b); }
 .legend .sw[class*="b-"] { background: var(--b); box-shadow: none; }
 .bdot { display: inline-block; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--b, var(--muscle-0)); }
 
@@ -2029,6 +2032,12 @@ html[data-theme="light"] .bal-fig { --b-mid: #E9A23B; }
 
 /* Detailseite */
 .bal-fig .body-fig { max-height: 330px; }
+.body-card.bal-fig > * { pointer-events: auto; } /* kein Link ueber der Kachel: Umschalter, Figur und Schalter nehmen Tipps selbst */
+.bal-fig > .bal-range { max-width: 304px; margin: 2px auto 0; }
+.bal-period { margin: 12px 0 10px; text-align: center; text-wrap: balance; font-size: 13px; font-weight: 600; line-height: 1.35; color: var(--text-2); }
+.bal-howto { max-width: 340px; margin: 14px auto 0; font-size: 13px; line-height: 1.45; color: var(--text-2); }
+.bal-howto strong { font-weight: 650; color: var(--text); }
+.bal-fig .set-line { margin-left: 2px; margin-right: 2px; }
 .bal-empty svg { width: 34px; height: 34px; margin: 0 auto 10px; color: var(--text-2); }
 .bal-empty-sub { display: block; margin-top: 8px; font-size: 13px; }
 
@@ -2453,7 +2462,7 @@ html:root .sandbox-frame { display: none; }
 .gpc-l1 { fill: var(--lvl-1); } .gpc-l2 { fill: var(--lvl-2); } .gpc-l3 { fill: var(--lvl-3); } .gpc-l4 { fill: var(--lvl-4); }
 .gpc-pri { fill: var(--lvl-4); } .gpc-sec { fill: var(--lvl-2); }
 .gpc-tired { fill: var(--bad); } .gpc-almost { fill: var(--warn); } .gpc-fresh { fill: var(--good); }
-.gpc-b-low { fill: var(--b-low); } .gpc-b-mid { fill: var(--b-mid); } .gpc-b-ok { fill: var(--b-ok); } .gpc-b-high { fill: var(--b-high); }
+.gpc-b-low { fill: var(--b-low); } .gpc-b-mid { fill: var(--b-mid); } .gpc-b-ok { fill: var(--b-ok); } .gpc-b-much { fill: var(--b-much); } .gpc-b-high { fill: var(--b-high); }
 .gpc-core { fill: #FFE3CC; }
 html[data-theme="light"] .gpc-l1 { fill: var(--lvl-2); opacity: .75; } /* hell: die zarteste Stufe sonst kaum sichtbar */
 html:root .body-fig .floor { display: none; }
@@ -2474,8 +2483,9 @@ html:root .body-fig .m.fresh { fill: url(#gp-fresh); }
 html:root .body-fig .m.b-low { fill: url(#gp-b-low); }
 html:root .body-fig .m.b-mid { fill: url(#gp-b-mid); }
 html:root .body-fig .m.b-ok { fill: url(#gp-b-ok); }
+html:root .body-fig .m.b-much { fill: url(#gp-b-much); }
 html:root .body-fig .m.b-high { fill: url(#gp-b-high); }
-html:root .body-fig .m:is(.l1, .l2, .l3, .l4, .pri, .sec, .tired, .almost, .fresh, .b-low, .b-mid, .b-ok, .b-high) { stroke-opacity: .55; }
+html:root .body-fig .m:is(.l1, .l2, .l3, .l4, .pri, .sec, .tired, .almost, .fresh, .b-low, .b-mid, .b-ok, .b-much, .b-high) { stroke-opacity: .55; }
 html:root .body-fig .m.hl { stroke: var(--text); stroke-opacity: 1; stroke-width: 1; }
 
 /* ---------- Kachel „Serie“ (components/dot-gauge.js) ---------- */

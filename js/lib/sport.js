@@ -2,7 +2,7 @@
 // Erholung und Wochen-Saetze.
 //
 // Alles liegt in den Einstellungen und kommt so ohne Extra-Aufwand ins Backup:
-// - settings.sport: { name, icon, preset | customId, primary, secondary, intensity, countWeek, schedule }
+// - settings.sport: { name, icon, preset | customId, primary, secondary, intensity, countWeek, countBalance, schedule }
 //   oder null (kein Sport). preset: id einer Vorlage (data/sports.js), customId: eine eigene Sportart.
 //   schedule: Trainingseinheiten [{ id, day (0 = Montag … 6 = Sonntag), start: 'HH:MM', end: 'HH:MM',
 //   from: 'YYYY-MM-DD', name, place, focus, intensity, primary, secondary }]
@@ -22,6 +22,7 @@
 // Belastung: Ein Training zaehlt wie Saetze einer Uebung, Hauptmuskeln voll, Nebenmuskeln halb. Wie
 // viele, haengt von Belastung und Dauer ab (sportLoad). Fuer die Erholung zaehlt es immer, ab dem
 // Trainingsende; fuer die Wochen-Saetze nur, wenn countWeek an ist.
+// In der Muskelbalance (4 Wochen, 12 Wochen, Wochenplan) entscheidet countBalance (sportInBalance).
 
 import * as db from '../db.js';
 import { dateKey, fromKey, addDays, startOfDay, dayDiff } from './format.js';
@@ -202,6 +203,11 @@ export function sportSetsBetween(from, to) {
     for (const k in m) out[k] = (out[k] || 0) + m[k];
   });
   return out;
+}
+
+/** Zaehlt der Hauptsport in der Muskelbalance mit? Solange dort nichts gewaehlt ist, wie bei den Wochen-Saetzen */
+export function sportInBalance(sp = sport()) {
+  return !!sp && !!(sp.countBalance ?? sp.countWeek);
 }
 
 /** Fuer die Erholung: [{ load: { muskel: saetze }, t: Trainingsende in ms }] im Zeitraum (since, until] */
@@ -390,7 +396,7 @@ export async function chooseSport(key) {
     if (c) base = { name: c.name, icon: c.icon || 'sp_eigene', preset: null, customId: c.id, primary: [...c.primary], secondary: [...c.secondary], intensity: c.intensity || 'mittel' };
   }
   if (!base) return;
-  const keep = sp ? { countWeek: sp.countWeek, schedule: sp.schedule || [] } : { countWeek: true, schedule: [] };
+  const keep = sp ? { countWeek: sp.countWeek, countBalance: sp.countBalance, schedule: sp.schedule || [] } : { countWeek: true, schedule: [] };
   await db.saveSettings({ sport: { ...keep, ...base }, sportCustom: custom });
 }
 

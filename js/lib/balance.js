@@ -7,7 +7,11 @@
 //   Arbeitssaetze aus Kraftuebungen: Die Richtwerte stammen aus Studien mit Kraftsaetzen nahe am
 //   Muskelversagen, Spruenge und Explosivuebungen sind damit nicht vergleichbar.
 // - Richtwerte pro Woche je Muskel (TARGETS in data/muscles.js): Minimum 4 (Iversen et al. 2021),
-//   10–20 als guter Bereich (Schoenfeld et al. 2017); stark mitarbeitende Bereiche 2 bzw. 4–12.
+//   10–15 als Ziel, bis 20 viel, ab 20 ueberlastet; stark mitarbeitende Bereiche 2, 4–8 und 12. Mehr als 10
+//   Saetze bringen mehr (Schoenfeld et al. 2017), aber immer weniger je Satz (Pelland et al. 2024). Die Grenze
+//   bei 20 ist eine Faustregel, keine gemessene Schwelle.
+// - Der Hauptsport zaehlt auf Wunsch mit (sportInBalance in lib/sport.js), bei 4 und 12 Wochen mit den
+//   eingetragenen Trainings, im Wochenplan mit den geplanten.
 // - Verhaeltnisse: Druck/Zug und vordere/hintere Schulter (Freizeit-Kraftsportler vernachlaessigen
 //   oft die hintere Schulter, Kolber et al. 2009), Quadrizeps/Beinbeuger, Ober-/Unterkoerper.
 // - Rollierender Zeitraum statt Kalenderwoche: Bei Split-Plaenen (z. B. Upper/Lower im Wechsel)
@@ -21,14 +25,15 @@ import { MUSCLES, MUSCLE, muscleTarget } from '../data/muscles.js';
 import { muscleSets, doneWorkSets } from './muscle-load.js';
 import { exerciseSeries, exerciseUseCount, isWeighted } from './stats.js';
 import { templateKind } from './workout.js';
+import { doneEntries, entryMuscleSets, sportInBalance } from './sport.js';
 import { startOfDay, addDays, dayDiff, dateKey, fromKey, fmtNum } from './format.js';
 import { clamp } from './dom.js';
 
-export const STATUS_LABEL = { low: 'Vernachlässigt', mid: 'Ausbaufähig', ok: 'Im Ziel', high: 'Sehr hoch' };
-export const STATUS_COUNT_LABEL = { low: 'vernachlässigt', mid: 'ausbaufähig', ok: 'im Ziel', high: 'sehr hoch' };
+export const STATUS_LABEL = { low: 'Wenig', mid: 'Solide', ok: 'Im Ziel', much: 'Viel', high: 'Überlastet' };
+export const STATUS_COUNT_LABEL = { low: 'wenig', mid: 'solide', ok: 'im Ziel', much: 'viel', high: 'überlastet' };
 export const PAIR_LABEL = { ok: 'Ausgeglichen', mild: 'Leicht unausgeglichen', strong: 'Unausgeglichen', none: 'Noch keine Sätze' };
-export const STATUS_KEYS = ['low', 'mid', 'ok', 'high'];
-const RANK = { low: 0, mid: 1, ok: 2, high: 3 };
+export const STATUS_KEYS = ['low', 'mid', 'ok', 'much', 'high'];
+const RANK = { low: 0, mid: 1, ok: 2, much: 3, high: 4 };
 
 export const MIN_DAYS = 14;      // mind. 2 Wochen, damit ein Split-Plan einmal komplett drin ist
 export const MIN_SESSIONS = 3;
@@ -38,11 +43,12 @@ const LOW_VOLUME = 12;           // ab so vielen Muskeln unter dem Ziel: eher in
 
 const r1 = (v) => Math.round(v * 10) / 10;
 
-/** Status eines Wochenwerts gegen den Richtwert { min, from, to } */
+/** Status eines Wochenwerts gegen den Richtwert { min, from, to, over } */
 export function statusOf(v, t) {
   if (v < t.min) return 'low';
   if (v < t.from) return 'mid';
   if (v <= t.to) return 'ok';
+  if (v < t.over) return 'much';
   return 'high';
 }
 
@@ -195,7 +201,7 @@ function suggestFor(m, used, exSets, high) {
 
 function buildSuggestions(muscles, exSets, tplFreq, skip) {
   const used = [...tplFreq].map(([id, f]) => ({ t: db.template(id), f })).filter((x) => x.t);
-  const high = new Set(muscles.filter((m) => m.status === 'high').map((m) => m.id));
+  const high = new Set(muscles.filter((m) => RANK[m.status] > RANK.ok).map((m) => m.id));
   return muscles
     .filter((m) => RANK[m.status] < RANK.ok && m.target.from - m.perWeek >= 1 && !(skip && skip.has(m.id)))
     .sort(byNeed)
@@ -297,6 +303,8 @@ export function analyzeBalance({ weeks = 4, now = new Date(), trends = true } = 
     if (s.templateId) tplCount.set(s.templateId, (tplCount.get(s.templateId) || 0) + 1);
     tallyWorkout(tally, s.items.map((it) => [db.exercise(it.exerciseId), doneWorkSets(it).length]));
   }
+  const units = sportInBalance() ? doneEntries(t0, tn) : [];
+  units.forEach((e) => tallyLoad(tally, entryMuscleSets(e)));
   const tplFreq = new Map([...tplCount].map(([id, c]) => [id, c / wk]));
   const { muscles, pairs, suggestions } = evaluateTally(tally, wk, {
     trend: trends && list.length ? muscleTrends(tally.exSets, now, weeks) : {}, tplFreq,
@@ -311,7 +319,7 @@ export function analyzeBalance({ weeks = 4, now = new Date(), trends = true } = 
   }
 
   return {
-    weeks, from, days, weeksEff: wk, first, sessions: list.length,
+    weeks, from, days, weeksEff: wk, first, sessions: list.length, units: units.length,
     enough: days >= MIN_DAYS && list.length >= MIN_SESSIONS,
     muscles, pairs, notes, tplFreq,
     suggestions: list.length ? suggestions : [],

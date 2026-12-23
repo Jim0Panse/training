@@ -5,11 +5,13 @@
 // tier: Stufe der Wochen-Richtwerte (TARGETS).
 
 // Richtwerte in effektiven Saetzen pro Woche (Hauptmuskel 1, Nebenmuskel 0,5), Details in lib/balance.js:
-// std   – unter 4 kaum Muskelaufbau (Iversen et al. 2021), 10–20 guter Bereich (Schoenfeld et al. 2017)
+// Fuenf Stufen: wenig (unter min), solide (bis from), Ziel (from–to), viel (ueber to), ueberlastet (ab over)
+// std   – unter 4 kaum Muskelaufbau (Iversen et al. 2021), ab 10 guter Bereich (Schoenfeld et al. 2017),
+//         darueber bringt jeder Satz immer weniger (Pelland et al. 2024)
 // small – Bereiche, die bei vielen Uebungen stark mitarbeiten oder Teil eines groesseren Muskels sind
 export const TARGETS = {
-  std: { min: 4, from: 10, to: 20 },
-  small: { min: 2, from: 4, to: 12 },
+  std: { min: 4, from: 10, to: 15, over: 20 },
+  small: { min: 2, from: 4, to: 8, over: 12 },
 };
 
 export const MUSCLES = [
@@ -35,7 +37,7 @@ export const MUSCLES = [
 
 export const MUSCLE = Object.fromEntries(MUSCLES.map((m) => [m.id, m]));
 export const muscleName = (id) => MUSCLE[id]?.name ?? id;
-/** Wochen-Richtwert eines Muskels: { min, from, to } in effektiven Saetzen */
+/** Wochen-Richtwert eines Muskels: { min, from, to, over } in effektiven Saetzen */
 export const muscleTarget = (id) => TARGETS[MUSCLE[id]?.tier] || TARGETS.std;
 
 // Gruppen fuer Filter-Chips

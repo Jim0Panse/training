@@ -10,7 +10,7 @@ import { bodyMapHTML, legendBalance } from '../components/body-map.js';
 import { findingHTML, stripHTML } from '../components/balance-parts.js';
 import { boxHTML, bits, eventsListHTML, slotHTML, unitHTML, dayRowHTML, openDaySheet, conflictsHTML, adviceHTML, takeMove } from '../components/plan-parts.js';
 import { openEventSheet } from '../components/event-sheet.js';
-import { analyzePlan, analyzeWeek, weekPlan, planStatus, isOver, hasPlan, hasEventPlan, workoutsOn, nameList, PLAN_COUNT_LABEL } from '../lib/plan.js';
+import { analyzePlan, analyzeWeek, weekPlan, planStatus, isOver, hasPlan, hasEventPlan, workoutsOn, nameList } from '../lib/plan.js';
 import { byNeed, topFindings } from '../lib/balance.js';
 import { sport, sportEvents, eventTitle, eventEnd, eventWords, weekdayIdx, WEEKDAYS } from '../lib/sport.js';
 import { dateKey, fromKey, startOfWeek, addDays, dayDiff, fmtDateShort, fmtDayMonthShort } from '../lib/format.js';
@@ -73,17 +73,17 @@ function ratingHTML(res) {
         <span class="grow"><span class="card-title">${esc(res.verdict.title)}</span><span class="card-sub">Muskelbalance deines Plans</span></span>
         ${icon('chevronRight', 'chev')}
       </div>
-      ${stripHTML(ms, { statusOf: planStatus, labels: PLAN_COUNT_LABEL })}
+      ${stripHTML(ms, { statusOf: planStatus })}
       ${finds.length ? `<ul class="bal-find">${finds.map(findingHTML).join('')}</ul>` : '<p class="bal-wait">Kein Muskel kommt zu kurz.</p>'}
     </a>
     <div class="mt-12">${adviceHTML()}</div>
     ${conf ? `<h3 class="plan-h3">Zu wenig Erholung</h3>${conf}` : ''}
     <section class="card body-card bal-fig mt-12">
       ${bodyMapHTML({ classes, cls: 'tappable', hit: true })}
-      <div class="mt-12">${legendBalance({ plan: true })}</div>
+      <div class="mt-12">${legendBalance()}</div>
       <p class="st-hint">Muskel antippen für Details</p>
     </section>
-    <p class="st-foot">Gezählt werden die geplanten Sätze deiner Kraftübungen${res.sportCounts ? ` und ${esc(sport().name)}` : ''} in einer ${res.weeks > 1 ? 'typischen Woche, bei Workouts im Wechsel im Schnitt' : 'Woche'}. „Überlastet“ heißt: kommt noch müde wieder dran oder liegt über dem Zielbereich.</p>`;
+    <p class="st-foot">Gezählt werden die geplanten Sätze deiner Kraftübungen${res.sportCounts ? ` und ${esc(sport().name)}` : ''} in einer ${res.weeks > 1 ? 'typischen Woche, bei Workouts im Wechsel im Schnitt' : 'Woche'}. „Überlastet“ heißt: kommt noch müde wieder dran oder bekommt sehr viele Sätze (ab 20 pro Woche, kleine Muskeln ab 12).</p>`;
 }
 
 /** Woche mit Spiel oder Turnier: Ist man bis dahin erholt? */
