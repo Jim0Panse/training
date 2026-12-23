@@ -110,6 +110,7 @@ A hash router that never creates browser-history entries, so iOS offers no swipe
   - The body is described in `js/figure/anatomie.js`: strands (`s`), ellipsoids (`e`) and, for the flat trunk muscles, plates with an outline on the unrolled trunk (`p`). `koerper.js` turns it into a mesh once per exercise, in a worker (1–2 s).
   - Every muscle ID of the app must light up in the right shape, split as in `js/data/body-shapes.js`.
   - The user wants the figure neutral: one colour, facial forms only hinted at, muscles as soft contours. No fibres, skin tones or hair, and nothing that looks like ribs.
+  - Each phase in `PHASEN` names its breathing (`atem`); the stage shows it with a circle that grows while inhaling. Keep the muscle list below it still, without moving bars.
   - The trunk is one rigid bone so far; exercises that bend it need a spine first.
   - `router.js` sends `abzug` to a canvas before it copies the page for the swipe-back, so the figure redraws and can be copied.
 - **Share image** (`components/share-sheet.js`, `lib/share-image.js`): „Teilen“ in the summary and in the workout detail turns a workout into a 1080 × 1920 PNG, in two designs.

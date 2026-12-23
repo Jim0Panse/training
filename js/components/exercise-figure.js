@@ -1,5 +1,5 @@
-// 3D-Animation einer Uebung auf der Uebungsseite: Figur mit Muskelrelief, Geraet, Ablauf, Anspannung der Muskeln und
-// hinter dem i die Ausfuehrung. Bisher gibt es sie fuer die Beinpresse; eine weitere Uebung braucht eine Datei wie
+// 3D-Animation einer Uebung auf der Uebungsseite: Figur mit Muskelrelief, Geraet, Ablauf, Atmung und hinter dem
+// i die Ausfuehrung. Bisher gibt es sie fuer die Beinpresse; eine weitere Uebung braucht eine Datei wie
 // js/figure/beinpresse.js und einen Eintrag in MODULES. Gezeichnet wird mit eigenem WebGL (js/figure/), das Netz der
 // Figur rechnet ein Worker, einmal je Uebung.
 //
@@ -46,6 +46,7 @@ export function exerciseFigure(id) {
   const node = el(`<section class="card exfig">
       <div class="exfig-stage"><canvas tabindex="0" role="img" aria-label="Animation der Übung. Ziehen dreht die Ansicht."></canvas>
         <svg class="exfig-lines" aria-hidden="true"></svg>
+        <div class="exfig-breath"><i aria-hidden="true"></i><span></span></div>
         <div class="exfig-wait">Figur wird aufgebaut</div>
         <button type="button" class="exfig-play" aria-label="Anhalten"></button></div>
       <div class="exfig-beat" aria-hidden="true"><i></i></div>
@@ -53,14 +54,15 @@ export function exerciseFigure(id) {
         <button class="info-btn" type="button" data-exfig-info aria-controls="exfig-howto" aria-label="So führst du die Übung aus">${icon('info')}</button></div>
       <p class="exfig-text"></p>
       <div class="info-fold" id="exfig-howto"><div class="info-fold-in"><div class="exfig-howto"></div></div></div>
-      <dl class="exfig-load"></dl>
+      <ul class="exfig-muscles"></ul>
+      <p class="exfig-gear"></p>
     </section>`);
   const $ = (s) => node.querySelector(s);
   const stage = $('.exfig-stage'), canvas = $('canvas'), svg = $('.exfig-lines'), play = $('.exfig-play'), info = $('[data-exfig-info]'), fold = $('.info-fold');
-  const title = $('.exfig-head strong'), text = $('.exfig-text'), beat = $('.exfig-beat i');
+  const title = $('.exfig-head strong'), text = $('.exfig-text'), beat = $('.exfig-beat i'), breath = $('.exfig-breath span'), lung = $('.exfig-breath i');
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const s = { t: reduced ? 1.9 : 0, run: !reduced, seen: false, dirty: true, turn: 0, tilt: null, time: 0, phase: '', dead: false };
-  let U, stageGL, daten, labels = [], bars = [], raf = 0, last = 0;
+  let U, stageGL, daten, labels = [], raf = 0, last = 0;
 
   const showPlay = () => { play.innerHTML = icon(s.run ? 'pause' : 'play'); play.setAttribute('aria-label', s.run ? 'Anhalten' : 'Abspielen'); };
   const showInfo = () => { info.classList.toggle('on', howto); info.setAttribute('aria-expanded', howto); fold.classList.toggle('open', howto); fold.inert = !howto; };
@@ -68,6 +70,8 @@ export function exerciseFigure(id) {
   showInfo();
   play.onclick = () => { s.run = !s.run; showPlay(); };
   info.onclick = () => { howto = !howto; showInfo(); };
+
+  const showPhase = (p) => { s.phase = p; title.textContent = U.PHASEN[p].titel; text.textContent = U.PHASEN[p].text; breath.textContent = U.PHASEN[p].atem; };
 
   function open() { stageGL = new daten.Buehne(canvas, { ...daten, kamera: U.KAMERA }); }
 
@@ -80,9 +84,9 @@ export function exerciseFigure(id) {
     stageGL.el = s.tilt ?? U.KAMERA.el;
     const r = stageGL.zeichne(st, palette());
     if (!r) return;
-    if (st.phase !== s.phase) { s.phase = st.phase; title.textContent = U.PHASEN[st.phase].titel; text.textContent = U.PHASEN[st.phase].text; }
+    if (st.phase !== s.phase) showPhase(st.phase);
     beat.style.transform = `translateX(${st.anteil * 100}%)`;
-    bars.forEach((b, i) => { b.style.transform = `scaleX(${st.act[i]})`; });
+    lung.style.transform = `scale(${0.45 + 0.55 * st.k})`; // Kreis wird mit dem Einatmen groesser
     for (const { box, m, line, dot } of labels) {
       const p = r.knochenpunkt(m.b, m.p), x0 = box.offsetLeft, y0 = box.offsetTop, w = box.offsetWidth, h = box.offsetHeight;
       const x = Math.max(x0 + 8, Math.min(x0 + w - 8, p[0])), y = p[1] > y0 + h ? y0 + h + 2 : p[1] < y0 ? y0 - 2 : y0 + h / 2;
@@ -117,17 +121,15 @@ export function exerciseFigure(id) {
       U = await MODULES[id]();
       const E = U.ERKLAERUNG;
       $('.exfig-howto').innerHTML = `<h3>Ausführung</h3><ol>${E.ausfuehrung.map((x) => `<li>${esc(x)}</li>`).join('')}</ol><h3>Darauf achten</h3><ul>${E.achten.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
-      $('.exfig-load').innerHTML = U.MUSKELN.map((m) => `<dt>${esc(m.name)}</dt><dd class="${m.art === 'Hauptmuskel' ? '' : 'sec'}"><i></i></dd>`).join('')
-        + `<dt>Gerät</dt><dd class="plain">${esc(U.GERAET)}</dd>`;
-      bars = [...node.querySelectorAll('.exfig-load i')];
-      const st = U.ablauf(s.t);
-      title.textContent = U.PHASEN[st.phase].titel; text.textContent = U.PHASEN[st.phase].text;
+      $('.exfig-muscles').innerHTML = U.MUSKELN.map((m) => `<li class="${m.art === 'Hauptmuskel' ? '' : 'sec'}" aria-label="${esc(m.name)}, ${esc(m.art)}">${esc(m.name)}</li>`).join('');
+      $('.exfig-gear').textContent = U.GERAET;
+      showPhase(U.ablauf(s.t).phase);
       const [{ Buehne }, { FAULTIER }, koerper] = await Promise.all([import('../figure/render.js'), import('../figure/faultier.js'), mesh(id)]);
       if (s.dead) return;
       daten = { Buehne, koerper, geraet: U.geraet(), ruhe: U.pose(U.REST), pose: U.pose, schlitten: U.sledAt, logo: U.LOGO && { ...U.LOGO, bild: FAULTIER }, neu: () => { s.dirty = true; } };
       open();
       labels = U.MUSKELN.filter((m) => m.art === 'Hauptmuskel').map((m, i) => {
-        const box = el(`<div class="exfig-label m${i}">${esc(m.name)}<small>${esc(m.art)}</small></div>`);
+        const box = el(`<div class="exfig-label m${i}">${esc(m.name)}</div>`);
         const line = document.createElementNS(NS, 'path'), dot = document.createElementNS(NS, 'circle');
         dot.setAttribute('r', 3); svg.append(line, dot); stage.append(box);
         return { box, m, line, dot };

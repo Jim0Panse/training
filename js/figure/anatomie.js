@@ -35,7 +35,7 @@ export const BAU = [
   e('rumpf', [0, 1.31, -0.004], [0.153, 0.195, 0.104], 0.03),
   e('rumpf', [0, 1.1, 0.004], [0.132, 0.185, 0.088], 0.06),
   e('rumpf', [0, 0.962, 0.0], [0.138, 0.092, 0.084], 0.04),
-  e('rumpf', [0, 0.905, 0.008], [0.055, 0.05, 0.054], 0.05),
+  e('rumpf', [0, 0.905, 0.01], [0.055, 0.05, 0.058], 0.05),
   s('rumpf', null, [[0, 1.425, -0.014, 0.058], [0.085, 1.432, -0.016, 0.052], [0.165, 1.442, -0.014, 0.04]], { k: 0.05 }),
   s('rumpf', null, [[0, 1.45, -0.022, 0.062], [0, 1.53, -0.018, 0.059], [0, 1.63, -0.004, 0.056]], { k: 0.05 }),
   s('rumpf', null, [[0.02, 1.466, 0.034, 0.006], [0.085, 1.474, 0.036, 0.006], [0.16, 1.482, 0.0, 0.007]], { k: 0.022 }),
@@ -52,7 +52,11 @@ export const BAU = [
   p('bauch_oben', [[5, 1.286], [30, 1.28], [35, 1.262], [36, 1.24], [31, 1.23], [5, 1.234]], { teil: 'b0', bund: 'bauch', d: 0.0095, k: 0.006 }),
   p('bauch_oben', [[5, 1.226], [31, 1.222], [37, 1.205], [37, 1.182], [32, 1.17], [5, 1.17]], { teil: 'b1', bund: 'bauch', d: 0.0095, k: 0.006 }),
   p('bauch_unten', [[5, 1.162], [32, 1.162], [38, 1.145], [38, 1.12], [33, 1.105], [3, 1.099]], { teil: 'b2', bund: 'bauch', d: 0.0095, k: 0.006 }),
-  p('bauch_unten', [[3, 1.101], [33, 1.099], [38, 1.075], [37, 1.03], [31, 0.985], [20, 0.945], [6, 0.918]], { teil: 'b3', bund: 'bauch', d: 0.0095, k: 0.006 }),
+  // Unter dem Nabel zwei volle Baeuche, die zum Schambein schmaler und flacher werden
+  p('bauch_unten', [[3, 1.101], [33, 1.099], [38, 1.07], [36, 1.025], [30, 0.98], [20, 0.94], [6, 0.912]], { teil: 'b3', bund: 'bauch', d: 0.0095, k: 0.006, w: 0.02,
+    voll: [[19, 1.035, 12, 0.045, 0.0045], [12, 0.925, 16, 0.03, -0.003]], rillen: [[2, 1.1, 2, 0.93, 0.006, 0.011]] }),
+  // Bauchnabel: kleine Mulde in der Mittellinie, auf Hoehe des Beckenkamms
+  e('rumpf', [0, 1.075, 0.104], [0.0105, 0.0125, 0.0125], 0.008, { minus: true }),
   // Seitlicher Bauch: eine Platte vom Rippenbogen bis zum Beckenkamm, vorn an der Kante des geraden Bauchs, hinten am
   // Latissimus. Ueber dem Beckenkamm am vollsten. Die Faserzuege sind nur angedeutet: wenige, steil und unterhalb des Brustkorbs, sonst wirken sie wie Rippen
   p('seitl_bauch', [[41, 1.272], [54, 1.262], [70, 1.268], [90, 1.25], [104, 1.205], [116, 1.145], [129, 1.085], [135, 1.045], [120, 1.022], [94, 1.01], [70, 0.988], [46, 0.955], [26, 0.915], [30, 0.945], [42, 1.0], [44, 1.05], [43, 1.12], [41, 1.2]],

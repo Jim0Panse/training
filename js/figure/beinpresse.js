@@ -46,18 +46,18 @@ export function ablauf(t) {
   return { t, k, act, kurz: [1 - k, 1 - k, 1 - k], phase: t < T.unten + 0.17 ? 'ab' : 'hoch', anteil: t / DAUER };
 }
 export const PHASEN = {
-  ab: { titel: 'Ablassen', text: 'Einatmen und die Beine beugen, bis die Knie etwa im rechten Winkel stehen. Die Muskeln bremsen das Gewicht und werden gedehnt.' },
-  hoch: { titel: 'Drücken', text: 'Ausatmen. Der Quadrizeps streckt das Knie, das Gesäß die Hüfte. Die Knie oben nicht ganz durchstrecken.' },
+  ab: { titel: 'Ablassen', atem: 'Einatmen', text: 'Beug die Beine, bis die Knie etwa im rechten Winkel stehen. Die Muskeln bremsen das Gewicht und werden gedehnt.' },
+  hoch: { titel: 'Drücken', atem: 'Ausatmen', text: 'Der Quadrizeps streckt das Knie, das Gesäß die Hüfte. Die Knie oben nicht ganz durchstrecken.' },
 };
 export const GERAET = 'Beinpresse 45°, mit Gewichtsscheiben';
-export const KAMERA = { az: -30, el: 14, schwenk: 13, fov: 24, ziel: [0, 0.69, 0.17], breite: 2.2, hoehe: 1.74 };
+export const KAMERA = { az: -30, el: 14, schwenk: 13, fov: 24, ziel: [0, 0.81, 0.17], breite: 2.2, hoehe: 1.74 };
 export const ERKLAERUNG = {
   ausfuehrung: [
     'Setz dich so hin, dass Rücken und Gesäß fest am Polster liegen.',
     'Stell die Füße etwa schulterbreit mitten auf die Platte, die Zehen zeigen leicht nach außen.',
     'Drück die Platte weg, löse die Sicherung und halte dich an den Griffen fest.',
-    'Senk das Gewicht langsam ab, bis die Knie etwa im rechten Winkel stehen.',
-    'Drück die Platte mit dem ganzen Fuß wieder hoch.',
+    'Atme ein und senk das Gewicht langsam ab, bis die Knie etwa im rechten Winkel stehen.',
+    'Atme aus und drück die Platte mit dem ganzen Fuß wieder hoch.',
   ],
   achten: [
     'Gesäß und unterer Rücken bleiben am Polster. Heben sie ab, gehst du zu tief.',
