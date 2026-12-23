@@ -10,7 +10,7 @@ import { bodyMapHTML, legendBalance } from './body-map.js';
 import { analyzeBalance, byNeed, ratioText, waitText, STATUS_LABEL, PAIR_LABEL } from '../lib/balance.js';
 import { analyzePlan, planStatus } from '../lib/plan.js';
 import { conflictsHTML, adviceHTML, takeMove } from './plan-parts.js';
-import { sport, sportInBalance, sportLoad, defaultMin, doneEntries, saveSport } from '../lib/sport.js';
+import { sport, sportInBalance, saveSport } from '../lib/sport.js';
 import { MUSCLES, TARGETS } from '../data/muscles.js';
 import { fmtNum, fmtPct, fmtDayMonthShort } from '../lib/format.js';
 import { on, esc } from '../lib/dom.js';
@@ -19,6 +19,7 @@ import { navigate } from '../router.js';
 
 const RANGES = [['4', '4 Wochen'], ['12', '12 Wochen'], ['plan', 'Wochenplan']];
 let showInfo = false;
+let showHowto = false; // Lesehilfe hinter dem i, bleibt offen, solange die App laeuft
 
 const trendHTML = (v) => `<span class="trend ${Math.round(v * 100) > 0 ? 'up' : 'down'}">${esc(fmtPct(v))}</span>`;
 const setsWord = (n) => (n === 1 ? 'Satz' : 'Sätze');
@@ -174,21 +175,18 @@ function emptyHTML(res) {
 }
 
 // ---------- Kachel mit der Figur ----------
-/** Lesehilfe direkt unter der Farbskala */
+/** Lesehilfe unter der Farbskala, klappt ueber das i neben der Figur auf (wie in den Einstellungen) */
 function howtoHTML(res) {
   const { std, small } = TARGETS;
-  return `<p class="bal-howto">Die Farbe zeigt, wie viele Sätze ein Muskel pro Woche ${res.plan ? 'laut Plan' : 'im Schnitt'} bekommt. <strong>${std.from}–${std.to} sind ideal</strong>, bei oft mitarbeitenden Muskeln wie Bauch oder Unterarmen reichen ${small.from}–${small.to}.${res.plan ? ' Rot heißt auch: noch müde wieder dran.' : ''} Tippe einen Muskel an für Details.</p>`;
+  return `<div class="info-fold ${showHowto ? 'open' : ''}" id="bal-howto" ${showHowto ? '' : 'inert'}><div class="info-fold-in"><p class="bal-howto">Die Farbe zeigt, wie viele Sätze ein Muskel pro Woche ${res.plan ? 'laut Plan bekommt' : 'im Schnitt bekommen hat'}. <strong>${std.from}–${std.to} sind ideal</strong>, bei oft mitarbeitenden Muskeln wie Bauch oder Unterarmen reichen ${small.from}–${small.to}.</p></div></div>`;
 }
 
 /** Schalter: Zaehlt der Hauptsport in allen drei Zeitraeumen mit? */
-function sportHTML(res) {
+function sportHTML() {
   const sp = sport();
   if (!sp) return '';
-  const any = res.plan ? (sp.schedule || []).length : doneEntries(res.from.getTime()).length;
-  const sub = any ? `je Training etwa ${fmtNum(sportLoad(defaultMin(sp), sp), 1)} Sätze für die Hauptmuskeln`
-    : res.plan ? 'noch keine Trainingszeiten festgelegt' : 'in diesem Zeitraum kein Training eingetragen';
   return `<div class="set-line">
-      <label class="grow" for="bal-sport"><span class="row-title">${esc(sp.name)} mitzählen</span><span class="row-sub">${esc(sub)}</span></label>
+      <label class="grow" for="bal-sport"><span class="row-title">${esc(sp.name)} mitzählen</span></label>
       <label class="switch"><input type="checkbox" id="bal-sport" ${sportInBalance(sp) ? 'checked' : ''}><span></span></label>
     </div>`;
 }
@@ -200,10 +198,11 @@ function figureHTML(res, range) {
         ${RANGES.map(([k, l]) => `<button type="button" data-range="${k}" class="${k === range ? 'on' : ''}" role="tab" aria-selected="${k === range}">${l}</button>`).join('')}
       </div>
       ${res.enough ? `<p class="bal-period">${esc(periodText(res))}</p>
-      ${bodyMapHTML({ classes, cls: 'tappable', hit: true })}
+      <div class="bal-map">${bodyMapHTML({ classes, cls: 'tappable', hit: true })}
+        <button class="info-btn ${showHowto ? 'on' : ''}" type="button" data-howto aria-expanded="${showHowto}" aria-controls="bal-howto" aria-label="Was zeigen die Farben?">${icon('info')}</button></div>
       <div class="mt-12">${legendBalance()}</div>
       ${howtoHTML(res)}
-      ${sportHTML(res)}` : emptyHTML(res)}
+      ${sportHTML()}` : emptyHTML(res)}
     </section>`;
 }
 
@@ -243,6 +242,14 @@ export function bindBalance(root, { res, setRange, draw }) {
       const y = window.scrollY;
       draw();
       window.scrollTo(0, y);
+    }),
+    on(root, 'click', '[data-howto]', (e, b) => {
+      showHowto = !showHowto;
+      b.classList.toggle('on', showHowto);
+      b.setAttribute('aria-expanded', showHowto);
+      const fold = root.querySelector('#bal-howto');
+      fold.classList.toggle('open', showHowto);
+      fold.inert = !showHowto;
     }),
     on(root, 'click', '[data-tpl]', (e, b) => navigate('#/vorlage/' + b.dataset.tpl)),
   ];

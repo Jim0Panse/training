@@ -2035,7 +2035,10 @@ html[data-theme="light"] .bal-fig { --b-mid: #E9A23B; }
 .body-card.bal-fig > * { pointer-events: auto; } /* kein Link ueber der Kachel: Umschalter, Figur und Schalter nehmen Tipps selbst */
 .bal-fig > .bal-range { max-width: 304px; margin: 2px auto 0; }
 .bal-period { margin: 12px 0 10px; text-align: center; text-wrap: balance; font-size: 13px; font-weight: 600; line-height: 1.35; color: var(--text-2); }
-.bal-howto { max-width: 340px; margin: 14px auto 0; font-size: 13px; line-height: 1.45; color: var(--text-2); }
+.bal-map { position: relative; }
+.bal-map .info-btn { position: absolute; right: 0; bottom: -6px; margin: 0; } /* auf Hoehe von „Hinten“, direkt ueber der Farbskala */
+.bal-howto { max-width: 340px; margin: 0 auto; padding-top: 14px; font-size: 13px; line-height: 1.45; color: var(--text-2); }
+.bal-fig .info-fold-in > .bal-howto { margin-bottom: 0; }
 .bal-howto strong { font-weight: 650; color: var(--text); }
 .bal-fig .set-line { margin-left: 2px; margin-right: 2px; }
 .bal-empty svg { width: 34px; height: 34px; margin: 0 auto 10px; color: var(--text-2); }
