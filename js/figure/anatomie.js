@@ -17,7 +17,9 @@ export const L = { oberschenkel: 0.43, unterschenkel: 0.425, oberarm: 0.285, unt
 const FORMEN = {
   m: {
     muskel: 1.38, breit: 1.2, weich: 0.5, kopf: 1.12, platte: 1, rille: 1, bauch: 1,
-    staerke: { gesaess: 0.35, trapez: 0.9, brust: 0.75, adduktoren: 0.35, schulter_hinten: 0.7, unterarme: 1.15, bizeps: 1.45, trizeps: 1.45, schulter_vorne: 1.1, schulter_seite: 1.15 },
+    weicher: { gesaess: 1.5 }, // einzelne Muskeln weicher
+    vor: { gesaess: 0.011 },    // Meter, die ein Muskel weiter vorn sitzt: Der Po steht so weniger vor
+    staerke: { gesaess: 0, trapez: 0.9, brust: 0.75, adduktoren: 0.35, schulter_hinten: 0.7, unterarme: 1.15, bizeps: 1.45, trizeps: 1.45, schulter_vorne: 1.1, schulter_seite: 1.15 },
     schulter: 0.018, // so viel breiter als unten in BAU beschrieben sitzen die Arme
     glied: {}, klein: {},
   },

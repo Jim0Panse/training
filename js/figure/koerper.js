@@ -39,7 +39,7 @@ function forme(b) {
   const ort = (p) => {
     if (kopf) return um(p, FIX.kopf, s);
     const w = b.m && ax && !p[4] ? F.breit : 1, dx = ARM[p[4]] || ARM[b.b] ? F.schulter : 0, [fx, fz] = rumpf(p);
-    const q = [(w === 1 ? p[0] : ax + (p[0] - ax) * w) * fx, p[1], p[2] * w * fz], k = klein === 1 ? q : um(q, FIX[b.b], klein);
+    const q = [(w === 1 ? p[0] : ax + (p[0] - ax) * w) * fx, p[1], p[2] * w * fz + (F.vor?.[b.m] ?? 0)], k = klein === 1 ? q : um(q, FIX[b.b], klein);
     return [k[0] + dx, k[1], k[2]];
   };
   const o = { ...b, k: b.m ? b.k * F.weich * (F.weicher?.[b.m] ?? 1) : b.k };
