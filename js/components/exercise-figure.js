@@ -1,6 +1,6 @@
 // 3D-Animation einer Uebung auf der Uebungsseite: Figur mit Muskelrelief, Geraet, Ablauf, Atmung und hinter dem
 // i die Ausfuehrung. Welche Uebungen sie haben, steht in MODULES; eine weitere braucht eine Datei wie
-// js/figure/beinpresse.js und einen Eintrag dort. Gezeichnet wird mit eigenem WebGL (js/figure/), das Netz der
+// js/figure/uebungen/bankdruecken-lh.js und einen Eintrag dort. Gezeichnet wird mit eigenem WebGL (js/figure/), das Netz der
 // Figur rechnet ein Worker, einmal je Uebung.
 //
 // exerciseFigure(id) -> { node, destroy } oder null. node bleibt beim Neuzeichnen der Seite dasselbe Element,
@@ -13,16 +13,14 @@ import * as db from '../db.js';
 import { isDark } from '../lib/theme.js';
 import { accent, toRGB, toHex, mix, DEFAULT_ACCENT } from '../lib/skin.js';
 
-const MODULES = {
-  beinpresse: () => import('../figure/beinpresse.js'),
-  'hack-squat': () => import('../figure/hack-squat.js'),
-  'leg-extension': () => import('../figure/leg-extension.js'),
-  'leg-curl': () => import('../figure/leg-curl.js'),
-  'hip-abduction': () => import('../figure/hip-abduction.js'),
-  'hip-adduction': () => import('../figure/hip-adduction.js'),
-  'wadenheben-stehend': () => import('../figure/wadenheben-stehend.js'),
-  'wadenheben-presse': () => import('../figure/wadenheben-presse.js'),
-};
+const MODULES = {}; // Uebung (oder Weg) -> Datei in js/figure/, ohne .js
+for (const id of ['beinpresse', 'hack-squat', 'leg-extension', 'leg-curl', 'hip-abduction', 'hip-adduction', 'wadenheben-stehend', 'wadenheben-presse']) MODULES[id] = id;
+for (const id of [
+  'bankdruecken-lh', 'schraegbank-lh', 'negativbank-lh', 'kh-bankdruecken', 'schraegbank-kh', 'bodendruecken-kh', 'brustpresse', 'brustpresse-schraeg', 'bankdruecken-multipresse', 'schraegbank-multipresse',
+  'fliegende-kh', 'fliegende-schraeg-kh', 'butterfly', 'kabel-flys', 'kabel-flys-oben-unten', 'kabel-flys-unten-oben', 'liegestuetze', 'liegestuetze-haende-erhoeht', 'liegestuetze-fuesse-erhoeht', 'liegestuetze-knie',
+  'dips', 'dips-unterstuetzt', 'klimmzuege', 'klimmzuege-untergriff', 'klimmzuege-neutral', 'klimmzuege-unterstuetzt', 'klimmzuege-negativ', 'latzug', 'latzug-eng', 'latzug-untergriff',
+]) MODULES[id] = `uebungen/${id}`;
+const laden = async (id) => { const m = await import(`../figure/${MODULES[id]}.js`); return m.default || m; };
 // Uebungen, die viele auf verschiedene Weise machen: je Weg eine Animation aus MODULES, der Nutzer waehlt oben
 const VARIANTEN = {
   'calf-raise': [['wadenheben-stehend', 'Stehend'], ['wadenheben-presse', 'Beinpresse']],
@@ -48,7 +46,7 @@ function mesh(id, art) {
     const w = new Worker(new URL('../figure/worker.js', import.meta.url), { type: 'module' });
     w.onmessage = ({ data }) => { w.terminate(); if (data.fehler) fail(new Error(data.fehler)); else ok(data.koerper); };
     w.onerror = (e) => { w.terminate(); fail(new Error(e.message || 'Worker')); };
-    w.postMessage({ id, art });
+    w.postMessage({ datei: MODULES[id], art });
   });
   cache[key].catch(() => { delete cache[key]; });
   return cache[key];
@@ -175,7 +173,7 @@ function figure(id) {
     try {
       const art = bodySex(), { waehle } = await import('../figure/koerper.js');
       waehle(art); // Mann oder Frau, wie bei den Muskelfiguren
-      U = await MODULES[id]();
+      U = await laden(id);
       const E = U.ERKLAERUNG;
       $('.exfig-howto').innerHTML = `<h3>Ausführung</h3><ol>${E.ausfuehrung.map((x) => `<li>${esc(x)}</li>`).join('')}</ol><h3>Darauf achten</h3><ul>${E.achten.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
       $('.exfig-muscles').innerHTML = U.MUSKELN.map((m) => `<li class="${m.art === 'Hauptmuskel' ? '' : 'sec'}" aria-label="${esc(m.name)}, ${esc(m.art)}">${esc(m.name)}</li>`).join('');

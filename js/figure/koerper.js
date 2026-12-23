@@ -4,7 +4,7 @@ import { add, sub, mul, dot, norm, len, clamp, smooth, toBone, toWorld } from '.
 import { ACHSE, BAU, FIX, FORM, GRUPPE, J, L, art, waehle } from './anatomie.js';
 
 export { J, L, art, waehle };
-export const WERTE = 16; // je Ecke: Ort 3, Normale 3, Gewichte 3, Seite, Zielmuskeln 3, Furche, Nische, Zehen
+export const WERTE = 20; // je Ecke: Ort 3, Normale 3, Gewichte 3, Seite, Zielmuskeln 3, Furche, Nische, Zehen, Oberarm, Unterarm, Hand, Kopf
 
 const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
 
@@ -109,8 +109,9 @@ function platte(o, x, y, z) {
 /** Bauteile in die Haltung bringen */
 function stelle(pose) {
   const kern = [], grund = grundform(kern);
-  return BAU.map(forme).map((b, nr) => {
-    const f = pose[b.b], o = { nr, t: b.t, m: b.m || null, teil: b.bund || `${b.m}${b.teil || ''}`, k: b.k, g: GRUPPE[b.g || b.b], b: b.b, minus: b.minus };
+  const form = pose.flach ? 'flach' : 'faust', greif = pose.griff || pose.hand;
+  return BAU.filter((b) => !b.form || b.form === form).map(forme).map((b, nr) => {
+    const f = b.form ? greif : pose[b.b], o = { nr, t: b.t, m: b.m || null, teil: b.bund || `${b.m}${b.teil || ''}`, k: b.k, g: GRUPPE[b.g || b.b], b: b.b, minus: b.minus };
     if (b.t === 'p') {
       const P = b.umriss.map(([u, v]) => { const w = u * Math.PI / 180; return toWorld(f, [0.155 * Math.sin(w), v, 0.105 * Math.cos(w)]); });
       const lo = [0, 1, 2].map((q) => Math.min(...P.map((p) => p[q]))), hi = [0, 1, 2].map((q) => Math.max(...P.map((p) => p[q])));
@@ -121,7 +122,7 @@ function stelle(pose) {
       if (b.b === 'rumpf' && !b.m) kern.push(o);
       return o;
     }
-    const pts = kurve(b.pts.map(([x, y, z, r, kn]) => [...toWorld(pose[kn || b.b], [x, y, z]), r]));
+    const pts = kurve(b.pts.map(([x, y, z, r, kn]) => [...toWorld(kn ? pose[kn] : f, [x, y, z]), r]));
     // Abflachen: Raum in Richtung n strecken, dort als runder Strang rechnen
     if (b.flach) {
       const [n, s] = b.flach, w = norm(add(add(mul(f.X, n[0]), mul(f.Y, n[1])), mul(f.Z, n[2])));
@@ -188,12 +189,12 @@ export function buildBody(pose, ziele) {
   }
   const nah = (list, x, y, z, rand) => list.filter((o) => { const a = x - o.mitte[0], b = y - o.mitte[1], c = z - o.mitte[2], r = o.R + rand; return a * a + b * b + c * c < r * r; });
 
-  const V = [], I = [];
-  const kopfHoehe = (p) => toBone(pose.kopf, p)[1], handHoehe = (p) => toBone(pose.hand, p)[1], fussHoehe = (p) => toBone(pose.fuss, p)[1];
+  const V = [], I = [], greif = pose.griff || pose.hand;
+  const kopfHoehe = (p) => toBone(pose.kopf, p)[1], handHoehe = (p) => toBone(greif, p)[1], fussHoehe = (p) => toBone(pose.fuss, p)[1];
 
   /** Normalen, Furchen und Farbraender mit den Nachbarecken mitteln: nimmt feine Rillen weg, die Raender der Teilnetze bleiben */
   function glaette(w, tri, mal = 4) {
-    const N = w.length, kante = new Map(), nachbar = w.map(() => new Set()), rand = new Uint8Array(N), felder = [3, 4, 5, 10, 11, 12, 13, 14], falte = [6, 7, 8, 14];
+    const N = w.length, kante = new Map(), nachbar = w.map(() => new Set()), rand = new Uint8Array(N), felder = [3, 4, 5, 10, 11, 12, 13, 14], falte = [6, 7, 8, 14, 16, 17, 18, 19];
     for (let t = 0; t < tri.length; t += 3) for (let q = 0; q < 3; q++) {
       const a = tri[t + q], b = tri[t + (q + 1) % 3], key = Math.min(a, b) * N + Math.max(a, b);
       kante.set(key, (kante.get(key) || 0) + 1); nachbar[a].add(b); nachbar[b].add(a);
@@ -295,7 +296,8 @@ export function buildBody(pose, ziele) {
 
   const down = (f) => mul(f.Y, -1);
   const eKnie = [pose.unter.o, norm(add(down(pose.ober), down(pose.unter)))];
-  const rumpfkern = teile.filter((o) => o.g === 0 && !o.m && o.b === 'rumpf'), beinkern = teile.filter((o) => o.g === 1 && !o.m);
+  const eEll = [pose.hand.o, norm(add(down(pose.arm), down(pose.hand)))], eHand = [greif === pose.hand ? toWorld(pose.hand, J.handgelenk) : greif.o, norm(add(down(pose.hand), down(greif)))];
+  const rumpfkern = teile.filter((o) => o.g === 0 && !o.m && o.b === 'rumpf'), beinkern = teile.filter((o) => o.g === 1 && !o.m), armkern = teile.filter((o) => o.g === 2 && !o.m && o.b === 'arm');
 
   function ecke(p) {
     const da = nah(teile, ...p, 0.14).map((o) => [o, abstand(o, ...p)]), weit = da.filter((q) => q[1] < 0.13).map((q) => q[0]), eng = da.filter((q) => q[1] < 0.05).map((q) => q[0]), ep = 0.003, D = (q) => dist(eng, q[0], q[1], q[2]);
@@ -318,9 +320,20 @@ export function buildBody(pose, ziele) {
     }
     // Gewichte der Beinknochen; f: Punkt am Fussknochen
     const f = toBone(pose.fuss, p);
-    let ober = 0, unter = 0, fuss = 0;
+    let ober = 0, unter = 0, fuss = 0, oa = 0, ua = 0, hd = 0, kf = 0;
+    const kern = (l) => l.reduce((m, o) => Math.min(m, abstand(o, ...p)), 1e3);
+    // Arm: um die Schulter weich in den Rumpf, am Ellbogen und Handgelenk quer zur Halbierenden getrennt
+    if (arm < rest + 0.03) {
+      const t = J.schulter[1] - toBone(pose.arm, p)[1];
+      oa = smooth(-0.035, 0.045, kern(rumpfkern) - kern(armkern)) * smooth(-0.045, 0.06, t);
+      if (arm < rest && t > 0.12) oa = 1;
+      ua = arm < rest ? smooth(-0.05, 0.05, dot(sub(p, eEll[0]), eEll[1])) : 0;
+      if (ua > 0.98) oa = 1;
+      hd = ua * smooth(-0.022, 0.024, dot(sub(p, eHand[0]), eHand[1]));
+    }
     if (arm > rest - 0.002) {
-      const kern = (l) => l.reduce((m, o) => Math.min(m, abstand(o, ...p)), 1e3), hip = smooth(-0.05, 0.05, kern(rumpfkern) - kern(beinkern));
+      kf = smooth(1.53, 1.62, toBone(pose.kopf, p)[1]) * (1 - oa);
+      const hip = smooth(-0.05, 0.05, kern(rumpfkern) - kern(beinkern));
       const kn = smooth(-0.05, 0.05, dot(sub(p, eKnie[0]), eKnie[1]));
       // Knoechel: vom Schienbein weich in den Fuss. Vor dem Knoechel zaehlt alles zum Fuss, sonst blieben die Zehen am Unterschenkel haengen
       const an = smooth(-0.07, 0.035, J.knoechel[1] - f[1] + 0.8 * Math.max(0, f[2] - 0.04));
@@ -331,14 +344,15 @@ export function buildBody(pose, ziele) {
     for (const [s, w] of [[0.01, 0.9], [0.025, 0.8], [0.055, 0.6], [0.1, 0.4]]) ao += Math.max(0, s - dist(weit, p[0] + n[0] * s, p[1] + n[1] * s, p[2] + n[2] * s)) / s * w;
     // Furche: 0 genau zwischen zwei Muskeln, 1 auf dem Muskelbauch; tief unter der Oberflaeche zaehlt sie nicht
     const furche = 1 - (1 - smooth(0, 0.014, d2 - d1)) * (1 - smooth(0.008, 0.02, d1));
-    return [...p, ...n, ober, unter, fuss, 1, ...feld, furche, clamp(1 - ao * 0.42, 0.2), fuss > 0.5 ? smooth(0.1, 0.132, f[2]) : 0];
+    return [...p, ...n, ober, unter, fuss, 1, ...feld, furche, clamp(1 - ao * 0.42, 0.2), fuss > 0.5 ? smooth(0.1, 0.132, f[2]) : 0, oa, ua, hd, kf];
   }
 
   // Grenzen aus der Haltung: grobes Netz fuer den Koerper, feine Netze fuer Kopf, Hand und Fuss
   const kiste = (l, r) => [0, 1, 2].map((q) => Math.min(...l.map((o) => o.mitte[q] - o.R)) - r).concat([0, 1, 2].map((q) => Math.max(...l.map((o) => o.mitte[q] + o.R)) + r));
   const alle = kiste(teile, 0.01), kopf = kiste(teile.filter((o) => o.b === 'kopf'), 0.04), hand = kiste(teile.filter((o) => o.b === 'hand' && !o.m && o.R < 0.08), 0.012), fuss = kiste(teile.filter((o) => o.b === 'fuss'), 0.012);
-  const inKopf = (p) => kopfHoehe(p) > 1.6 && p[0] < 0.12;
   const naechst = (p, arm) => teile.reduce((m, o) => ((o.g === 2) === arm ? Math.min(m, abstand(o, ...p)) : m), 1e3);
+  const armRaum = kiste(teile.filter((o) => o.g === 2), 0.02); // Haende vor dem Gesicht gehoeren nicht zum Kopf
+  const inKopf = (p) => kopfHoehe(p) > 1.6 && p[0] < 0.12 && !([0, 1, 2].every((q) => p[q] > armRaum[q] && p[q] < armRaum[q + 3]) && naechst(p, true) < naechst(p, false));
   const inHand = (p) => handHoehe(p) < 0.905 && [0, 1, 2].every((q) => p[q] > hand[q] && p[q] < hand[q + 3]) && naechst(p, true) < naechst(p, false);
   const inFuss = (p) => fussHoehe(p) < 0.088 && [0, 1, 2].every((q) => p[q] > fuss[q] && p[q] < fuss[q + 3]);
   netz([0, alle[1], alle[2]], [alle[3], alle[4], alle[5]], 0.0085, (p) => inKopf(p) || inHand(p) || inFuss(p));

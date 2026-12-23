@@ -27,6 +27,23 @@ export function delta(a, b) {
   const t = sub(b.o, R(a.o));
   return [...c[0], 0, ...c[1], 0, ...c[2], 0, ...t, 1];
 }
+/** Drehung einer Matrix als Quaternion [x, y, z, w] */
+function quat(m) {
+  const t = m[0] + m[5] + m[10];
+  if (t > 0) { const s = 2 * Math.sqrt(t + 1); return [(m[6] - m[9]) / s, (m[8] - m[2]) / s, (m[1] - m[4]) / s, s / 4]; }
+  const i = m[0] > m[5] && m[0] > m[10] ? 0 : m[5] > m[10] ? 1 : 2, j = (i + 1) % 3, k = (i + 2) % 3, e = (z, sp) => m[sp * 4 + z];
+  const s = 2 * Math.sqrt(1 + e(i, i) - e(j, j) - e(k, k)), q = [0, 0, 0, 0];
+  q[i] = s / 4; q[j] = (e(j, i) + e(i, j)) / s; q[k] = (e(k, i) + e(i, k)) / s; q[3] = (e(k, j) - e(j, k)) / s;
+  return q;
+}
+/** Matrix mit der Drehung genau zwischen a und b, die den Punkt von nach nach bringt */
+export function halb(a, b, von, nach) {
+  const p = quat(a), r = quat(b), v = p[0] * r[0] + p[1] * r[1] + p[2] * r[2] + p[3] * r[3] < 0 ? -1 : 1;
+  const s = p.map((x, i) => x + r[i] * v), l = Math.hypot(...s) || 1, [x, y, z, w] = s.map((c) => c / l);
+  const A = [1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w)], B = [2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w)], C = [2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y)];
+  const t = sub(nach, add(add(mul(A, von[0]), mul(B, von[1])), mul(C, von[2])));
+  return [...A, 0, ...B, 0, ...C, 0, ...t, 1];
+}
 /** Spiegelt eine Matrix an der Koerpermitte (x = 0) */
 export const mirrorM = (m) => m.map((v, i) => ((i % 4 === 0) !== (i < 4) ? -v : v));
 

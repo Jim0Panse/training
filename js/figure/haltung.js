@@ -1,0 +1,81 @@
+// Haltung der Figur aus wenigen Angaben: Huefte, Neigung des Rumpfs, Ziel der Fuesse und der Haende.
+// Fuer alle Uebungen, bei denen sich die Arme bewegen (js/figure/uebungen/). Beide Seiten sind immer gespiegelt.
+import { add, sub, mul, dot, cross, norm, ortho, dirDeg, frame, frameYZ, toWorld, ik, smooth } from './mathe.js';
+import { J, L } from './koerper.js';
+
+export const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
+
+/** Punkt am Rumpf: s entlang des Rueckens ab der Huefte, f nach vorn, x zur Seite */
+export const amRumpf = (huefte, grad, s, f = 0, x = 0) => add([x, huefte[1], huefte[2]], add(mul(dirDeg(grad), s), mul(dirDeg(grad - 90), f)));
+/** So weit liegt das Schultergelenk ueber dem Hueftgelenk */
+export const RUMPF = J.schulter[1] - J.huefte[1];
+
+/**
+ * huefte: Mitte zwischen den Hueftgelenken, rumpf: Richtung des Rueckens (90 = aufrecht, 180 = Ruecklage, Kopf nach hinten),
+ * kopf: Nicken in Grad (+ = Kinn zur Brust).
+ * bein: { knoechel, vorn (Richtung des Knies), sohle, spitze } oder { winkel: [Oberschenkel, Unterschenkel, Fuss gestreckt], x (nach aussen) }, dazu zehen
+ * arm: { griff, achse, pol, fest } oder { ort, oben, finger, pol } fuer die flache Hand.
+ *   griff: Mitte der Faust, achse: Richtung des Griffs zur Daumenseite, pol: dorthin zeigt der Ellbogen,
+ *   fest: der Griff liegt genau in achse (Stange), sonst bleibt das Handgelenk gerade
+ */
+export function figur({ huefte, rumpf: grad, kopf: nick = 0, bein: b, arm: a }) {
+  const hoch = dirDeg(grad), vorn = dirDeg(grad - 90), rumpf = frame(X, hoch, vorn, [0, J.huefte[1], 0], huefte);
+  const n = nick * Math.PI / 180, c = Math.cos(n), s = Math.sin(n);
+  const kopf = frame(X, add(mul(hoch, c), mul(vorn, s)), add(mul(vorn, c), mul(hoch, -s)), J.hals, toWorld(rumpf, J.hals));
+  return { rumpf, gesaess: rumpf, kopf, ...beine(toWorld(rumpf, J.huefte), b), ...arme(rumpf, hoch, a), ...(b.zehen ? { zehen: b.zehen } : {}) };
+}
+
+function beine(hw, b) {
+  if (b.winkel) {
+    const [o, u, p] = b.winkel, x = b.x || 0, seit = (g, w) => norm(add(dirDeg(g), [w, 0, 0]));
+    const od = seit(o, x), ud = seit(u, b.xu ?? 0), knie = add(hw, mul(od, L.oberschenkel)), kn = add(knie, mul(ud, L.unterschenkel));
+    return { ober: frameYZ(mul(od, -1), dirDeg(o + 90), J.huefte, hw), unter: frameYZ(mul(ud, -1), dirDeg(u + 90), J.knie, knie), fuss: frameYZ(dirDeg(u + 180 - p), dirDeg(u + 90 - p), J.knoechel, kn) };
+  }
+  const k = ik(hw, b.knoechel, L.oberschenkel, L.unterschenkel, b.vorn), ende = k.end;
+  return {
+    ober: frameYZ(sub(hw, k.mid), k.bend, J.huefte, hw), unter: frameYZ(sub(k.mid, ende), k.bend, J.knie, k.mid),
+    fuss: b.fuss || frameYZ(b.sohle || Y, b.spitze || [0.22, 0, 1], J.knoechel, b.knoechel),
+  };
+}
+
+function arme(rumpf, hoch, a) {
+  const l2 = J.ellbogen[1] - J.handgelenk[1], lh = J.handgelenk[1] - J.faust[1], flach = !!a.ort;
+  let s = J.schulter, sw, m, yg = null, zg, W, u;
+  for (let i = 0; i < 8; i++) {
+    sw = toWorld(rumpf, s);
+    W = flach ? a.ort : add(a.griff, mul(yg || norm(sub(sw, a.griff)), lh));
+    m = ik(sw, W, L.oberarm, l2, a.pol);
+    u = norm(sub(m.mid, m.end));
+    if (!flach) { zg = a.fest ? norm(a.achse) : ortho(a.achse, u); yg = a.fest ? ortho(u, zg) : u; }
+    // Schulterblatt: ueber Kopf geht die Schulter mit nach oben
+    const h = smooth(-0.1, 1, dot(norm(sub(m.mid, sw)), hoch));
+    s = add(J.schulter, [-0.014 * h, 0.045 * h, 0]);
+  }
+  const arm = frameYZ(sub(sw, m.mid), mul(m.bend, -1), J.schulter, sw);
+  let griff;
+  if (flach) { const oben = norm(a.oben), y = mul(ortho(a.finger, oben), -1); griff = frame(oben, y, cross(oben, y), J.handgelenk, m.end); }
+  else griff = frame(cross(yg, zg), yg, zg, J.handgelenk, m.end);
+  // Die Drehung der Hand verteilt sich: der Unterarm macht die Haelfte mit
+  const z0 = cross(arm.X, u), z1 = ortho(griff.Z, u);
+  const hand = frameYZ(u, add(mul(z0, 0.5), mul(z1, 0.5)), J.ellbogen, m.mid);
+  return { arm, hand, griff, flach };
+}
+
+/** Fuss auf dem Ballen: ballen = Ort des Zehengelenks, N = von der Flaeche weg, T = Richtung der Zehen, w = so weit ist die Ferse oben (Grad) */
+export function ballen(ort, N, T, w) {
+  const r = w * Math.PI / 180, c = Math.cos(r), s = Math.sin(r), y = add(mul(N, c), mul(T, s)), z = add(mul(T, c), mul(N, -s));
+  const x = cross(y, z), fuss = frame(x, y, z, J.zehen, ort);
+  return { fuss, zehen: frame(cross(N, T), N, T, J.zehen, ort), knoechel: toWorld(fuss, J.knoechel) };
+}
+/** Matrix, die ein Teil am Knochen mitfuehrt (im Stand gemessen) */
+export function an(f) {
+  const t = sub(f.o, add(add(mul(f.X, f.j[0]), mul(f.Y, f.j[1])), mul(f.Z, f.j[2])));
+  return [...f.X, 0, ...f.Y, 0, ...f.Z, 0, ...t, 1];
+}
+/** Dasselbe Teil auf der rechten Seite */
+export const rechts = (m) => m.map((v, i) => (i % 4 === 0 ? -v : v));
+/** Einheitszylinder (Seil) von a nach b strecken */
+export function strecke(a, b) {
+  const d = sub(b, a), y = norm(d), x = norm(cross(y, Math.abs(y[2]) > 0.9 ? X : Z)), z = cross(x, y);
+  return [...x, 0, ...d, 0, ...z, 0, ...a, 1];
+}

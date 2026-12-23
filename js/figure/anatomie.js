@@ -7,7 +7,7 @@
 // Gelenke
 export const J = {
   huefte: [0.09, 0.93, 0], knie: [0.095, 0.5, 0], knoechel: [0.095, 0.075, 0],
-  schulter: [0.203, 1.44, -0.005], ellbogen: [0.223, 1.155, 0], faust: [0.223, 0.85, 0], hals: [0, 1.5, -0.01], zehen: [0.1, 0.018, 0.115],
+  schulter: [0.203, 1.44, -0.005], ellbogen: [0.223, 1.155, 0], faust: [0.223, 0.85, 0], handgelenk: [0.223, 0.925, 0], hals: [0, 1.5, -0.01], zehen: [0.1, 0.018, 0.115],
 };
 export const L = { oberschenkel: 0.43, unterschenkel: 0.425, oberarm: 0.285, unterarm: 0.305 };
 
@@ -40,7 +40,7 @@ export let art = '', FORM = null, BAU = [];
 export function waehle(a) {
   if (a === art) return;
   art = a; FORM = FORMEN[a]; BAU = TEILE.filter((b) => !b.nur || b.nur === a);
-  J.schulter[0] = 0.185 + FORM.schulter; J.ellbogen[0] = J.faust[0] = 0.205 + FORM.schulter;
+  J.schulter[0] = 0.185 + FORM.schulter; J.ellbogen[0] = J.faust[0] = J.handgelenk[0] = 0.205 + FORM.schulter;
 }
 
 // e: Ellipsoid (Knochen, Mitte, Radien, Weichheit), s: Strang (Knochen, Muskel-Id der App oder null, Punkte).
@@ -163,11 +163,16 @@ const TEILE = [
   s('hand', null, [[0.205, 1.155, 0, 0.037], [0.205, 1.05, 0, 0.031], [0.206, 0.91, 0, 0.023]], { k: 0.03 }),
   s('hand', 'unterarme', [[0.217, 1.195, 0.005, 0.013, 'arm'], [0.22, 1.11, 0.009, 0.026], [0.214, 1.03, 0.007, 0.019], [0.208, 0.94, 0.002, 0.012]], { teil: 'u1', k: 0.016 }),
   s('hand', 'unterarme', [[0.194, 1.165, 0.0, 0.014, 'arm'], [0.192, 1.09, 0.0, 0.027], [0.196, 1.0, 0.0, 0.019], [0.203, 0.93, 0.0, 0.012]], { teil: 'u2', k: 0.016 }),
-  // Hand umschliesst einen Griff laengs z
-  s('hand', null, [[0.206, 0.925, 0, 0.021], [0.22, 0.892, 0, 0.02]], { k: 0.024 }),
-  e('hand', [0.231, 0.868, 0], [0.015, 0.036, 0.041], 0.02),
-  ...[-0.031, -0.0105, 0.01, 0.0305].map((z) => s('hand', null, [[0.237, 0.848, z, 0.0115], [0.228, 0.822, z, 0.0112], [0.203, 0.814, z, 0.0106], [0.182, 0.83, z, 0.01], [0.18, 0.852, z, 0.0092]], { k: 0.006 })),
-  s('hand', null, [[0.225, 0.888, 0.03, 0.014], [0.204, 0.886, 0.046, 0.0122], [0.182, 0.868, 0.047, 0.011], [0.172, 0.85, 0.042, 0.0095]], { k: 0.01 }),
+  // Hand umschliesst einen Griff laengs z. form: faust oder flach (aufgestuetzt), die Haltung waehlt mit `flach`
+  s('hand', null, [[0.206, 0.925, 0, 0.021], [0.22, 0.892, 0, 0.02]], { k: 0.024, form: 'faust' }),
+  e('hand', [0.231, 0.868, 0], [0.015, 0.036, 0.041], 0.02, { form: 'faust' }),
+  ...[-0.031, -0.0105, 0.01, 0.0305].map((z) => s('hand', null, [[0.237, 0.848, z, 0.0115], [0.228, 0.822, z, 0.0112], [0.203, 0.814, z, 0.0106], [0.182, 0.83, z, 0.01], [0.18, 0.852, z, 0.0092]], { k: 0.006, form: 'faust' })),
+  s('hand', null, [[0.225, 0.888, 0.03, 0.014], [0.204, 0.886, 0.046, 0.0122], [0.182, 0.868, 0.047, 0.011], [0.172, 0.85, 0.042, 0.0095]], { k: 0.01, form: 'faust' }),
+  // Flache Hand: Finger nach unten, Handflaeche nach innen (-x), Daumen nach vorn
+  s('hand', null, [[0.207, 0.925, 0, 0.021], [0.207, 0.89, 0, 0.019]], { k: 0.024, form: 'flach' }),
+  e('hand', [0.207, 0.868, 0], [0.0145, 0.042, 0.041], 0.02, { form: 'flach' }),
+  ...[[-0.032, 0.782], [-0.0112, 0.764], [0.0104, 0.758], [0.0318, 0.768]].map(([z, y]) => s('hand', null, [[0.207, 0.845, z * 0.95, 0.0112], [0.206, 0.808, z * 1.08, 0.0103], [0.203, y, z * 1.2, 0.0086]], { k: 0.006, form: 'flach' })),
+  s('hand', null, [[0.207, 0.898, 0.024, 0.014], [0.204, 0.87, 0.052, 0.0118], [0.202, 0.84, 0.066, 0.0096]], { k: 0.012, form: 'flach' }),
 ];
 waehle('m');
 export const GRUPPE = { rumpf: 0, kopf: 0, ober: 1, unter: 1, fuss: 1, arm: 2, hand: 2 };

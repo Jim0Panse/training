@@ -47,7 +47,7 @@ function haltung({ hoehe, lehne = 106, sitz: neigung = 6, griff = [0.3, hoehe - 
 export const TURM = -0.66;           // Gewichtsblock steht hinter der Lehne
 const PL = 0.0275, FEST = 6;         // Abstand der Platten, so viele bleiben liegen
 /** Sitz, Lehne, Griffe, Rahmen und Gewichtsblock. Liefert zwei Netze: fest und stapel (faehrt hoch) */
-export function gestell(S, { sitzLang = 0.185, sitzMitte = 0.145, vorn = 0.3, stiel = -0.02 } = {}) {
+export function gestell(S, { sitzLang = 0.185, sitzMitte = 0.145, vorn = 0.3, stiel = -0.02, griffe = true } = {}) {
   const fest = new Mesh(), stapel = new Mesh(), { HIP, back, front, se, sn, griff, griffDir } = S;
   const at = (a, s, b, t) => add(HIP, add(mul(a, s), mul(b, t)));
   // Polster
@@ -66,7 +66,7 @@ export function gestell(S, { sitzLang = 0.185, sitzMitte = 0.145, vorn = 0.3, st
     for (const s of [1, -1]) fest.box([(b - 0.03) * s, 0.006, z], [0.04, 0.006, 0.045], 0.004, [X, Y, Z], 5);
   }
   // Griffe neben dem Sitz
-  for (const s of [1, -1]) {
+  if (griffe) for (const s of [1, -1]) {
     const g = [griff[0] * s, griff[1], griff[2]], a = add(g, mul(griffDir, -0.1)), b = add(g, mul(griffDir, 0.085)), c = [g[0], HIP[1] - 0.2, a[2] + stiel];
     fest.cyl(a, b, 0.0185, 5); fest.cyl(a, c, 0.014, 1); fest.cyl([0.1 * s, c[1], c[2]], add(c, [0.014 * s, 0, 0]), 0.016, 0);
   }
@@ -78,15 +78,21 @@ export function gestell(S, { sitzLang = 0.185, sitzMitte = 0.145, vorn = 0.3, st
   fest.box([0, 1.24, TURM - 0.03], [0.222, 0.04, 0.07], 0.014, [X, Y, Z], 0);
   fest.cyl([0, KOPF + 0.36, TURM], [0, 1.21, TURM], 0.0045, 5);
   stapel.cyl([0, KOPF, TURM], [0, KOPF + 0.38, TURM], 0.0045, 5);
-  const pl = (m, i) => m.box([0, 0.078 + PL * i, TURM], [0.155, 0.0125, 0.058], 0.003, [X, Y, Z], 4);
-  for (let i = 0; i < FEST; i++) pl(fest, i);
-  for (let i = FEST; i < FEST * 2; i++) pl(stapel, i);
-  stapel.box([0, KOPF, TURM], [0.155, 0.05, 0.058], 0.006, [X, Y, Z], 4);
-  stapel.cyl([0, KOPF + 0.048, TURM], [0, KOPF + 0.085, TURM], 0.02, 1);
-  stapel.cyl([0, 0.078 + PL * FEST, TURM + 0.055], [0, 0.078 + PL * FEST, TURM + 0.095], 0.008, 1);
+  block(fest, stapel);
   return { fest, stapel };
 }
-const KOPF = 0.078 + PL * (FEST * 2 - 1) + 0.0645;
+/** Gewichtsblock: die unteren Platten bleiben liegen (fest), die oberen fahren hoch. quer: lange Seite nach vorn, stift: Seite des Steckers */
+export function block(fest, stapel, { x = 0, z = TURM, quer = false, stift = 1 } = {}) {
+  const h = (a, b, c) => (quer ? [c, b, a] : [a, b, c]);
+  const pl = (m, i) => m.box([x, 0.078 + PL * i, z], h(0.155, 0.0125, 0.058), 0.003, [X, Y, Z], 4);
+  for (let i = 0; i < FEST; i++) pl(fest, i);
+  for (let i = FEST; i < FEST * 2; i++) pl(stapel, i);
+  stapel.box([x, KOPF, z], h(0.155, 0.05, 0.058), 0.006, [X, Y, Z], 4);
+  stapel.cyl([x, KOPF + 0.048, z], [x, KOPF + 0.085, z], 0.02, 1);
+  const s = (d) => add([x, 0.078 + PL * FEST, z], h(0, 0, d * stift));
+  stapel.cyl(s(0.055), s(0.095), 0.008, 1);
+}
+export const KOPF = 0.078 + PL * (FEST * 2 - 1) + 0.0645;
 /** Easteregg: das Faultier (faultier.js) seitlich auf dem Kopf des Gewichtsblocks, es faehrt mit hoch */
 export const LOGO = { ort: [0.15, KOPF, TURM], r: 0.05 };
 
