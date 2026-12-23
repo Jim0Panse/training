@@ -1,6 +1,6 @@
 // 3D-Animation einer Uebung auf der Uebungsseite: Figur mit Muskelrelief, Geraet, Ablauf, Atmung und hinter dem
-// i die Ausfuehrung. Bisher gibt es sie fuer die Beinpresse; eine weitere Uebung braucht eine Datei wie
-// js/figure/beinpresse.js und einen Eintrag in MODULES. Gezeichnet wird mit eigenem WebGL (js/figure/), das Netz der
+// i die Ausfuehrung. Welche Uebungen sie haben, steht in MODULES; eine weitere braucht eine Datei wie
+// js/figure/beinpresse.js und einen Eintrag dort. Gezeichnet wird mit eigenem WebGL (js/figure/), das Netz der
 // Figur rechnet ein Worker, einmal je Uebung.
 //
 // exerciseFigure(id) -> { node, destroy } oder null. node bleibt beim Neuzeichnen der Seite dasselbe Element,
@@ -11,7 +11,13 @@ import { icon } from '../lib/icons.js';
 import { isDark } from '../lib/theme.js';
 import { accent, toRGB, toHex, mix, DEFAULT_ACCENT } from '../lib/skin.js';
 
-const MODULES = { beinpresse: () => import('../figure/beinpresse.js') };
+const MODULES = {
+  beinpresse: () => import('../figure/beinpresse.js'),
+  'leg-extension': () => import('../figure/leg-extension.js'),
+  'leg-curl': () => import('../figure/leg-curl.js'),
+  'hip-abduction': () => import('../figure/hip-abduction.js'),
+  'hip-adduction': () => import('../figure/hip-adduction.js'),
+};
 
 // haupt/neben: arbeitender Muskel, ruhe: derselbe fast entspannt. geraet: Rahmen, Stahl, Polster, Platte, Gewicht, Gummi, Nabe
 const FARBEN = {
@@ -86,9 +92,9 @@ export function exerciseFigure(id) {
     if (!r) return;
     if (st.phase !== s.phase) showPhase(st.phase);
     knob.style.transform = `translateX(${st.anteil * 100}%)`;
-    lung.style.transform = `scale(${0.45 + 0.55 * st.k})`; // Kreis wird mit dem Einatmen groesser
+    lung.style.transform = `scale(${0.45 + 0.55 * st.luft})`; // Kreis wird mit dem Einatmen groesser
     for (const { box, m, line, dot } of labels) {
-      const p = r.knochenpunkt(m.b, m.p), x0 = box.offsetLeft, y0 = box.offsetTop, w = box.offsetWidth, h = box.offsetHeight;
+      const p = r.knochenpunkt(m.b, m.p, m.rechts), x0 = box.offsetLeft, y0 = box.offsetTop, w = box.offsetWidth, h = box.offsetHeight;
       const x = Math.max(x0 + 8, Math.min(x0 + w - 8, p[0])), y = p[1] > y0 + h ? y0 + h + 2 : p[1] < y0 ? y0 - 2 : y0 + h / 2;
       line.setAttribute('d', `M${x.toFixed(1)},${y.toFixed(1)}L${p[0].toFixed(1)},${p[1].toFixed(1)}`);
       dot.setAttribute('cx', p[0].toFixed(1)); dot.setAttribute('cy', p[1].toFixed(1));
@@ -143,10 +149,10 @@ export function exerciseFigure(id) {
       showPhase(U.ablauf(s.t).phase);
       const [{ Buehne }, { FAULTIER }, koerper] = await Promise.all([import('../figure/render.js'), import('../figure/faultier.js'), mesh(id)]);
       if (s.dead) return;
-      daten = { Buehne, koerper, geraet: U.geraet(), ruhe: U.pose(U.REST), pose: U.pose, schlitten: U.sledAt, logo: U.LOGO && { ...U.LOGO, bild: FAULTIER }, neu: () => { s.dirty = true; } };
+      daten = { Buehne, koerper, geraet: U.geraet(), ruhe: U.pose(U.REST), pose: U.pose, bewegt: U.bewegt, logo: U.LOGO && { ...U.LOGO, bild: FAULTIER }, neu: () => { s.dirty = true; } };
       open();
       labels = U.MUSKELN.filter((m) => m.art === 'Hauptmuskel').map((m, i) => {
-        const box = el(`<div class="exfig-label m${i}">${esc(m.name)}</div>`);
+        const box = el(`<div class="exfig-label m${m.platz ?? i}">${esc(m.name)}</div>`);
         const line = document.createElementNS(NS, 'path'), dot = document.createElementNS(NS, 'circle');
         dot.setAttribute('r', 3); svg.append(line, dot); stage.append(box);
         return { box, m, line, dot };

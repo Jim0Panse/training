@@ -160,7 +160,8 @@ function abstand(o, x, y, z) {
   return best;
 }
 
-export function buildBody(pose, targets) {
+export function buildBody(pose, ziele) {
+  const targets = [0, 1, 2].map((i) => ziele[i] || '-'); // je Ecke ist Platz fuer drei Zielmuskeln: zwei Hauptmuskeln, ein Nebenmuskel
   const teile = stelle(pose);
   // Arm nur an der Schulter weich mit dem Rumpf verbinden; Schuhsohle eben abschneiden
   const hoehe = (fr, x, y, z) => (x - fr.o[0]) * fr.Y[0] + (y - fr.o[1]) * fr.Y[1] + (z - fr.o[2]) * fr.Y[2] + fr.j[1];

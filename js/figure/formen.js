@@ -45,6 +45,12 @@ export class Mesh {
     const h = len(sub(b, a)), f = Math.min(r * 0.25, 0.006);
     this.lathe(a, sub(b, a), [[0, 0], [0, r - f], [f, r], [h - f, r], [h, r - f], [h, 0]], m, 24);
   }
+  /** Polsterrolle mit runden Kanten */
+  rolle(a, b, r, m) {
+    const h = len(sub(b, a)), f = 0.02, prof = [[0, 0], [0, r - f]];
+    for (let i = 1; i <= 5; i++) { const w = i / 5 * Math.PI / 2; prof.push([f - f * Math.cos(w), r - f + f * Math.sin(w)]); }
+    this.lathe(a, sub(b, a), [...prof, ...prof.map(([x, y]) => [h - x, y]).reverse()], m, 32);
+  }
   /** Gewichtsscheibe mit Rand, Vertiefung und Stahlnabe */
   plate(c, axis, R, w, m, hub) {
     const h = w / 2, g = 0.008;

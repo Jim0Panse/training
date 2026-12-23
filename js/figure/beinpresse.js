@@ -1,7 +1,8 @@
-// Beinpresse (45 Grad): Bewegung, Anspannung und Geraet. Eine weitere Uebung braucht nur eine Datei wie diese.
+// Beinpresse (45 Grad): Bewegung, Anspannung und Geraet. Vorlage fuer alle Uebungen; Maschinen zum Sitzen nutzen maschine.js.
 import { add, sub, mul, dirDeg, frame, frameYZ, toWorld, ik, mix, smooth, norm, cross } from './mathe.js';
 import { J, L } from './koerper.js';
 import { Mesh } from './formen.js';
+import { schiebe } from './maschine.js';
 
 const HIP = [0, 0.5, 0];
 const u = dirDeg(45), v = dirDeg(135);          // Schiene und quer dazu
@@ -33,7 +34,7 @@ export function pose(k) {
   };
 }
 export const REST = 0.35;
-export const sledAt = (k) => mul(u, mix(S_TOP, S_BOT, k) - S_TOP);
+export const bewegt = (k) => [schiebe(mul(u, mix(S_TOP, S_BOT, k) - S_TOP))]; // Schlitten
 
 // ---------- Ablauf einer Wiederholung ----------
 export const DAUER = 5.2;
@@ -43,7 +44,7 @@ export function ablauf(t) {
   const k = t < T.unten ? smooth(T.ab, T.unten, t) : 1 - smooth(T.hoch, T.oben, t);
   const druck = smooth(T.unten, T.hoch + 0.15, t) * (1 - smooth(T.oben - 0.15, DAUER, t)); // 1 = druecken, 0 = bremsen
   const act = [mix(0.38 + 0.27 * k, 0.72 + 0.28 * k, druck), mix(0.18 + 0.42 * k, 0.34 + 0.62 * k, druck), mix(0.14 + 0.3 * k, 0.24 + 0.44 * k, druck)];
-  return { t, k, act, kurz: [1 - k, 1 - k, 1 - k], phase: t < T.unten + 0.17 ? 'ab' : 'hoch', anteil: t / DAUER };
+  return { t, k, luft: k, act, kurz: [1 - k, 1 - k, 1 - k], phase: t < T.unten + 0.17 ? 'ab' : 'hoch', anteil: t / DAUER };
 }
 export const PHASEN = {
   ab: { titel: 'Ablassen', atem: 'Einatmen', text: 'Beug die Beine, bis die Knie etwa im rechten Winkel stehen. Die Muskeln bremsen das Gewicht und werden gedehnt.' },
@@ -131,7 +132,7 @@ export function geraet() {
   fest.beam([0, 0.05, 0.0], add(add(HIP, mul(se, 0.1)), mul(sn, -0.2)), 0.026, 0);
   fest.beam([0, 0.05, -0.8], [0, 0.05, 0.02], 0.026, 0);
   fest.beam([-0.17, 0.298, -0.13], [0.17, 0.298, -0.13], 0.02, 0);
-  return { fest: fest.done(), schlitten: schlitten.done() };
+  return { fest: fest.done(), teile: [schlitten.done()] };
 }
 // Kleines Easteregg: das Faultier mit der Hantel (faultier.js) auf den aeusseren Gewichtsscheiben, unter der Nabe
 export const LOGO = { ort: add(rail0(S_TOP + 0.42), [0.524, -0.12, 0]), r: 0.058 };

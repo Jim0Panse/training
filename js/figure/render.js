@@ -11,14 +11,16 @@ void main(){
   vec3 m=smoothstep(vec3(0.),vec3(1.),aF);
   vec4 q=vec4(aP+aN*dot(m,uKurz),1.);            // arbeitende Muskeln schwellen an
   int o=aS<0.?3:0;float r=1.-aW.x-aW.y-aW.z;
-  vec4 w=q*r+uB[o]*q*aW.x+uB[o+1]*q*aW.y+uB[o+2]*q*aW.z;
-  vec3 n=aN*r+mat3(uB[o])*aN*aW.x+mat3(uB[o+1])*aN*aW.y+mat3(uB[o+2])*aN*aW.z;
+  // In der Koerpermitte ziehen beide Beine gleich stark, sonst reisst das Netz beim Spreizen auf
+  float g=.5-.5*smoothstep(0.,.035,abs(aP.x));mat4 M=aW.x*((1.-g)*uB[o]+g*uB[3-o])+aW.y*((1.-g)*uB[o+1]+g*uB[4-o])+aW.z*((1.-g)*uB[o+2]+g*uB[5-o]);
+  vec4 w=q*r+M*q;
+  vec3 n=aN*r+mat3(M)*aN;
   vP=w.xyz;vN=normalize(n);vF=aF;vE=aE;vL=uL*vec4(vP+vN*.01,1.);gl_Position=uVP*vec4(vP,1.);
 }`;
 const VS_GERAET = `${HEAD}
 layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in float aM;
-uniform mat4 uVP,uL;uniform vec3 uO;out vec3 vP,vN;out vec4 vL;flat out int vM;
-void main(){vP=aP+uO;vN=aN;vM=int(aM+.5);vL=uL*vec4(vP+vN*.012,1.);gl_Position=uVP*vec4(vP,1.);}`;
+uniform mat4 uVP,uL,uT;out vec3 vP,vN,vQ,vR;out vec4 vL;flat out int vM; // uT bewegt das Teil, vQ und vR: Ort und Normale am Teil
+void main(){vP=(uT*vec4(aP,1.)).xyz;vN=mat3(uT)*aN;vQ=aP;vR=aN;vM=int(aM+.5);vL=uL*vec4(vP+vN*.012,1.);gl_Position=uVP*vec4(vP,1.);}`;
 const LICHT = `
 uniform sampler2DShadow uSch;uniform vec3 uSonne,uAuge;
 float schatten(vec4 l,float weich){vec3 c=l.xyz/l.w*.5+.5;if(c.z>1.||any(lessThan(c.xy,vec2(0.)))||any(greaterThan(c.xy,vec2(1.))))return 1.;
@@ -31,10 +33,10 @@ in vec3 vP,vN,vF,vE;in vec4 vL;out vec4 aus;
 uniform vec3 uHaut,uSchuh,uHaupt,uRuhe,uNeben,uAct;uniform bool uDurch;
 ${LICHT}
 void main(){
-  vec3 N=normalize(vN),V=normalize(uAuge-vP);if(dot(N,V)<0.)N=normalize(N-V*dot(N,V)*1.02);
+  vec3 N=normalize(vN),V=normalize(uAuge-vP);float quer=dot(N,V);if(dot(N,V)<0.)N=normalize(N-V*dot(N,V)*1.02);
   vec3 m=smoothstep(vec3(-.12),vec3(.3),vF);float sum=m.x+m.y+m.z,ges=min(1.,sum); // Farbe laeuft am Rand weich aus
   float act=dot(m,uAct)/max(1e-3,sum),haupt=min(1.,(m.x+m.y)/max(1e-3,sum));
-  if(uDurch){float a=(.3+.3*act)*smoothstep(.3,.7,ges);aus=vec4(mix(uNeben,uHaupt,haupt)*a*.8,a*.8);return;} // Muskel hinter dem Geraet
+  if(uDurch){float a=(.3+.3*act)*smoothstep(.3,.7,ges)*smoothstep(0.,.35,quer);aus=vec4(mix(uNeben,uHaupt,haupt)*a*.8,a*.8);return;} // Muskel hinter dem Geraet
   float schuh=clamp(vE.z/max(fwidth(vE.z),1e-4)+.5,0.,1.),furche=vE.x,ao=vE.y;
   float ndl=dot(N,uSonne),ndv=clamp(dot(N,V),0.,1.);
   float s=mix(1.,schatten(vL,.0055),smoothstep(-.02,.3,ndl)); // am Schattenrand zaehlt die Rundung, nicht das grobe Netz
@@ -49,15 +51,15 @@ void main(){
   aus=vec4(ton(c),1.);
 }`;
 const FS_GERAET = `${HEAD}
-in vec3 vP,vN;in vec4 vL;flat in int vM;out vec4 aus;uniform vec3 uFarbe[7],uO;uniform vec4 uLogoOrt;uniform sampler2D uLogo;
+in vec3 vP,vN,vQ,vR;in vec4 vL;flat in int vM;out vec4 aus;uniform vec3 uFarbe[7];uniform vec4 uLogoOrt;uniform sampler2D uLogo;
 ${LICHT}
 void main(){
   vec3 N=normalize(vN),V=normalize(uAuge-vP);if(dot(N,V)<0.)N=-N;
   float ndl=dot(N,uSonne),ndv=clamp(dot(N,V),0.,1.);bool st=vM==1||vM==6;vec3 b=lin(uFarbe[vM]);
-  // Faultier auf der Aussenseite der Gewichtsscheiben, Ton in Ton (ohne Bild ist uLogoOrt.w = 0)
-  vec3 q=vP-uO;vec2 d=vec2(q.x>0.?uLogoOrt.z-q.z:q.z-uLogoOrt.z,uLogoOrt.y-q.y)/max(uLogoOrt.w,1e-3);
+  // Faultier seitlich auf den Gewichten, Ton in Ton (ohne Bild ist uLogoOrt.w = 0)
+  vec3 q=vQ;vec2 d=vec2(q.x>0.?uLogoOrt.z-q.z:q.z-uLogoOrt.z,uLogoOrt.y-q.y)/max(uLogoOrt.w,1e-3);
   vec4 bild=texture(uLogo,d*.5+.5);float hell=dot(bild.rgb,vec3(.3,.59,.11)); // Bild mit vormultipliziertem Alpha
-  if(vM==4&&uLogoOrt.w>0.&&abs(q.x)>uLogoOrt.x&&abs(vN.x)>.9)b=b*(1.-bild.a*.45)+lin(uFarbe[1])*hell*hell*.75;
+  if(vM==4&&uLogoOrt.w>0.&&abs(q.x)>uLogoOrt.x&&abs(vR.x)>.9)b=b*(1.-bild.a*.45)+lin(uFarbe[1])*hell*hell*.75;
   vec3 H=normalize(uSonne+V);float s=schatten(vL,.006),bod=.55+.45*smoothstep(0.,.5,vP.y);
   vec3 l=vec3(1.,.95,.88)*max(0.,ndl)*s*1.02+mix(vec3(.3,.25,.21),vec3(.62,.63,.66),N.y*.5+.5)*.6*bod;
   float gl=vM==2?14.:st?70.:34.,ks=vM==2?.08:st?.7:.16;
@@ -70,10 +72,11 @@ void main(){float s=1.-schatten(vL,.012),d=length(vP.xz-vec2(0.,.2));vec2 e=vec2
   float nah=exp(-dot(e,e)*1.6)*.35,a=(s*(1.-nah)+nah)*uKraft*(1.-smoothstep(1.3,2.2,d));aus=vec4(uBoden*a,a);}`;
 const FS_TIEFE = `${HEAD}void main(){}`;
 
+const EINS = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 
 export class Buehne {
-  /** daten: { koerper, geraet, ruhe, pose(k), schlitten(k), kamera } */
+  /** daten: { koerper, geraet, ruhe, pose(k), bewegt(k), kamera }. geraet: { fest, teile }, bewegt(k) liefert je Teil eine Matrix */
   constructor(canvas, daten) {
     this.c = canvas; this.d = daten; this.az = daten.kamera.az; this.el = daten.kamera.el;
     const gl = this.gl = canvas.getContext('webgl2', { antialias: true, alpha: true, stencil: true, premultipliedAlpha: true });
@@ -99,7 +102,7 @@ export class Buehne {
       return { a, n: m.I ? m.I.length : 0 };
     };
     this.vK = vao(daten.koerper, [3, 3, 3, 1, 3, 3]);
-    this.vF = vao(daten.geraet.fest, [3, 3, 1]); this.vS = vao(daten.geraet.schlitten, [3, 3, 1]);
+    this.vF = vao(daten.geraet.fest, [3, 3, 1]); this.vT = daten.geraet.teile.map((m) => vao(m, [3, 3, 1]));
     this.vB = vao({ V: new Float32Array([-2.5, -2.5, 2.5, -2.5, -2.5, 2.5, 2.5, 2.5]), stride: 2 }, [2]);
     gl.bindVertexArray(null);
     // Logo (Bild kommt nach; bis dahin durchsichtig)
@@ -143,7 +146,7 @@ export class Buehne {
     const at = K.ziel, auge = add(at, mul([Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az)], dist));
     const VP = matMul(persp(fov, asp, 0.5, 14), lookAt(auge, at));
     const sonne = norm(pal.sonne), LM = matMul(orthoM(1.75, 1.75, 0.5, 7), lookAt(add([0, 0.6, 0.2], mul(sonne, 3.5)), [0, 0.6, 0.2]));
-    const p = this.d.pose(st.k), B = this.knochen(p), O = this.d.schlitten(st.k);
+    const p = this.d.pose(st.k), B = this.knochen(p), T = this.d.bewegt(st.k);
     const bulge = st.act.map((a, i) => 0.005 * st.kurz[i] + 0.003 * a);
 
     const setK = (P, vp) => { gl.useProgram(P.p); const u = P.u; gl.uniformMatrix4fv(u.uVP, false, vp); if (u.uL) gl.uniformMatrix4fv(u.uL, false, LM); gl.uniformMatrix4fv(u.uB, false, B); gl.uniform3fv(u.uKurz, bulge); };
@@ -152,8 +155,8 @@ export class Buehne {
     const f3 = (l, h) => l && gl.uniform3fv(l, hex(h));
     const drawK = () => { gl.bindVertexArray(this.vK.a); gl.drawElements(gl.TRIANGLES, this.vK.n, gl.UNSIGNED_INT, 0); };
     const drawG = (P) => {
-      gl.uniform3f(P.u.uO, 0, 0, 0); gl.bindVertexArray(this.vF.a); gl.drawElements(gl.TRIANGLES, this.vF.n, gl.UNSIGNED_INT, 0);
-      gl.uniform3fv(P.u.uO, O); gl.bindVertexArray(this.vS.a); gl.drawElements(gl.TRIANGLES, this.vS.n, gl.UNSIGNED_INT, 0);
+      gl.uniformMatrix4fv(P.u.uT, false, EINS); gl.bindVertexArray(this.vF.a); gl.drawElements(gl.TRIANGLES, this.vF.n, gl.UNSIGNED_INT, 0);
+      this.vT.forEach((v, i) => { gl.uniformMatrix4fv(P.u.uT, false, T[i]); gl.bindVertexArray(v.a); gl.drawElements(gl.TRIANGLES, v.n, gl.UNSIGNED_INT, 0); });
     };
     // 1. Schatten
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); gl.viewport(0, 0, this.S, this.S); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.STENCIL_TEST); gl.depthMask(true); gl.depthFunc(gl.LESS);
@@ -179,6 +182,6 @@ export class Buehne {
     gl.enable(gl.BLEND); setK(this.pK, VP); farbenK(true); drawK(); gl.disable(gl.BLEND);
     gl.disable(gl.STENCIL_TEST); gl.depthFunc(gl.LESS); gl.disable(gl.CULL_FACE); gl.bindVertexArray(null);
     const ort = (q) => { const [x, y] = project(VP, q); return [(x * 0.5 + 0.5) * c.clientWidth, (0.5 - y * 0.5) * c.clientHeight]; };
-    return { knochenpunkt: (b, q) => ort(toWorld(p[b], q)) };
+    return { knochenpunkt: (b, q, rechts) => { const w = toWorld(p[b], q); return ort(rechts ? [-w[0], w[1], w[2]] : w); } };
   }
 }
