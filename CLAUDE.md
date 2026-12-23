@@ -98,6 +98,8 @@ A hash router that never creates browser-history entries, so iOS offers no swipe
 - The seed is written on first start and never overwritten. If existing installs need a change, add a migration in `db.js`:
   - `upgradeData()` for things like renamed muscle IDs (via `upgradeExerciseMuscles` in `data/muscles.js`).
   - `upgradePlan()`, gated by `SEED_VERSION`, for a new training plan.
+- The user's own exercise table (a claude.ai Sheet, „SlothyCoach Übungsdatenbank“, 300 rows) is added in batches: each batch is a `SEED_n` list in `data/exercises.js`, listed in `SEED_ADDED` under its `SEED_VERSION`. Never add to a batch that has been committed; start a new one. Exercises the user deleted stay deleted, and one with the name of an own exercise is skipped. English names go into `aka`, which only the search uses.
+- Muscles the app has no group for count under a neighbour (rotator cuff: shoulder, shin: calves), with a note; list such exercises in `STAND_INS`, so the balance never suggests them.
 - Both migrations also run after a backup import (`replaceAll`).
 
 ### Other pieces

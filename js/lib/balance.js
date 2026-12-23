@@ -28,6 +28,7 @@ import { templateKind } from './workout.js';
 import { doneEntries, entryMuscleSets, sportInBalance } from './sport.js';
 import { startOfDay, addDays, dayDiff, dateKey, fromKey, fmtNum } from './format.js';
 import { clamp } from './dom.js';
+import { ADDED_IDS, STAND_INS } from '../data/exercises.js';
 
 export const STATUS_LABEL = { low: 'Wenig', mid: 'Solide', ok: 'Im Ziel', much: 'Viel', high: 'Überlastet' };
 export const STATUS_COUNT_LABEL = { low: 'wenig', mid: 'solide', ok: 'im Ziel', much: 'viel', high: 'überlastet' };
@@ -143,13 +144,14 @@ const tierRank = (m) => (m.tier === 'std' ? 0 : 1);
 export const byNeed = (a, b) => RANK[a.status] - RANK[b.status] || tierRank(a) - tierRank(b)
   || a.perWeek / a.target.from - b.perWeek / b.target.from || a.name.localeCompare(b.name, 'de');
 
-/** Passendste Uebung, um einen Muskel gezielt zu trainieren */
+/** Passendste Uebung, um einen Muskel gezielt zu trainieren. Bei Gleichstand die Grundliste vor den vielen Varianten. */
 function bestExercise(muscleId, exSets, high) {
   const score = (e) => (exSets.has(e.id) ? 4 : exerciseUseCount(e.id) ? 2 : 0)   // bekannt vor neu
     + (e.primary.length === 1 ? 2 : 0)                                                 // gezielt vor Grunduebung
+    + (ADDED_IDS.has(e.id) ? 0 : 1)
     - 2 * [...e.primary, ...e.secondary].filter((x) => x !== muscleId && high.has(x)).length;
   return db.state.exercises
-    .filter((e) => !e.archived && e.category === 'kraft' && e.primary.includes(muscleId))
+    .filter((e) => !e.archived && e.category === 'kraft' && e.primary.includes(muscleId) && !STAND_INS.has(e.id))
     .map((e) => ({ e, s: score(e) }))
     .sort((a, b) => b.s - a.s || a.e.name.localeCompare(b.e.name, 'de'))[0]?.e || null;
 }

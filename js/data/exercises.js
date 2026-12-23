@@ -154,8 +154,107 @@ const SEED_6 = [
   withAka('Rope Pushdown, Trizepsdrücken am Seil', ex('trizeps-pressdown-seil', 'Trizeps Pressdown (Seil)', ['trizeps'], [], 'kabel')),
 ];
 
+/**
+ * Seed-Version 7: Nr. 91-180 aus derselben Tabelle, soweit sie noch fehlten. Varianten zaehlen wie ihre Grunduebung, dazu:
+ * - Sumo und Trap-Bar: mehr Quadrizeps als beim normalen Kreuzheben (Escamilla et al. 2002), darum dort Hauptmuskel.
+ * - Reverse Crunch, Knie- und Beinheben = untere, Crunches und Sit-ups = obere Bauchmuskeln (wie bisher).
+ * - Das Schienbein hat keine eigene Muskelgruppe: Zehenheben laeuft unter den Waden, der Nacken bei Dehnungen unter Trapez.
+ * - Gewicht und Strecke zusammen kennt die App nicht: beim Tragen ist eine Wiederholung eine Bahn.
+ */
+const LANE_NOTE = 'Eine Wiederholung ist eine Bahn, z. B. 20 m. Nimm immer dieselbe Strecke, dann kannst du die Gewichte vergleichen.';
+const SEED_7 = [
+  // Trizeps
+  withAka('Single-Arm Cable Pushdown, einarmiges Trizepsdrücken', ex('trizeps-pressdown-einarmig', 'Trizeps Pressdown (einarmig)', ['trizeps'], [], 'kabel')),
+  withAka('Overhead Dumbbell Extension', ex('overhead-trizeps-kh', 'Overhead Trizepsstrecken (Kurzhantel)', ['trizeps'], [], 'kurzhantel')),
+  withAka('Close-Grip Bench Press', ex('bankdruecken-eng', 'Enges Bankdrücken', ['trizeps', 'brust'], ['schulter_vorne'], 'langhantel')),
+  withAka('Triceps Dip', ex('dips-trizeps', 'Trizeps-Dips am Barren', ['trizeps'], ['brust', 'schulter_vorne'], 'koerpergewicht', 'zusatzgewicht_wdh')),
+  withAka('Bench Dip', ex('bank-dips', 'Bank-Dips', ['trizeps'], ['schulter_vorne', 'brust'], 'koerpergewicht', 'wdh')),
+  withAka('Dumbbell Kickback', ex('trizeps-kickback', 'Trizeps-Kickback', ['trizeps'], [], 'kurzhantel')),
+  withAka('Diamond Push-up', ex('liegestuetze-eng', 'Enge Liegestütze (Diamant)', ['trizeps', 'brust'], ['schulter_vorne', 'bauch_oben', 'bauch_unten'], 'koerpergewicht', 'wdh')),
+  withAka('Machine Triceps Extension', ex('trizepsmaschine', 'Trizepsmaschine', ['trizeps'], [], 'maschine')),
+  // Kniebeugen und Ausfallschritte
+  withAka('Goblet Squat, Kettlebell', ex('goblet-squat', 'Goblet Squat', ['quadrizeps'], ['gesaess', 'adduktoren'], 'sonstiges', 'gewicht_wdh', 'kraft', 4)),
+  withAka('Smith Machine Squat', ex('kniebeuge-multipresse', 'Kniebeuge (Multipresse)', ['quadrizeps', 'gesaess'], ['adduktoren'], 'maschine')),
+  withAka('Single-Leg Press', ex('beinpresse-einbeinig', 'Einbeinige Beinpresse', ['quadrizeps', 'gesaess'], ['adduktoren'], 'maschine', 'gewicht_wdh', 'kraft', 5)),
+  withAka('Bodyweight Squat, Air Squat', ex('kniebeuge-ohne-gewicht', 'Kniebeuge ohne Gewicht', ['quadrizeps', 'gesaess'], ['adduktoren'], 'koerpergewicht', 'wdh')),
+  withAka('Box Squat', ex('box-kniebeuge', 'Box-Kniebeuge', ['quadrizeps', 'gesaess'], ['adduktoren', 'beinbeuger', 'unterer_ruecken'], 'langhantel')),
+  withAka('Walking Lunge', ex('ausfallschritte-gehend', 'Gehende Ausfallschritte', ['quadrizeps', 'gesaess'], ['adduktoren', 'beinbeuger'], 'kurzhantel')),
+  withAka('Reverse Lunge', ex('ausfallschritte-rueckwaerts', 'Ausfallschritte rückwärts', ['quadrizeps', 'gesaess'], ['adduktoren', 'beinbeuger'], 'kurzhantel')),
+  withAka('Lateral Lunge', ex('ausfallschritte-seitlich', 'Seitliche Ausfallschritte', ['adduktoren', 'quadrizeps'], ['gesaess'], 'kurzhantel')),
+  withAka('Box', ex('step-ups', 'Step-ups', ['quadrizeps', 'gesaess'], ['beinbeuger'], 'koerpergewicht', 'zusatzgewicht_wdh')),
+  withAka('Pistol Squat', ex('pistol-squat', 'Einbeinige Kniebeuge (Pistol)', ['quadrizeps', 'gesaess'], ['adduktoren', 'beinbeuger'], 'koerpergewicht', 'wdh')),
+  withAka('Wall Sit', ex('wandsitz', 'Wandsitz', ['quadrizeps'], [], 'koerpergewicht', 'zeit')),
+  withAka('Single-Leg Extension, einbeiniger Beinstrecker', ex('leg-extension-einbeinig', 'Leg Extension (einbeinig)', ['quadrizeps'], [], 'maschine')),
+  // Beinrueckseite und Gesaess
+  withAka('Lying Leg Curl, Beinbeuger liegend', ex('leg-curl-liegend', 'Leg Curl (liegend)', ['beinbeuger'], [], 'maschine')),
+  withAka('Nordic Hamstring Curl', ex('nordic-curls', 'Nordic Curls', ['beinbeuger'], [], 'koerpergewicht', 'wdh')),
+  withAka('Stability Ball Leg Curl', ex('leg-curl-ball', 'Leg Curl auf dem Gymnastikball', ['beinbeuger'], ['gesaess'], 'sonstiges', 'wdh')),
+  withAka('Sumo Deadlift', ex('kreuzheben-sumo', 'Sumo-Kreuzheben', ['gesaess', 'quadrizeps'], ['adduktoren', 'beinbeuger', 'unterer_ruecken', 'trapez', 'unterarme'], 'langhantel')),
+  withAka('Trap Bar Deadlift, Hexbar', ex('kreuzheben-trapbar', 'Kreuzheben (Trap-Bar)', ['quadrizeps', 'gesaess'], ['beinbeuger', 'unterer_ruecken', 'trapez', 'unterarme'], 'langhantel')),
+  withAka('Dumbbell Romanian Deadlift, RDL', ex('rdl-kh', 'Rumänisches Kreuzheben (Kurzhantel)', ['beinbeuger', 'gesaess'], ['unterer_ruecken'], 'kurzhantel')),
+  withAka('Single-Leg Romanian Deadlift, RDL', ex('rdl-einbeinig', 'Einbeiniges rumänisches Kreuzheben', ['beinbeuger', 'gesaess'], ['unterer_ruecken'], 'kurzhantel')),
+  withAka('Good Morning', ex('good-mornings', 'Good Mornings', ['beinbeuger', 'gesaess'], ['unterer_ruecken'], 'langhantel')),
+  withAka('Machine Hip Thrust', ex('hip-thrust-maschine', 'Hip Thrust an der Maschine', ['gesaess'], ['beinbeuger'], 'maschine')),
+  withAka('Glute Bridge', ex('beckenheben', 'Beckenheben', ['gesaess'], ['beinbeuger'], 'koerpergewicht', 'wdh')),
+  withAka('Single-Leg Glute Bridge', ex('beckenheben-einbeinig', 'Einbeiniges Beckenheben', ['gesaess'], ['beinbeuger'], 'koerpergewicht', 'wdh')),
+  withAka('Cable Glute Kickback', ex('kickback-kabel', 'Kickback am Kabelzug (Gesäß)', ['gesaess'], ['beinbeuger'], 'kabel')),
+  withAka('Cable Pull-Through', ex('pull-through', 'Kabelzug durch die Beine', ['gesaess'], ['beinbeuger', 'unterer_ruecken'], 'kabel')),
+  withAka('Copenhagen Plank', ex('copenhagen-plank', 'Copenhagen Plank', ['adduktoren'], ['seitl_bauch'], 'koerpergewicht', 'zeit')),
+  // Unterschenkel
+  withAka('Leg Press Calf Raise', ex('wadenheben-presse', 'Wadenheben an der Beinpresse', ['waden'], [], 'maschine')),
+  withAka('Single-Leg Calf Raise', ex('wadenheben-einbeinig', 'Einbeiniges Wadenheben', ['waden'], [], 'koerpergewicht', 'zusatzgewicht_wdh')),
+  withAka('Tibialis Raise', { ...ex('zehenheben', 'Zehenheben an der Wand', ['waden'], [], 'koerpergewicht', 'wdh'), note: 'Trainiert vor allem das Schienbein. Es hat in der App keine eigene Muskelgruppe und zählt deshalb zu den Waden.' }),
+  // Rumpf
+  withAka('Side Plank', ex('seitstuetz', 'Seitstütz', ['seitl_bauch'], ['bauch_oben', 'bauch_unten'], 'koerpergewicht', 'zeit')),
+  withAka('Cable Crunch', ex('crunches-kabel', 'Crunches am Kabelzug', ['bauch_oben'], ['bauch_unten'], 'kabel')),
+  withAka('Reverse Crunch', ex('reverse-crunches', 'Reverse Crunches', ['bauch_unten'], ['bauch_oben'], 'koerpergewicht', 'wdh')),
+  withAka('Hanging Knee Raise', ex('knieheben-haengend', 'Hängendes Knieheben', ['bauch_unten'], ['seitl_bauch', 'unterarme', 'bauch_oben'], 'koerpergewicht', 'wdh')),
+  withAka('Lying Leg Raise', ex('beinheben-liegend', 'Beinheben im Liegen', ['bauch_unten'], ['bauch_oben'], 'koerpergewicht', 'wdh')),
+  withAka('Bicycle Crunch', ex('fahrrad-crunches', 'Fahrrad-Crunches', ['seitl_bauch'], ['bauch_oben', 'bauch_unten'], 'koerpergewicht', 'wdh')),
+  withAka('Ab Wheel Rollout', ex('bauchroller', 'Bauchroller', ['bauch_oben', 'bauch_unten'], ['seitl_bauch', 'latissimus'], 'sonstiges', 'wdh')),
+  withAka('Dead Bug', ex('dead-bug', 'Dead Bug', ['bauch_oben', 'bauch_unten'], ['seitl_bauch'], 'koerpergewicht', 'wdh')),
+  withAka('Bird Dog', ex('bird-dog', 'Vierfüßler mit Arm- und Beinheben', ['unterer_ruecken'], ['gesaess'], 'koerpergewicht', 'wdh')),
+  withAka('Hollow Body Hold', ex('hollow-hold', 'Hollow Hold', ['bauch_oben', 'bauch_unten'], ['seitl_bauch'], 'koerpergewicht', 'zeit')),
+  withAka('Sit-up', ex('sit-ups', 'Sit-ups', ['bauch_oben'], ['bauch_unten'], 'koerpergewicht', 'wdh')),
+  // Ganzkoerper
+  withAka('Power Clean', ex('umsetzen', 'Umsetzen', ['quadrizeps', 'gesaess', 'trapez'], ['beinbeuger', 'unterer_ruecken', 'unterarme'], 'langhantel')),
+  withAka('Clean and Jerk', ex('umsetzen-stossen', 'Umsetzen und Stoßen', ['quadrizeps', 'gesaess', 'trapez'], ['schulter_vorne', 'trizeps', 'beinbeuger', 'unterer_ruecken', 'unterarme'], 'langhantel')),
+  withAka('Snatch', ex('reissen', 'Reißen', ['quadrizeps', 'gesaess', 'trapez'], ['schulter_vorne', 'schulter_seite', 'beinbeuger', 'unterer_ruecken', 'unterarme'], 'langhantel')),
+  withAka('Thruster', ex('thruster', 'Thruster', ['quadrizeps', 'gesaess', 'schulter_vorne'], ['schulter_seite', 'trizeps', 'adduktoren'], 'langhantel')),
+  withAka('Farmers Walk, Farmer’s Carry', { ...ex('farmers-walk', 'Farmer’s Walk', ['unterarme', 'trapez'], ['seitl_bauch'], 'kurzhantel'), note: LANE_NOTE }),
+  withAka('Suitcase Carry, Kettlebell', { ...ex('tragen-einseitig', 'Einseitiges Tragen', ['seitl_bauch'], ['unterarme', 'trapez'], 'sonstiges', 'gewicht_wdh', 'kraft', 4), note: LANE_NOTE }),
+  withAka('Overhead Carry, Kettlebell', { ...ex('tragen-ueber-kopf', 'Tragen über Kopf', ['schulter_vorne'], ['schulter_seite', 'trapez', 'trizeps', 'seitl_bauch'], 'sonstiges', 'gewicht_wdh', 'kraft', 4), note: LANE_NOTE }),
+  withAka('Turkish Get-up, Kettlebell', ex('turkish-get-up', 'Türkisches Aufstehen', ['schulter_vorne', 'seitl_bauch'], ['bauch_oben', 'bauch_unten', 'gesaess', 'quadrizeps', 'trizeps'], 'sonstiges', 'gewicht_wdh', 'kraft', 4)),
+  // Dehnen
+  stretch('nacken-seitlich', 'Seitliche Nackendehnung', 'Side Neck Stretch', ['trapez'], [], 'zeit',
+    'Dehnt die Seite des Nackens und den oberen Trapez. Angenehm nach langem Sitzen oder schwerem Ziehen.'),
+  stretch('kinn-zur-brust', 'Kinn zur Brust', 'Chin-to-Chest Stretch', ['trapez'], [], 'zeit',
+    'Dehnt die Rückseite des Nackens. Lass den Kopf nur durch sein Gewicht sinken und zieh nicht daran.'),
+  stretch('kopf-drehen', 'Kopf drehen', 'Neck Rotation', ['trapez'], [], 'wdh',
+    'Hält die Halswirbelsäule beim Drehen beweglich. Dreh langsam und nur so weit, wie es angenehm ist.'),
+  stretch('kinn-zurueckziehen', 'Kinn zurückziehen', 'Chin Tuck', ['trapez'], [], 'wdh',
+    'Aktiviert die tiefen Muskeln vorne am Hals und streckt den Nacken. Ein Ausgleich, wenn der Kopf oft nach vorne geschoben ist.'),
+  stretch('brustdehnung-tuerrahmen', 'Brustdehnung im Türrahmen', 'Doorway Chest Stretch', ['brust'], ['schulter_vorne', 'bizeps'], 'zeit',
+    'Dehnt beide Brustseiten gleichzeitig und dazu die vordere Schulter.'),
+  stretch('schulterdehnung-quer', 'Schulterdehnung vor dem Körper', 'Cross-Body Shoulder Stretch', ['schulter_hinten'], ['trapez'], 'zeit',
+    'Dehnt die Rückseite der Schulter und verbessert die Innendrehung des Arms.'),
+  stretch('trizepsdehnung', 'Trizepsdehnung über Kopf', 'Overhead Triceps Stretch', ['trizeps'], ['latissimus'], 'zeit',
+    'Dehnt den Trizeps, vor allem seinen langen Kopf, und etwas den Latissimus.'),
+  stretch('bizepsdehnung-wand', 'Bizepsdehnung an der Wand', 'Wall Biceps Stretch', ['bizeps'], ['brust', 'schulter_vorne'], 'zeit',
+    'Dehnt den Bizeps bei gestrecktem Arm, dazu Brust und vordere Schulter.'),
+  stretch('latissimusdehnung-bank', 'Latissimusdehnung an der Bank', 'Bench Lat Stretch', ['latissimus'], ['trizeps'], 'zeit',
+    'Dehnt den Latissimus und macht den Oberkörper beweglicher für Arbeit über Kopf.'),
+  stretch('sleeper-stretch', 'Sleeper Stretch', 'Schulter im Liegen dehnen, Rotatorenmanschette', ['schulter_hinten'], [], 'zeit',
+    'Dehnt die hintere Schulter mit den Außendrehern der Rotatorenmanschette. Die Dehnung gehört hinten in die Schulter: Spürst du sie vorne oder tut es weh, hör auf.'),
+];
+
+/** Uebungen, deren eigentlicher Muskel in der App fehlt: Die Muskelbalance schlaegt sie nicht als passendste Uebung vor */
+export const STAND_INS = new Set(['aussenrotation-kabel', 'innenrotation-kabel', 'zehenheben']);
+
 /** Nachtraege fuer bestehende Installationen: Seed-Version -> Uebungen, die mit ihr dazukamen (siehe upgradePlan in db.js) */
-export const SEED_ADDED = { 4: SEED_4, 5: SEED_5, 6: SEED_6 };
+export const SEED_ADDED = { 4: SEED_4, 5: SEED_5, 6: SEED_6, 7: SEED_7 };
+/** IDs aller Nachtraege */
+export const ADDED_IDS = new Set(Object.values(SEED_ADDED).flat().map((e) => e.id));
 
 export const EXERCISES = [
   // ---- Aus dem Trainingsplan (Lower A/B, Upper A/B, „Allgemein“) ----
@@ -227,10 +326,11 @@ export const EXERCISES = [
   ex('russian-twists', 'Russian Twists', ['seitl_bauch'], ['bauch_oben', 'bauch_unten'], 'koerpergewicht', 'zusatzgewicht_wdh'),
   ex('box-jumps', 'Box Jumps', ['quadrizeps', 'gesaess'], ['waden'], 'koerpergewicht', 'zusatzgewicht_wdh', 'plyometrie'),
 
-  // ---- Aus der Uebungsdatenbank des Nutzers (Seed-Version 4 bis 6) ----
+  // ---- Aus der Uebungsdatenbank des Nutzers (Seed-Version 4 bis 7) ----
   ...SEED_4,
   ...SEED_5,
   ...SEED_6,
+  ...SEED_7,
 
   // ---- Stretching: aus dem Aufwaermen des Nutzers (Seed-Version 3) ----
   stretch('band-pass-through', 'Band Pass-Through', 'Schultermobilisation mit Band', ['schulter_vorne', 'brust'], ['schulter_hinten', 'latissimus'], 'wdh',

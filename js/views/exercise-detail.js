@@ -13,6 +13,10 @@ import { exerciseSeries, exerciseRecords, exerciseTrend, setLabel, fmtSec, isWei
 import { fmtKg, fmtW, toW, wu, fmtNum, fmtInt, fmtDateShort, fmtDayMonthShort, fmtRelDay } from '../lib/format.js';
 import { on, esc, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
+import { MOBILITY } from '../data/mobility.js';
+
+// So heissen die Uebungen in den Aufwaerm-Routinen; andere aka sind nur Suchbegriffe
+const WARMUP_NAMES = new Set(Object.values(MOBILITY).flatMap((r) => r.items.map((i) => i.name)));
 
 let chartMode = 'e1rm';
 
@@ -120,7 +124,7 @@ export function render(root, { id }) {
 
       ${ex.effect ? `<section class="card ex-effect">
         <div class="field-label">Wirkung</div><p class="mt-2">${esc(ex.effect)}</p>
-        ${ex.aka ? `<div class="field-label mt-12">Im Aufwärmen</div><p class="mt-2">${esc(ex.aka)}</p>` : ''}
+        ${WARMUP_NAMES.has(ex.aka) ? `<div class="field-label mt-12">Im Aufwärmen</div><p class="mt-2">${esc(ex.aka)}</p>` : ''}
       </section>` : ''}
 
       <section class="card ex-muscles ${ex.effect ? 'mt-12' : ''}">

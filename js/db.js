@@ -22,7 +22,8 @@ const DATA_STORES = ['bodyweight', 'exercises', 'templates', 'sessions'];
 // 4: Uebungen 1-30 aus der Uebungsdatenbank des Nutzers (SEED_4 in data/exercises.js)
 // 5: Uebungen 31-60 daraus (SEED_5)
 // 6: Uebungen 61-90 daraus (SEED_6)
-export const SEED_VERSION = 6;
+// 7: Uebungen 91-180 daraus (SEED_7)
+export const SEED_VERSION = 7;
 
 export const DEFAULT_SETTINGS = {
   theme: 'system',
