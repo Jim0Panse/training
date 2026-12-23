@@ -1,0 +1,333 @@
+// Netz der Figur: aus den Muskeln und Knochen in anatomie.js wird einmal je Uebung, in einer mittleren Haltung, eine
+// glatte Oberflaeche berechnet (Abstandsfunktionen + Surface Nets). Danach bewegen sie nur noch die Knochen.
+import { add, sub, mul, dot, norm, len, clamp, smooth, toBone, toWorld } from './mathe.js';
+import { BAU, FORM, GRUPPE, J, L } from './anatomie.js';
+
+export { J, L };
+export const WERTE = 16; // je Ecke: Ort 3, Normale 3, Gewichte 3, Seite, Zielmuskeln 3, Furche, Nische, Schuh
+
+const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
+
+/** Glatte Kurve durch die Punkte (Catmull-Rom), je Abschnitt n Teile */
+function kurve(p, n = 4) {
+  const out = [];
+  for (let i = 0; i < p.length - 1; i++) {
+    const a = p[Math.max(0, i - 1)], b = p[i], c = p[i + 1], d = p[Math.min(p.length - 1, i + 2)];
+    for (let j = 0; j < n; j++) {
+      const t = j / n;
+      out.push(b.map((_, q) => 0.5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t * t + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t * t * t)));
+    }
+  }
+  out.push(p[p.length - 1]);
+  return out.map((q) => [q[0], q[1], q[2], Math.max(0.002, q[3])]);
+}
+
+/** Muskeln und Kopf auf die Masse aus FORM bringen */
+const ARM = { arm: 1, hand: 1 };
+function forme(b) {
+  const kopf = b.b === 'kopf', F = FORM.kopfFix, ax = FORM.achse[b.b];
+  if (b.t === 'p' || (!b.m && !kopf && !ARM[b.b])) return b;
+  const s = kopf ? FORM.kopf : b.m ? 1 + (FORM.muskel - 1) * (FORM.staerke[b.m] ?? 1) : 1;
+  const ort = (p) => {
+    if (kopf) return F.map((f, q) => f + (p[q] - f) * s);
+    const w = b.m && ax && !p[4] ? FORM.breit : 1, dx = ARM[p[4]] || ARM[b.b] ? FORM.schulter : 0;
+    return [w === 1 ? p[0] + dx : ax + (p[0] - ax) * w + dx, p[1], p[2] * w];
+  };
+  const o = { ...b, k: b.m ? b.k * FORM.weich : b.k };
+  if (b.t === 'e') return { ...o, c: ort(b.c), r: b.r.map((r) => r * (kopf ? s : 1)) };
+  return { ...o, pts: b.pts.map((p) => [...ort(p), p[3] * s, p[4]]) };
+}
+
+// ---------- Platten: Muskeln, die als Flaeche auf dem Rumpf liegen ----------
+// Der Rumpf wird abgerollt (Winkel um die Koerperachse, Hoehe). Der Abstand zum Umriss steht in einem Raster.
+const RU = 2, RV = 0.004, U0 = -20, V0 = 0.84, NU = 111, NV = 200, GRAD = 0.0021; // GRAD: Meter je Winkelgrad
+const winkel = (x, z) => Math.atan2(Math.max(x, 0), z * 1.35) * 180 / Math.PI;
+function raster(umriss) {
+  const n = umriss.length, P = [];
+  for (let i = 0; i < n; i++) {
+    const [a, b, c, d] = [-1, 0, 1, 2].map((q) => umriss[(i + q + n) % n]);
+    for (let j = 0; j < 4; j++) {
+      const t = j / 4;
+      P.push([0, 1].map((q) => 0.5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t * t + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t * t * t) * (q ? 1 : GRAD)));
+    }
+  }
+  let R = new Float32Array(NU * NV);
+  for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) {
+    const x = (U0 + i * RU) * GRAD, y = V0 + j * RV;
+    let m = 1e3, innen = false;
+    for (let q = 0, r = P.length - 1; q < P.length; r = q++) {
+      const ax = P[r][0], ay = P[r][1], dx = P[q][0] - ax, dy = P[q][1] - ay, h = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1));
+      m = Math.min(m, (x - ax - dx * h) ** 2 + (y - ay - dy * h) ** 2);
+      if ((P[q][1] > y) !== (ay > y) && x < ax + dx * (y - ay) / dy) innen = !innen;
+    }
+    R[i + j * NU] = innen ? Math.sqrt(m) : -Math.sqrt(m);
+  }
+  for (let m = 0; m < 2; m++) { // Grate in der Mitte und Ecken abrunden
+    const S = R.slice();
+    for (let j = 1; j < NV - 1; j++) for (let i = 1; i < NU - 1; i++) { const c = i + j * NU; S[c] = (R[c] * 4 + (R[c - 1] + R[c + 1] + R[c - NU] + R[c + NU]) * 2 + R[c - NU - 1] + R[c - NU + 1] + R[c + NU - 1] + R[c + NU + 1]) / 16; }
+    R = S;
+  }
+  return R;
+}
+/** Abstand zur glatten Rumpfform ohne Muskeln; den letzten Punkt merken, weil alle Platten ihn brauchen */
+function grundform(kern) {
+  let X = NaN, Y = 0, Z = 0, D = 0;
+  return (x, y, z) => {
+    if (x === X && y === Y && z === Z) return D;
+    X = x; Y = y; Z = z; D = 1e3;
+    for (const o of kern) { const d = abstand(o, x, y, z); D = D > 100 ? d : smin(D, d, o.k); }
+    return D;
+  };
+}
+function platte(o, x, y, z) {
+  const f = o.f, a = x - f.o[0], b = y - f.o[1], c = z - f.o[2];
+  const px = a * f.X[0] + b * f.X[1] + c * f.X[2] + f.j[0], py = a * f.Y[0] + b * f.Y[1] + c * f.Y[2] + f.j[1], pz = a * f.Z[0] + b * f.Z[1] + c * f.Z[2] + f.j[2];
+  const w = winkel(px, pz), u = clamp((w - U0) / RU, 0, NU - 1.001), v = clamp((py - V0) / RV, 0, NV - 1.001), i = u | 0, j = v | 0, s = u - i, t = v - j, R = o.raster, q = i + j * NU;
+  const e = (R[q] * (1 - s) + R[q + 1] * s) * (1 - t) + (R[q + NU] * (1 - s) + R[q + NU + 1] * s) * t, grund = o.grund(x, y, z);
+  if (e < 0) return grund - e * 0.6;
+  let d = o.d;
+  for (const [mu, mv, su, sv, mehr] of o.voll) d += mehr * Math.exp(-(((w - mu) / su) ** 2) - ((py - mv) / sv) ** 2);
+  // Rillen: flache Linien im Muskel, zu den Enden hin auslaufend
+  for (const [u1, v1, u2, v2, tief, breit] of o.rillen) {
+    const ax = (w - u1) * GRAD, ay = py - v1, bx = (u2 - u1) * GRAD, by = v2 - v1, t = clamp((ax * bx + ay * by) / (bx * bx + by * by));
+    const q2 = (ax - bx * t) ** 2 + (ay - by * t) ** 2;
+    d -= tief * Math.exp(-q2 / (breit * breit)) * smooth(0, 0.3, t) * smooth(0, 0.3, 1 - t);
+  }
+  const h = 1 - Math.min(1, e / o.w);
+  return grund - d * (1 - h * h);
+}
+
+/** Bauteile in die Haltung bringen */
+function stelle(pose) {
+  const kern = [], grund = grundform(kern);
+  return BAU.map(forme).map((b, nr) => {
+    const f = pose[b.b], o = { nr, t: b.t, m: b.m || null, teil: b.bund || `${b.m}${b.teil || ''}`, k: b.k, art: b.art || null, g: GRUPPE[b.g || b.b], b: b.b, minus: b.minus };
+    if (b.t === 'p') {
+      const P = b.umriss.map(([u, v]) => { const w = u * Math.PI / 180; return toWorld(f, [0.155 * Math.sin(w), v, 0.105 * Math.cos(w)]); });
+      const lo = [0, 1, 2].map((q) => Math.min(...P.map((p) => p[q]))), hi = [0, 1, 2].map((q) => Math.max(...P.map((p) => p[q])));
+      return Object.assign(o, { f, grund, raster: raster(b.umriss), d: b.d, w: b.w, voll: b.voll || [], rillen: b.rillen || [], mitte: lo.map((v, q) => (v + hi[q]) / 2), R: len(sub(hi, lo)) / 2 + 0.03 });
+    }
+    if (b.t === 'e') {
+      Object.assign(o, { f, c: b.c, r: b.r, mitte: toWorld(f, b.c), R: Math.max(...b.r) });
+      if (b.b === 'rumpf' && !b.m) kern.push(o);
+      return o;
+    }
+    const pts = kurve(b.pts.map(([x, y, z, r, kn]) => [...toWorld(pose[kn || b.b], [x, y, z]), r]));
+    // Abflachen: Raum in Richtung n strecken, dort als runder Strang rechnen
+    if (b.flach) {
+      const [n, s] = b.flach, w = norm(add(add(mul(f.X, n[0]), mul(f.Y, n[1])), mul(f.Z, n[2])));
+      o.n = w; o.q = 1 / s - 1;
+    }
+    const st = (p) => (o.n ? add(p, mul(o.n, dot(p, o.n) * o.q)) : p);
+    o.seg = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = st(pts[i]), z = st(pts[i + 1]), d = sub(z, a);
+      o.seg.push([a[0], a[1], a[2], d[0], d[1], d[2], 1 / (dot(d, d) || 1), pts[i][3], pts[i + 1][3] - pts[i][3]]);
+    }
+    const rMax = Math.max(...pts.map((p) => p[3]));
+    const lo = [0, 1, 2].map((q) => Math.min(...pts.map((p) => p[q]))), hi = [0, 1, 2].map((q) => Math.max(...pts.map((p) => p[q])));
+    o.mitte = lo.map((v, q) => (v + hi[q]) / 2);
+    o.R = len(sub(hi, lo)) / 2 + rMax;
+    o.seg = Float64Array.from(o.seg.flat());
+    if (b.b === 'rumpf' && !b.m && rMax > 0.03) kern.push(o);
+    return o;
+  });
+}
+
+function abstand(o, x, y, z) {
+  if (o.t === 'p') return platte(o, x, y, z);
+  if (o.t === 'e') {
+    const f = o.f, a = x - f.o[0], b = y - f.o[1], c = z - f.o[2], r = o.r;
+    const u = (a * f.X[0] + b * f.X[1] + c * f.X[2] + f.j[0] - o.c[0]) / r[0], v = (a * f.Y[0] + b * f.Y[1] + c * f.Y[2] + f.j[1] - o.c[1]) / r[1], w = (a * f.Z[0] + b * f.Z[1] + c * f.Z[2] + f.j[2] - o.c[2]) / r[2];
+    const k0 = Math.sqrt(u * u + v * v + w * w), k1 = Math.sqrt((u / r[0]) ** 2 + (v / r[1]) ** 2 + (w / r[2]) ** 2);
+    return k1 < 1e-6 ? -Math.min(...r) : k0 * (k0 - 1) / k1;
+  }
+  const n = o.n, S = o.seg;
+  if (n) { const h = (x * n[0] + y * n[1] + z * n[2]) * o.q; x += n[0] * h; y += n[1] * h; z += n[2] * h; }
+  let best = 1e3, bi = 0, bh = 0;
+  for (let i = 0; i < S.length; i += 9) {
+    const px = x - S[i], py = y - S[i + 1], pz = z - S[i + 2], ax = S[i + 3], ay = S[i + 4], az = S[i + 5];
+    let h = (px * ax + py * ay + pz * az) * S[i + 6]; h = h < 0 ? 0 : h > 1 ? 1 : h;
+    const dx = px - ax * h, dy = py - ay * h, dz = pz - az * h;
+    const d = Math.sqrt(dx * dx + dy * dy + dz * dz) - S[i + 7] - S[i + 8] * h;
+    if (d < best) { best = d; bi = i; bh = h; }
+  }
+  if (n) { // Abstand im gestreckten Raum auf den echten zurueckrechnen
+    const dx = x - S[bi] - S[bi + 3] * bh, dy = y - S[bi + 1] - S[bi + 4] * bh, dz = z - S[bi + 2] - S[bi + 5] * bh, l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
+    const c = (dx * n[0] + dy * n[1] + dz * n[2]) / l;
+    best /= Math.sqrt(1 + c * c * ((o.q + 1) ** 2 - 1));
+  }
+  return best;
+}
+
+export function buildBody(pose, targets) {
+  const teile = stelle(pose);
+  // Arm nur an der Schulter weich mit dem Rumpf verbinden; Schuhsohle eben abschneiden
+  const hoehe = (fr, x, y, z) => (x - fr.o[0]) * fr.Y[0] + (y - fr.o[1]) * fr.Y[1] + (z - fr.o[2]) * fr.Y[2] + fr.j[1];
+  function dist(list, x, y, z) {
+    let a = 1e3, b = 1e3, c = 1e3;
+    for (let i = 0; i < list.length; i++) {
+      const o = list[i], d = abstand(o, x, y, z), v = o.g === 0 ? a : o.g === 1 ? b : c;
+      let w;
+      if (o.minus) { const h = Math.max(o.k - Math.abs(v + d), 0) / o.k; w = Math.max(v, -d) + h * h * o.k * 0.25; } else w = v > 100 ? d : smin(v, d, o.k);
+      if (o.g === 0) a = w; else if (o.g === 1) b = w; else c = w;
+    }
+    if (b < 0.03) { const s = -hoehe(pose.fuss, x, y, z); if (s > -0.01 && s < 0.05) b = Math.max(b, s); }
+    const r = smin(a, b, 0.012);
+    return Math.abs(r - c) > 0.034 ? Math.min(r, c) : smin(r, c, 0.004 + 0.03 * smooth(1.32, 1.42, hoehe(pose.arm, x, y, z)));
+  }
+  const nah = (list, x, y, z, rand) => list.filter((o) => { const a = x - o.mitte[0], b = y - o.mitte[1], c = z - o.mitte[2], r = o.R + rand; return a * a + b * b + c * c < r * r; });
+
+  const V = [], I = [];
+  const kopfHoehe = (p) => toBone(pose.kopf, p)[1], handHoehe = (p) => toBone(pose.hand, p)[1];
+
+  /** Normalen, Furchen und Farbraender mit den Nachbarecken mitteln: nimmt feine Rillen weg, die Raender der Teilnetze bleiben */
+  function glaette(w, tri, mal = 4) {
+    const N = w.length, kante = new Map(), nachbar = w.map(() => new Set()), rand = new Uint8Array(N), felder = [3, 4, 5, 10, 11, 12, 13, 14], falte = [6, 7, 8, 14];
+    for (let t = 0; t < tri.length; t += 3) for (let q = 0; q < 3; q++) {
+      const a = tri[t + q], b = tri[t + (q + 1) % 3], key = Math.min(a, b) * N + Math.max(a, b);
+      kante.set(key, (kante.get(key) || 0) + 1); nachbar[a].add(b); nachbar[b].add(a);
+    }
+    for (const [key, n] of kante) if (n === 1) { const b = key % N, a = (key - b) / N; if (w[a][0] > 0 || w[b][0] > 0) rand[a] = rand[b] = 1; }
+    // Knochengewichte und Nischen weiter verteilen, sonst franst die Hueftfalte aus, wenn sich das Bein streckt
+    for (let m = 0; m < 16; m++) {
+      const neu = w.map((e, i) => (rand[i] ? null : falte.map((q) => { let s = 0; for (const j of nachbar[i]) s += w[j][q]; return (e[q] + s / nachbar[i].size) / 2; })));
+      neu.forEach((v, i) => { if (v) falte.forEach((q, j) => { w[i][q] = v[j]; }); });
+    }
+    for (let m = 0; m < mal; m++) {
+      const neu = w.map((e, i) => {
+        if (rand[i]) return null;
+        const n = nachbar[i].size;
+        return felder.map((q) => { let s = 0; for (const j of nachbar[i]) s += w[j][q]; return (e[q] + s / n) / 2; });
+      });
+      neu.forEach((v, i) => {
+        if (!v) return;
+        felder.forEach((q, j) => { w[i][q] = v[j]; });
+        const n = norm([w[i][0] === 0 ? 0 : v[0], v[1], v[2]]);
+        w[i][3] = n[0]; w[i][4] = n[1]; w[i][5] = n[2];
+      });
+    }
+  }
+
+  // Ein Netz ueber einen Quader. weg(p): Ecke gehoert zu einem feineren Netz
+  function netz(lo, hi, h, weg) {
+    const N = lo.map((v, i) => Math.ceil((hi[i] - v) / h / 4) * 4), sx = N[0] + 1, sy = N[1] + 1, sz = N[2] + 1;
+    const F = new Float32Array(sx * sy * sz).fill(1), id = (i, j, k) => i + sx * (j + sy * k), B = 4, rho = h * 1.5 * 1.7321;
+    for (let k = 0; k < sz; k += B) for (let j = 0; j < sy; j += B) for (let i = 0; i < sx; i += B) {
+      const cx = lo[0] + (i + 1.5) * h, cy = lo[1] + (j + 1.5) * h, cz = lo[2] + (k + 1.5) * h;
+      const ds = [], cand = nah(teile, cx, cy, cz, 0.12);
+      let D = 1e3;
+      for (const o of cand) { const d = abstand(o, cx, cy, cz); ds.push(d); if (!o.minus) D = Math.min(D, d); }
+      if (D > rho * 1.4 + 0.02) continue;
+      if (cand.some((o, n) => !o.minus && o.b !== 'fuss' && ds[n] < -rho * 1.5)) { // Block liegt ganz im Koerper
+        for (let c = k; c < Math.min(k + B, sz); c++) for (let b = j; b < Math.min(j + B, sy); b++) F.fill(-1, id(i, b, c), id(Math.min(i + B, sx), b, c));
+        continue;
+      }
+      const list = cand.filter((o, n) => ds[n] < Math.max(D, 0) + rho * 2.8 + 0.05);
+      for (let c = k; c < Math.min(k + B, sz); c++) for (let b = j; b < Math.min(j + B, sy); b++) for (let a = i; a < Math.min(i + B, sx); a++) F[id(a, b, c)] = dist(list, lo[0] + a * h, lo[1] + b * h, lo[2] + c * h);
+    }
+    const cell = new Int32Array(sx * sy * sz).fill(-1), pts = [];
+    const E = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]], v = new Float32Array(8);
+    const mitte = Math.abs(lo[0]) < 1e-9;
+    for (let k = 0; k < N[2]; k++) for (let j = 0; j < N[1]; j++) for (let i = 0; i < N[0]; i++) {
+      let neg = 0;
+      for (let n = 0; n < 8; n++) { v[n] = F[id(i + (n & 1), j + ((n >> 1) & 1), k + (n >> 2))]; if (v[n] < 0) neg++; }
+      if (!neg || neg === 8) continue;
+      const s = [0, 0, 0]; let n = 0;
+      for (const [a, b] of E) if ((v[a] < 0) !== (v[b] < 0)) {
+        const t = v[a] / (v[a] - v[b]);
+        for (let q = 0; q < 3; q++) { const u = (a >> q) & 1; s[q] += u + (((b >> q) & 1) - u) * t; }
+        n++;
+      }
+      cell[id(i, j, k)] = pts.length;
+      pts.push([mitte && i === 0 ? 0 : lo[0] + (i + s[0] / n) * h, lo[1] + (j + s[1] / n) * h, lo[2] + (k + s[2] / n) * h]);
+    }
+    const vier = [], quad = (a, b, c, d, flip) => {
+      if (a < 0 || b < 0 || c < 0 || d < 0) return;
+      if (weg && weg(pts[a]) && weg(pts[b]) && weg(pts[c]) && weg(pts[d])) return;
+      vier.push(flip ? [a, d, c, b] : [a, b, c, d]);
+    };
+    for (let k = 0; k < N[2]; k++) for (let j = 0; j < N[1]; j++) for (let i = 0; i < N[0]; i++) {
+      const f = F[id(i, j, k)] < 0;
+      if (j && k && f !== F[id(i + 1, j, k)] < 0) quad(cell[id(i, j - 1, k - 1)], cell[id(i, j, k - 1)], cell[id(i, j, k)], cell[id(i, j - 1, k)], !f);
+      if (i && k && f !== F[id(i, j + 1, k)] < 0) quad(cell[id(i - 1, j, k - 1)], cell[id(i - 1, j, k)], cell[id(i, j, k)], cell[id(i, j, k - 1)], !f);
+      if (i && j && f !== F[id(i, j, k + 1)] < 0) quad(cell[id(i - 1, j - 1, k)], cell[id(i, j - 1, k)], cell[id(i, j, k)], cell[id(i - 1, j, k)], !f);
+    }
+    // Ecken gleichmaessig verteilen (ecke() setzt sie danach wieder genau auf die Oberflaeche), dann je Viereck die kurze Diagonale
+    const nb = pts.map(() => []), rand = new Uint8Array(pts.length), zahl = new Map(), M = pts.length;
+    for (const q of vier) for (let i = 0; i < 4; i++) {
+      const a = q[i], b = q[(i + 1) % 4], key = Math.min(a, b) * M + Math.max(a, b), n = zahl.get(key) || 0;
+      zahl.set(key, n + 1); if (!n) { nb[a].push(b); nb[b].push(a); }
+    }
+    for (const [key, n] of zahl) if (n === 1) { const b = key % M, a = (key - b) / M; if (pts[a][0] > 0 || pts[b][0] > 0) rand[a] = rand[b] = 1; }
+    for (let m = 0; m < 5; m++) {
+      const alt = pts.map((p) => p.slice());
+      nb.forEach((l, i) => {
+        if (!l.length || rand[i]) return;
+        for (let q = alt[i][0] === 0 ? 1 : 0; q < 3; q++) pts[i][q] = (alt[i][q] + l.reduce((s, j) => s + alt[j][q], 0) / l.length) / 2;
+      });
+    }
+    const weite = (a, b) => len(sub(pts[a], pts[b])), tri = [];
+    for (const [a, b, c, d] of vier) if (weite(a, c) <= weite(b, d)) tri.push(a, b, c, a, c, d); else tri.push(a, b, d, b, c, d);
+    // Ecken ausrechnen, linke und gespiegelte rechte Seite anhaengen
+    const neu = new Int32Array(pts.length).fill(-1), basis = V.length / WERTE, werte = [];
+    for (const t of tri) if (neu[t] < 0) { neu[t] = werte.length; werte.push(ecke(pts[t])); }
+    glaette(werte, tri.map((t) => neu[t]));
+    for (const w of werte) V.push(...w);
+    for (const w of werte) { const q = w.slice(); q[0] = -q[0]; q[3] = -q[3]; q[9] = -1; V.push(...q); }
+    for (let t = 0; t < tri.length; t += 3) {
+      const [a, b, c] = [neu[tri[t]], neu[tri[t + 1]], neu[tri[t + 2]]].map((x) => x + basis);
+      I.push(a, b, c, a + werte.length, c + werte.length, b + werte.length);
+    }
+  }
+
+  const down = (f) => mul(f.Y, -1);
+  const eKnie = [pose.unter.o, norm(add(down(pose.ober), down(pose.unter)))], eFuss = [pose.fuss.o, norm(add(down(pose.unter), down(pose.fuss)))];
+  const rumpfkern = teile.filter((o) => o.g === 0 && !o.m && o.b === 'rumpf'), beinkern = teile.filter((o) => o.g === 1 && !o.m);
+
+  function ecke(p) {
+    const da = nah(teile, ...p, 0.14).map((o) => [o, abstand(o, ...p)]), weit = da.filter((q) => q[1] < 0.13).map((q) => q[0]), eng = da.filter((q) => q[1] < 0.05).map((q) => q[0]), ep = 0.003, D = (q) => dist(eng, q[0], q[1], q[2]);
+    const grad = (q) => { let g = [0, 0, 0]; for (const t of [[1, -1, -1], [-1, -1, 1], [-1, 1, -1], [1, 1, 1]]) g = add(g, mul(t, D(add(q, mul(t, ep))))); return norm(g); };
+    const m0 = p[0] === 0, eben = (n) => (m0 ? norm([0, n[1], n[2]]) : n);
+    let n = eben(grad(p));
+    for (let i = 0; i < 2; i++) p = sub(p, mul(n, clamp(D(p), -0.006, 0.006)));
+    n = eben(grad(p));
+    // Naechster Muskel, naechster anderer Muskel(kopf), naechster Nichtmuskel
+    let d1 = 1e3, d2 = 1e3, t1 = '', rumpf = 1e3, arm = 1e3, rest = 1e3, schuh = 1e3;
+    const ziel = targets.map(() => 1e3), andere = targets.map(() => 1e3);
+    for (const o of eng) {
+      if (o.minus) continue;
+      const d = abstand(o, ...p);
+      if (o.g === 2) arm = Math.min(arm, d); else rest = Math.min(rest, d);
+      if (o.art === 'schuh') { schuh = Math.min(schuh, d); continue; }
+      targets.forEach((t, i) => { if (o.m === t) ziel[i] = Math.min(ziel[i], d); else andere[i] = Math.min(andere[i], o.m ? d : d + 0.003); });
+      if (!o.m) rumpf = Math.min(rumpf, d);
+      else if (o.teil === t1) d1 = Math.min(d1, d);
+      else if (d < d1) { d2 = d1; d1 = d; t1 = o.teil; } else d2 = Math.min(d2, d);
+    }
+    // Gewichte der Beinknochen
+    let ober = 0, unter = 0, fuss = 0;
+    if (arm > rest - 0.002) {
+      const kern = (l) => l.reduce((m, o) => Math.min(m, abstand(o, ...p)), 1e3), hip = smooth(-0.05, 0.05, kern(rumpfkern) - kern(beinkern));
+      const kn = smooth(-0.05, 0.05, dot(sub(p, eKnie[0]), eKnie[1])), an = smooth(-0.03, 0.03, dot(sub(p, eFuss[0]), eFuss[1]));
+      ober = hip * (1 - kn); unter = hip * kn * (1 - an); fuss = hip * kn * an;
+    }
+    const feld = targets.map((t, i) => (ziel[i] > 100 ? -1 : clamp((andere[i] - ziel[i]) / 0.014, -1, 1)));
+    let ao = 0;
+    for (const [s, w] of [[0.01, 0.9], [0.025, 0.8], [0.055, 0.6], [0.1, 0.4]]) ao += Math.max(0, s - dist(weit, p[0] + n[0] * s, p[1] + n[1] * s, p[2] + n[2] * s)) / s * w;
+    // Furche: 0 genau zwischen zwei Muskeln, 1 auf dem Muskelbauch; tief unter der Oberflaeche zaehlt sie nicht
+    const furche = 1 - (1 - smooth(0, 0.014, d2 - d1)) * (1 - smooth(0.008, 0.02, d1));
+    return [...p, ...n, ober, unter, fuss, 1, ...feld, furche, clamp(1 - ao * 0.42, 0.2), clamp((Math.min(rumpf, d1) - schuh) / 0.004, -1, 1)];
+  }
+
+  // Grenzen aus der Haltung: grobes Netz fuer den Koerper, feine Netze fuer Kopf und Hand
+  const kiste = (l, r) => [0, 1, 2].map((q) => Math.min(...l.map((o) => o.mitte[q] - o.R)) - r).concat([0, 1, 2].map((q) => Math.max(...l.map((o) => o.mitte[q] + o.R)) + r));
+  const alle = kiste(teile, 0.01), kopf = kiste(teile.filter((o) => o.b === 'kopf'), 0.04), hand = kiste(teile.filter((o) => o.b === 'hand' && !o.m && o.R < 0.08), 0.012);
+  const inKopf = (p) => kopfHoehe(p) > 1.6 && p[0] < 0.12;
+  const naechst = (p, arm) => teile.reduce((m, o) => ((o.g === 2) === arm ? Math.min(m, abstand(o, ...p)) : m), 1e3);
+  const inHand = (p) => handHoehe(p) < 0.905 && [0, 1, 2].every((q) => p[q] > hand[q] && p[q] < hand[q + 3]) && naechst(p, true) < naechst(p, false);
+  netz([0, alle[1], alle[2]], [alle[3], alle[4], alle[5]], 0.0085, (p) => inKopf(p) || inHand(p));
+  netz([0, kopf[1], kopf[2]], [kopf[3], kopf[4], kopf[5]], 0.0045, (p) => !inKopf(p) || kopfHoehe(p) < 1.595);
+  netz([hand[0], hand[1], hand[2]], [hand[3], hand[4], hand[5]], 0.0045, (p) => !inHand(p));
+  return { V: new Float32Array(V), I: new Uint32Array(I), stride: WERTE };
+}

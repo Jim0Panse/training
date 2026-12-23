@@ -427,6 +427,12 @@ function snapshot() {
   // Einmalige Bewegungen (Diagramm zeichnet sich, Kachel fuellt sich, Muskeln atmen) spielen im Abzug nicht
   // noch einmal: Solche Elemente nennen ihre Klassen dafuer in data-once
   el.querySelectorAll('[data-once]').forEach((n) => { n.classList.remove(...n.dataset.once.split(' ')); n.removeAttribute('data-once'); });
+  // Leinwaende (3D-Uebungsfigur) kopiert cloneNode leer. Auf „abzug“ zeichnet die Figur sofort neu, danach ist ihr Bild lesbar
+  const copies = el.querySelectorAll('canvas');
+  viewEl.querySelectorAll('canvas').forEach((c, i) => {
+    c.dispatchEvent(new Event('abzug'));
+    try { copies[i].getContext('2d').drawImage(c, 0, 0); } catch (e) { /* dann bleibt die Flaeche leer */ }
+  });
   const offs = [];
   viewEl.querySelectorAll('*').forEach((n, i) => { if (n.scrollTop || n.scrollLeft) offs.push([i, n.scrollTop, n.scrollLeft]); });
   const bar = document.getElementById('tabbar');

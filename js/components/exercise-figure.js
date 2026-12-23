@@ -1,0 +1,154 @@
+// 3D-Animation einer Uebung auf der Uebungsseite: Figur mit Muskelrelief, Geraet, Ablauf, Anspannung der Muskeln und
+// hinter dem i die Ausfuehrung. Bisher gibt es sie fuer die Beinpresse; eine weitere Uebung braucht eine Datei wie
+// js/figure/beinpresse.js und einen Eintrag in MODULES. Gezeichnet wird mit eigenem WebGL (js/figure/), das Netz der
+// Figur rechnet ein Worker, einmal je Uebung.
+//
+// exerciseFigure(id) -> { node, destroy } oder null. node bleibt beim Neuzeichnen der Seite dasselbe Element,
+// darum laeuft die Bewegung weiter und es entsteht nur ein WebGL-Kontext.
+
+import { el, esc } from '../lib/dom.js';
+import { icon } from '../lib/icons.js';
+import { isDark } from '../lib/theme.js';
+import { accent, toRGB, toHex, mix, DEFAULT_ACCENT } from '../lib/skin.js';
+
+const MODULES = { beinpresse: () => import('../figure/beinpresse.js') };
+
+// haupt/neben: arbeitender Muskel, ruhe: derselbe fast entspannt. geraet: Rahmen, Stahl, Polster, Platte, Gewicht, Gummi, Nabe
+const FARBEN = {
+  hell: { haut: '#CFC3B6', schuh: '#3A332E', haupt: '#FF5F0F', ruhe: '#F0A67B', neben: '#FF9E57', boden: '#4A2A14', bodenKraft: 0.42, sonne: [0.62, 1, 0.22], geraet: ['#4B4642', '#C9C5C0', '#2B2623', '#6A645E', '#36312E', '#1C1917', '#B9B4AE'] },
+  dunkel: { haut: '#BDB1A5', schuh: '#5A514A', haupt: '#FF6A1A', ruhe: '#D98A58', neben: '#FF9E57', boden: '#000000', bodenKraft: 0.75, sonne: [0.62, 1, 0.22], geraet: ['#5C5650', '#CFCAC4', '#3A332F', '#7A736C', '#49433E', '#2A2623', '#C4BEB7'] },
+};
+/** Farben zu Schema und Hauptfarbe (Orange ist von Hand abgestimmt) */
+function palette() {
+  const p = FARBEN[isDark() ? 'dunkel' : 'hell'], a = accent();
+  if (a === DEFAULT_ACCENT) return p;
+  const c = toRGB(a), w = [255, 255, 255];
+  return { ...p, haupt: toHex(c), neben: toHex(mix(c, w, 0.35)), ruhe: toHex(mix(c, w, 0.45)) };
+}
+
+const cache = {}; // Netz je Uebung
+function mesh(id) {
+  cache[id] = cache[id] || new Promise((ok, fail) => {
+    const w = new Worker(new URL('../figure/worker.js', import.meta.url), { type: 'module' });
+    w.onmessage = ({ data }) => { w.terminate(); if (data.fehler) fail(new Error(data.fehler)); else ok(data.koerper); };
+    w.onerror = (e) => { w.terminate(); fail(new Error(e.message || 'Worker')); };
+    w.postMessage(id);
+  });
+  cache[id].catch(() => { delete cache[id]; });
+  return cache[id];
+}
+
+let howto = false; // Erklaerung hinter dem i, bleibt offen, solange die App laeuft
+const NS = 'http://www.w3.org/2000/svg';
+
+export function exerciseFigure(id) {
+  if (!Object.hasOwn(MODULES, id)) return null;
+  const node = el(`<section class="card exfig">
+      <div class="exfig-stage"><canvas tabindex="0" role="img" aria-label="Animation der Übung. Ziehen dreht die Ansicht."></canvas>
+        <svg class="exfig-lines" aria-hidden="true"></svg>
+        <div class="exfig-wait">Figur wird aufgebaut</div>
+        <button type="button" class="exfig-play" aria-label="Anhalten"></button></div>
+      <div class="exfig-beat" aria-hidden="true"><i></i></div>
+      <div class="exfig-head"><strong></strong>
+        <button class="info-btn" type="button" data-exfig-info aria-controls="exfig-howto" aria-label="So führst du die Übung aus">${icon('info')}</button></div>
+      <p class="exfig-text"></p>
+      <div class="info-fold" id="exfig-howto"><div class="info-fold-in"><div class="exfig-howto"></div></div></div>
+      <dl class="exfig-load"></dl>
+    </section>`);
+  const $ = (s) => node.querySelector(s);
+  const stage = $('.exfig-stage'), canvas = $('canvas'), svg = $('.exfig-lines'), play = $('.exfig-play'), info = $('[data-exfig-info]'), fold = $('.info-fold');
+  const title = $('.exfig-head strong'), text = $('.exfig-text'), beat = $('.exfig-beat i');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const s = { t: reduced ? 1.9 : 0, run: !reduced, seen: false, dirty: true, turn: 0, tilt: null, time: 0, phase: '', dead: false };
+  let U, stageGL, daten, labels = [], bars = [], raf = 0, last = 0;
+
+  const showPlay = () => { play.innerHTML = icon(s.run ? 'pause' : 'play'); play.setAttribute('aria-label', s.run ? 'Anhalten' : 'Abspielen'); };
+  const showInfo = () => { info.classList.toggle('on', howto); info.setAttribute('aria-expanded', howto); fold.classList.toggle('open', howto); fold.inert = !howto; };
+  showPlay();
+  showInfo();
+  play.onclick = () => { s.run = !s.run; showPlay(); };
+  info.onclick = () => { howto = !howto; showInfo(); };
+
+  function open() { stageGL = new daten.Buehne(canvas, { ...daten, kamera: U.KAMERA }); }
+
+  function paint(dt) {
+    if (!stageGL || !s.seen || (!s.run && !s.dirty) || !node.isConnected || stageGL.gl.isContextLost()) return;
+    s.dirty = false;
+    if (s.run) { s.t += dt; s.time += dt; }
+    const st = U.ablauf(s.t);
+    stageGL.az = U.KAMERA.az + s.turn + (s.turn ? 0 : Math.sin(s.time * 0.42) * U.KAMERA.schwenk);
+    stageGL.el = s.tilt ?? U.KAMERA.el;
+    const r = stageGL.zeichne(st, palette());
+    if (!r) return;
+    if (st.phase !== s.phase) { s.phase = st.phase; title.textContent = U.PHASEN[st.phase].titel; text.textContent = U.PHASEN[st.phase].text; }
+    beat.style.transform = `translateX(${st.anteil * 100}%)`;
+    bars.forEach((b, i) => { b.style.transform = `scaleX(${st.act[i]})`; });
+    for (const { box, m, line, dot } of labels) {
+      const p = r.knochenpunkt(m.b, m.p), x0 = box.offsetLeft, y0 = box.offsetTop, w = box.offsetWidth, h = box.offsetHeight;
+      const x = Math.max(x0 + 8, Math.min(x0 + w - 8, p[0])), y = p[1] > y0 + h ? y0 + h + 2 : p[1] < y0 ? y0 - 2 : y0 + h / 2;
+      line.setAttribute('d', `M${x.toFixed(1)},${y.toFixed(1)}L${p[0].toFixed(1)},${p[1].toFixed(1)}`);
+      dot.setAttribute('cx', p[0].toFixed(1)); dot.setAttribute('cy', p[1].toFixed(1));
+    }
+  }
+  const loop = (t) => { raf = requestAnimationFrame(loop); const dt = Math.min(0.05, (t - last) / 1000); last = t; paint(dt); };
+
+  // Waagerecht ziehen dreht, senkrecht scrollt die Seite (touch-action: pan-y)
+  let pull = null;
+  canvas.onpointerdown = (e) => { pull = { x: e.clientX, y: e.clientY, turn: s.turn, tilt: stageGL ? stageGL.el : 0 }; try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* egal */ } };
+  canvas.onpointermove = (e) => {
+    if (!pull) return;
+    s.turn = pull.turn + (e.clientX - pull.x) * 0.45 || 0.01;
+    if (e.pointerType === 'mouse') s.tilt = Math.max(2, Math.min(60, pull.tilt + (e.clientY - pull.y) * 0.3));
+    s.dirty = true;
+  };
+  canvas.onpointerup = canvas.onpointercancel = () => { pull = null; };
+  canvas.onkeydown = (e) => { const d = { ArrowLeft: -10, ArrowRight: 10 }[e.key]; if (d) { s.turn += d; s.dirty = true; e.preventDefault(); } };
+  // iOS nimmt WebGL im Hintergrund manchmal weg: danach neu aufbauen
+  canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
+  canvas.addEventListener('webglcontextrestored', () => { if (!s.dead && daten) { open(); s.dirty = true; } });
+  canvas.addEventListener('abzug', () => { s.dirty = true; paint(0); }); // router.js kopiert das Bild fuer das Zurueckwischen
+  const seen = new IntersectionObserver((l) => { s.seen = l[l.length - 1].isIntersecting; s.dirty = true; });
+  const redraw = () => { s.dirty = true; };
+  const size = new ResizeObserver(redraw), theme = new MutationObserver(redraw);
+  seen.observe(stage); size.observe(stage); theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+  (async () => {
+    try {
+      U = await MODULES[id]();
+      const E = U.ERKLAERUNG;
+      $('.exfig-howto').innerHTML = `<h3>Ausführung</h3><ol>${E.ausfuehrung.map((x) => `<li>${esc(x)}</li>`).join('')}</ol><h3>Darauf achten</h3><ul>${E.achten.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
+      $('.exfig-load').innerHTML = U.MUSKELN.map((m) => `<dt>${esc(m.name)}</dt><dd class="${m.art === 'Hauptmuskel' ? '' : 'sec'}"><i></i></dd>`).join('')
+        + `<dt>Gerät</dt><dd class="plain">${esc(U.GERAET)}</dd>`;
+      bars = [...node.querySelectorAll('.exfig-load i')];
+      const st = U.ablauf(s.t);
+      title.textContent = U.PHASEN[st.phase].titel; text.textContent = U.PHASEN[st.phase].text;
+      const [{ Buehne }, { FAULTIER }, koerper] = await Promise.all([import('../figure/render.js'), import('../figure/faultier.js'), mesh(id)]);
+      if (s.dead) return;
+      daten = { Buehne, koerper, geraet: U.geraet(), ruhe: U.pose(U.REST), pose: U.pose, schlitten: U.sledAt, logo: U.LOGO && { ...U.LOGO, bild: FAULTIER }, neu: () => { s.dirty = true; } };
+      open();
+      labels = U.MUSKELN.filter((m) => m.art === 'Hauptmuskel').map((m, i) => {
+        const box = el(`<div class="exfig-label m${i}">${esc(m.name)}<small>${esc(m.art)}</small></div>`);
+        const line = document.createElementNS(NS, 'path'), dot = document.createElementNS(NS, 'circle');
+        dot.setAttribute('r', 3); svg.append(line, dot); stage.append(box);
+        return { box, m, line, dot };
+      });
+      stage.classList.add('ready');
+      last = performance.now();
+      raf = requestAnimationFrame(loop);
+    } catch (e) {
+      console.error(e);
+      $('.exfig-wait').textContent = 'Die Animation lässt sich hier nicht anzeigen.';
+      play.hidden = true;
+    }
+  })();
+
+  return {
+    node,
+    destroy() {
+      s.dead = true;
+      cancelAnimationFrame(raf);
+      seen.disconnect(); size.disconnect(); theme.disconnect();
+      if (stageGL) { const x = stageGL.gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); }
+    },
+  };
+}

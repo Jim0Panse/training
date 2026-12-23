@@ -5,6 +5,7 @@ import * as db from '../db.js';
 import { topbar } from '../components/header.js';
 import { bodyMapHTML } from '../components/body-map.js';
 import { lineChart } from '../components/chart.js';
+import { exerciseFigure } from '../components/exercise-figure.js';
 import { sloth } from '../components/sloth.js';
 import { muscleName } from '../data/muscles.js';
 import { CATEGORIES, EQUIPMENT, TRACKING } from '../data/exercises.js';
@@ -87,6 +88,7 @@ function chartSpec(ex, series) {
 export function render(root, { id }) {
   root.classList.add('has-topbar');
   let chart = null;
+  const figure = exerciseFigure(id); // 3D-Muster, bleibt beim Neuzeichnen dasselbe Element
 
   const draw = () => {
     if (chart) { chart.destroy(); chart = null; }
@@ -114,6 +116,7 @@ export function render(root, { id }) {
           ${ex.archived ? '<span class="chip-sm chip-warn">Archiviert</span>' : ''}
         </div>
       </header>
+      ${figure ? '<div data-figure></div>' : ''}
 
       ${ex.effect ? `<section class="card ex-effect">
         <div class="field-label">Wirkung</div><p class="mt-2">${esc(ex.effect)}</p>
@@ -163,6 +166,9 @@ export function render(root, { id }) {
 
       ${ex.archived ? `<button class="btn btn-text mt-24" data-restore>${icon('repeat')}Wiederherstellen</button>` : ''}`;
 
+    const slot = root.querySelector('[data-figure]');
+    if (slot) slot.replaceWith(figure.node);
+
     const host = root.querySelector('#ex-chart');
     if (host) {
       chart = lineChart(host, {
@@ -183,5 +189,5 @@ export function render(root, { id }) {
     }),
     db.subscribe(() => { if (db.exercise(id)) draw(); }),
   ];
-  return () => { offs.forEach((f) => f()); if (chart) chart.destroy(); };
+  return () => { offs.forEach((f) => f()); if (chart) chart.destroy(); if (figure) figure.destroy(); };
 }

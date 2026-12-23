@@ -868,6 +868,42 @@ html[data-theme="light"] {
 .ex-muscles { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 16px; align-items: center; }
 .ex-fig .body-map { gap: 2px; }
 .ex-muscle-text { font-size: 15px; font-weight: 550; }
+
+/* 3D-Animation der Uebung (components/exercise-figure.js) */
+.exfig { padding: 0 0 16px; margin-bottom: 12px; overflow: hidden; }
+.exfig-stage { position: relative; aspect-ratio: 1 / .92; }
+.exfig-stage canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; opacity: 0; transition: opacity 300ms; }
+.exfig-stage.ready canvas { opacity: 1; }
+.exfig-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; color: var(--text); }
+.exfig-lines path { fill: none; stroke: currentColor; stroke-width: 1.25; opacity: .7; }
+.exfig-lines circle { fill: currentColor; }
+.exfig-wait { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--text-2); font-size: 15px; pointer-events: none; }
+.ready .exfig-wait { display: none; }
+.exfig-label { position: absolute; pointer-events: none; font-size: 14px; line-height: 1.15; font-weight: 650; white-space: nowrap; }
+.exfig-label small { display: block; font-size: 13px; font-weight: 450; color: var(--text-2); }
+.exfig-label.m0 { right: 16px; top: 14px; }
+.exfig-label.m1 { left: 16px; bottom: 12px; }
+.exfig-play { position: absolute; right: 10px; bottom: 8px; width: 44px; height: 44px; border: 0; padding: 0; border-radius: 50%; display: grid; place-items: center; background: var(--accent-fill); color: var(--on-accent); }
+.exfig-play svg { width: 22px; height: 22px; }
+.exfig-beat { position: relative; height: 4px; margin: 10px 16px 0; border-radius: 2px; overflow: hidden; background: var(--fill); }
+.exfig-beat i { position: absolute; inset: 0; }
+.exfig-beat i::before { content: ""; position: absolute; left: -14px; width: 14px; height: 4px; border-radius: 2px; background: var(--gym); }
+.exfig-head { display: flex; align-items: center; justify-content: space-between; margin: 14px 16px 0; min-height: 26px; }
+.exfig-head strong { font-size: 19px; }
+.exfig-text { margin: 4px 16px 0; min-height: 61px; font-size: 15px; line-height: 1.35; color: var(--text-2); } /* drei Zeilen, damit beim Phasenwechsel nichts springt */
+.exfig-howto { margin: 12px 16px 0; padding: 14px 0; font-size: 15px; line-height: 1.4; box-shadow: inset 0 1px 0 var(--line), inset 0 -1px 0 var(--line); }
+.exfig-howto h3 { margin: 0 0 6px; font-size: 15px; font-weight: 650; }
+.exfig-howto :is(ol, ul) { margin: 0; padding: 0 0 0 20px; }
+.exfig-howto ol { margin-bottom: 14px; }
+.exfig-howto ol { list-style: decimal; } .exfig-howto ul { list-style: disc; }
+.exfig-howto li { padding-left: 4px; } .exfig-howto li + li { margin-top: 6px; }
+.exfig-howto li::marker { color: var(--accent); font-weight: 600; }
+.exfig-load { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 14px; align-items: center; margin: 12px 16px 0; font-size: 15px; }
+.exfig-load dt { font-weight: 600; }
+.exfig-load dd { margin: 0; height: 8px; border-radius: 4px; overflow: hidden; background: var(--fill); }
+.exfig-load dd i { display: block; height: 100%; border-radius: 4px; background: var(--gym); transform-origin: 0 50%; }
+.exfig-load dd.sec i { opacity: .6; }
+.exfig-load dd.plain { height: auto; overflow: visible; background: none; }
 .stat-tile { display: flex; flex-direction: column; padding: 14px; }
 .stat-tile .card-sub { font-size: 13px; margin: 0; }
 .stat-tile .big-md { font-size: 28px; margin-top: auto; padding-top: 8px; }

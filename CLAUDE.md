@@ -106,6 +106,12 @@ A hash router that never creates browser-history entries, so iOS offers no swipe
 - **Finishing a workout** goes through `closeSession()` in `lib/workout.js`. The arrow in the summary calls `reopenWorkout()`, which brings back the open sets from sessionStorage and counts the time since the end as a pause. `autoFinish()` ends a workout after 2 hours without any action (`activeAt`, last `doneAt`) at its last checked set; paused workouts and ones without a checked set stay open. `app.js` checks at start, on return to the app and every minute.
 - **Rolling numbers** (`lib/roll.js`): mark a value with `data-roll="key"` and redraw through `rollSwap(box, draw)`; changed digits roll like an odometer. `countUp()` counts the summary's figures up.
 - **Backup** (`lib/backup.js`): JSON export and import.
+- **Exercise animation** (`components/exercise-figure.js`, `js/figure/`): a 3D figure in our own WebGL 2 shows the exercise on its page. So far only `beinpresse`, the template for all others; a new exercise needs a file like `js/figure/beinpresse.js` and an entry in `MODULES`.
+  - The body is described in `js/figure/anatomie.js`: strands (`s`), ellipsoids (`e`) and, for the flat trunk muscles, plates with an outline on the unrolled trunk (`p`). `koerper.js` turns it into a mesh once per exercise, in a worker (1–2 s).
+  - Every muscle ID of the app must light up in the right shape, split as in `js/data/body-shapes.js`.
+  - The user wants the figure neutral: one colour, facial forms only hinted at, muscles as soft contours. No fibres, skin tones or hair, and nothing that looks like ribs.
+  - The trunk is one rigid bone so far; exercises that bend it need a spine first.
+  - `router.js` sends `abzug` to a canvas before it copies the page for the swipe-back, so the figure redraws and can be copied.
 - **Share image** (`components/share-sheet.js`, `lib/share-image.js`): „Teilen“ in the summary and in the workout detail turns a workout into a 1080 × 1920 PNG, in two designs.
   - `hantel` is the app logo loaded with the workout: one plate per exercise, height = heaviest set, thickness = number of sets, gold = record. `muskeln` shows both body figures.
   - The image is an SVG string drawn to a canvas, so CSS does not reach it: colours stand in the SVG, the sloth comes from `slothArt()` and the figures from `figureArt()`. Keep text between y 170 and 1780, where Instagram and WhatsApp put no controls.

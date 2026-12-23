@@ -1,0 +1,184 @@
+// WebGL-2-Zeichner fuer die Uebungsfigur: Figur mit Muskelrelief und Geraet in weichem Studiolicht.
+import { matMul, lookAt, persp, orthoM, project, delta, mirrorM, toWorld, add, mul, norm } from './mathe.js';
+
+const HEAD = '#version 300 es\nprecision highp float;precision highp int;precision highp sampler2DShadow;\n';
+const VS_KOERPER = `${HEAD}
+layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec3 aW;layout(location=3) in float aS;
+layout(location=4) in vec3 aF;layout(location=5) in vec3 aE;
+uniform mat4 uVP,uL,uB[6];uniform vec3 uKurz;
+out vec3 vP,vN,vF,vE;out vec4 vL;invariant gl_Position;
+void main(){
+  vec3 m=smoothstep(vec3(0.),vec3(1.),aF);
+  vec4 q=vec4(aP+aN*dot(m,uKurz),1.);            // arbeitende Muskeln schwellen an
+  int o=aS<0.?3:0;float r=1.-aW.x-aW.y-aW.z;
+  vec4 w=q*r+uB[o]*q*aW.x+uB[o+1]*q*aW.y+uB[o+2]*q*aW.z;
+  vec3 n=aN*r+mat3(uB[o])*aN*aW.x+mat3(uB[o+1])*aN*aW.y+mat3(uB[o+2])*aN*aW.z;
+  vP=w.xyz;vN=normalize(n);vF=aF;vE=aE;vL=uL*vec4(vP+vN*.01,1.);gl_Position=uVP*vec4(vP,1.);
+}`;
+const VS_GERAET = `${HEAD}
+layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in float aM;
+uniform mat4 uVP,uL;uniform vec3 uO;out vec3 vP,vN;out vec4 vL;flat out int vM;
+void main(){vP=aP+uO;vN=aN;vM=int(aM+.5);vL=uL*vec4(vP+vN*.012,1.);gl_Position=uVP*vec4(vP,1.);}`;
+const LICHT = `
+uniform sampler2DShadow uSch;uniform vec3 uSonne,uAuge;
+float schatten(vec4 l,float weich){vec3 c=l.xyz/l.w*.5+.5;if(c.z>1.||any(lessThan(c.xy,vec2(0.)))||any(greaterThan(c.xy,vec2(1.))))return 1.;
+  float s=0.;float a=6.2831*fract(sin(dot(gl_FragCoord.xy,vec2(12.98,78.23)))*43758.5);mat2 R=mat2(cos(a),sin(a),-sin(a),cos(a));
+  for(int i=0;i<12;i++){float t=float(i)*2.399;float r=sqrt((float(i)+.5)/12.);s+=texture(uSch,vec3(c.xy+R*vec2(cos(t),sin(t))*r*weich,c.z-.002));}return s/12.;}
+vec3 ton(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}
+vec3 lin(vec3 c){return pow(c,vec3(2.2));}`;
+const FS_KOERPER = `${HEAD}
+in vec3 vP,vN,vF,vE;in vec4 vL;out vec4 aus;
+uniform vec3 uHaut,uSchuh,uHaupt,uRuhe,uNeben,uAct;uniform bool uDurch;
+${LICHT}
+void main(){
+  vec3 N=normalize(vN),V=normalize(uAuge-vP);if(dot(N,V)<0.)N=normalize(N-V*dot(N,V)*1.02);
+  vec3 m=smoothstep(vec3(-.12),vec3(.3),vF);float sum=m.x+m.y+m.z,ges=min(1.,sum); // Farbe laeuft am Rand weich aus
+  float act=dot(m,uAct)/max(1e-3,sum),haupt=min(1.,(m.x+m.y)/max(1e-3,sum));
+  if(uDurch){float a=(.3+.3*act)*smoothstep(.3,.7,ges);aus=vec4(mix(uNeben,uHaupt,haupt)*a*.8,a*.8);return;} // Muskel hinter dem Geraet
+  float schuh=clamp(vE.z/max(fwidth(vE.z),1e-4)+.5,0.,1.),furche=vE.x,ao=vE.y;
+  float ndl=dot(N,uSonne),ndv=clamp(dot(N,V),0.,1.);
+  float s=mix(1.,schatten(vL,.0055),smoothstep(-.02,.3,ndl)); // am Schattenrand zaehlt die Rundung, nicht das grobe Netz
+  vec3 b=mix(lin(uHaut),mix(lin(uRuhe),lin(mix(uNeben,uHaupt,haupt)),smoothstep(.1,.85,act)),ges);
+  b*=mix(mix(.62,.58,ges),1.,furche);
+  b=mix(b,lin(uSchuh),schuh);
+  float w=max(0.,(ndl+.18)/1.18),key=w*w*s;
+  vec3 l=vec3(1.,.95,.88)*key*1.05+mix(vec3(.3,.25,.21),vec3(.62,.63,.66),N.y*.5+.5)*.62*ao;
+  vec3 H=normalize(uSonne+V);
+  vec3 c=b*l+pow(max(0.,dot(N,H)),26.)*.13*s+pow(1.-ndv,3.)*.15*ao*vec3(1.,.93,.85);
+  c+=b*ges*act*act*.38;
+  aus=vec4(ton(c),1.);
+}`;
+const FS_GERAET = `${HEAD}
+in vec3 vP,vN;in vec4 vL;flat in int vM;out vec4 aus;uniform vec3 uFarbe[7],uO;uniform vec4 uLogoOrt;uniform sampler2D uLogo;
+${LICHT}
+void main(){
+  vec3 N=normalize(vN),V=normalize(uAuge-vP);if(dot(N,V)<0.)N=-N;
+  float ndl=dot(N,uSonne),ndv=clamp(dot(N,V),0.,1.);bool st=vM==1||vM==6;vec3 b=lin(uFarbe[vM]);
+  // Faultier auf der Aussenseite der Gewichtsscheiben, Ton in Ton (ohne Bild ist uLogoOrt.w = 0)
+  vec3 q=vP-uO;vec2 d=vec2(q.x>0.?uLogoOrt.z-q.z:q.z-uLogoOrt.z,uLogoOrt.y-q.y)/max(uLogoOrt.w,1e-3);
+  vec4 bild=texture(uLogo,d*.5+.5);float hell=dot(bild.rgb,vec3(.3,.59,.11)); // Bild mit vormultipliziertem Alpha
+  if(vM==4&&uLogoOrt.w>0.&&abs(q.x)>uLogoOrt.x&&abs(vN.x)>.9)b=b*(1.-bild.a*.45)+lin(uFarbe[1])*hell*hell*.75;
+  vec3 H=normalize(uSonne+V);float s=schatten(vL,.006),bod=.55+.45*smoothstep(0.,.5,vP.y);
+  vec3 l=vec3(1.,.95,.88)*max(0.,ndl)*s*1.02+mix(vec3(.3,.25,.21),vec3(.62,.63,.66),N.y*.5+.5)*.6*bod;
+  float gl=vM==2?14.:st?70.:34.,ks=vM==2?.08:st?.7:.16;
+  vec3 R=reflect(-V,N),um=mix(vec3(.16,.13,.11),vec3(.95,.92,.88),smoothstep(-.15,.55,R.y+R.x*.25));
+  aus=vec4(ton(b*l+pow(max(0.,dot(N,H)),gl)*ks*s+(st?um*b*.75:um*(.02+.1*pow(1.-ndv,4.)))),1.);
+}`;
+const VS_BODEN = `${HEAD}layout(location=0) in vec2 aP;uniform mat4 uVP,uL;out vec3 vP;out vec4 vL;void main(){vP=vec3(aP.x,0.,aP.y+.2);vL=uL*vec4(vP,1.);gl_Position=uVP*vec4(vP,1.);}`;
+const FS_BODEN = `${HEAD}in vec3 vP;in vec4 vL;out vec4 aus;uniform vec3 uBoden;uniform float uKraft;${LICHT}
+void main(){float s=1.-schatten(vL,.012),d=length(vP.xz-vec2(0.,.2));vec2 e=vec2(vP.x/.55,(vP.z-.2)/1.2);
+  float nah=exp(-dot(e,e)*1.6)*.35,a=(s*(1.-nah)+nah)*uKraft*(1.-smoothstep(1.3,2.2,d));aus=vec4(uBoden*a,a);}`;
+const FS_TIEFE = `${HEAD}void main(){}`;
+
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+
+export class Buehne {
+  /** daten: { koerper, geraet, ruhe, pose(k), schlitten(k), kamera } */
+  constructor(canvas, daten) {
+    this.c = canvas; this.d = daten; this.az = daten.kamera.az; this.el = daten.kamera.el;
+    const gl = this.gl = canvas.getContext('webgl2', { antialias: true, alpha: true, stencil: true, premultipliedAlpha: true });
+    if (!gl) throw new Error('WebGL 2 fehlt');
+    const prog = (v, f) => {
+      const p = gl.createProgram();
+      for (const [t, q] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) {
+        const o = gl.createShader(t); gl.shaderSource(o, q); gl.compileShader(o);
+        if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o));
+        gl.attachShader(p, o);
+      }
+      gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+      const u = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name.replace('[0]', ''); u[n] = gl.getUniformLocation(p, n); }
+      return { p, u };
+    };
+    this.pK = prog(VS_KOERPER, FS_KOERPER); this.pG = prog(VS_GERAET, FS_GERAET); this.pB = prog(VS_BODEN, FS_BODEN);
+    this.tK = prog(VS_KOERPER, FS_TIEFE); this.tG = prog(VS_GERAET, FS_TIEFE);
+    const vao = (m, sizes) => {
+      const a = gl.createVertexArray(); gl.bindVertexArray(a);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, m.V, gl.STATIC_DRAW);
+      let o = 0; sizes.forEach((n, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, m.stride * 4, o * 4); o += n; });
+      if (m.I) { gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.I, gl.STATIC_DRAW); }
+      return { a, n: m.I ? m.I.length : 0 };
+    };
+    this.vK = vao(daten.koerper, [3, 3, 3, 1, 3, 3]);
+    this.vF = vao(daten.geraet.fest, [3, 3, 1]); this.vS = vao(daten.geraet.schlitten, [3, 3, 1]);
+    this.vB = vao({ V: new Float32Array([-2.5, -2.5, 2.5, -2.5, -2.5, 2.5, 2.5, 2.5]), stride: 2 }, [2]);
+    gl.bindVertexArray(null);
+    // Logo (Bild kommt nach; bis dahin durchsichtig)
+    this.logo = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.logo);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+    if (daten.logo) {
+      const bild = new Image(512, 512);
+      bild.onload = () => {
+        if (gl.isContextLost()) return;
+        gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.logo);
+        const blatt = document.createElement('canvas'); blatt.width = blatt.height = 512; blatt.getContext('2d').drawImage(bild, 0, 0, 512, 512); // Safari nimmt SVG nicht direkt
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, blatt); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.activeTexture(gl.TEXTURE0);
+        if (daten.neu) daten.neu();
+      };
+      bild.src = daten.logo.bild;
+    }
+    // Schattenkarte
+    const S = this.S = 1536; this.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.tex);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, S, S);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    this.fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, this.tex, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+
+  knochen(pose) {
+    const r = this.d.ruhe, a = ['ober', 'unter', 'fuss'].map((b) => delta(r[b], pose[b]));
+    return new Float32Array([...a, ...a.map(mirrorM)].flat());
+  }
+
+  /** Zeichnet einen Augenblick. st = ablauf(), pal = Farben. Liefert Bildschirmorte fuer die Beschriftung */
+  zeichne(st, pal) {
+    const gl = this.gl, c = this.c, dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const W = Math.round(c.clientWidth * dpr), H = Math.round(c.clientHeight * dpr);
+    if (!W || !H) return null;
+    if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+    const K = this.d.kamera, asp = W / H, fov = K.fov * Math.PI / 180, az = this.az * Math.PI / 180, el = this.el * Math.PI / 180;
+    const dist = Math.max(K.breite / asp, K.hoehe) / 2 / Math.tan(fov / 2);
+    const at = K.ziel, auge = add(at, mul([Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az)], dist));
+    const VP = matMul(persp(fov, asp, 0.5, 14), lookAt(auge, at));
+    const sonne = norm(pal.sonne), LM = matMul(orthoM(1.75, 1.75, 0.5, 7), lookAt(add([0, 0.6, 0.2], mul(sonne, 3.5)), [0, 0.6, 0.2]));
+    const p = this.d.pose(st.k), B = this.knochen(p), O = this.d.schlitten(st.k);
+    const bulge = st.act.map((a, i) => 0.005 * st.kurz[i] + 0.003 * a);
+
+    const setK = (P, vp) => { gl.useProgram(P.p); const u = P.u; gl.uniformMatrix4fv(u.uVP, false, vp); if (u.uL) gl.uniformMatrix4fv(u.uL, false, LM); gl.uniformMatrix4fv(u.uB, false, B); gl.uniform3fv(u.uKurz, bulge); };
+    const setG = (P, vp) => { gl.useProgram(P.p); const u = P.u; gl.uniformMatrix4fv(u.uVP, false, vp); if (u.uL) gl.uniformMatrix4fv(u.uL, false, LM); };
+    const licht = (P) => { const u = P.u; gl.uniform1i(u.uSch, 0); if (u.uSonne) gl.uniform3fv(u.uSonne, sonne); if (u.uAuge) gl.uniform3fv(u.uAuge, auge); };
+    const f3 = (l, h) => l && gl.uniform3fv(l, hex(h));
+    const drawK = () => { gl.bindVertexArray(this.vK.a); gl.drawElements(gl.TRIANGLES, this.vK.n, gl.UNSIGNED_INT, 0); };
+    const drawG = (P) => {
+      gl.uniform3f(P.u.uO, 0, 0, 0); gl.bindVertexArray(this.vF.a); gl.drawElements(gl.TRIANGLES, this.vF.n, gl.UNSIGNED_INT, 0);
+      gl.uniform3fv(P.u.uO, O); gl.bindVertexArray(this.vS.a); gl.drawElements(gl.TRIANGLES, this.vS.n, gl.UNSIGNED_INT, 0);
+    };
+    // 1. Schatten
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); gl.viewport(0, 0, this.S, this.S); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.STENCIL_TEST); gl.depthMask(true); gl.depthFunc(gl.LESS);
+    gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 3);
+    // Figur nur mit den Rueckseiten: sonst wirft das Netz Streifen auf sich selbst
+    gl.enable(gl.CULL_FACE); gl.cullFace(gl.FRONT); setK(this.tK, LM); drawK(); gl.disable(gl.CULL_FACE); setG(this.tG, LM); drawG(this.tG);
+    gl.disable(gl.POLYGON_OFFSET_FILL);
+    // 2. Boden, Figur, Geraet
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    { const u = this.pB.u; setG(this.pB, VP); licht(this.pB); f3(u.uBoden, pal.boden); gl.uniform1f(u.uKraft, pal.bodenKraft); gl.enable(gl.BLEND); gl.depthMask(false); gl.bindVertexArray(this.vB.a); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.depthMask(true); gl.disable(gl.BLEND); }
+    const farbenK = (durch) => { const u = this.pK.u; licht(this.pK); for (const n of ['Haut', 'Schuh', 'Haupt', 'Ruhe', 'Neben']) f3(u[`u${n}`], pal[n.toLowerCase()]); gl.uniform3fv(u.uAct, st.act); gl.uniform1i(u.uDurch, durch ? 1 : 0); };
+    gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
+    setK(this.pK, VP); farbenK(false); drawK();
+    // Im Stencil steht danach, wo das Geraet vor der Figur liegt
+    gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.ALWAYS, 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
+    setG(this.pG, VP); licht(this.pG); gl.uniform3fv(this.pG.u.uFarbe, pal.geraet.flatMap(hex));
+    { const g = this.d.logo, u = this.pG.u; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.logo); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.uLogo, 1); gl.uniform4fv(u.uLogoOrt, g ? [...g.ort, g.r] : [0, 0, 0, 0]); }
+    drawG(this.pG);
+    // 3. Zielmuskeln, die das Geraet verdeckt, scheinen durch
+    gl.stencilFunc(gl.EQUAL, 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
+    gl.clear(gl.DEPTH_BUFFER_BIT); gl.depthFunc(gl.LEQUAL); gl.colorMask(false, false, false, false); setK(this.tK, VP); drawK(); gl.colorMask(true, true, true, true);
+    gl.enable(gl.BLEND); setK(this.pK, VP); farbenK(true); drawK(); gl.disable(gl.BLEND);
+    gl.disable(gl.STENCIL_TEST); gl.depthFunc(gl.LESS); gl.disable(gl.CULL_FACE); gl.bindVertexArray(null);
+    const ort = (q) => { const [x, y] = project(VP, q); return [(x * 0.5 + 0.5) * c.clientWidth, (0.5 - y * 0.5) * c.clientHeight]; };
+    return { knochenpunkt: (b, q) => ort(toWorld(p[b], q)) };
+  }
+}
