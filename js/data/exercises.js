@@ -117,8 +117,45 @@ const SEED_5 = [
   withAka('Handstand Push-up', ex('liegestuetze-handstand', 'Handstand-Liegestütze', ['schulter_vorne'], ['trizeps', 'schulter_seite'], 'koerpergewicht', 'wdh')),
 ];
 
+/**
+ * Seed-Version 6: Nr. 61-90 aus derselben Tabelle, soweit sie noch fehlten.
+ * - Aufrechtes Rudern: seitliche Schulter und Trapez, der Bizeps hilft (McAllister et al. 2013).
+ * - Curls: Unterarme als Nebenmuskel wie bei den Bizepscurls; im Hammergriff und beim Zottman Curl gleichauf,
+ *   im Obergriff (Reverse Curl) fuehren sie (Oberarmspeichenmuskel).
+ * - Die Rotatorenmanschette hat keine eigene Muskelgruppe: Aussenrotation laeuft unter der hinteren, Innenrotation unter der
+ *   vorderen Schulter (dort hilft der grosse Brustmuskel). Die Notiz sagt es dem Nutzer.
+ * - Pinzettengriff: Gewicht und Zeit zusammen kennt die App nicht, darum nur Zeit.
+ */
+const CUFF_NOTE = (part) => `Trainiert vor allem die Rotatorenmanschette. Sie hat in der App keine eigene Muskelgruppe und zählt deshalb zur ${part} Schulter.`;
+const SEED_6 = [
+  withAka('Cable Lateral Raise', ex('seitheben-kabel', 'Seitheben am Kabelzug', ['schulter_seite'], ['trapez'], 'kabel')),
+  withAka('Machine Lateral Raise', ex('seitheben-maschine', 'Seitheben an der Maschine', ['schulter_seite'], ['trapez'], 'maschine')),
+  withAka('Dumbbell Front Raise', ex('frontheben-kh', 'Frontheben (Kurzhantel)', ['schulter_vorne'], ['schulter_seite'], 'kurzhantel')),
+  withAka('Cable Front Raise', ex('frontheben-kabel', 'Frontheben am Kabelzug', ['schulter_vorne'], ['schulter_seite'], 'kabel')),
+  withAka('Bent-Over Reverse Fly', ex('seitheben-vorgebeugt', 'Vorgebeugtes Seitheben', ['schulter_hinten'], ['trapez'], 'kurzhantel')),
+  withAka('Upright Row', ex('rudern-aufrecht', 'Aufrechtes Rudern', ['schulter_seite', 'trapez'], ['bizeps'], 'langhantel')),
+  withAka('Cable External Rotation', { ...ex('aussenrotation-kabel', 'Außenrotation am Kabelzug', ['schulter_hinten'], [], 'kabel'), note: CUFF_NOTE('hinteren') }),
+  withAka('Cable Internal Rotation', { ...ex('innenrotation-kabel', 'Innenrotation am Kabelzug', ['schulter_vorne'], ['brust'], 'kabel'), note: CUFF_NOTE('vorderen') }),
+  withAka('Barbell Curl, Bizepscurl', ex('langhantel-curls', 'Langhantel-Curls', ['bizeps'], ['unterarme'], 'langhantel')),
+  withAka('Incline Dumbbell Curl', ex('schraegbank-curls', 'Schrägbank-Curls', ['bizeps'], ['unterarme'], 'kurzhantel')),
+  withAka('Concentration Curl', ex('konzentrationscurls', 'Konzentrationscurls', ['bizeps'], ['unterarme'], 'kurzhantel')),
+  withAka('EZ-Bar Preacher Curl', ex('scottcurls-sz', 'Scottcurls (SZ-Stange)', ['bizeps'], ['unterarme'], 'langhantel')),
+  withAka('Machine Preacher Curl', ex('scottcurls-maschine', 'Scottcurls an der Maschine', ['bizeps'], ['unterarme'], 'maschine')),
+  withAka('Cable Curl', ex('bizepscurls-kabel', 'Bizepscurls am Kabelzug', ['bizeps'], ['unterarme'], 'kabel')),
+  withAka('Cable Rope Hammer Curl', ex('hammercurls-seil', 'Hammercurls am Seil', ['bizeps', 'unterarme'], [], 'kabel')),
+  withAka('Spider Curl', ex('spider-curls', 'Spider Curls', ['bizeps'], ['unterarme'], 'kurzhantel')),
+  withAka('Bayesian Cable Curl', ex('bayesian-curls', 'Bayesian Curls', ['bizeps'], ['unterarme'], 'kabel')),
+  withAka('Reverse Curl', ex('reverse-curls', 'Reverse Curls', ['unterarme'], ['bizeps'], 'langhantel')),
+  withAka('Zottman Curl', ex('zottman-curls', 'Zottman Curls', ['bizeps', 'unterarme'], [], 'kurzhantel')),
+  withAka('Wrist Curl', ex('handgelenkcurls', 'Handgelenkcurls', ['unterarme'], [], 'kurzhantel')),
+  withAka('Reverse Wrist Curl', ex('handgelenkcurls-umgekehrt', 'Umgekehrte Handgelenkcurls', ['unterarme'], [], 'kurzhantel')),
+  withAka('Dead Hang', ex('aushaengen', 'Aushängen an der Stange', ['unterarme'], [], 'koerpergewicht', 'zeit')),
+  withAka('Plate Pinch', { ...ex('plate-pinch', 'Hantelscheiben halten im Pinzettengriff', ['unterarme'], [], 'sonstiges', 'zeit'), note: 'Die App misst hier nur die Zeit. Mit schwereren Scheiben wird die Übung schwerer.' }),
+  withAka('Rope Pushdown, Trizepsdrücken am Seil', ex('trizeps-pressdown-seil', 'Trizeps Pressdown (Seil)', ['trizeps'], [], 'kabel')),
+];
+
 /** Nachtraege fuer bestehende Installationen: Seed-Version -> Uebungen, die mit ihr dazukamen (siehe upgradePlan in db.js) */
-export const SEED_ADDED = { 4: SEED_4, 5: SEED_5 };
+export const SEED_ADDED = { 4: SEED_4, 5: SEED_5, 6: SEED_6 };
 
 export const EXERCISES = [
   // ---- Aus dem Trainingsplan (Lower A/B, Upper A/B, „Allgemein“) ----
@@ -190,9 +227,10 @@ export const EXERCISES = [
   ex('russian-twists', 'Russian Twists', ['seitl_bauch'], ['bauch_oben', 'bauch_unten'], 'koerpergewicht', 'zusatzgewicht_wdh'),
   ex('box-jumps', 'Box Jumps', ['quadrizeps', 'gesaess'], ['waden'], 'koerpergewicht', 'zusatzgewicht_wdh', 'plyometrie'),
 
-  // ---- Aus der Uebungsdatenbank des Nutzers (Seed-Version 4 und 5) ----
+  // ---- Aus der Uebungsdatenbank des Nutzers (Seed-Version 4 bis 6) ----
   ...SEED_4,
   ...SEED_5,
+  ...SEED_6,
 
   // ---- Stretching: aus dem Aufwaermen des Nutzers (Seed-Version 3) ----
   stretch('band-pass-through', 'Band Pass-Through', 'Schultermobilisation mit Band', ['schulter_vorne', 'brust'], ['schulter_hinten', 'latissimus'], 'wdh',

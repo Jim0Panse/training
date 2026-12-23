@@ -21,7 +21,8 @@ const DATA_STORES = ['bodyweight', 'exercises', 'templates', 'sessions'];
 // 3: Stretching-Uebungen aus dem Aufwaermen (Vorlagen bleiben unberuehrt)
 // 4: Uebungen 1-30 aus der Uebungsdatenbank des Nutzers (SEED_4 in data/exercises.js)
 // 5: Uebungen 31-60 daraus (SEED_5)
-export const SEED_VERSION = 5;
+// 6: Uebungen 61-90 daraus (SEED_6)
+export const SEED_VERSION = 6;
 
 export const DEFAULT_SETTINGS = {
   theme: 'system',
