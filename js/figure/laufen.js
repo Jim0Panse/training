@@ -36,7 +36,7 @@ function gehschritt({ W, h = 0.9, w = 88, arm = [-64, -114], ell = 20, heb = 0.1
     [t + 0.56, { h: [h + 0.005, H(0.56)], ...A(0.56), [b]: [0.085, heb * 0.9, H(0.56) + 0.02, 14] }], [t + 0.82, { h: [h - 0.008, H(0.82)], ...A(0.82), [a]: [0.085, BODEN, z, 12], [b]: [0.085, heb * 0.8, H(0.82) + 0.34, -10] }],
   ]; });
 }
-const JOGGEN = laufschritt({ W: 0.92 }), SCHNELL = laufschritt({ W: 1.35, st: 0.42, vorn: 0.18, h: 0.905, w: 79, heb: 0.54, knie: 0.44, arm: [-44, -146], auf: 0.06, dreh: 9 }), GEHEN = gehschritt({ W: 0.68 });
+const JOGGEN = laufschritt({ W: 0.92 }), SCHNELL = laufschritt({ W: 1.35, st: 0.42, vorn: 0.18, h: 0.905, w: 79, heb: 0.51, knie: 0.44, arm: [-44, -146], auf: 0.06, dreh: 9 }), GEHEN = gehschritt({ W: 0.68 });
 const BERG = gehschritt({ W: 0.62, h: 0.885, w: 80, arm: [-52, -122], ell: 56, heb: 0.14 });
 
 /** art(t): Mischung [Gang a, Gang b, v]. D(v): Dauer eines Schritts. steigung: Laufband in Grad, sonst Boden */
@@ -79,15 +79,15 @@ export function sprintintervalle() {
 }
 
 // ---------- Auf der Stelle ----------
-/** Laufen am Ort. oben: Fuss [zur Seite, Hoehe, vor, Ferse] im hoechsten Punkt, st: Anteil mit Bodenkontakt */
-function amOrt({ D, n, oben, st = 0.8, h, w, arm, e, vorn, last, PLATZ, KAMERA }) {
-  const fuss = schluessel([[0, { f: [0.09, BODEN, 0.01, 22] }], [st * 0.4, { f: [0.09, BODEN, 0.01, 12] }], [st, { f: [0.09, BODEN, 0.01, 46] }], [(st + 2) / 2, { f: oben }], [2, { f: [0.09, BODEN, 0.01, 22] }]]), T = n * D;
+/** Laufen am Ort. oben: Fuss [zur Seite, Hoehe, vor, Ferse] im hoechsten Punkt, weg: Fuss auf halbem Weg hinauf und hinunter, st: Anteil mit Bodenkontakt */
+function amOrt({ D, n, oben, weg = [], st = 0.8, h, w, arm, e, vorn, last, PLATZ, KAMERA }) {
+  const fuss = schluessel([[0, { f: [0.09, BODEN, 0.01, 22] }], [st * 0.4, { f: [0.09, BODEN, 0.01, 12] }], [st, { f: [0.09, BODEN, 0.01, 46] }], ...(weg.length ? [[1.08, { f: weg[0] }]] : []), [(st + 2) / 2, { f: oben }], ...(weg.length ? [[1.74, { f: weg[1] }]] : []), [2, { f: [0.09, BODEN, 0.01, 22] }]]), T = n * D;
   const bei = (t) => { const u = t / D, l = u % 2 < 1, f = u % 1; return { ...GRUND, h: [h + 0.028 * Math.sin(2 * Math.PI * (f - 0.52)), 0], w, kopf: 0, li: fuss(u % 2).f, re: fuss((u + 1) % 2).f, ...schwung(f, l ? 'al' : 'ar', l ? 'ar' : 'al', l ? 1 : -1, arm, e, 5, -0.1) }; };
   const g = haltungen(bei, { vorn: vorn && (() => ({ li: vorn, re: vorn })) });
   return { ...eigenerTakt({ ...atmen(T, 2), last: [[0, last], [T, last]] }), ...mitRuhe((t) => g.pose(t), { hueft: 30, knie: 45, heb: 40 }), PLATZ, bewegt: () => [], geraet: () => ({ fest: new Mesh().done(), teile: [] }), KAMERA: { az: 30, el: 7, ziel: [0, 0.95, 0.03], breite: 2.0, hoehe: 2.15, ...KAMERA } };
 }
 export const kniehebelauf = () => amOrt({ D: 0.38, n: 12, oben: [0.1, 0.44, 0.33, 14], h: 0.93, w: 88, arm: [-30, -134], e: [84, 78], last: 0.9, PLATZ: [1, 0] });
-export const anfersen = () => amOrt({ D: 0.38, n: 12, oben: [0.09, 0.66, -0.36, 118], h: 0.915, w: 84, arm: [-62, -124], e: [84, 80], vorn: [0.04, -0.3, 1], last: 0.85, PLATZ: [0, 1], KAMERA: { az: 16, ziel: [0, 0.95, -0.05] } });
+export const anfersen = () => amOrt({ D: 0.52, n: 10, oben: [0.09, 0.645, -0.52, 130], weg: [[0.09, 0.13, -0.36, 68], [0.09, 0.13, -0.34, 56]], h: 0.915, w: 86, arm: [-66, -118], e: [84, 80], vorn: [0.04, -0.3, 1], last: 0.85, PLATZ: [0, 1], KAMERA: { az: 16, ziel: [0, 0.95, -0.05] } });
 
 /** Vor dem Gewichtsschlitten (schlitten.js): schieben mit langen Armen oder rueckwaerts ziehen */
 const SCHIEBEN = gang(0.5, (t, z, a, b) => { const v = -0.06, H = (f) => z - v + 0.5 * f, y = 0.72; return [

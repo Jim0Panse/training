@@ -2,7 +2,7 @@ import { uebung } from '../uebung.js';
 import { fussKreisen } from '../beindehnung.js';
 
 export default uebung(fussKreisen(), {
-  haupt: ['waden'], geraet: 'Wand zum Festhalten',
+  haupt: ['waden'], gelenk: ['sprunggelenk'], geraet: 'Wand zum Festhalten',
   phasen: {
     hoch: ['Kreisen', 'Weiteratmen', 'Zeichne mit den Zehen einen großen Kreis.'],
     ab: ['Kreisen', 'Weiteratmen', 'Führ den Fuß langsam weiter, das Bein bleibt ruhig.'],

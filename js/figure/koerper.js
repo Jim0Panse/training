@@ -324,7 +324,7 @@ export function buildBody(pose, ziele) {
       else if (d < d1) { d2 = d1; d1 = d; t1 = o.teil; } else d2 = Math.min(d2, d);
     }
     // Gewichte der Beinknochen; f: Punkt am Fussknochen
-    const f = toBone(pose.fuss, p);
+    const f = toBone(pose.fuss, p), gelenk = clamp((1 - Math.hypot((f[0] - 0.094) / 0.075, (f[1] - 0.088) / 0.044, (f[2] + 0.004) / 0.07)) * 4, -1, 1); // Bereich um das Sprunggelenk
     let ober = 0, unter = 0, fuss = 0, oa = 0, ua = 0, hd = 0, kf = 0;
     const kern = (l) => l.reduce((m, o) => Math.min(m, abstand(o, ...p)), 1e3);
     // Arm: um die Schulter weich in den Rumpf, am Ellbogen und Handgelenk quer zur Halbierenden getrennt
@@ -344,7 +344,7 @@ export function buildBody(pose, ziele) {
       const an = smooth(-0.07, 0.035, J.knoechel[1] - f[1] + 0.8 * Math.max(0, f[2] - 0.04));
       ober = hip * (1 - kn); unter = hip * kn * (1 - an); fuss = hip * kn * an;
     }
-    const feld = targets.map((t, i) => (ziel[i] > 100 ? -1 : clamp((andere[i] - ziel[i]) / 0.014, -1, 1)));
+    const feld = targets.map((t, i) => (t.includes('sprunggelenk') ? gelenk : ziel[i] > 100 ? -1 : clamp((andere[i] - ziel[i]) / 0.014, -1, 1)));
     let ao = 0;
     for (const [s, w] of [[0.01, 0.9], [0.025, 0.8], [0.055, 0.6], [0.1, 0.4]]) ao += Math.max(0, s - dist(weit, p[0] + n[0] * s, p[1] + n[1] * s, p[2] + n[2] * s)) / s * w;
     // Furche: 0 genau zwischen zwei Muskeln, 1 auf dem Muskelbauch; tief unter der Oberflaeche zaehlt sie nicht

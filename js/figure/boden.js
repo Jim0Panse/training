@@ -242,8 +242,8 @@ export function hocke() {
 /** Stand auf dem rechten Bein: das linke Knie faehrt vorn hoch, nach aussen, nach hinten und zurueck */
 export function hueftkreis() {
   const H = [-0.02, STEH + 0.012, 0], bei = schluessel([
-    [0, { o: [0.02, -1, 0.2], u: [0, -1, -0.42], v: [0, 0, 1], s: -14 }], [0.27, { s: 24, o: [0.02, 0.16, 1], u: [0, -1, -0.02], v: [0, 1, 0.1] }], [0.5, { o: [1, 0.06, 0.25], u: [0.05, -1, -0.12], v: [0, 1, 0.1] }],
-    [0.74, { o: [0.5, -0.72, -0.5], u: [0.22, -0.45, -1], v: [0.35, 0.1, 1] }], [0.88, { s: -8, o: [0.1, -1, -0.16], u: [0.02, -1, -0.55], v: [0.05, 0, 1] }], [1, { o: [0.02, -1, 0.2], u: [0, -1, -0.42], v: [0, 0, 1], s: -14 }],
+    [0, { o: [0.02, -1, 0.2], u: [0, -1, -0.42], v: [0, 0, 1], s: -14 }], [0.27, { s: 24, o: [0.02, 0.1, 1], u: [0, -1, -0.02], v: [0, 1, 0.1] }], [0.42, { o: [0.72, -0.02, 0.72], u: [0.05, -1, -0.06], v: [0, 1, 0.1] }], [0.56, { o: [0.92, -0.5, 0.16], u: [0.08, -1, -0.2], v: [0.2, 0.8, 0.4] }],
+    [0.74, { o: [0.42, -0.95, -0.3], u: [0.16, -0.5, -1], v: [0.35, 0.1, 1] }], [0.88, { s: -8, o: [0.1, -1, -0.16], u: [0.02, -1, -0.55], v: [0.05, 0, 1] }], [1, { o: [0.02, -1, 0.2], u: [0, -1, -0.42], v: [0, 0, 1], s: -14 }],
   ]);
   const pose = (k) => {
     const s = bei(k), a = anHuefte([0, H[1], 0]);
@@ -255,7 +255,7 @@ export function hueftkreis() {
 export function hueftkreisStand() {
   const F = { knoechel: [0.18, 0.075, 0], vorn: [0.14, 0, 1], spitze: [0.2, 0, 1] }, neig = (d) => Math.asin(d * 0.85 / 0.5) * 180 / Math.PI;
   const pose = (k) => {
-    const c = 2 * Math.PI * k, x = 0.105 * Math.sin(c), z = 0.085 * Math.cos(c), o = { huefte: [x, STEH - 0.012, z], rumpf: 90 + neig(z), kipp: -neig(x), kopf: { nick: neig(z) * 0.6, neige: neig(x) * 0.6 }, einseitig: false }, q = amKoerper(rumpfLage(o).becken), a = anHuefte([0, J.huefte[1] + 0.02, 0]);
+    const c = 2 * Math.PI * k, x = 0.13 * Math.sin(c), z = 0.105 * Math.cos(c), o = { huefte: [x, STEH - 0.03, z], rumpf: 90 + neig(z), kipp: -neig(x), kopf: { nick: neig(z) * 0.6, neige: neig(x) * 0.6 }, einseitig: false }, q = amKoerper(rumpfLage(o).becken), a = anHuefte([0, J.huefte[1] + 0.02, 0]);
     const hand = (q) => ({ ort: q.p(a.ort), oben: q.v(a.oben), finger: q.v(a.finger), pol: q.v(a.pol) });
     return figur({ ...o, bein: F, beinRe: F, arm: hand(q), armRe: hand(q.re) });
   };

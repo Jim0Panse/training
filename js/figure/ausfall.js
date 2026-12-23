@@ -15,10 +15,14 @@ const fuss = (x, y, z, w, wz = 0) => { const g = wz * Math.PI / 180, c = Math.co
 const vorn = (z, x = 0.1) => ({ knoechel: [x, 0.075, z], vorn: [0.12, 0, 1], spitze: [0.12, 0, 1] });
 const KAMERA = { az: 26, el: 9, ziel: [0, 0.86, 0], breite: 2.1, hoehe: 2.05 };
 
+/** Rechter Fuss hinten auf der Bank: der Spann liegt auf, die Sohle zeigt nach oben. h: Hoehe der Huefte. Oben stuetzt er sich mehr auf die Zehen, sonst waere der Fuss ueberstreckt */
+export function aufBank(h, ZB) {
+  const s = clamp((h - 0.5) / 0.36, 0, 1.5), g = 21 * s * Math.PI / 180;
+  return { knoechel: [0.1, BANK + 0.05 + 0.058 * s, ZB], vorn: [0.05, -1, 0.6], sohle: [0, -Math.cos(g), Math.sin(g)], spitze: [0, -Math.sin(g), -Math.cos(g)] };
+}
 export function bulgarisch() {
   const ZB = -0.62, H = (k) => [0, mix(0.86, 0.5, k), mix(-0.04, -0.09, k)], w = (k) => mix(84, 74, k);
-  // Der Spann liegt auf der Bank
-  const pose = (k) => figur({ huefte: H(k), rumpf: w(k), kopf: mix(-4, -10, k), bein: vorn(0.24), beinRe: { knoechel: [0.1, BANK + 0.055, ZB], vorn: [0.05, -1, 0.6], sohle: [0, 0.15, 1], spitze: [0, -0.35, -1] }, arm: haengend(H(k), w(k)), einseitig: true });
+  const pose = (k) => figur({ huefte: H(k), rumpf: w(k), kopf: mix(-4, -10, k), bein: vorn(0.24), beinRe: aufBank(H(k)[1], ZB), arm: haengend(H(k), w(k)), einseitig: true });
   return mitHanteln({ ...O, pose, KAMERA: { ...KAMERA, ziel: [0, 0.82, -0.12], breite: 2.2 } }, { dazu: (m) => querbank(m, ZB - 0.1) });
 }
 /** Rueckwaerts: der linke Fuss bleibt stehen, der rechte geht nach hinten und kommt wieder */
@@ -83,7 +87,7 @@ export function aufsteigen() {
   const pose = (k) => {
     // Rechter Fuss: abdruecken, hinter der Kante hoch, dann auf den Kasten
     const s = smooth(0.12, 0.95, k), a = [0.018, -0.22], b = [0.82, -0.36], c = [KA + 0.018, 0.17 + 0.115], q = [0, 1].map((i) => (1 - s) ** 2 * a[i] + 2 * s * (1 - s) * b[i] + s * s * c[i]);
-    const g = mix(28, 0, smooth(0.6, 1, s)) + 26 * Math.sin(Math.PI * smooth(0, 0.75, s)), f = fuss(0.11, q[0] - 0.018, q[1], g, g * smooth(0, 0.3, Math.sin(Math.PI * s)));
+    const g = mix(28, 0, smooth(0.8, 1, s)) + 46 * Math.sin(Math.PI * smooth(0, 0.97, s)), f = fuss(0.11, q[0] - 0.018, q[1], g, g * smooth(0, 0.3, Math.sin(Math.PI * s)));
     return figur({ huefte: H(k), rumpf: w(k), kopf: -4, bein: { knoechel: [0.11, KA + 0.075, 0.17], vorn: [0.12, 0, 1], spitze: [0.12, 0, 1] }, beinRe: { knoechel: f.knoechel, vorn: [0.08, 0, 1], fuss: f.fuss, zehen: f.zehen }, arm: haengend(H(k), w(k)), einseitig: true });
   };
   return mitHanteln({ ...O, ablauf: ziehen, REST: 0.6, pose, KAMERA: { ...KAMERA, ziel: [0, 1.08, 0.04], breite: 2.3, hoehe: 2.4 } }, { dazu: (m) => kasten(m, KA, 0.22) });

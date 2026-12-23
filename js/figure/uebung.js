@@ -23,11 +23,16 @@ const PUNKTE = {
   adduktoren: ['Adduktoren', 'ober', [0.045, 0.78, 0.05]],
   waden: ['Waden', 'unter', [0.125, 0.4, -0.055]],
   schienbein: ['Schienbein', 'unter', [0.118, 0.36, 0.04]], // in der App keine eigene Gruppe, zaehlt dort zu den Waden
+  sprunggelenk: ['Sprunggelenk', 'fuss', [0.128, 0.085, 0.012]], // kein Muskel: koerper.js faerbt den Bereich um den Knoechel
 };
 /** Der Trapez von vorn gesehen: neben dem Hals statt zwischen den Schulterblaettern */
 export const TRAPEZ_VORN = { trapez: [0.088, 1.512, -0.012] };
 /** orte: eigene Beschriftungspunkte statt der ueblichen */
-function muskeln(haupt, neben, platz = 1, orte = {}) {
+function muskeln(haupt, neben, platz = 1, orte = {}, gelenk = []) {
+  if (gelenk.length) { // Ein Gelenk leuchtet wie ein Hauptmuskel und bekommt eine Linie, heisst in der Liste aber Gelenk
+    const m = muskeln([...haupt, ...gelenk], neben, platz, orte);
+    return { ...m, MUSKELN: m.MUSKELN.map((q, i) => (i >= haupt.length && i < haupt.length + gelenk.length ? { ...q, art: 'Gelenk' } : q)) };
+  }
   const eintrag = (id, art, platz) => ({ name: PUNKTE[id][0], art, b: PUNKTE[id][1], p: orte[id] || PUNKTE[id][2], ...(platz === undefined ? {} : { platz }) });
   return {
     ZIELE: [haupt[0], haupt.slice(1).join('+') || '-', neben.join('+') || '-'],
@@ -47,12 +52,12 @@ export function senken(t) {
 /** Takt zum Ziehen und fuer Maschinen: erst anspannen (k 0 -> 1, ausatmen), dann zurueck (einatmen) */
 export const ziehen = takt;
 
-/** Eine Uebung: Bewegung ({ pose, bewegt, geraet, LOGO?, KAMERA }) und Text zusammensetzen */
-export function uebung(bewegung, { haupt, neben = [], phasen, geraet, ausfuehrung, achten, kamera }) {
+/** Eine Uebung: Bewegung ({ pose, bewegt, geraet, LOGO?, KAMERA }) und Text zusammensetzen. gelenk: ['sprunggelenk'] leuchtet mit */
+export function uebung(bewegung, { haupt, neben = [], gelenk = [], phasen, geraet, ausfuehrung, achten, kamera }) {
   const PHASEN = Object.fromEntries(Object.entries(phasen).map(([n, [titel, atem, text]]) => [n, { titel, atem, text }]));
   if (PHASEN.halten) for (const [n, atem] of [['ein', 'Einatmen'], ['aus', 'Ausatmen']]) PHASEN[n] = { ...PHASEN.halten, atem };
   return {
-    DAUER, REST: 0.5, ablauf: senken, ...bewegung, ...muskeln(haupt, neben, bewegung.PLATZ, bewegung.ORTE),
+    DAUER, REST: 0.5, ablauf: senken, ...bewegung, ...muskeln(haupt, neben, bewegung.PLATZ, bewegung.ORTE, gelenk),
     PHASEN, GERAET: geraet, ERKLAERUNG: { ausfuehrung, achten },
     KAMERA: { schwenk: 13, fov: 24, ...bewegung.KAMERA, ...kamera },
   };

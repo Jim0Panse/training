@@ -16,6 +16,7 @@ export default uebung(bauchmaschine(), {
   ],
   achten: [
     'Die Kraft kommt aus dem Bauch, nicht aus den Armen.',
+    'Leg dir eine Hantelscheibe auf die Füße, damit sie nicht vom Boden abheben.',
     'Der untere Rücken bleibt am Polster.',
     'Arbeite langsam und ohne Schwung.',
     'Zieh das Kinn nicht auf die Brust.',

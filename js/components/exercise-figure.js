@@ -213,14 +213,14 @@ function figure(id) {
       U = await laden(id);
       const E = U.ERKLAERUNG;
       $('.exfig-howto').innerHTML = `<h3>Ausführung</h3><ol>${E.ausfuehrung.map((x) => `<li>${esc(x)}</li>`).join('')}</ol><h3>Darauf achten</h3><ul>${E.achten.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
-      $('.exfig-muscles').innerHTML = U.MUSKELN.map((m) => `<li class="${m.art === 'Hauptmuskel' ? '' : 'sec'}" aria-label="${esc(m.name)}, ${esc(m.art)}">${esc(m.name)}</li>`).join('');
+      $('.exfig-muscles').innerHTML = U.MUSKELN.map((m) => `<li class="${m.art === 'Nebenmuskel' ? 'sec' : ''}" aria-label="${esc(m.name)}, ${esc(m.art)}">${esc(m.name)}</li>`).join('');
       $('.exfig-gear').textContent = U.GERAET;
       showPhase(U.ablauf(s.t).phase);
       const [{ Buehne }, { FAULTIER }, koerper] = await Promise.all([import('../figure/render.js'), import('../figure/faultier.js'), mesh(id, art)]);
       if (s.dead) return;
       daten = { Buehne, koerper, geraet: U.geraet(), ruhe: U.pose(U.REST), pose: U.pose, bewegt: U.bewegt, wasser: U.WASSER, logo: U.LOGO && { ...U.LOGO, bild: FAULTIER }, neu: () => { s.dirty = true; } };
       open();
-      labels = U.MUSKELN.filter((m) => m.art === 'Hauptmuskel').map((m, i) => {
+      labels = U.MUSKELN.filter((m) => m.art !== 'Nebenmuskel').map((m, i) => {
         const box = el(`<div class="exfig-label m${m.platz ?? i}">${esc(m.name)}</div>`);
         const line = document.createElementNS(NS, 'path'), dot = document.createElementNS(NS, 'circle');
         dot.setAttribute('r', 3); svg.append(line, dot); stage.append(box);

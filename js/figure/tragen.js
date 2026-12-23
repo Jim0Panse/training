@@ -7,35 +7,41 @@ import { kettlebell, matte, MATTE } from './geraete.js';
 import { mitHanteln, STEH } from './frei.js';
 import { J } from './koerper.js';
 import { mitRuhe, LIEGE } from './rumpf.js';
+import { bodenlinien } from './sprung.js';
 
+const BODENZEIT = 0.56, SCHRITT = 0.24; // Anteil am Boden; so weit vor und hinter der Huefte steht der Fuss
 /** Bein beim Gehen, u von 0 bis 1: erst traegt es und wandert unter dem Koerper nach hinten, dann schwingt es vor */
 function schritt(u) {
-  u -= Math.floor(u); const S = 0.56, W = 0.25;
-  let z, y = 0, w, wz = 0;
-  if (u < S) { const v = u / S; z = mix(W, -W, v); w = 42 * smooth(0.6, 1, v); } else { const v = (u - S) / (1 - S), l = Math.sin(Math.PI * v); z = mix(-W, W, v * v * (3 - 2 * v)); y = 0.055 * l; w = 42 * (1 - smooth(0, 0.7, v)); wz = w * smooth(0, 0.3, l); }
+  u -= Math.floor(u); const S = BODENZEIT, W = SCHRITT;
+  let z, y, w, wz; // die Ferse setzt zuerst auf (Zehen 14 Grad hoch), dann rollt der Fuss ab
+  if (u < S) { const v = u / S, a = 1 - smooth(0, 0.2, v); z = mix(W, -W, v); y = 0.034 * a; wz = -14 * a; w = 44 * smooth(0.58, 1, v) + wz; } else { const v = (u - S) / (1 - S), l = Math.sin(Math.PI * v), a = smooth(0.5, 1, v), g = 44 * (1 - smooth(0, 0.7, v)); z = mix(-W, W, v * v * (3 - 2 * v)); y = 0.055 * l + 0.034 * a; w = g - 14 * a; wz = g * smooth(0, 0.3, l) - 14 * a; }
   const g = wz * Math.PI / 180, c = Math.cos(g), s = Math.sin(g), f = ballen([0.09, y + 0.021, z + J.zehen[2]], [0, c, s], [0, -s, c], w - wz);
   return { knoechel: f.knoechel, vorn: [0.06, -0.1, 1], fuss: f.fuss, zehen: f.zehen };
 }
-const GEHEN = kreisen(2.5), GKAMERA = { az: 34, el: 8, ziel: [0, 0.88, 0], breite: 2.0, hoehe: 2.1 };
-const gang = (k) => ({ huefte: [0, STEH - 0.018 + 0.012 * Math.cos(4 * Math.PI * (k - 0.03)), 0], rumpf: 88.5, bein: schritt(k), beinRe: schritt(k + 0.5), einseitig: false });
-const seite = (H, x = 0.27) => { const S = amRumpf(H, 88.5, RUMPF); return { griff: [x, S[1] - 0.555, S[2] + 0.01], achse: [-0.08, 0, 1], pol: [0.2, 0, -1] }; };
+const GEHEN = kreisen(2.8), GKAMERA = { az: 34, el: 8, ziel: [0, 0.88, 0], breite: 2.0, hoehe: 2.1 };
+/** Vier Schritte je Runde. Ueber dem stehenden Bein ist der Koerper am hoechsten und etwas zu dessen Seite verlagert */
+const gang = (k) => { const c = 2 * k, w = 2 * Math.PI * (c - 0.28); return { huefte: [0.014 * Math.cos(w), STEH + 0.006 + 0.008 * Math.cos(2 * w), 0], rumpf: 88.5, dreh: 3 * Math.cos(2 * Math.PI * c), bein: schritt(c), beinRe: schritt(c + 0.5), einseitig: false }; };
+const WEG = 4 * SCHRITT / BODENZEIT, LINIEN = bodenlinien((k) => WEG * k, WEG / 3);
+/** Der Boden zieht unter der Figur vorbei */
+const unterwegs = (o) => ({ ...o, bewegt: (k) => [...o.bewegt(k), ...LINIEN.lage(k)], geraet: () => { const g = o.geraet(); return { ...g, teile: [...g.teile, ...LINIEN.teile()] }; } });
+const seite = (H, x = 0.27, s = 1) => { const S = amRumpf(H, 88.5, RUMPF); return { griff: [x + s * H[0], S[1] - 0.555, S[2] + 0.01], achse: [-0.08, 0, 1], pol: [0.2, 0, -1] }; };
 /** Zwei schwere Hanteln haengen neben dem Koerper */
 export function farmer() {
-  const pose = (k) => { const g = gang(k); return figur({ ...g, arm: seite(g.huefte), armRe: seite(g.huefte) }); };
-  return mitHanteln({ ...GEHEN, ...mitRuhe(pose, { flach: false }), PLATZ: [1, 0], ORTE: TRAPEZ_VORN, KAMERA: GKAMERA });
+  const pose = (k) => { const g = gang(k); return figur({ ...g, arm: seite(g.huefte), armRe: seite(g.huefte, 0.27, -1) }); };
+  return unterwegs(mitHanteln({ ...GEHEN, ...mitRuhe(pose, { flach: false }), PLATZ: [1, 0], ORTE: TRAPEZ_VORN, KAMERA: GKAMERA }));
 }
 /** Freier Arm schwingt gegen das Bein seiner Seite */
-const frei = (k) => { const s = Math.cos(2 * Math.PI * k); return { ort: [0.29, 0.955 + 0.015 * Math.abs(s), 0.02 + 0.13 * s], oben: [1, 0.1, 0], finger: [0, -1, 0.15 + 0.2 * s], pol: [0.3, 0, -1] }; };
+const frei = (k) => { const s = Math.cos(4 * Math.PI * k); return { ort: [0.29, 0.955 + 0.015 * Math.abs(s), 0.02 + 0.13 * s], oben: [1, 0.1, 0], finger: [0, -1, 0.15 + 0.2 * s], pol: [0.3, 0, -1] }; };
 const glocke = (f, y) => { const x = norm(cross(y, cross(f.Z, y))); return lage(x, y, cross(x, y), add(f.o, mul(f.Y, J.faust[1] - J.handgelenk[1]))); };
 /** Kettlebell in der linken Hand: haengend an der Seite (einseitig) oder gestreckt ueber dem Kopf */
 export function kettlebellTragen(oben) {
   const pose = (k) => {
     const g = gang(k), S = amRumpf(g.huefte, 88.5, RUMPF);
-    return figur({ ...g, arm: oben ? { griff: [0.215, S[1] + 0.6, S[2] + 0.01], achse: [-1, 0, 0.15], pol: [0.9, 0, 0.5] } : seite(g.huefte, 0.29), armRe: frei(k) });
+    return figur({ ...g, arm: oben ? { griff: [0.215 + g.huefte[0], S[1] + 0.6, S[2] + 0.01], achse: [-1, 0, 0.15], pol: [0.9, 0, 0.5] } : seite(g.huefte, 0.29), armRe: frei(k) });
   };
   const o = { ...GEHEN, ...mitRuhe(pose, { flach: false, flachRe: true, heb: oben ? 140 : 0 }), PLATZ: oben ? 0 : 1, KAMERA: oben ? { ...GKAMERA, ziel: [0, 1.06, 0], hoehe: 2.5, breite: 2.1 } : GKAMERA };
   if (oben) o.pose = ((p) => (k) => { const q = p(k); return k < 0 ? { ...q, re: { ...q.re } } : q; })(o.pose);
-  return { ...o, bewegt: (k) => [glocke(pose(k).griff, oben ? norm([0.05, 0.55, 0.83]) : Y)], geraet: () => ({ fest: new Mesh().done(), teile: [kettlebell().done()] }) };
+  return unterwegs({ ...o, bewegt: (k) => [glocke(pose(k).griff, oben ? norm([0.05, 0.55, 0.83]) : Y)], geraet: () => ({ fest: new Mesh().done(), teile: [kettlebell().done()] }) });
 }
 
 /** Tuerkisches Aufstehen: k zaehlt die Schritte von 0 (liegend) bis 5 (stehend). Die linke Hand haelt die Kettlebell immer senkrecht ueber der Schulter */

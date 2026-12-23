@@ -81,10 +81,10 @@ export function rueckwaertswurf() {
 export function burpeeWeit() {
   const G = 1.3, ZH = 0.36, u = (g) => g * Math.PI / 180, brett = (h) => { const w = Math.asin((h - 0.13) / 1.353); return { h: [h - 0.5 * Math.sin(w), ZH - 0.5 * Math.cos(w)], w: w / u(1), fuss: ZH - 1.353 * Math.cos(w) - 0.17 }; };
   const O = brett(0.5), U = brett(0.2), ZF = O.fuss, F = (z, w, y = BODEN) => beide(y, z, w, 0.12), H = { ha: [0.27, 0.021, ZH - 0.02] }, vz = (s) => ({ ...s, h: [s.h[0], s.h[1] + G], li: [s.li[0], s.li[1], s.li[2] + G, s.li[3]], re: [s.re[0], s.re[1], s.re[2] + G, s.re[3]] });
-  const HOCKE = { h: [0.46, -0.16], w: 34, beuge: 18, kopf: -12, ...F(0, 18), v: 1 };
+  const HOCKE = { h: [0.46, -0.16], w: 34, beuge: 18, kopf: -12, ...F(0, 38), v: 1 };
   const l = [
     [0, { ...GRUND, ...steht(), ...H, v: 0 }], [0.2, {}], [0.8, HOCKE], [0.92, {}], [1.12, { h: [0.5, -0.12], w: 16, beuge: 8, ...F(ZF * 0.55, 60, 0.1) }], [1.32, { h: O.h, w: O.w, beuge: 0, kopf: -10, ...F(ZF, 86) }], [1.45, {}],
-    [1.95, { h: U.h, w: U.w, ...F(ZF, 80) }], [2.05, {}], [2.45, { h: O.h, w: O.w, ...F(ZF, 86) }], [2.7, { h: [0.55, -0.12], w: 14, beuge: 8, ...F(ZF * 0.45, 60, 0.12) }], [2.92, { ...HOCKE, ...F(0, 10) }], [3.0, { v: 1 }], [3.3, { ...holt(0, 0, 0.6), beuge: 0, w: 46, v: 0 }],
+    [1.95, { h: U.h, w: U.w, ...F(ZF, 80) }], [2.05, {}], [2.45, { h: O.h, w: O.w, ...F(ZF, 86) }], [2.7, { h: [0.55, -0.12], w: 14, beuge: 8, ...F(ZF * 0.45, 60, 0.12) }], [2.92, { ...HOCKE, ...F(0, 34) }], [3.0, { v: 1 }], [3.3, { ...holt(0, 0, 0.6), beuge: 0, w: 46, v: 0 }],
     [3.62, { h: [0.93, 0.27], w: 66, kopf: -14, ...arme([64, 14, 0.14, 0.03]), ...F(0, 62) }], [3.9, { h: [1.12, 0.27 + G * 0.36], w: 70, kopf: -6, ...F(G * 0.36 + 0.1, 40, 0.4) }], [4.1, { h: [1.0, 0.14 + G * 0.72], w: 62, ...F(G * 0.94, -4, 0.2), ...arme([10, 24, 0.16, 0.02]) }],
     [4.22, { h: [0.74, G - 0.28], w: 56, kopf: -14, ...F(G, 0), ...arme([-30, 26, 0.18, 0.02]) }], [4.5, vz(federt(0, 0, 0.58))], [4.65, {}], [5.3, vz(steht())], [5.5, {}],
   ];
@@ -98,10 +98,10 @@ export function burpeeWeit() {
 /** Burpee auf der Stelle mit Liegestuetz und Strecksprung */
 export function burpee() {
   const ZH = 0.36, u = Math.PI / 180, brett = (h) => { const w = Math.asin((h - 0.13) / 1.353); return { h: [h - 0.5 * Math.sin(w), ZH - 0.5 * Math.cos(w)], w: w / u, fuss: ZH - 1.353 * Math.cos(w) - 0.17 }; };
-  const O = brett(0.5), U = brett(0.2), ZF = O.fuss, F = (z, w, y = BODEN) => beide(y, z, w, 0.12), T = 5.2, HOCKE = { h: [0.46, -0.16], w: 34, beuge: 18, kopf: -12, ...F(0, 18) };
+  const O = brett(0.5), U = brett(0.2), ZF = O.fuss, F = (z, w, y = BODEN) => beide(y, z, w, 0.12), T = 5.2, HOCKE = { h: [0.46, -0.16], w: 34, beuge: 18, kopf: -12, ...F(0, 38) };
   const l = [
     [0, { ...GRUND, ...steht() }], [0.2, {}], [0.8, HOCKE], [0.92, {}], [1.12, { h: [0.5, -0.12], w: 16, beuge: 8, ...F(ZF * 0.55, 60, 0.1) }], [1.32, { h: O.h, w: O.w, beuge: 0, kopf: -10, ...F(ZF, 86) }], [1.45, {}],
-    [1.95, { h: U.h, w: U.w, ...F(ZF, 80) }], [2.05, {}], [2.45, { h: O.h, w: O.w, ...F(ZF, 86) }], [2.7, { h: [0.55, -0.12], w: 14, beuge: 8, ...F(ZF * 0.45, 60, 0.12) }], [2.92, { ...HOCKE, ...F(0, 10) }], [3.25, { ...holt(0, 0, 0.6), beuge: 0, w: 52, ...F(0, 0) }],
+    [1.95, { h: U.h, w: U.w, ...F(ZF, 80) }], [2.05, {}], [2.45, { h: O.h, w: O.w, ...F(ZF, 86) }], [2.7, { h: [0.55, -0.12], w: 14, beuge: 8, ...F(ZF * 0.45, 60, 0.12) }], [2.92, { ...HOCKE, ...F(0, 34) }], [3.25, { ...holt(0, 0, 0.6), beuge: 0, w: 52, ...F(0, 0) }],
     [3.55, { h: [0.985, 0.05], w: 87, kopf: -4, ...arme([74, 14, 0.16, 0.04]), ...F(0, 52) }], [3.82, { h: [1.19, 0.02], w: 89, kopf: 0, ...F(-0.03, 58, 0.2), ...arme([84, 14, 0.16, 0.04]) }], [4.09, { h: [0.87, -0.03], w: 78, kopf: -6, ...F(0, 20), ...arme([0, 28, 0.2, 0.02]) }],
     [4.35, { ...federt(0, 0, 0.7), w: 60, ...F(0, 0) }], [4.45, {}], [5.0, { ...steht(), ...F(0, 0) }], [T, {}],
   ];

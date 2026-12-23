@@ -1,6 +1,6 @@
 // Spruenge: jede Uebung ist eine Reihe von Schluesselhaltungen, k ist die Zeit in Sekunden (wie beim Gewichtheben).
 // Wer sich fortbewegt, bleibt auf der Buehne: Boden, Linien und Huerden ziehen unter ihm vorbei.
-import { add, sub, mul, mix, norm, len, smooth, dirDeg, schluessel, ruhig } from './mathe.js';
+import { add, sub, mul, mix, dot, norm, len, smooth, dirDeg, schluessel, ruhig, ik } from './mathe.js';
 import { Mesh } from './formen.js';
 import { J, L } from './koerper.js';
 import { figur, amKoerper, rumpfLage, ballen, kippe, X, Y, Z } from './haltung.js';
@@ -9,17 +9,24 @@ import { kasten, bodenlinie, huerde, querbank, BANK, trapbar, TRAPGRIFF } from '
 import { schiebe } from './maschine.js';
 import { mitRuhe, OHNE } from './rumpf.js';
 import { mitHanteln, STEH } from './frei.js';
+import { aufBank } from './ausfall.js';
 
 export const BODEN = -0.03; // Fuss am Boden: etwas darunter, die Hoehe wird bei 0 abgeschnitten. So setzt er beim Landen ohne Abbremsen auf
-const LANG = 0.8525;
+const LANG = 0.8525, HOCHGEZOGEN = 20; // so weit (Grad) zieht der Fuss in der Luft hoechstens zum Schienbein
 /**
  * Bein zum Fuss [zur Seite, Hoehe, Ort der Ferse nach vorn, Ferse angehoben (Grad)]. unten: Hoehe der Unterlage.
  * In der Luft gehen die Zehen mit dem Fuss, und das Bein ist hoechstens gestreckt
  */
 export function bein(hw, [x, y, z, w], { unten = 0, vorn = [0.12, 0, 1], aus = 0.12 } = {}) {
-  const h = Math.max(unten, y), p = w < 0 ? w : w * smooth(0, 0.05, h - unten), g = p * Math.PI / 180, c = Math.cos(g), s = Math.sin(g);
-  const n = Math.hypot(aus, 1), T = norm([aus, -s * n, c * n]), N = norm(sub([0, c, s], mul(T, c * T[1] + s * T[2])));
-  let f = ballen([x, h + 0.018, z + J.zehen[2]], N, T, w - p);
+  const h = Math.max(unten, y), p = w < 0 ? w : w * smooth(0, 0.05, h - unten), n = Math.hypot(aus, 1), frei = smooth(0.03, 0.14, h - unten);
+  const setze = (mehr) => { const g = (p + mehr) * Math.PI / 180, c = Math.cos(g), s = Math.sin(g), T = norm([aus, -s * n, c * n]), N = norm(sub([0, c, s], mul(T, c * T[1] + s * T[2]))); return ballen([x, h + 0.018, z + J.zehen[2]], N, T, w - p); };
+  let f = setze(0);
+  // In der Luft haengt der Fuss locker, statt sich weiter zum Schienbein zu ziehen, als das Sprunggelenk es kann
+  for (let i = 0, mehr = 0; i < 4 && frei; i++) {
+    const b = ik(hw, f.knoechel, L.oberschenkel, L.unterschenkel, vorn), zu = Math.asin(dot(f.fuss.Z, norm(sub(b.mid, b.end)))) * 180 / Math.PI - HOCHGEZOGEN;
+    if (zu < 0.2 && mehr === 0) break;
+    mehr = Math.max(0, frei * (mehr + zu)); f = setze(mehr);
+  }
   const d = sub(f.knoechel, hw), l = len(d);
   if (l > LANG) { const v = mul(d, LANG / l - 1), um = (q) => ({ ...q, o: add(q.o, v) }); f = { knoechel: add(f.knoechel, v), fuss: um(f.fuss), zehen: um(f.zehen) }; }
   return { ...f, vorn };
@@ -399,8 +406,7 @@ export function bulgarischSprung() {
     [1.64, { h: [1.0, -0.01], w: 86, li: F(0.14, 40) }], [1.86, { h: [0.86, -0.04], w: 82, li: F(BODEN, 14) }], [2.12, { h: [0.66, -0.08], w: 77, li: F(BODEN, 0) }], [T, v],
   ]);
   const griff = (b) => { const S = b.p(J.schulter); return { griff: [S[0] + 0.075, S[1] - 0.553, S[2] + 0.015], achse: [-0.12, 0, 1], pol: [0.2, 0, -1] }; };
-  const beinRe = { knoechel: [0.1, BANK + 0.055, ZB], vorn: [0.05, -1, 0.6], sohle: [0, 0.15, 1], spitze: [0, -0.35, -1] };
-  const pose = (t) => f.pose(t, (s, b) => ({ arm: griff(b), armRe: griff(b.re), beinRe, einseitig: true }));
+  const pose = (t) => f.pose(t, (s, b) => ({ arm: griff(b), armRe: griff(b.re), beinRe: aufBank(s.h[0], ZB), einseitig: true }));
   const takt = { T, luft: [[0, 0.2], [1.1, 1], [1.6, 0.1], [2.1, 0.6], [T, 0.2]], last: [[0, 0.45], [1.05, 0.9], [1.35, 1], [1.62, 0.5], [2.0, 0.95], [T, 0.45]], phasen: [[0, 'ab'], [1.12, 'hoch'], [1.76, 'landen']] };
   return mitHanteln({ ...eigenerTakt(takt), ...mitRuhe(pose, { hueft: 32, knie: 35, flach: false, einseitig: true }), PLATZ: [1, 0], KAMERA: { az: 26, el: 8, ziel: [0, 0.94, -0.12], breite: 2.2, hoehe: 2.25 } }, { dazu: (m) => querbank(m, ZB - 0.1) });
 }
