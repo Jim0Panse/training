@@ -24,12 +24,13 @@ const FORMEN = {
   // Sportliche Frau: schmalere Schultern und Taille, breiteres Becken, schlankere Glieder, weichere Konturen
   w: {
     muskel: 1.12, breit: 1.04, weich: 1.1, kopf: 1.09, platte: 0.7, rille: 0.45, bauch: 0.5,
-    staerke: { gesaess: 0.7, trapez: -0.5, brust: -2.2, adduktoren: 0.8, latissimus: -1.4, schulter_vorne: -1.3, schulter_seite: -1.3, schulter_hinten: -1.4, bizeps: -0.9, trizeps: -0.7, unterarme: -1, quadrizeps: 1.2, beinbeuger: 1, waden: 0.2 },
+    weicher: { gesaess: 1.45 }, // einzelne Muskeln noch weicher
+    staerke: { gesaess: -1.2, trapez: -0.5, brust: -2.2, adduktoren: 0.8, latissimus: -1.4, schulter_vorne: -1.3, schulter_seite: -1.3, schulter_hinten: -1.4, bizeps: -0.9, trizeps: -0.7, unterarme: -1, quadrizeps: 1.2, beinbeuger: 1, waden: 0.2 },
     schulter: -0.016,
     glied: { arm: 0.74, hand: 0.8, ober: 0.92, unter: 0.86 }, // Dicke der Glieder ohne Muskeln
     klein: { hand: 0.9, fuss: 0.92 },                         // Haende und Fuesse im Ganzen
     // Rumpf je Hoehe: Faktor fuer Breite und Tiefe
-    rumpf: [[0.86, 1, 1], [0.93, 1.1, 1.03], [1.0, 1.04, 1], [1.1, 0.85, 0.9], [1.2, 0.8, 0.87], [1.32, 0.84, 0.89], [1.45, 0.82, 0.88], [1.52, 0.78, 0.84], [1.6, 0.76, 0.84]],
+    rumpf: [[0.86, 0.98, 0.86], [0.93, 1.02, 0.86], [1.0, 1, 0.9], [1.1, 0.85, 0.9], [1.2, 0.8, 0.87], [1.32, 0.84, 0.89], [1.45, 0.82, 0.88], [1.52, 0.78, 0.84], [1.6, 0.76, 0.84]],
   },
 };
 export const FIX = { kopf: [0, 1.6, -0.012], hand: [0.205, 0.85, 0], fuss: [0.095, 0, 0] }; // Fixpunkte beim Vergroessern
@@ -62,7 +63,8 @@ const TEILE = [
   s('rumpf', null, [[0, 1.425, -0.014, 0.058], [0.085, 1.432, -0.016, 0.052], [0.165, 1.442, -0.014, 0.04]], { k: 0.05 }),
   s('rumpf', null, [[0, 1.45, -0.022, 0.062], [0, 1.53, -0.018, 0.059], [0, 1.63, -0.004, 0.056]], { k: 0.05 }),
   s('rumpf', null, [[0.02, 1.466, 0.034, 0.006], [0.085, 1.474, 0.036, 0.006], [0.16, 1.482, 0.0, 0.007]], { k: 0.022 }),
-  s('rumpf', null, [[0.05, 1.61, -0.004, 0.009, 'kopf'], [0.038, 1.55, 0.02, 0.011], [0.016, 1.472, 0.034, 0.007]], { k: 0.026 }),
+  s('rumpf', null, [[0.05, 1.61, -0.004, 0.009, 'kopf'], [0.038, 1.55, 0.02, 0.011], [0.016, 1.472, 0.034, 0.007]], { k: 0.026, nur: 'm' }),
+  s('rumpf', null, [[0.04, 1.628, -0.012, 0.006, 'kopf'], [0.04, 1.55, 0.016, 0.0095], [0.018, 1.472, 0.034, 0.007]], { k: 0.034, nur: 'w' }),
   s('rumpf', 'trapez', [[0.02, 1.6, -0.04, 0.014, 'kopf'], [0.036, 1.54, -0.04, 0.026], [0.095, 1.496, -0.034, 0.027], [0.165, 1.482, -0.02, 0.016]], { k: 0.035 }),
   s('rumpf', 'latissimus', [[0.04, 1.11, -0.055, 0.01], [0.1, 1.205, -0.056, 0.033], [0.154, 1.3, -0.036, 0.038], [0.172, 1.38, -0.01, 0.014, 'arm']], { k: 0.034 }),
   // Brust: zwei Straenge, die zu einer flachen Platte verschmelzen
@@ -73,7 +75,7 @@ const TEILE = [
   // Weibliche Brust: eine weiche, schlichte Rundung
   e('rumpf', [0.068, 1.332, 0.066], [0.053, 0.055, 0.054], 0.032, { m: 'brust', nur: 'w', fix: true }),
   // Weicher Uebergang vom Becken zum Oberschenkel
-  s('rumpf', null, [[0.112, 1.01, -0.012, 0.022], [0.124, 0.94, -0.01, 0.036], [0.128, 0.87, -0.006, 0.036, 'ober'], [0.122, 0.79, 0, 0.03, 'ober']], { k: 0.06, nur: 'w', fix: true }),
+  s('rumpf', null, [[0.108, 1.0, -0.01, 0.02], [0.12, 0.94, -0.008, 0.034], [0.125, 0.87, -0.005, 0.035, 'ober'], [0.122, 0.79, 0, 0.03, 'ober']], { k: 0.06, nur: 'w', fix: true }),
   // Flaechige Rumpfmuskeln nach anatomischen Tafeln, aufgeteilt wie auf der Muskelkarte der App (data/body-shapes.js)
   // Gerader Bauch: zwei Reihen oben, unten die dritte Reihe und der lange Teil bis zum Schambein
   p('bauch_oben', [[5, 1.286], [30, 1.28], [35, 1.262], [36, 1.24], [31, 1.23], [5, 1.234]], { teil: 'b0', bund: 'bauch', d: 0.0095, k: 0.006 }),
@@ -98,19 +100,23 @@ const TEILE = [
   // Unterer Ruecken: Strecker links und rechts der Wirbelsaeule in der Lendenraute
   p('unterer_ruecken', [[176, 1.18], [170, 1.19], [164, 1.13], [157, 1.06], [154, 1.01], [162, 0.975], [175, 0.96]], { d: 0.009, voll: [[165, 1.08, 9, 0.07, 0.007]] }),
   // ---------- Kopf: Schaedel, Kiefer und angedeutete Stirn, Augenhoehlen, Nase, Mund, Ohren ----------
-  e('kopf', [0, 1.713, -0.012], [0.075, 0.09, 0.094], 0.03),
+  e('kopf', [0, 1.713, -0.012], [0.075, 0.09, 0.094], 0.03, { nur: 'm' }),
   e('kopf', [0, 1.655, 0.022], [0.054, 0.076, 0.058], 0.045, { nur: 'm' }),
   e('kopf', [0, 1.602, 0.052], [0.026, 0.02, 0.022], 0.045, { nur: 'm' }),
-  e('kopf', [0, 1.657, 0.02], [0.047, 0.072, 0.056], 0.04, { nur: 'w' }),
-  e('kopf', [0, 1.604, 0.05], [0.019, 0.018, 0.02], 0.045, { nur: 'w' }),
   s('kopf', null, [[0, 1.712, 0.069, 0.009], [0.03, 1.713, 0.061, 0.008], [0.053, 1.704, 0.042, 0.007]], { k: 0.036, nur: 'm' }),
   e('kopf', [0.031, 1.689, 0.092], [0.02, 0.013, 0.014], 0.034, { minus: true, nur: 'm' }),
   s('kopf', null, [[0, 1.702, 0.073, 0.007], [0, 1.68, 0.083, 0.0085], [0, 1.664, 0.09, 0.0105]], { k: 0.018, nur: 'm' }),
-  s('kopf', null, [[0, 1.712, 0.066, 0.008], [0.028, 1.714, 0.057, 0.007], [0.049, 1.706, 0.04, 0.006]], { k: 0.045, nur: 'w' }),
-  e('kopf', [0.03, 1.688, 0.0925], [0.018, 0.011, 0.0115], 0.036, { minus: true, nur: 'w' }),
-  s('kopf', null, [[0, 1.7, 0.071, 0.006], [0, 1.68, 0.079, 0.0068], [0, 1.666, 0.0855, 0.0082]], { k: 0.02, nur: 'w' }),
-  e('kopf', [0, 1.63, 0.071], [0.021, 0.0085, 0.0085], 0.014),
-  e('kopf', [0.0745, 1.682, -0.014], [0.0085, 0.029, 0.0175], 0.01),
+  // Kopf der Frau: kleinerer Schaedel, ovales Gesicht, feiner Kiefer
+  e('kopf', [0, 1.711, -0.01], [0.068, 0.082, 0.085], 0.03, { nur: 'w' }),
+  e('kopf', [0, 1.664, 0.018], [0.051, 0.07, 0.056], 0.04, { nur: 'w' }),
+  s('kopf', null, [[0.043, 1.655, 0.002, 0.011], [0.027, 1.618, 0.032, 0.012], [0, 1.602, 0.054, 0.0145]], { k: 0.04, nur: 'w' }),
+  s('kopf', null, [[0, 1.714, 0.063, 0.007], [0.027, 1.715, 0.055, 0.006], [0.046, 1.706, 0.038, 0.005]], { k: 0.045, nur: 'w' }),
+  e('kopf', [0.028, 1.689, 0.09], [0.018, 0.011, 0.0115], 0.036, { minus: true, nur: 'w' }),
+  s('kopf', null, [[0, 1.7, 0.068, 0.0055], [0, 1.68, 0.076, 0.006], [0, 1.667, 0.082, 0.0072]], { k: 0.02, nur: 'w' }),
+  e('kopf', [0, 1.636, 0.0665], [0.017, 0.0075, 0.007], 0.018, { nur: 'w' }),
+  e('kopf', [0.066, 1.683, -0.012], [0.007, 0.022, 0.0135], 0.012, { nur: 'w' }),
+  e('kopf', [0, 1.63, 0.071], [0.021, 0.0085, 0.0085], 0.014, { nur: 'm' }),
+  e('kopf', [0.0745, 1.682, -0.014], [0.0085, 0.029, 0.0175], 0.01, { nur: 'm' }),
   // ---------- Huefte und Gesaess ----------
   s('rumpf', 'gesaess', [[0.035, 0.99, -0.055, 0.02], [0.075, 0.945, -0.066, 0.048], [0.118, 0.9, -0.05, 0.045], [0.142, 0.83, -0.014, 0.018, 'ober']], { k: 0.026 }),
   s('rumpf', 'gesaess', [[0.032, 0.935, -0.052, 0.024], [0.068, 0.895, -0.066, 0.049], [0.105, 0.86, -0.05, 0.043], [0.132, 0.79, -0.014, 0.016, 'ober']], { k: 0.026 }),

@@ -42,7 +42,7 @@ function forme(b) {
     const q = [(w === 1 ? p[0] : ax + (p[0] - ax) * w) * fx, p[1], p[2] * w * fz], k = klein === 1 ? q : um(q, FIX[b.b], klein);
     return [k[0] + dx, k[1], k[2]];
   };
-  const o = { ...b, k: b.m ? b.k * F.weich : b.k };
+  const o = { ...b, k: b.m ? b.k * F.weich * (F.weicher?.[b.m] ?? 1) : b.k };
   if (b.t === 'e') { const [fx, fz] = rumpf(b.c), g = b.m ? 1 : s; return { ...o, c: ort(b.c), r: [b.r[0] * g * fx * klein, b.r[1] * g * klein, b.r[2] * g * fz * klein] }; }
   return { ...o, pts: b.pts.map((p) => { const [fx, fz] = rumpf(p); return [...ort(p), p[3] * (klein === 1 ? s : klein) * (fx + fz) / 2, p[4]]; }) };
 }
