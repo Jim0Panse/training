@@ -4,18 +4,18 @@ import { matMul, lookAt, persp, orthoM, project, delta, mirrorM, toWorld, add, m
 const HEAD = '#version 300 es\nprecision highp float;precision highp int;precision highp sampler2DShadow;\n';
 const VS_KOERPER = `${HEAD}
 layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec3 aW;layout(location=3) in float aS;
-layout(location=4) in vec3 aF;layout(location=5) in vec2 aE;
-uniform mat4 uVP,uL,uR,uB[6];uniform vec3 uKurz; // uR: Rumpf, Kopf und Arme, uB: Beine
+layout(location=4) in vec3 aF;layout(location=5) in vec3 aE;
+uniform mat4 uVP,uL,uR,uB[6],uZ[2];uniform vec3 uKurz; // uR: Rumpf, Kopf und Arme, uB: Beine, uZ: Zehen
 out vec3 vP,vN,vF;out vec2 vE;out vec4 vL;invariant gl_Position;
 void main(){
   vec3 m=smoothstep(vec3(0.),vec3(1.),aF);
   vec4 q=vec4(aP+aN*dot(m,uKurz),1.);            // arbeitende Muskeln schwellen an
   int o=aS<0.?3:0;float r=1.-aW.x-aW.y-aW.z;
   // In der Koerpermitte ziehen beide Beine gleich stark, sonst reisst das Netz beim Spreizen auf
-  float g=.5-.5*smoothstep(0.,.035,abs(aP.x));mat4 M=aW.x*((1.-g)*uB[o]+g*uB[3-o])+aW.y*((1.-g)*uB[o+1]+g*uB[4-o])+aW.z*((1.-g)*uB[o+2]+g*uB[5-o]);
+  float g=.5-.5*smoothstep(0.,.035,abs(aP.x));mat4 M=aW.x*((1.-g)*uB[o]+g*uB[3-o])+aW.y*((1.-g)*uB[o+1]+g*uB[4-o])+aW.z*mix(1.,0.,aE.z)*((1.-g)*uB[o+2]+g*uB[5-o])+aW.z*aE.z*uZ[o/3];
   vec4 w=uR*q*r+M*q;
   vec3 n=mat3(uR)*aN*r+mat3(M)*aN;
-  vP=w.xyz;vN=normalize(n);vF=aF;vE=aE;vL=uL*vec4(vP+vN*.01,1.);gl_Position=uVP*vec4(vP,1.);
+  vP=w.xyz;vN=normalize(n);vF=aF;vE=aE.xy;vL=uL*vec4(vP+vN*.01,1.);gl_Position=uVP*vec4(vP,1.);
 }`;
 const VS_GERAET = `${HEAD}
 layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in float aM;
@@ -100,7 +100,7 @@ export class Buehne {
       if (m.I) { gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.I, gl.STATIC_DRAW); }
       return { a, n: m.I ? m.I.length : 0 };
     };
-    this.vK = vao(daten.koerper, [3, 3, 3, 1, 3, 2]);
+    this.vK = vao(daten.koerper, [3, 3, 3, 1, 3, 3]);
     this.vF = vao(daten.geraet.fest, [3, 3, 1]); this.vT = daten.geraet.teile.map((m) => vao(m, [3, 3, 1]));
     this.vB = vao({ V: new Float32Array([-2.5, -2.5, 2.5, -2.5, -2.5, 2.5, 2.5, 2.5]), stride: 2 }, [2]);
     gl.bindVertexArray(null);
@@ -145,10 +145,11 @@ export class Buehne {
     const at = K.ziel, auge = add(at, mul([Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az)], dist));
     const VP = matMul(persp(fov, asp, 0.5, 14), lookAt(auge, at));
     const sonne = norm(pal.sonne), LM = matMul(orthoM(1.75, 1.75, 0.5, 7), lookAt(add([0, 0.6, 0.2], mul(sonne, 3.5)), [0, 0.6, 0.2]));
-    const p = this.d.pose(st.k), B = this.knochen(p), R = delta(this.d.ruhe.rumpf, p.rumpf), T = this.d.bewegt(st.k);
+    // z, Z: Zehen. Ohne eigene Lage gehen sie mit dem Fuss
+    const p = this.d.pose(st.k), B = this.knochen(p), R = delta(this.d.ruhe.rumpf, p.rumpf), z = delta(this.d.ruhe.zehen || this.d.ruhe.fuss, p.zehen || p.fuss), Z = new Float32Array([...z, ...mirrorM(z)]), T = this.d.bewegt(st.k);
     const bulge = st.act.map((a, i) => 0.005 * st.kurz[i] + 0.003 * a);
 
-    const setK = (P, vp) => { gl.useProgram(P.p); const u = P.u; gl.uniformMatrix4fv(u.uVP, false, vp); if (u.uL) gl.uniformMatrix4fv(u.uL, false, LM); gl.uniformMatrix4fv(u.uB, false, B); gl.uniformMatrix4fv(u.uR, false, R); gl.uniform3fv(u.uKurz, bulge); };
+    const setK = (P, vp) => { gl.useProgram(P.p); const u = P.u; gl.uniformMatrix4fv(u.uVP, false, vp); if (u.uL) gl.uniformMatrix4fv(u.uL, false, LM); gl.uniformMatrix4fv(u.uB, false, B); gl.uniformMatrix4fv(u.uR, false, R); gl.uniformMatrix4fv(u.uZ, false, Z); gl.uniform3fv(u.uKurz, bulge); };
     const setG = (P, vp) => { gl.useProgram(P.p); const u = P.u; gl.uniformMatrix4fv(u.uVP, false, vp); if (u.uL) gl.uniformMatrix4fv(u.uL, false, LM); };
     const licht = (P) => { const u = P.u; gl.uniform1i(u.uSch, 0); if (u.uSonne) gl.uniform3fv(u.uSonne, sonne); if (u.uAuge) gl.uniform3fv(u.uAuge, auge); };
     const f3 = (l, h) => l && gl.uniform3fv(l, hex(h));

@@ -9,6 +9,7 @@
 import { el, esc } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { bodySex } from './body-map.js';
+import * as db from '../db.js';
 import { isDark } from '../lib/theme.js';
 import { accent, toRGB, toHex, mix, DEFAULT_ACCENT } from '../lib/skin.js';
 
@@ -19,6 +20,12 @@ const MODULES = {
   'leg-curl': () => import('../figure/leg-curl.js'),
   'hip-abduction': () => import('../figure/hip-abduction.js'),
   'hip-adduction': () => import('../figure/hip-adduction.js'),
+  'wadenheben-stehend': () => import('../figure/wadenheben-stehend.js'),
+  'wadenheben-presse': () => import('../figure/wadenheben-presse.js'),
+};
+// Uebungen, die viele auf verschiedene Weise machen: je Weg eine Animation aus MODULES, der Nutzer waehlt oben
+const VARIANTEN = {
+  'calf-raise': [['wadenheben-stehend', 'Stehend'], ['wadenheben-presse', 'Beinpresse']],
 };
 
 // haupt/neben: arbeitender Muskel, ruhe: derselbe fast entspannt. geraet: Rahmen, Stahl, Polster, Platte, Gewicht, Gummi, Nabe
@@ -51,7 +58,29 @@ let howto = false; // Erklaerung hinter dem i, bleibt offen, solange die App lae
 const NS = 'http://www.w3.org/2000/svg';
 
 export function exerciseFigure(id) {
-  if (!Object.hasOwn(MODULES, id)) return null;
+  if (!Object.hasOwn(VARIANTEN, id)) return Object.hasOwn(MODULES, id) ? figure(id) : null;
+  const wege = VARIANTEN[id], node = el('<div class="exfig-ways"></div>');
+  let weg = (db.state.settings.figureWay || {})[id], bild;
+  if (!wege.some(([w]) => w === weg)) weg = wege[0][0];
+  const seg = el(`<div class="seg" role="tablist" aria-label="So machst du die Übung">${wege.map(([w, name]) => `<button type="button" role="tab" data-way="${w}">${esc(name)}</button>`).join('')}</div>`);
+  const zeige = () => {
+    for (const b of seg.querySelectorAll('[data-way]')) { b.classList.toggle('on', b.dataset.way === weg); b.setAttribute('aria-selected', b.dataset.way === weg); }
+    const neu = figure(weg);
+    if (bild) { bild.node.replaceWith(neu.node); bild.destroy(); } else node.append(seg, neu.node);
+    bild = neu;
+  };
+  seg.onclick = (e) => {
+    const b = e.target.closest('[data-way]');
+    if (!b || b.dataset.way === weg) return;
+    weg = b.dataset.way;
+    zeige();
+    db.saveSettings({ figureWay: { ...db.state.settings.figureWay, [id]: weg } }); // gilt auch beim naechsten Mal
+  };
+  zeige();
+  return { node, destroy: () => bild.destroy() };
+}
+
+function figure(id) {
   const node = el(`<section class="card exfig">
       <div class="exfig-stage"><canvas tabindex="0" role="img" aria-label="Animation der Übung. Ziehen dreht die Ansicht."></canvas>
         <svg class="exfig-lines" aria-hidden="true"></svg>

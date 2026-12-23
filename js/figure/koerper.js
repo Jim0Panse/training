@@ -4,7 +4,7 @@ import { add, sub, mul, dot, norm, len, clamp, smooth, toBone, toWorld } from '.
 import { ACHSE, BAU, FIX, FORM, GRUPPE, J, L, art, waehle } from './anatomie.js';
 
 export { J, L, art, waehle };
-export const WERTE = 15; // je Ecke: Ort 3, Normale 3, Gewichte 3, Seite, Zielmuskeln 3, Furche, Nische
+export const WERTE = 16; // je Ecke: Ort 3, Normale 3, Gewichte 3, Seite, Zielmuskeln 3, Furche, Nische, Zehen
 
 const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
 
@@ -294,7 +294,7 @@ export function buildBody(pose, ziele) {
   }
 
   const down = (f) => mul(f.Y, -1);
-  const eKnie = [pose.unter.o, norm(add(down(pose.ober), down(pose.unter)))], eFuss = [pose.fuss.o, norm(add(down(pose.unter), down(pose.fuss)))];
+  const eKnie = [pose.unter.o, norm(add(down(pose.ober), down(pose.unter)))];
   const rumpfkern = teile.filter((o) => o.g === 0 && !o.m && o.b === 'rumpf'), beinkern = teile.filter((o) => o.g === 1 && !o.m);
 
   function ecke(p) {
@@ -316,11 +316,14 @@ export function buildBody(pose, ziele) {
       else if (o.teil === t1) d1 = Math.min(d1, d);
       else if (d < d1) { d2 = d1; d1 = d; t1 = o.teil; } else d2 = Math.min(d2, d);
     }
-    // Gewichte der Beinknochen
+    // Gewichte der Beinknochen; f: Punkt am Fussknochen
+    const f = toBone(pose.fuss, p);
     let ober = 0, unter = 0, fuss = 0;
     if (arm > rest - 0.002) {
       const kern = (l) => l.reduce((m, o) => Math.min(m, abstand(o, ...p)), 1e3), hip = smooth(-0.05, 0.05, kern(rumpfkern) - kern(beinkern));
-      const kn = smooth(-0.05, 0.05, dot(sub(p, eKnie[0]), eKnie[1])), an = smooth(-0.03, 0.03, dot(sub(p, eFuss[0]), eFuss[1]));
+      const kn = smooth(-0.05, 0.05, dot(sub(p, eKnie[0]), eKnie[1]));
+      // Knoechel: vom Schienbein weich in den Fuss. Vor dem Knoechel zaehlt alles zum Fuss, sonst blieben die Zehen am Unterschenkel haengen
+      const an = smooth(-0.07, 0.035, J.knoechel[1] - f[1] + 0.8 * Math.max(0, f[2] - 0.04));
       ober = hip * (1 - kn); unter = hip * kn * (1 - an); fuss = hip * kn * an;
     }
     const feld = targets.map((t, i) => (ziel[i] > 100 ? -1 : clamp((andere[i] - ziel[i]) / 0.014, -1, 1)));
@@ -328,7 +331,7 @@ export function buildBody(pose, ziele) {
     for (const [s, w] of [[0.01, 0.9], [0.025, 0.8], [0.055, 0.6], [0.1, 0.4]]) ao += Math.max(0, s - dist(weit, p[0] + n[0] * s, p[1] + n[1] * s, p[2] + n[2] * s)) / s * w;
     // Furche: 0 genau zwischen zwei Muskeln, 1 auf dem Muskelbauch; tief unter der Oberflaeche zaehlt sie nicht
     const furche = 1 - (1 - smooth(0, 0.014, d2 - d1)) * (1 - smooth(0.008, 0.02, d1));
-    return [...p, ...n, ober, unter, fuss, 1, ...feld, furche, clamp(1 - ao * 0.42, 0.2)];
+    return [...p, ...n, ober, unter, fuss, 1, ...feld, furche, clamp(1 - ao * 0.42, 0.2), fuss > 0.5 ? smooth(0.1, 0.132, f[2]) : 0];
   }
 
   // Grenzen aus der Haltung: grobes Netz fuer den Koerper, feine Netze fuer Kopf, Hand und Fuss

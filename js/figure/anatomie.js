@@ -7,7 +7,7 @@
 // Gelenke
 export const J = {
   huefte: [0.09, 0.93, 0], knie: [0.095, 0.5, 0], knoechel: [0.095, 0.075, 0],
-  schulter: [0.203, 1.44, -0.005], ellbogen: [0.223, 1.155, 0], faust: [0.223, 0.85, 0], hals: [0, 1.5, -0.01],
+  schulter: [0.203, 1.44, -0.005], ellbogen: [0.223, 1.155, 0], faust: [0.223, 0.85, 0], hals: [0, 1.5, -0.01], zehen: [0.1, 0.018, 0.115],
 };
 export const L = { oberschenkel: 0.43, unterschenkel: 0.425, oberarm: 0.285, unterarm: 0.305 };
 

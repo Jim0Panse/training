@@ -137,3 +137,5 @@ export function geraet() {
 // Kleines Easteregg: das Faultier mit der Hantel (faultier.js) auf den aeusseren Gewichtsscheiben, unter der Nabe
 export const LOGO = { ort: add(rail0(S_TOP + 0.42), [0.524, -0.12, 0]), r: 0.058 };
 function rail0(t) { return add(HIP, mul(u, t)); }
+/** Fussplatte fuer wadenheben-presse.js: Richtungen und Mitte der unteren Kante bei Schlittenstellung S_TOP */
+export const PLATTE = { u, SOLE, TOE, S_TOP, kante: add(add(ankle(S_TOP), mul(SOLE, -0.075)), mul(TOE, -0.19)) };

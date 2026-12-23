@@ -871,6 +871,7 @@ html[data-theme="light"] {
 
 /* 3D-Animation der Uebung (components/exercise-figure.js) */
 .exfig { padding: 0 0 16px; margin-bottom: 12px; overflow: hidden; }
+.exfig-ways > .seg { margin-bottom: 12px; }
 .exfig-stage { position: relative; aspect-ratio: 1; }
 .exfig-stage canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; opacity: 0; transition: opacity 300ms; }
 .exfig-stage.ready canvas { opacity: 1; }
