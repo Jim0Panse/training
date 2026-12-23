@@ -1,4 +1,4 @@
-# Baut die App-Icons (PNG) aus icons/logo.svg: das strahlende Faultier mit Hantel (SlothyCoach).
+# Baut die App-Icons (PNG) aus icons/logo.svg: das Faultier mit Hantel vor warmem Leuchten (SlothyCoach).
 # logo.svg stammt aus logoSVG() in js/components/sloth.js. Aendert sich das Faultier, dort neu erzeugen
 # (im Browser auf der laufenden App:  (await import('/js/components/sloth.js')).logoSVG()  ) und speichern.
 # Gerendert wird mit Microsoft Edge (headless, Wegwerf-Profil im Temp-Ordner), verkleinert mit System.Drawing.

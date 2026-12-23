@@ -16,7 +16,7 @@
 // Solange ein Faultier spricht, traegt es die Klasse .speaking (sloth-talk.js); CSS blendet dann
 // das zweite Gesicht (.sl-face-alt) ein.
 // slothHead(el) -> Kopfmitte auf dem Bildschirm (fuer die Sprechblase)
-// logoSVG({ maskable }) -> App-Icon (strahlendes Faultier mit Hantel), Vorlage fuer icons/logo.svg
+// logoSVG({ maskable }) -> App-Icon (Faultier mit Hantel), Vorlage fuer icons/logo.svg
 
 
 const C = {
@@ -331,16 +331,7 @@ export function slothHead(el) {
 }
 
 // ---------- App-Icon ----------
-// Faultier im Glut-Design stemmt eine Hantel, vor schwarzem Grund mit warmem Leuchten; 14 Strahlen, abwechselnd
-// weiss und grau, laufen vom Umriss bis an den Rand und verblassen. Die Strahlen wurden einmal aus dem Umriss
-// berechnet (Abstandsfeld, design/icon-v2.js, git-ignoriert) und stehen hier fest: [x1, y1, x2, y2] je Strich;
-// die Verlaeufe reichen um eine halbe Strichbreite weiter.
-const ICON_RAYS = [
-  [256, 108.8, 255.8, 33.8], [330.8, 76.3, 334.1, 50.5], [391, 120.6, 452.1, 73.7], [389.9, 189.8, 445.7, 188.6],
-  [354.1, 261.4, 480.3, 282.8], [345.4, 337.3, 425.4, 371.1], [321.8, 405.8, 389, 478.5], [254.5, 440.5, 254.4, 466.5],
-  [188, 403.8, 115.3, 476.8], [165.5, 335.7, 85.9, 368.7], [156.3, 259.7, 31.8, 279], [120, 187.1, 65.5, 185.5],
-  [121.3, 118.5, 61.8, 71.1], [183.5, 76.9, 180.7, 50.3],
-];
+// Faultier im Glut-Design stemmt eine Hantel, vor schwarzem Grund mit warmem, orangem Leuchten.
 const ICON_GLUT = { '#A27B59': '#57473A', '#835F45': '#44362D', '#C7A27D': '#6D5A4A', '#F6EAD8': '#F6EFE6' };
 const ICON_ORANGE = '#FF7A2E';
 
@@ -348,7 +339,6 @@ const ICON_ORANGE = '#FF7A2E';
  *  maskable: alles ausser dem Grund in der sicheren Mitte (80 %) */
 export function logoSVG({ maskable = false } = {}) {
   const k = maskable ? 0.8 : 1;
-  const W = 26; // Strichbreite
   let art = slothArt('lift', { band: ICON_ORANGE })
     .replace(/<rect x="-30"[^>]*\/>/, '') // eigene, groessere Hantel statt der kleinen
     .replace(/<rect[^>]*class="sl-iron"[^>]*\/>/g, '')
@@ -359,22 +349,12 @@ export function logoSVG({ maskable = false } = {}) {
   const dumbbell = rr(-40, 0.3, 80, 3.4, '#8E8E8E')
     + [-1, 1].map((s) => rr(s * 27 - 3.2, -9, 6.4, 22, '#FFFFFF') + rr(s * 33.6 - 2.6, -5.5, 5.2, 15, '#D4D4D4')
       + rr(s * 22.4 - 1.2, -1.6, 2.4, 7.2, '#8E8E8E')).join('');
-  const grads = ICON_RAYS.map(([x1, y1, x2, y2], i) => {
-    const col = i % 2 ? '#8C8C8C' : '#FFFFFF';
-    const l = Math.hypot(x2 - x1, y2 - y1), ex = x2 + ((x2 - x1) / l) * (W / 2), ey = y2 + ((y2 - y1) / l) * (W / 2);
-    return `<linearGradient id="logo-r${i}" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${r1(ex)}" y2="${r1(ey)}">`
-      + `<stop offset="0" stop-color="${col}"/><stop offset=".35" stop-color="${col}"/><stop offset="1" stop-color="${col}" stop-opacity=".15"/></linearGradient>`;
-  }).join('');
-  const rays = ICON_RAYS.map(([x1, y1, x2, y2], i) =>
-    `<path d="M${x1} ${y1} L${x2} ${y2}" stroke="url(#logo-r${i})" stroke-width="${W}" stroke-linecap="round"/>`).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-  <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#000"/></linearGradient>${grads}
-    <radialGradient id="logo-glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFE6CF" stop-opacity=".385"/>
-      <stop offset=".45" stop-color="${ICON_ORANGE}" stop-opacity=".182"/><stop offset="1" stop-color="${ICON_ORANGE}" stop-opacity="0"/></radialGradient>
-    <filter id="logo-bloom" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="8"/></filter></defs>
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#000"/></linearGradient>
+    <radialGradient id="logo-glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFB27A" stop-opacity=".55"/>
+      <stop offset=".45" stop-color="${ICON_ORANGE}" stop-opacity=".3"/><stop offset="1" stop-color="${ICON_ORANGE}" stop-opacity="0"/></radialGradient></defs>
   <rect width="512" height="512" fill="url(#bg)"/>
   <g transform="translate(256 260) scale(${k}) translate(-256 -260)"><ellipse cx="256" cy="252" rx="235" ry="250" fill="url(#logo-glow)"/>
-    <g filter="url(#logo-bloom)" opacity=".42">${rays}</g>${rays}
-    <g transform="translate(256 258) scale(3.2) translate(0 -39)">${dumbbell}${art}</g></g>
+    <g transform="translate(256 257) scale(3.7) translate(0 -39)">${dumbbell}${art}</g></g>
 </svg>`;
 }
