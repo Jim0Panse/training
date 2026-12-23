@@ -2,7 +2,7 @@
 // Alle Daten werden beim Start einmal geladen (die Mengen sind klein) und bei jeder
 // Aenderung sofort in IndexedDB geschrieben. Statistiken werden immer live berechnet.
 
-import { EXERCISES, RENAMED, trackingAllowed } from './data/exercises.js';
+import { EXERCISES, SEED_4, RENAMED, trackingAllowed } from './data/exercises.js';
 import { TEMPLATES } from './data/templates.js';
 import { upgradeExerciseMuscles } from './data/muscles.js';
 import { DEFAULT_SPORT } from './data/sports.js';
@@ -19,7 +19,8 @@ const DB_VERSION = 1;
 const DATA_STORES = ['bodyweight', 'exercises', 'templates', 'sessions'];
 // 2: Trainingsplan Dezember 2026 (neue Uebungen, Vorlagen mit Aufwaermen + Mobility-Routine)
 // 3: Stretching-Uebungen aus dem Aufwaermen (Vorlagen bleiben unberuehrt)
-export const SEED_VERSION = 3;
+// 4: Uebungen 1-30 aus der Uebungsdatenbank des Nutzers (SEED_4 in data/exercises.js)
+export const SEED_VERSION = 4;
 
 export const DEFAULT_SETTINGS = {
   theme: 'system',
@@ -165,6 +166,7 @@ async function upgradeData() {
 
 /**
  * Neue Seed-Daten (einmal je SEED_VERSION, auch nach dem Import eines aelteren Backups).
+ * Auf 4: nur die Uebungen aus SEED_4 ergaenzen, ausser der Nutzer hat schon eine eigene mit demselben Namen.
  * Auf 3: nur die Stretching-Uebungen ergaenzen; Vorlagen und geloeschte Uebungen bleiben, wie sie sind.
  * Auf 2 (Trainingsplan Dezember 2026): fehlende vorgespeicherte Uebungen ergaenzen, unveraenderte Namen aus RENAMED anpassen und die
  * Plan-Vorlagen ersetzen. Gleiche IDs, damit „letztes Mal“ und Verlauf weiter passen; Name,
@@ -175,7 +177,11 @@ async function upgradePlan() {
   if (from >= SEED_VERSION) return;
   const plan = from < 2;
   const known = new Set(state.exercises.map((e) => e.id));
-  const added = EXERCISES.filter((e) => !known.has(e.id) && (plan || e.category === 'stretching')).map(clone);
+  const names = new Set(state.exercises.map((e) => e.name.trim().toLowerCase()));
+  const in4 = new Set(SEED_4.map((e) => e.id));
+  // Geloeschte Uebungen bleiben geloescht: ergaenzt wird nur, was erst nach dem Stand „from“ dazukam
+  const added = EXERCISES.filter((e) => !known.has(e.id)
+    && (in4.has(e.id) ? !names.has(e.name.toLowerCase()) : plan || (from < 3 && e.category === 'stretching'))).map(clone);
   const renamed = (plan ? RENAMED : []).map(([id, oldName, to]) => {
     const e = exIndex.get(id);
     return e && e.name === oldName ? { ...e, name: to } : null;

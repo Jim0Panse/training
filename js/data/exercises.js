@@ -47,6 +47,43 @@ function stretch(id, name, aka, primary, secondary, tracking, effect, equipment 
   return { ...ex(id, name, primary, secondary, equipment, tracking, 'stretching'), aka, effect };
 }
 
+/** Zusaetzliche Suchbegriffe (englischer Name): findet nur die Suche, die Detailseite zeigt sie nicht */
+const withAka = (aka, exercise) => ({ ...exercise, aka });
+
+/**
+ * Seed-Version 4: Nr. 1-30 aus der Tabelle „SlothyCoach Übungsdatenbank“, soweit sie noch fehlten.
+ * Muskeln nach EMG-Studien und Trainingsliteratur, gezaehlt wie bei den verwandten Uebungen unten:
+ * - Schraeg nach oben gedrueckt = vordere Schulter als Hauptmuskel, flach oder negativ als Nebenmuskel.
+ * - Klimmzug im Untergriff: Bizeps deutlich aktiver als im Obergriff (Youdas et al. 2010), darum Hauptmuskel.
+ *   Beim Latzug aendert der Griff wenig (Lusk et al. 2010), dort bleibt er Nebenmuskel.
+ * - Bodendruecken: der kurze Weg nimmt der Brust die Dehnung, der Trizeps arbeitet gleichauf mit.
+ * - Multipresse zaehlt als Maschine.
+ * - Unterstuetzte Uebungen: nur Wiederholungen. Als Gewicht erfasst waere mehr Hilfe ein Rekord.
+ */
+const ASSIST_NOTE = 'Je weniger Unterstützung (kg) du an der Maschine einstellst, desto schwerer ist die Übung.';
+export const SEED_4 = [
+  withAka('Decline Barbell Bench Press', ex('negativbank-lh', 'Negativbankdrücken', ['brust'], ['trizeps', 'schulter_vorne'], 'langhantel')),
+  withAka('Dumbbell Floor Press', ex('bodendruecken-kh', 'Bodendrücken (Kurzhantel)', ['brust', 'trizeps'], ['schulter_vorne'], 'kurzhantel')),
+  withAka('Machine Chest Press', ex('brustpresse', 'Brustpresse', ['brust'], ['schulter_vorne', 'trizeps'], 'maschine')),
+  withAka('Incline Machine Press', ex('brustpresse-schraeg', 'Schräge Brustpresse', ['brust', 'schulter_vorne'], ['trizeps'], 'maschine')),
+  withAka('Smith Machine Bench Press', ex('bankdruecken-multipresse', 'Bankdrücken (Multipresse)', ['brust'], ['schulter_vorne', 'trizeps'], 'maschine')),
+  withAka('Smith Machine Incline Press', ex('schraegbank-multipresse', 'Schrägbankdrücken (Multipresse)', ['brust', 'schulter_vorne'], ['trizeps'], 'maschine')),
+  withAka('Dumbbell Fly', ex('fliegende-kh', 'Fliegende (Kurzhantel)', ['brust'], ['schulter_vorne'], 'kurzhantel')),
+  withAka('Incline Dumbbell Fly', ex('fliegende-schraeg-kh', 'Schräge Fliegende (Kurzhantel)', ['brust'], ['schulter_vorne'], 'kurzhantel')),
+  withAka('High-to-Low Cable Fly', ex('kabel-flys-oben-unten', 'Kabel-Flys (von oben nach unten)', ['brust'], ['schulter_vorne'], 'kabel')),
+  withAka('Low-to-High Cable Fly', ex('kabel-flys-unten-oben', 'Kabel-Flys (von unten nach oben)', ['brust'], ['schulter_vorne'], 'kabel')),
+  withAka('Incline Push-up', ex('liegestuetze-haende-erhoeht', 'Liegestütze mit erhöhten Händen', ['brust'], ['trizeps', 'schulter_vorne', 'bauch_oben', 'bauch_unten'], 'koerpergewicht', 'wdh')),
+  withAka('Decline Push-up', ex('liegestuetze-fuesse-erhoeht', 'Liegestütze mit erhöhten Füßen', ['brust'], ['schulter_vorne', 'trizeps', 'bauch_oben', 'bauch_unten'], 'koerpergewicht', 'wdh')),
+  withAka('Knee Push-up', ex('liegestuetze-knie', 'Liegestütze auf den Knien', ['brust'], ['trizeps', 'schulter_vorne'], 'koerpergewicht', 'wdh')),
+  withAka('Assisted Dip', { ...ex('dips-unterstuetzt', 'Unterstützte Dips', ['brust', 'trizeps'], ['schulter_vorne'], 'maschine', 'wdh'), note: ASSIST_NOTE }),
+  withAka('Chin-up', ex('klimmzuege-untergriff', 'Klimmzüge (Untergriff)', ['latissimus', 'bizeps'], ['trapez', 'schulter_hinten', 'unterarme'], 'koerpergewicht', 'zusatzgewicht_wdh')),
+  withAka('Neutral-Grip Pull-up', ex('klimmzuege-neutral', 'Klimmzüge (neutraler Griff)', ['latissimus'], ['bizeps', 'trapez', 'schulter_hinten', 'unterarme'], 'koerpergewicht', 'zusatzgewicht_wdh')),
+  withAka('Assisted Pull-up', { ...ex('klimmzuege-unterstuetzt', 'Unterstützte Klimmzüge', ['latissimus'], ['bizeps', 'trapez', 'schulter_hinten', 'unterarme'], 'maschine', 'wdh'), note: ASSIST_NOTE }),
+  withAka('Negative Pull-up', ex('klimmzuege-negativ', 'Negative Klimmzüge', ['latissimus'], ['bizeps', 'trapez', 'schulter_hinten', 'unterarme'], 'koerpergewicht', 'wdh')),
+  withAka('Close-Grip Lat Pulldown', ex('latzug-eng', 'Latzug (enger Griff)', ['latissimus'], ['bizeps', 'trapez'], 'kabel')),
+  withAka('Reverse-Grip Lat Pulldown', ex('latzug-untergriff', 'Latzug (Untergriff)', ['latissimus'], ['bizeps', 'trapez'], 'kabel')),
+];
+
 export const EXERCISES = [
   // ---- Aus dem Trainingsplan (Lower A/B, Upper A/B, „Allgemein“) ----
   ex('hexbar-jumps', 'Hexbar Jumps', ['quadrizeps', 'gesaess'], ['waden', 'beinbeuger'], 'langhantel', 'gewicht_wdh', 'plyometrie'),
@@ -116,6 +153,9 @@ export const EXERCISES = [
   ex('plank', 'Plank', ['bauch_oben', 'bauch_unten'], ['seitl_bauch'], 'koerpergewicht', 'zeit'),
   ex('russian-twists', 'Russian Twists', ['seitl_bauch'], ['bauch_oben', 'bauch_unten'], 'koerpergewicht', 'zusatzgewicht_wdh'),
   ex('box-jumps', 'Box Jumps', ['quadrizeps', 'gesaess'], ['waden'], 'koerpergewicht', 'zusatzgewicht_wdh', 'plyometrie'),
+
+  // ---- Aus der Uebungsdatenbank des Nutzers (Seed-Version 4) ----
+  ...SEED_4,
 
   // ---- Stretching: aus dem Aufwaermen des Nutzers (Seed-Version 3) ----
   stretch('band-pass-through', 'Band Pass-Through', 'Schultermobilisation mit Band', ['schulter_vorne', 'brust'], ['schulter_hinten', 'latissimus'], 'wdh',
