@@ -46,6 +46,10 @@ for (const id of [
   'split-step-antritt', 'squat-jumps-kh', 'hexbar-jumps', 'burpee-weitsprung', 'klatsch-liegestuetze', 'plyo-pushup-plates',
   'medball-brustpass', 'medball-ueberkopfwurf', 'medball-slam', 'medball-rotationswurf', 'medball-rueckwaertswurf',
   'laufband', 'laufband-berg', 'laufband-intervalle', 'laufen', 'gehen',
+  'wandern', 'sprintintervalle', 'bergsprints', 'fahrradergometer', 'liegeergometer', 'indoor-cycling', 'radfahren', 'air-bike', 'crosstrainer',
+  'rudergeraet', 'ski-ergometer', 'treppensteiger', 'treppenlaufen', 'klettermaschine', 'kraulschwimmen', 'brustschwimmen', 'aquajogging', 'seilspringen',
+  'double-unders', 'hampelmann', 'burpees', 'mountain-climbers', 'kniehebelauf', 'anfersen', 'battle-ropes', 'schlitten-schieben', 'schlitten-rueckwaerts',
+  'schlitten-seil', 'baerengang', 'schattenboxen', 'boxsack',
 ]) MODULES[id] = `uebungen/${id}`;
 const laden = async (id) => { const m = await import(`../figure/${MODULES[id]}.js`); return m.default || m; };
 // Uebungen, die viele auf verschiedene Weise machen: je Weg eine Animation aus MODULES, der Nutzer waehlt oben
@@ -53,12 +57,13 @@ const VARIANTEN = {
   'calf-raise': [['wadenheben-stehend', 'Stehend'], ['wadenheben-presse', 'Beinpresse']],
   'wrist-stretch': [['handgelenk-beuger', 'Beuger'], ['handgelenk-strecker', 'Strecker'], ['handgelenk-kreisen', 'Kreisen']],
   'ankle-circles': [['fuss-kreisen', 'Kreisen'], ['fuss-sohle', 'Fußsohle']],
+  'schlitten-ziehen': [['schlitten-rueckwaerts', 'Rückwärts'], ['schlitten-seil', 'Mit Seil']],
 };
 
 // haupt/neben: arbeitender Muskel, ruhe: derselbe fast entspannt. geraet: Rahmen, Stahl, Polster, Platte, Gewicht, Gummi, Nabe
 const FARBEN = {
-  hell: { haut: '#CFC3B6', haupt: '#FF5F0F', ruhe: '#F0A67B', neben: '#FF9E57', boden: '#4A2A14', bodenKraft: 0.42, sonne: [0.62, 1, 0.22], geraet: ['#4B4642', '#C9C5C0', '#2B2623', '#6A645E', '#36312E', '#1C1917', '#B9B4AE'] },
-  dunkel: { haut: '#BDB1A5', haupt: '#FF6A1A', ruhe: '#D98A58', neben: '#FF9E57', boden: '#000000', bodenKraft: 0.75, sonne: [0.62, 1, 0.22], geraet: ['#5C5650', '#CFCAC4', '#3A332F', '#7A736C', '#49433E', '#2A2623', '#C4BEB7'] },
+  hell: { haut: '#CFC3B6', haupt: '#FF5F0F', ruhe: '#F0A67B', neben: '#FF9E57', boden: '#4A2A14', bodenKraft: 0.42, wasser: '#7DB0BF', sonne: [0.62, 1, 0.22], geraet: ['#4B4642', '#C9C5C0', '#2B2623', '#6A645E', '#36312E', '#1C1917', '#B9B4AE'] },
+  dunkel: { haut: '#BDB1A5', haupt: '#FF6A1A', ruhe: '#D98A58', neben: '#FF9E57', boden: '#000000', bodenKraft: 0.75, wasser: '#4F8595', sonne: [0.62, 1, 0.22], geraet: ['#5C5650', '#CFCAC4', '#3A332F', '#7A736C', '#49433E', '#2A2623', '#C4BEB7'] },
 };
 /** Farben zu Schema und Hauptfarbe (Orange ist von Hand abgestimmt) */
 function palette() {
@@ -211,7 +216,7 @@ function figure(id) {
       showPhase(U.ablauf(s.t).phase);
       const [{ Buehne }, { FAULTIER }, koerper] = await Promise.all([import('../figure/render.js'), import('../figure/faultier.js'), mesh(id, art)]);
       if (s.dead) return;
-      daten = { Buehne, koerper, geraet: U.geraet(), ruhe: U.pose(U.REST), pose: U.pose, bewegt: U.bewegt, logo: U.LOGO && { ...U.LOGO, bild: FAULTIER }, neu: () => { s.dirty = true; } };
+      daten = { Buehne, koerper, geraet: U.geraet(), ruhe: U.pose(U.REST), pose: U.pose, bewegt: U.bewegt, wasser: U.WASSER, logo: U.LOGO && { ...U.LOGO, bild: FAULTIER }, neu: () => { s.dirty = true; } };
       open();
       labels = U.MUSKELN.filter((m) => m.art === 'Hauptmuskel').map((m, i) => {
         const box = el(`<div class="exfig-label m${m.platz ?? i}">${esc(m.name)}</div>`);

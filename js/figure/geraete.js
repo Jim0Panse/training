@@ -359,3 +359,97 @@ export function laufband(m, steigung = 0) {
   m.box([0, yv + 1.02, zv - 0.05], [0.375, 0.09, 0.028], 0.02, schraeg, 0);
   m.box([0, yv + 1.03, zv - 0.082], [0.2, 0.06, 0.004], 0.003, schraeg, 3);
 }
+
+// ---------- Raeder und Ausdauergeraete ----------
+/** Fahrradsattel unter der Huefte h */
+export function sattel(m, h) {
+  const y = h[1] - 0.118, z = h[2];
+  m.box([0, y, z - 0.045], [0.085, 0.028, 0.07], 0.026, [X, Y, Z], 2); m.box([0, y - 0.004, z + 0.07], [0.028, 0.024, 0.11], 0.022, [X, Y, Z], 2);
+  m.box([0, y - 0.034, z], [0.035, 0.01, 0.07], 0.006, [X, Y, Z], 0);
+}
+export const KURBEL = 0.165, PEDAL_X = 0.128; // Laenge der Kurbel, Mitte des Pedals zur Seite
+/** Beide Kurbeln, die linke steht oben. C: Tretlager */
+export function kurbel(C) {
+  const m = new Mesh(); m.cyl(add(C, [-0.075, 0, 0]), add(C, [0.075, 0, 0]), 0.02, 1);
+  for (const s of SEITEN) { m.box(add(C, [0.068 * s, KURBEL * s / 2, 0]), [0.008, KURBEL / 2 + 0.014, 0.015], 0.006, [X, Y, Z], 1); m.cyl(add(C, [0.065 * s, KURBEL * s, 0]), add(C, [(PEDAL_X + 0.03) * s, KURBEL * s, 0]), 0.007, 1); }
+  return m;
+}
+/** Pedal um den Ursprung, der Fuss steht auf y = 0 */
+export function pedal() { const m = new Mesh(); m.box([0, -0.013, 0], [0.046, 0.013, 0.045], 0.006, [X, Y, Z], 5); return m; }
+/** Runde Verkleidung ueber Schwungrad oder Kurbel */
+export function gehaeuse(m, c, r, halb = 0.05) { m.lathe(c, X, [[-halb, 0], [-halb, r - 0.03], [-halb + 0.012, r - 0.008], [-halb + 0.024, r], [halb - 0.024, r], [halb - 0.012, r - 0.008], [halb, r - 0.03], [halb, 0]], 0, 56); m.lathe(c, X, [[-halb - 0.002, 0], [-halb - 0.002, r * 0.42], [halb + 0.002, r * 0.42], [halb + 0.002, 0]], 4, 40); }
+/** Anzeige zum Trainierenden geneigt */
+export function bildschirm(m, c, b = 0.12) {
+  const y = [0, 0.94, 0.34], z = [0, -0.34, 0.94];
+  m.box(c, [b, b * 0.68, 0.018], 0.014, [X, y, z], 0); m.box(add(c, mul(z, -0.019)), [b * 0.8, b * 0.48, 0.003], 0.002, [X, y, z], 3);
+}
+export const LAUFRAD = 0.335;
+/** Laufrad mit Reifen und Speichen um den Ursprung */
+export function laufrad() {
+  const m = new Mesh(), r = LAUFRAD; m.lathe([0, 0, 0], X, [[-0.017, r - 0.018], [-0.012, r - 0.004], [0, r], [0.012, r - 0.004], [0.017, r - 0.018], [0.01, r - 0.034], [-0.01, r - 0.034], [-0.017, r - 0.018]], 5, 64);
+  m.lathe([0, 0, 0], X, [[-0.009, r - 0.034], [0.009, r - 0.034], [0.006, r - 0.05], [-0.006, r - 0.05], [-0.009, r - 0.034]], 1, 64);
+  for (let i = 0; i < 16; i++) { const w = i * Math.PI / 8, s = i % 2 ? 1 : -1; m.cyl([0.022 * s, 0, 0], [0, (r - 0.045) * Math.cos(w), (r - 0.045) * Math.sin(w)], 0.0022, 1); }
+  m.cyl([-0.04, 0, 0], [0.04, 0, 0], 0.018, 1);
+  return m;
+}
+/** Treppenstufe als Einheitsblock: y und z von 0 bis 1, wird auf ihre Groesse gestreckt */
+export function stufenblock(halb) { const m = new Mesh(); m.box([0, 0.5, 0.5], [halb, 0.5, 0.5], 0.002, [X, Y, Z], 6); return m; }
+/** Dunkle Kante einer Stufe */
+export function stufenkante(halb) { const m = new Mesh(); m.box([0, -0.004, 0.018], [halb + 0.002, 0.0075, 0.02], 0.003, [X, Y, Z], 4); return m; }
+/** Griff am Zugseil in der linken Faust, mit an(pose.griff) mitgefuehrt */
+export function zuggriff() { const m = new Mesh(), [x, y] = J.faust; m.cyl([x, y, -0.065], [x, y, 0.065], 0.0165, 5); for (const s of SEITEN) m.cyl([x, y, 0.063 * s], [x, y, 0.072 * s], 0.02, 1); return m; }
+/** Lage eines Hangs mit dieser Steigung: [x, y, z] vom ebenen Boden auf den Hang */
+export function hanglage(steigung) { const w = steigung * Math.PI / 180, c = Math.cos(w), s = Math.sin(w); return [1, 0, 0, 0, 0, c, -s, 0, 0, s, c, 0, 0, 0.012 + HANG * Math.tan(w), 0, 1]; }
+const HANG = 1.15;
+/** Ansteigender Weg als Keil */
+export function hang(m, steigung, halb = 0.5) {
+  const tan = Math.tan(steigung * Math.PI / 180), y = (z) => 0.012 + (z + HANG) * tan, w = steigung * Math.PI / 180, o = [0, Math.cos(w), -Math.sin(w)];
+  const vier = (a, b, c, d, n) => { const i = [a, b, c, d].map((p) => m.vert(p, n, 6)); m.i.push(i[0], i[1], i[2], i[0], i[2], i[3]); };
+  const h = -HANG, v = HANG; vier([-halb, y(h), h], [-halb, y(v), v], [halb, y(v), v], [halb, y(h), h], o);
+  for (const s of SEITEN) vier([halb * s, 0, h], [halb * s, y(h), h], [halb * s, y(v), v], [halb * s, 0, v], [s, 0, 0]);
+  vier([-halb, 0, v], [halb, 0, v], [halb, y(v), v], [-halb, y(v), v], Z); vier([-halb, 0, h], [halb, 0, h], [halb, y(h), h], [-halb, y(h), h], [0, 0, -1]);
+}
+/** Gewichtsschlitten: Kufen, zwei Stangen und Scheiben. z: Ort der Stangen */
+export const SCHLITTEN_X = 0.24;
+export function schlitten(m, z) {
+  for (const s of SEITEN) {
+    m.box([SCHLITTEN_X * s, 0.03, z + 0.3], [0.035, 0.02, 0.42], 0.012, [X, Y, Z], 0); m.beam([SCHLITTEN_X * s, 0.035, z + 0.7], [SCHLITTEN_X * s, 0.13, z + 0.8], 0.02, 0);
+    m.cyl([SCHLITTEN_X * s, 0.04, z], [SCHLITTEN_X * s, 1.05, z], 0.021, 1); m.beam([SCHLITTEN_X * s, 0.42, z], [SCHLITTEN_X * s, 0.06, z + 0.3], 0.013, 0);
+  }
+  for (const q of [0, 0.32, 0.62]) m.box([0, 0.06, z + q], [SCHLITTEN_X + 0.02, 0.018, 0.03], 0.008, [X, Y, Z], 0);
+  m.box([0, 0.082, z + 0.32], [0.12, 0.008, 0.12], 0.005, [X, Y, Z], 3); m.cyl([0, 0.08, z + 0.32], [0, 0.42, z + 0.32], 0.024, 1);
+  for (let i = 0; i < 3; i++) m.plate([0, 0.115 + 0.047 * i, z + 0.32], Y, 0.225, 0.045, 4, 6);
+}
+/** Zugseil des Schlittens als Einheitszylinder */
+export const zugseil = tau;
+const rund = (r) => { const m = new Mesh(); m.lathe([0, 0, 0], Y, [[-0.02, r], [1.02, r]], 5, 14); return m; };
+/** Stuecke von Springseil und Schwungseil als Einheitszylinder */
+export const springseil = () => rund(0.0055);
+export const schwungseil = () => rund(0.019);
+/** Griff des Springseils in der linken Faust, mit an(pose.griff) mitgefuehrt. Das Seil beginnt an der Daumenseite */
+export function seilgriff() { const m = new Mesh(), [x, y] = J.faust; m.cyl([x, y, -0.06], [x, y, 0.1], 0.0145, 5); m.cyl([x, y, 0.098], [x, y, 0.13], 0.008, 1); return m; }
+/** Bodenanker fuer die Schwungseile */
+export function anker(m, [, y, z]) {
+  m.box([0, 0.01, z + 0.06], [0.16, 0.01, 0.11], 0.006, [X, Y, Z], 3); m.box([0, 0.06, z + 0.09], [0.024, 0.05, 0.03], 0.01, [X, Y, Z], 0);
+  m.lathe([0, y, z + 0.02], Y, [[-0.012, 0.055], [0, 0.067], [0.012, 0.055], [0, 0.043], [-0.012, 0.055]], 1, 32);
+}
+/** Boxsack an Ketten, Ursprung am Aufhaengepunkt; SACK = [Radius, Mitte unter dem Aufhaengepunkt, halbe Hoehe] */
+export const SACK = [0.175, 1.32, 0.52];
+export function boxsack() {
+  const m = new Mesh(), [r, c, h] = SACK;
+  m.lathe([0, -c, 0], Y, [[-h, 0], [-h, r - 0.04], [-h + 0.012, r - 0.012], [-h + 0.04, r], [h - 0.03, r], [h - 0.008, r - 0.012], [h, r - 0.03], [h, 0]], 5, 56);
+  for (const y of [h - 0.14, -h + 0.16]) m.lathe([0, -c + y, 0], Y, [[-0.03, r + 0.001], [-0.028, r + 0.003], [0.028, r + 0.003], [0.03, r + 0.001]], 2, 56);
+  for (let i = 0; i < 4; i++) { const w = (i + 0.5) * Math.PI / 2; m.cyl([(r - 0.03) * Math.cos(w), -c + h, (r - 0.03) * Math.sin(w)], [0, -0.5, 0], 0.005, 1); }
+  m.cyl([0, -0.52, 0], [0, 0, 0], 0.007, 1); m.cyl([0, -0.53, 0], [0, -0.47, 0], 0.02, 1);
+  return m;
+}
+/** Boxhandschuh an der linken Faust, mit an(pose.griff) mitgefuehrt */
+export function handschuh() {
+  const m = new Mesh(), [x, y] = J.faust;
+  m.lathe([x - 0.004, y, 0], Y, [[-0.078, 0], [-0.074, 0.028], [-0.06, 0.05], [-0.035, 0.066], [0, 0.071], [0.035, 0.064], [0.06, 0.05], [0.075, 0.043], [0.15, 0.047], [0.158, 0.043], [0.158, 0.03]], 4, 36);
+  m.lathe([x - 0.004, y, 0], Y, [[0.09, 0.0455], [0.092, 0.049], [0.142, 0.051], [0.144, 0.047]], 2, 36);
+  m.rolle([x - 0.05, y - 0.03, 0.05], [x - 0.02, y + 0.035, 0.066], 0.026, 4);
+  return m;
+}
+/** Schwimmleine: ein Schwimmkoerper um den Ursprung, viele hintereinander ergeben die Leine */
+export function schwimmer(dunkel) { const m = new Mesh(); m.lathe([0, 0, 0], Z, [[-0.05, 0.012], [-0.05, 0.036], [-0.042, 0.044], [0.042, 0.044], [0.05, 0.036], [0.05, 0.012]], dunkel ? 4 : 6, 24); return m; }

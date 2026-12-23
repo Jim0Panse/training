@@ -89,6 +89,11 @@ const VS_BODEN = `${HEAD}layout(location=0) in vec2 aP;uniform mat4 uVP,uL;out v
 const FS_BODEN = `${HEAD}in vec3 vP;in vec4 vL;out vec4 aus;uniform vec3 uBoden;uniform float uKraft;${LICHT}
 void main(){float s=1.-schatten(vL,.012),d=length(vP.xz-vec2(0.,.2));vec2 e=vec2(vP.x/.55,(vP.z-.2)/1.2);
   float nah=exp(-dot(e,e)*1.6)*.35,a=(s*(1.-nah)+nah)*uKraft*(1.-smoothstep(1.3,2.2,d));aus=vec4(uBoden*a,a);}`;
+// Wasseroberflaeche in der Hoehe uH: durchscheinend, mit feinen Wellen, am Rand laeuft sie aus. uZeit: 0 bis 1 ueber eine Runde
+const VS_WASSER = `${HEAD}layout(location=0) in vec2 aP;uniform mat4 uVP;uniform float uH;out vec2 vP;void main(){vP=aP;gl_Position=uVP*vec4(aP.x,uH,aP.y,1.);}`;
+const FS_WASSER = `${HEAD}in vec2 vP;out vec4 aus;uniform vec3 uWasser;uniform float uZeit;
+void main(){float t=uZeit*6.28318;vec2 p=vP;float w=sin(p.x*9.+p.y*3.+2.*t+1.3*sin(p.y*5.-t))+sin(p.y*8.-p.x*5.-3.*t+1.1*sin(p.x*7.+t));
+  float g=pow(max(0.,1.-abs(w)*.9),5.),r=(1.-smoothstep(.75,1.25,abs(p.x)))*(1.-smoothstep(1.1,1.75,abs(p.y))),a=(.4+.16*g)*r;aus=vec4(mix(uWasser,vec3(1.),g*.45)*a,a);}`;
 const FS_TIEFE = `${HEAD}void main(){}`;
 
 /** Kehrt eine Matrix aus Drehung und Verschiebung um */
@@ -97,7 +102,7 @@ const EINS = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 
 export class Buehne {
-  /** daten: { koerper, geraet, ruhe, pose(k), bewegt(k), kamera }. geraet: { fest, teile }, bewegt(k) liefert je Teil eine Matrix */
+  /** daten: { koerper, geraet, ruhe, pose(k), bewegt(k), kamera, wasser? (Hoehe der Oberflaeche) }. geraet: { fest, teile }, bewegt(k) liefert je Teil eine Matrix */
   constructor(canvas, daten) {
     this.c = canvas; this.d = daten; this.az = daten.kamera.az; this.el = daten.kamera.el;
     const gl = this.gl = canvas.getContext('webgl2', { antialias: true, alpha: true, stencil: true, premultipliedAlpha: true });
@@ -114,6 +119,7 @@ export class Buehne {
       return { p, u };
     };
     this.pK = prog(VS_KOERPER, FS_KOERPER); this.pG = prog(VS_GERAET, FS_GERAET); this.pB = prog(VS_BODEN, FS_BODEN);
+    if (daten.wasser) this.pW = prog(VS_WASSER, FS_WASSER);
     this.tK = prog(VS_KOERPER, FS_TIEFE); this.tG = prog(VS_GERAET, FS_TIEFE);
     const vao = (m, sizes) => {
       const a = gl.createVertexArray(); gl.bindVertexArray(a);
@@ -209,6 +215,10 @@ export class Buehne {
     setG(this.pG, VP); licht(this.pG); gl.uniform3fv(this.pG.u.uFarbe, pal.geraet.flatMap(hex));
     { const g = this.d.logo, u = this.pG.u; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.logo); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.uLogo, 1); gl.uniform4fv(u.uLogoOrt, g ? [...g.ort, g.r] : [0, 0, 0, 0]); }
     drawG(this.pG);
+    if (this.pW) {
+      const u = this.pW.u; gl.disable(gl.STENCIL_TEST); gl.disable(gl.CULL_FACE); gl.useProgram(this.pW.p); gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniform1f(u.uH, this.d.wasser); gl.uniform1f(u.uZeit, st.anteil || 0); f3(u.uWasser, pal.wasser);
+      gl.enable(gl.BLEND); gl.depthMask(false); gl.bindVertexArray(this.vB.a); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.STENCIL_TEST); gl.enable(gl.CULL_FACE);
+    }
     // 3. Zielmuskeln, die das Geraet verdeckt, scheinen durch
     gl.stencilFunc(gl.EQUAL, 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
     gl.clear(gl.DEPTH_BUFFER_BIT); gl.depthFunc(gl.LEQUAL); gl.colorMask(false, false, false, false); setK(this.tK, VP); drawK(); gl.colorMask(true, true, true, true);

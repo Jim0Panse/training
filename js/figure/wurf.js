@@ -95,3 +95,19 @@ export function burpeeWeit() {
   return sprung(l, { T, luft: [[0, 0.4], [0.8, 0.9], [1.4, 0.3], [2, 1], [2.5, 0.1], [3.25, 0.9], [3.8, 0.1], [4.6, 0.8], [T, 0.4]], last: [[0, 0.3], [1, 0.6], [2, 1], [2.4, 0.9], [2.9, 0.6], [3.55, 1], [3.9, 0.5], [4.4, 0.95], [T, 0.3]], phasen: [[0, 'ab'], [1.4, 'stuetz'], [2.48, 'hoch'], [4.18, 'landen']] },
     { fahrt, vorn, arme: auf, linien: bodenlinien(fahrt, G / 3, { start: 0.2 }), PLATZ: [1, 0], KAMERA: { az: 24, ziel: [0, 1.02, 0], breite: 2.6, hoehe: 2.5 } });
 }
+/** Burpee auf der Stelle mit Liegestuetz und Strecksprung */
+export function burpee() {
+  const ZH = 0.36, u = Math.PI / 180, brett = (h) => { const w = Math.asin((h - 0.13) / 1.353); return { h: [h - 0.5 * Math.sin(w), ZH - 0.5 * Math.cos(w)], w: w / u, fuss: ZH - 1.353 * Math.cos(w) - 0.17 }; };
+  const O = brett(0.5), U = brett(0.2), ZF = O.fuss, F = (z, w, y = BODEN) => beide(y, z, w, 0.12), T = 5.2, HOCKE = { h: [0.46, -0.16], w: 34, beuge: 18, kopf: -12, ...F(0, 18) };
+  const l = [
+    [0, { ...GRUND, ...steht() }], [0.2, {}], [0.8, HOCKE], [0.92, {}], [1.12, { h: [0.5, -0.12], w: 16, beuge: 8, ...F(ZF * 0.55, 60, 0.1) }], [1.32, { h: O.h, w: O.w, beuge: 0, kopf: -10, ...F(ZF, 86) }], [1.45, {}],
+    [1.95, { h: U.h, w: U.w, ...F(ZF, 80) }], [2.05, {}], [2.45, { h: O.h, w: O.w, ...F(ZF, 86) }], [2.7, { h: [0.55, -0.12], w: 14, beuge: 8, ...F(ZF * 0.45, 60, 0.12) }], [2.92, { ...HOCKE, ...F(0, 10) }], [3.25, { ...holt(0, 0, 0.6), beuge: 0, w: 52, ...F(0, 0) }],
+    [3.55, { h: [0.985, 0.05], w: 87, kopf: -4, ...arme([74, 14, 0.16, 0.04]), ...F(0, 52) }], [3.82, { h: [1.19, 0.02], w: 89, kopf: 0, ...F(-0.03, 58, 0.2), ...arme([84, 14, 0.16, 0.04]) }], [4.09, { h: [0.87, -0.03], w: 78, kopf: -6, ...F(0, 20), ...arme([0, 28, 0.2, 0.02]) }],
+    [4.35, { ...federt(0, 0, 0.7), w: 60, ...F(0, 0) }], [4.45, {}], [5.0, { ...steht(), ...F(0, 0) }], [T, {}],
+  ];
+  const vorn = (t) => { const s = ruhig(t, [[0.9, 0], [1.3, 1], [2.45, 1], [2.9, 0]]) * (t > 0.9 && t < 2.9 ? 1 : 0), v = [mix(0.12, 0.02, s), -s, mix(1, 0.2, s)]; return { li: v, re: v }; };
+  // Die Haende stuetzen sich frueh ab und loesen sich ueber den ganzen Weg nach oben
+  const auf = (s, b, t) => { const v = ruhig(t, [[0.2, 0], [0.8, 1], [2.8, 1], [3.25, 0]]), e = (f) => misch(f, { ort: [0.27, 0.021, ZH - 0.02], oben: Y, finger: [-0.12, 0, 1], pol: [4, 1.5, -4] }, v); return { arm: e(arm(b, s.al)), armRe: e(arm(b.re, s.ar)) }; };
+  return sprung(l, { T, luft: [[0, 0.4], [0.8, 0.9], [1.4, 0.3], [2, 1], [2.5, 0.1], [3.2, 0.9], [3.75, 0.1], [4.4, 0.8], [T, 0.4]], last: [[0, 0.3], [1, 0.6], [2, 1], [2.4, 0.9], [2.9, 0.6], [3.5, 1], [3.8, 0.5], [4.25, 0.95], [T, 0.3]], phasen: [[0, 'ab'], [1.4, 'stuetz'], [2.48, 'hoch'], [4.05, 'landen']] },
+    { vorn, arme: auf, PLATZ: [1, 0], KAMERA: { az: 26, ziel: [0, 1.1, -0.26], breite: 2.5, hoehe: 2.75 } });
+}

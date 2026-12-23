@@ -5,7 +5,7 @@ import { mitRuhe } from './rumpf.js';
 import { eigenerTakt } from './uebung.js';
 import { haltungen, bodenlinien, runde, BODEN, GRUND } from './sprung.js';
 import { kippe, X } from './haltung.js';
-import { laufband, bandlage, BAND } from './geraete.js';
+import { laufband, bandlage, BAND, hang, hanglage } from './geraete.js';
 
 /** Zwei Schritte als Schluesselhaltungen, ein Schritt dauert 1. halb(t, z, a, b, l, r): a = Fuss vorn, b = der andere, l und r = Arm auf derselben Seite. W: Schrittweite */
 function gang(W, halb) {
@@ -18,7 +18,7 @@ function gang(W, halb) {
 }
 /** Laufen. st: Anteil mit Bodenkontakt, vorn: so weit setzt der Fuss vor der Huefte auf, heb: Ferse zum Gesaess, knie: Hoehe des vorderen Fusses beim Abdruck */
 /** Schwung der Arme und des Rumpfs an der Stelle f eines Schritts, gleichmaessig wie ein Pendel. l: Arm auf der Seite des aufsetzenden Fusses. arm: Oberarm [vorn, hinten], e: Ellbogen [vorn, hinten] */
-const schwung = (f, l, r, s, arm, e, dreh, aus) => { const c = 0.5 + 0.5 * Math.cos(Math.PI * f), a = (v) => [mix(arm[0], arm[1], v), mix(e[0], e[1], v), 0.13, mix(aus, 0.02, v)]; return { [l]: a(c), [r]: a(1 - c), dreh: s * dreh * (2 * c - 1) }; };
+export const schwung = (f, l, r, s, arm, e, dreh, aus) => { const c = 0.5 + 0.5 * Math.cos(Math.PI * f), a = (v) => [mix(arm[0], arm[1], v), mix(e[0], e[1], v), 0.13, mix(aus, 0.02, v)]; return { [l]: a(c), [r]: a(1 - c), dreh: s * dreh * (2 * c - 1) }; };
 function laufschritt({ W, st = 0.5, vorn = 0.17, h = 0.9, w = 83, heb = 0.4, knie = 0.3, arm = [-60, -134], auf = 0.05, dreh = 7 }) {
   return gang(W, (t, z, a, b, l, r, s) => { const H = (f) => z - vorn + W * f, A = (f) => schwung(f, l, r, s, arm, [86, 82], dreh, -0.12); return [
     [t, { h: [h - 0.015, H(0)], w, kopf: -3, ...A(0), [a]: [0.075, BODEN, z, 2], [b]: [0.08, heb * 0.92, H(0) - 0.42, 66] }],
@@ -40,23 +40,23 @@ const JOGGEN = laufschritt({ W: 0.92 }), SCHNELL = laufschritt({ W: 1.35, st: 0.
 const BERG = gehschritt({ W: 0.62, h: 0.885, w: 80, arm: [-52, -122], ell: 56, heb: 0.14 });
 
 /** art(t): Mischung [Gang a, Gang b, v]. D(v): Dauer eines Schritts. steigung: Laufband in Grad, sonst Boden */
-function lauf({ a, b = a, v = () => 0, D, T, luft, last, phasen, band, steigung = 0, PLATZ = [1, 0], KAMERA }) {
+function lauf({ a, b = a, v = () => 0, D, T, luft, last, phasen, band, berg, steigung = 0, arme, fest, vorn, ruhe, PLATZ = [1, 0], KAMERA }) {
   // Schrittfolge und Weg aufsummieren, der Weg geht am Ende genau auf
   const n = 400, dt = T / n, F = [0], G = [0]; for (let i = 0; i < n; i++) { const m = v((i + 0.5) * dt), d = dt / D(m); F.push(F[i] + d); G.push(G[i] + d * mix(a.W, b.W, m)); }
   const f0 = 2 * Math.max(1, Math.round(F[n] / 2)) / F[n], lies = (l, t) => { const u = Math.min(n - 1e-6, Math.max(0, t / dt)), i = Math.floor(u); return mix(l[i], l[i + 1], u - i); }, f = (t) => lies(F, t) * f0, fahrt = (t) => lies(G, t) * f0;
   const mi = (p, q, m) => (typeof p === 'number' ? mix(p, q, m) : Array.isArray(p) ? p.map((x, i) => mi(x, q[i], m)) : Object.fromEntries(Object.keys(p).map((k) => [k, mi(p[k], q[k], m)])));
   const vor = band ? -0.06 : 0, bei = (t) => { const m = v(t), s = m > 0 ? mi(a.bei(f(t)), b.bei(f(t)), m) : a.bei(f(t)), r = (q) => [q[0], q[1], q[2] + vor, q[3]]; return { ...s, w: s.w - steigung, h: [s.h[0], s.h[1] + vor], li: r(s.li), re: r(s.re) }; };
-  const M = bandlage(steigung), h = haltungen(bei), O = [0, M[5] * BAND + M[13], M[6] * BAND + M[14]];
-  const weg = fahrt(T), linien = bodenlinien(fahrt, weg / Math.round(weg / (band ? 0.55 : 0.6)), band ? { rand: 0.8, blende: 0.05, halb: 0.235, lage: (q) => matMul(M, matMul([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, BAND - 0.002, 0, 1], q)) } : {});
+  const M = berg ? hanglage(steigung) : bandlage(steigung), h = haltungen(bei, { vorn }), HB = berg ? 0 : BAND, O = [0, M[5] * HB + M[13], M[6] * HB + M[14]], schief = band || berg;
+  const weg = fahrt(T), linien = bodenlinien(fahrt, weg / Math.round(weg / (band ? 0.55 : 0.6)), band ? { rand: 0.8, blende: 0.05, halb: 0.235, lage: (q) => matMul(M, matMul([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, BAND - 0.002, 0, 1], q)) } : berg ? { rand: 1.1, lage: (q) => matMul(M, q) } : {});
   return {
     ...eigenerTakt({ T, luft, last, phasen }), PLATZ,
-    ...mitRuhe((t) => (band ? kippe(h.pose(t), [X, M.slice(4, 7), M.slice(8, 11)], O) : h.pose(t)), { hueft: 20, knie: 30, heb: 40 }),
-    bewegt: (t) => linien.lage(t), geraet: () => { const m = new Mesh(); if (band) laufband(m, steigung); return { fest: m.done(), teile: linien.teile() }; },
-    KAMERA: { az: 26, el: 7, ziel: [0, band ? 0.98 + steigung * 0.012 : 0.94, 0], breite: band ? 2.6 : 2.4, hoehe: band ? 2.45 : 2.2, ...KAMERA },
+    ...mitRuhe((t) => (schief ? kippe(h.pose(t, arme), [X, M.slice(4, 7), M.slice(8, 11)], O) : h.pose(t, arme)), { hueft: 20, knie: 30, heb: 40, ...ruhe }),
+    bewegt: (t) => linien.lage(t), geraet: () => { const m = new Mesh(); if (band) laufband(m, steigung); if (berg) hang(m, steigung); if (fest) fest(m); return { fest: m.done(), teile: linien.teile() }; },
+    KAMERA: { az: 26, el: 7, ziel: [0, band ? 0.98 + steigung * 0.012 : berg ? 1.06 : 0.94, 0], breite: schief ? 2.6 : 2.4, hoehe: schief ? 2.45 : 2.2, ...KAMERA },
   };
 }
 /** Der Atem geht ueber mehrere Schritte: n Atemzuege in T Sekunden */
-const atmen = (T, n) => ({ T, luft: Array.from({ length: 2 * n + 1 }, (_, i) => [T * i / (2 * n), i % 2]), phasen: Array.from({ length: 2 * n }, (_, i) => [T * i / (2 * n), i % 2 ? 'hoch' : 'ab']), last: [[0, 0.8], [T, 0.8]] });
+export const atmen = (T, n) => ({ T, luft: Array.from({ length: 2 * n + 1 }, (_, i) => [T * i / (2 * n), i % 2]), phasen: Array.from({ length: 2 * n }, (_, i) => [T * i / (2 * n), i % 2 ? 'hoch' : 'ab']), last: [[0, 0.8], [T, 0.8]] });
 const joggen = { a: JOGGEN, D: () => 0.4, ...atmen(4.8, 2) };
 export const laufen = () => lauf(joggen);
 export const laufbandLaufen = () => lauf({ ...joggen, band: true });
@@ -66,4 +66,39 @@ export const bergauf = () => lauf({ a: BERG, D: () => 0.62, ...atmen(7.44, 3), b
 export function intervalle() {
   const T = 11, v = (t) => stufen(t, [[0, 0], [0.8, 1], [5, 1], [6, 0], [T, 0]]);
   return lauf({ a: JOGGEN, b: SCHNELL, v, D: (m) => mix(0.42, 0.37, m), T, luft: Array.from({ length: 13 }, (_, i) => [T * i / 12, i % 2]), last: [[0, 0.5], [0.8, 1], [5, 1], [6.2, 0.45], [T, 0.5]], phasen: [[0, 'schnell'], [5.4, 'locker']], band: true });
+}
+// ---------- Draussen bergauf und schnell ----------
+const WANDERN = gehschritt({ W: 0.66, h: 0.89, w: 83, arm: [-60, -118], ell: 34, heb: 0.13 });
+const SPRINT = laufschritt({ W: 1.5, st: 0.4, vorn: 0.16, h: 0.915, w: 80, heb: 0.5, knie: 0.45, arm: [-34, -150], auf: 0.06, dreh: 10 });
+const BERGAN = laufschritt({ W: 1.0, st: 0.48, vorn: 0.12, h: 0.89, w: 68, heb: 0.42, knie: 0.46, arm: [-36, -148], auf: 0.035, dreh: 10 });
+export const wandern = () => lauf({ a: WANDERN, D: () => 0.64, ...atmen(7.68, 3), last: [[0, 0.7], [7.68, 0.7]], berg: true, steigung: 6 });
+export const bergsprints = () => lauf({ a: BERGAN, D: () => 0.36, ...atmen(4.32, 3), last: [[0, 0.95], [4.32, 0.95]], berg: true, steigung: 11, PLATZ: [0, 1] });
+export function sprintintervalle() {
+  const T = 10, v = (t) => stufen(t, [[0, 0], [0.9, 1], [4.8, 1], [6, 0], [T, 0]]);
+  return lauf({ a: JOGGEN, b: SPRINT, v, D: (m) => mix(0.42, 0.36, m), T, luft: Array.from({ length: 13 }, (_, i) => [T * i / 12, i % 2]), last: [[0, 0.5], [0.9, 1], [4.8, 1], [6.2, 0.45], [T, 0.5]], phasen: [[0, 'schnell'], [5.4, 'locker']], PLATZ: [0, 1] });
+}
+
+// ---------- Auf der Stelle ----------
+/** Laufen am Ort. oben: Fuss [zur Seite, Hoehe, vor, Ferse] im hoechsten Punkt, st: Anteil mit Bodenkontakt */
+function amOrt({ D, n, oben, st = 0.8, h, w, arm, e, vorn, last, PLATZ, KAMERA }) {
+  const fuss = schluessel([[0, { f: [0.09, BODEN, 0.01, 22] }], [st * 0.4, { f: [0.09, BODEN, 0.01, 12] }], [st, { f: [0.09, BODEN, 0.01, 46] }], [(st + 2) / 2, { f: oben }], [2, { f: [0.09, BODEN, 0.01, 22] }]]), T = n * D;
+  const bei = (t) => { const u = t / D, l = u % 2 < 1, f = u % 1; return { ...GRUND, h: [h + 0.028 * Math.sin(2 * Math.PI * (f - 0.52)), 0], w, kopf: 0, li: fuss(u % 2).f, re: fuss((u + 1) % 2).f, ...schwung(f, l ? 'al' : 'ar', l ? 'ar' : 'al', l ? 1 : -1, arm, e, 5, -0.1) }; };
+  const g = haltungen(bei, { vorn: vorn && (() => ({ li: vorn, re: vorn })) });
+  return { ...eigenerTakt({ ...atmen(T, 2), last: [[0, last], [T, last]] }), ...mitRuhe((t) => g.pose(t), { hueft: 30, knie: 45, heb: 40 }), PLATZ, bewegt: () => [], geraet: () => ({ fest: new Mesh().done(), teile: [] }), KAMERA: { az: 30, el: 7, ziel: [0, 0.95, 0.03], breite: 2.0, hoehe: 2.15, ...KAMERA } };
+}
+export const kniehebelauf = () => amOrt({ D: 0.38, n: 12, oben: [0.1, 0.44, 0.33, 14], h: 0.93, w: 88, arm: [-30, -134], e: [84, 78], last: 0.9, PLATZ: [1, 0] });
+export const anfersen = () => amOrt({ D: 0.38, n: 12, oben: [0.09, 0.66, -0.36, 118], h: 0.915, w: 84, arm: [-62, -124], e: [84, 80], vorn: [0.04, -0.3, 1], last: 0.85, PLATZ: [0, 1], KAMERA: { az: 16, ziel: [0, 0.95, -0.05] } });
+
+/** Vor dem Gewichtsschlitten (schlitten.js): schieben mit langen Armen oder rueckwaerts ziehen */
+const SCHIEBEN = gang(0.5, (t, z, a, b) => { const v = -0.06, H = (f) => z - v + 0.5 * f, y = 0.72; return [
+  [t, { h: [y, H(0)], w: 38, kopf: -34, al: [-60, 20, 0.1, 0], ar: [-60, 20, 0.1, 0], [a]: [0.1, BODEN, z, 20], [b]: [0.1, BODEN, z - 0.5, 52] }], [t + 0.12, { h: [y - 0.008, H(0.12)], [b]: [0.1, BODEN, z - 0.5, 60] }], [t + 0.5, { h: [y, H(0.5)], [a]: [0.1, BODEN, z, 26], [b]: [0.1, 0.13, z - 0.2, 40] }], [t + 0.84, { h: [y + 0.006, H(0.84)], [a]: [0.1, BODEN, z, 38], [b]: [0.1, 0.1, z + 0.4, 22] }],
+]; });
+const ZIEHEN = gang(0.36, (t, z, a, b) => { const v = 0.3, H = (f) => z - v + 0.36 * f, y = 0.7; return [
+  [t, { h: [y, H(0)], w: 103, kopf: 6, al: [-60, 20, 0.1, 0], ar: [-60, 20, 0.1, 0], [a]: [0.12, BODEN, z, 0], [b]: [0.12, BODEN, z - 0.36, 12] }], [t + 0.2, { h: [y - 0.006, H(0.2)], [b]: [0.12, BODEN, z - 0.36, 26] }], [t + 0.6, { h: [y + 0.006, H(0.6)], [a]: [0.12, BODEN, z, 0], [b]: [0.12, 0.06, z - 0.02, 14] }], [t + 0.85, { h: [y, H(0.85)], [a]: [0.12, BODEN, z, 2], [b]: [0.12, 0.05, z + 0.28, 0] }],
+]; });
+export const schubgang = (o) => lauf({ a: SCHIEBEN, D: () => 0.62, ...atmen(7.44, 3), last: [[0, 0.9], [7.44, 0.9]], ...o });
+/** Rueckwaerts gehen ist vorwaerts gehen rueckwaerts abgespielt */
+export function rueckgang(o) {
+  const l = lauf({ a: ZIEHEN, D: () => 0.6, ...atmen(7.2, 3), last: [[0, 0.85], [7.2, 0.85]], ...o }), r = (t) => (l.DAUER - t) % l.DAUER;
+  return { ...l, pose: (t) => (t < 0 ? l.pose(t) : l.pose(r(t))), bewegt: (t) => l.bewegt(r(Math.max(0, t))) };
 }

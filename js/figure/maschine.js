@@ -46,15 +46,19 @@ function haltung({ hoehe, lehne = 106, sitz: neigung = 6, griff = [0.3, hoehe - 
 // ---------- Gestell ----------
 export const TURM = -0.66;           // Gewichtsblock steht hinter der Lehne
 const PL = 0.0275, FEST = 6;         // Abstand der Platten, so viele bleiben liegen
-/** Sitz, Lehne, Griffe, Rahmen und Gewichtsblock. Liefert zwei Netze: fest und stapel (faehrt hoch) */
-export function gestell(S, { sitzLang = 0.185, sitzMitte = 0.145, vorn = 0.3, stiel = -0.02, griffe = true } = {}) {
-  const fest = new Mesh(), stapel = new Mesh(), { HIP, back, front, se, sn, griff, griffDir } = S;
+/** Polster von Sitz und Lehne */
+export function sitzUndLehne(fest, { HIP, back, front, se, sn }, { sitzLang = 0.185, sitzMitte = 0.145 } = {}) {
   const at = (a, s, b, t) => add(HIP, add(mul(a, s), mul(b, t)));
-  // Polster
   fest.box(at(se, sitzMitte, sn, -0.143), [0.2, sitzLang, 0.04], 0.03, [X, se, sn], 2);
   fest.box(at(se, sitzMitte, sn, -0.19), [0.15, sitzLang - 0.03, 0.008], 0.004, [X, se, sn], 0);
   fest.box(at(back, 0.31, front, -0.163), [0.19, 0.32, 0.04], 0.03, [X, back, front], 2);
   fest.box(at(back, 0.31, front, -0.211), [0.14, 0.28, 0.008], 0.004, [X, back, front], 0);
+}
+/** Sitz, Lehne, Griffe, Rahmen und Gewichtsblock. Liefert zwei Netze: fest und stapel (faehrt hoch) */
+export function gestell(S, { sitzLang = 0.185, sitzMitte = 0.145, vorn = 0.3, stiel = -0.02, griffe = true } = {}) {
+  const fest = new Mesh(), stapel = new Mesh(), { HIP, back, front, se, sn, griff, griffDir } = S;
+  const at = (a, s, b, t) => add(HIP, add(mul(a, s), mul(b, t)));
+  sitzUndLehne(fest, S, { sitzLang, sitzMitte });
   // Rahmen
   const unten = [0, 0.05, 0.06], lp = at(back, 0.36, front, -0.235);
   fest.beam([0, 0.05, TURM], [0, 0.05, vorn], 0.03, 0);

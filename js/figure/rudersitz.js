@@ -8,10 +8,11 @@ import { breiteStange, engerGriff, STANGE_BREIT, POLSTER } from './geraete.js';
 import { kabelturm, amTurm, einhand, zugstange } from './kabelturm.js';
 
 const H = [0, 0.5, -0.12];
-export const sitzpolster = (m, h = H) => {
+/** pfosten: false, wenn der Sitz rollt */
+export const sitzpolster = (m, h = H, pfosten = true) => {
   m.box([0, h[1] - POLSTER - 0.04, h[2] + 0.04], [0.2, 0.04, 0.2], 0.03, [X, Y, Z], 2);
   m.box([0, h[1] - POLSTER - 0.087, h[2] + 0.04], [0.15, 0.008, 0.17], 0.004, [X, Y, Z], 0);
-  m.beam([0, 0.05, h[2]], [0, h[1] - POLSTER - 0.09, h[2]], 0.032, 0);
+  if (pfosten) m.beam([0, 0.05, h[2]], [0, h[1] - POLSTER - 0.09, h[2]], 0.032, 0);
 };
 export const quer = (m, z, b = 0.27) => { m.box([0, 0.036, z], [b, 0.026, 0.034], 0.012, [X, Y, Z], 0); for (const s of [1, -1]) m.box([(b - 0.03) * s, 0.006, z], [0.04, 0.006, 0.045], 0.004, [X, Y, Z], 5); };
 

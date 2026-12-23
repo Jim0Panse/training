@@ -1,5 +1,5 @@
 // Liegestuetze: der gerade Koerper dreht sich um die Zehenballen oder die Knie, die Haende bleiben liegen.
-import { add, mul, dirDeg, mix, norm, schluessel } from './mathe.js';
+import { add, mul, dirDeg, mix, norm, schluessel, smooth } from './mathe.js';
 import { Mesh } from './formen.js';
 import { L } from './koerper.js';
 import { figur, ballen, RUMPF, Y } from './haltung.js';
@@ -68,4 +68,14 @@ export function aufScheiben() {
   const zwei = (l) => [...l, ...l.slice(1).map(([t, v]) => [t + D, v])];
   return explosiv([...halb(0, X0, 0, X1, H), ...halb(D, X1, H, X0, 0), [2 * D, { h: 0.2 }]],
     { T: 2 * D, luft: zwei([[0, 1], [0.6, 0.1], [0.9, 0.2], [D, 1]]), last: zwei([[0, 1], [0.3, 1], [0.56, 0.45], [0.9, 0.85], [D, 1]]), phasen: [[0, 'hoch'], [0.76, 'ab'], [D, 'hoch'], [D + 0.76, 'ab']] }, [0.44, -0.44], { az: 48, breite: 2.2 });
+}
+/** Mountain Climbers: Stuetz mit langen Armen, die Knie kommen im Wechsel nach vorn */
+export function bergsteiger() {
+  const s = stuetz({}), D = 0.5, n = 10, T = D * n, V = s.pose(0), HF = V.rumpf.o, w = (Math.asin((OBEN - 0.13) / (RUMPF + 0.853)) * 180) / Math.PI, H = [0, HF[1] + 0.03, HF[2]], ZH = H[2] - 0.853 * Math.cos(w * Math.PI / 180) - 0.06 + 0.02, ZV = H[2] + 0.02;
+  // v: 0 = Bein hinten gestreckt, 1 = Knie vorn. Der Wechsel ist ein kurzer Sprung, dazwischen steht der Fuss
+  const bein = (u) => { u = ((u % 2) + 2) % 2; const q = u < 1 ? smooth(0, 0.62, u) : 1 - smooth(1, 1.62, u), f = u % 1, y = 0.05 * Math.sin(Math.PI * Math.min(1, f / 0.62)) + 0.05 * q, b = ballen([0.1, MATTE + 0.018 + y, mix(ZH, ZV, q)], Y, [0, 0, 1], mix(84, 62, q)); return { ...b, vorn: [mix(0.05, 0.14, q), mix(-1, -0.45, q), mix(0.2, 1, q)] }; };
+  const arm = { ort: [0.23, MATTE + 0.021, s.handZ], oben: Y, finger: [-0.12, 0, 1], pol: [0.75, 0.25, -0.8] };
+  const pose = (t) => { const u = t / D, f = u % 1; return figur({ huefte: add(H, [0, 0.018 * Math.sin(Math.PI * Math.min(1, f / 0.62)), 0]), rumpf: w - 3, kopf: -8, bein: bein(u), beinRe: bein(u + 1), arm, einseitig: false }); };
+  const atem = Array.from({ length: 5 }, (_, i) => [T * i / 4, i % 2]);
+  return { ...s, ...eigenerTakt({ T, luft: atem, last: [[0, 0.88], [T, 0.88]], phasen: atem.slice(0, 4).map(([t, v]) => [t, v ? 'hoch' : 'ab']) }), REST: -1, pose: (t) => (t < 0 ? s.pose(s.REST) : pose(t)), KAMERA: { ...s.KAMERA, az: 32 } };
 }
