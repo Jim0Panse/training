@@ -49,7 +49,7 @@ export function exerciseFigure(id) {
         <div class="exfig-breath"><i aria-hidden="true"></i><span></span></div>
         <div class="exfig-wait">Figur wird aufgebaut</div>
         <button type="button" class="exfig-play" aria-label="Anhalten"></button></div>
-      <div class="exfig-beat" aria-hidden="true"><i></i></div>
+      <div class="exfig-seek" role="slider" tabindex="0" aria-label="Vor- und zurückspulen" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
       <div class="exfig-head"><strong></strong>
         <button class="info-btn" type="button" data-exfig-info aria-controls="exfig-howto" aria-label="So führst du die Übung aus">${icon('info')}</button></div>
       <p class="exfig-text"></p>
@@ -59,7 +59,7 @@ export function exerciseFigure(id) {
     </section>`);
   const $ = (s) => node.querySelector(s);
   const stage = $('.exfig-stage'), canvas = $('canvas'), svg = $('.exfig-lines'), play = $('.exfig-play'), info = $('[data-exfig-info]'), fold = $('.info-fold');
-  const title = $('.exfig-head strong'), text = $('.exfig-text'), beat = $('.exfig-beat i'), breath = $('.exfig-breath span'), lung = $('.exfig-breath i');
+  const title = $('.exfig-head strong'), text = $('.exfig-text'), seek = $('.exfig-seek'), knob = $('.exfig-seek i'), breath = $('.exfig-breath span'), lung = $('.exfig-breath i');
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const s = { t: reduced ? 1.9 : 0, run: !reduced, seen: false, dirty: true, turn: 0, tilt: null, time: 0, phase: '', dead: false };
   let U, stageGL, daten, labels = [], raf = 0, last = 0;
@@ -71,7 +71,7 @@ export function exerciseFigure(id) {
   play.onclick = () => { s.run = !s.run; showPlay(); };
   info.onclick = () => { howto = !howto; showInfo(); };
 
-  const showPhase = (p) => { s.phase = p; title.textContent = U.PHASEN[p].titel; text.textContent = U.PHASEN[p].text; breath.textContent = U.PHASEN[p].atem; };
+  const showPhase = (p) => { s.phase = p; title.textContent = U.PHASEN[p].titel; text.textContent = U.PHASEN[p].text; breath.textContent = U.PHASEN[p].atem; seek.setAttribute('aria-valuetext', `${U.PHASEN[p].titel}, ${U.PHASEN[p].atem}`); };
 
   function open() { stageGL = new daten.Buehne(canvas, { ...daten, kamera: U.KAMERA }); }
 
@@ -85,7 +85,7 @@ export function exerciseFigure(id) {
     const r = stageGL.zeichne(st, palette());
     if (!r) return;
     if (st.phase !== s.phase) showPhase(st.phase);
-    beat.style.transform = `translateX(${st.anteil * 100}%)`;
+    knob.style.transform = `translateX(${st.anteil * 100}%)`;
     lung.style.transform = `scale(${0.45 + 0.55 * st.k})`; // Kreis wird mit dem Einatmen groesser
     for (const { box, m, line, dot } of labels) {
       const p = r.knochenpunkt(m.b, m.p), x0 = box.offsetLeft, y0 = box.offsetTop, w = box.offsetWidth, h = box.offsetHeight;
@@ -107,6 +107,23 @@ export function exerciseFigure(id) {
   };
   canvas.onpointerup = canvas.onpointercancel = () => { pull = null; };
   canvas.onkeydown = (e) => { const d = { ArrowLeft: -10, ArrowRight: 10 }[e.key]; if (d) { s.turn += d; s.dirty = true; e.preventDefault(); } };
+  // Regler: Ziehen oder Tippen spult. Die Bewegung haelt dabei an und bleibt stehen, bis der Nutzer wieder abspielt
+  const seekTo = (a) => {
+    if (!daten) return;
+    s.t = Math.max(0, Math.min(0.999, a)) * U.DAUER;
+    s.dirty = true;
+    if (s.run) { s.run = false; showPlay(); }
+    seek.setAttribute('aria-valuenow', Math.round(s.t / U.DAUER * 100));
+  };
+  let grab = false;
+  const seekAt = (e) => { const r = seek.getBoundingClientRect(); seekTo((e.clientX - r.left) / r.width); };
+  seek.onpointerdown = (e) => { if (e.button) return; grab = true; try { seek.setPointerCapture(e.pointerId); } catch (err) { /* egal */ } seekAt(e); };
+  seek.onpointermove = (e) => { if (grab) seekAt(e); };
+  seek.onpointerup = seek.onpointercancel = () => { grab = false; };
+  seek.onkeydown = (e) => {
+    const now = U ? U.ablauf(s.t).anteil : 0, to = { ArrowLeft: now - 0.02, ArrowDown: now - 0.02, ArrowRight: now + 0.02, ArrowUp: now + 0.02, Home: 0, End: 1 }[e.key];
+    if (to !== undefined) { seekTo(to); e.preventDefault(); }
+  };
   // iOS nimmt WebGL im Hintergrund manchmal weg: danach neu aufbauen
   canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
   canvas.addEventListener('webglcontextrestored', () => { if (!s.dead && daten) { open(); s.dirty = true; } });

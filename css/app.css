@@ -884,9 +884,10 @@ html[data-theme="light"] {
 .exfig-label.m1 { left: 16px; bottom: 12px; }
 .exfig-play { position: absolute; right: 10px; bottom: 8px; width: 44px; height: 44px; border: 0; padding: 0; border-radius: 50%; display: grid; place-items: center; background: var(--accent-fill); color: var(--on-accent); }
 .exfig-play svg { width: 22px; height: 22px; }
-.exfig-beat { position: relative; height: 4px; margin: 10px 16px 0; border-radius: 2px; overflow: hidden; background: var(--fill); }
-.exfig-beat i { position: absolute; inset: 0; }
-.exfig-beat i::before { content: ""; position: absolute; left: -14px; width: 14px; height: 4px; border-radius: 2px; background: var(--gym); }
+.exfig-seek { position: relative; height: 44px; margin: -6px 16px -10px; touch-action: pan-y; cursor: pointer; border-radius: 8px; }
+.exfig-seek::before { content: ""; position: absolute; left: 0; right: 0; top: 20px; height: 4px; border-radius: 2px; background: var(--fill); }
+.exfig-seek i { position: absolute; inset: 0; pointer-events: none; }
+.exfig-seek i::before { content: ""; position: absolute; left: -9px; top: 13px; width: 18px; height: 18px; border-radius: 50%; background: var(--gym); }
 .exfig-head { display: flex; align-items: center; justify-content: space-between; margin: 14px 16px 0; min-height: 26px; }
 .exfig-head strong { font-size: 19px; }
 .exfig-text { margin: 4px 16px 0; min-height: 61px; font-size: 15px; line-height: 1.35; color: var(--text-2); } /* drei Zeilen, damit beim Phasenwechsel nichts springt */
