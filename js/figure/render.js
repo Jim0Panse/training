@@ -5,7 +5,7 @@ const HEAD = '#version 300 es\nprecision highp float;precision highp int;precisi
 const VS_KOERPER = `${HEAD}
 layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec3 aW;layout(location=3) in float aS;
 layout(location=4) in vec3 aF;layout(location=5) in vec2 aE;
-uniform mat4 uVP,uL,uB[6];uniform vec3 uKurz;
+uniform mat4 uVP,uL,uR,uB[6];uniform vec3 uKurz; // uR: Rumpf, Kopf und Arme, uB: Beine
 out vec3 vP,vN,vF;out vec2 vE;out vec4 vL;invariant gl_Position;
 void main(){
   vec3 m=smoothstep(vec3(0.),vec3(1.),aF);
@@ -13,8 +13,8 @@ void main(){
   int o=aS<0.?3:0;float r=1.-aW.x-aW.y-aW.z;
   // In der Koerpermitte ziehen beide Beine gleich stark, sonst reisst das Netz beim Spreizen auf
   float g=.5-.5*smoothstep(0.,.035,abs(aP.x));mat4 M=aW.x*((1.-g)*uB[o]+g*uB[3-o])+aW.y*((1.-g)*uB[o+1]+g*uB[4-o])+aW.z*((1.-g)*uB[o+2]+g*uB[5-o]);
-  vec4 w=q*r+M*q;
-  vec3 n=aN*r+mat3(M)*aN;
+  vec4 w=uR*q*r+M*q;
+  vec3 n=mat3(uR)*aN*r+mat3(M)*aN;
   vP=w.xyz;vN=normalize(n);vF=aF;vE=aE;vL=uL*vec4(vP+vN*.01,1.);gl_Position=uVP*vec4(vP,1.);
 }`;
 const VS_GERAET = `${HEAD}
@@ -145,10 +145,10 @@ export class Buehne {
     const at = K.ziel, auge = add(at, mul([Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az)], dist));
     const VP = matMul(persp(fov, asp, 0.5, 14), lookAt(auge, at));
     const sonne = norm(pal.sonne), LM = matMul(orthoM(1.75, 1.75, 0.5, 7), lookAt(add([0, 0.6, 0.2], mul(sonne, 3.5)), [0, 0.6, 0.2]));
-    const p = this.d.pose(st.k), B = this.knochen(p), T = this.d.bewegt(st.k);
+    const p = this.d.pose(st.k), B = this.knochen(p), R = delta(this.d.ruhe.rumpf, p.rumpf), T = this.d.bewegt(st.k);
     const bulge = st.act.map((a, i) => 0.005 * st.kurz[i] + 0.003 * a);
 
-    const setK = (P, vp) => { gl.useProgram(P.p); const u = P.u; gl.uniformMatrix4fv(u.uVP, false, vp); if (u.uL) gl.uniformMatrix4fv(u.uL, false, LM); gl.uniformMatrix4fv(u.uB, false, B); gl.uniform3fv(u.uKurz, bulge); };
+    const setK = (P, vp) => { gl.useProgram(P.p); const u = P.u; gl.uniformMatrix4fv(u.uVP, false, vp); if (u.uL) gl.uniformMatrix4fv(u.uL, false, LM); gl.uniformMatrix4fv(u.uB, false, B); gl.uniformMatrix4fv(u.uR, false, R); gl.uniform3fv(u.uKurz, bulge); };
     const setG = (P, vp) => { gl.useProgram(P.p); const u = P.u; gl.uniformMatrix4fv(u.uVP, false, vp); if (u.uL) gl.uniformMatrix4fv(u.uL, false, LM); };
     const licht = (P) => { const u = P.u; gl.uniform1i(u.uSch, 0); if (u.uSonne) gl.uniform3fv(u.uSonne, sonne); if (u.uAuge) gl.uniform3fv(u.uAuge, auge); };
     const f3 = (l, h) => l && gl.uniform3fv(l, hex(h));

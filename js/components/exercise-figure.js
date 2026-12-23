@@ -14,6 +14,7 @@ import { accent, toRGB, toHex, mix, DEFAULT_ACCENT } from '../lib/skin.js';
 
 const MODULES = {
   beinpresse: () => import('../figure/beinpresse.js'),
+  'hack-squat': () => import('../figure/hack-squat.js'),
   'leg-extension': () => import('../figure/leg-extension.js'),
   'leg-curl': () => import('../figure/leg-curl.js'),
   'hip-abduction': () => import('../figure/hip-abduction.js'),

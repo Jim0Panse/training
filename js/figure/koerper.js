@@ -170,7 +170,7 @@ function abstand(o, x, y, z) {
 }
 
 export function buildBody(pose, ziele) {
-  const targets = [0, 1, 2].map((i) => ziele[i] || '-'); // je Ecke ist Platz fuer drei Zielmuskeln: zwei Hauptmuskeln, ein Nebenmuskel
+  const targets = [0, 1, 2].map((i) => (ziele[i] || '-').split('+')); // je Ecke drei Farben: zwei fuer Hauptmuskeln, eine fuer Nebenmuskeln ('a+b' = beide)
   const teile = stelle(pose);
   // Arm nur an der Schulter weich mit dem Rumpf verbinden; Fusssohle eben abschneiden
   const hoehe = (fr, x, y, z) => (x - fr.o[0]) * fr.Y[0] + (y - fr.o[1]) * fr.Y[1] + (z - fr.o[2]) * fr.Y[2] + fr.j[1];
@@ -311,7 +311,7 @@ export function buildBody(pose, ziele) {
       if (o.minus) continue;
       const d = abstand(o, ...p);
       if (o.g === 2) arm = Math.min(arm, d); else rest = Math.min(rest, d);
-      targets.forEach((t, i) => { if (o.m === t) ziel[i] = Math.min(ziel[i], d); else andere[i] = Math.min(andere[i], o.m ? d : d + 0.003); });
+      targets.forEach((t, i) => { if (t.includes(o.m)) ziel[i] = Math.min(ziel[i], d); else andere[i] = Math.min(andere[i], o.m ? d : d + 0.003); });
       if (!o.m) rumpf = Math.min(rumpf, d);
       else if (o.teil === t1) d1 = Math.min(d1, d);
       else if (d < d1) { d2 = d1; d1 = d; t1 = o.teil; } else d2 = Math.min(d2, d);
