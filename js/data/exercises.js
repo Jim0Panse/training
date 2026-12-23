@@ -61,7 +61,7 @@ const withAka = (aka, exercise) => ({ ...exercise, aka });
  * - Unterstuetzte Uebungen: nur Wiederholungen. Als Gewicht erfasst waere mehr Hilfe ein Rekord.
  */
 const ASSIST_NOTE = 'Je weniger Unterstützung (kg) du an der Maschine einstellst, desto schwerer ist die Übung.';
-export const SEED_4 = [
+const SEED_4 = [
   withAka('Decline Barbell Bench Press', ex('negativbank-lh', 'Negativbankdrücken', ['brust'], ['trizeps', 'schulter_vorne'], 'langhantel')),
   withAka('Dumbbell Floor Press', ex('bodendruecken-kh', 'Bodendrücken (Kurzhantel)', ['brust', 'trizeps'], ['schulter_vorne'], 'kurzhantel')),
   withAka('Machine Chest Press', ex('brustpresse', 'Brustpresse', ['brust'], ['schulter_vorne', 'trizeps'], 'maschine')),
@@ -83,6 +83,42 @@ export const SEED_4 = [
   withAka('Close-Grip Lat Pulldown', ex('latzug-eng', 'Latzug (enger Griff)', ['latissimus'], ['bizeps', 'trapez'], 'kabel')),
   withAka('Reverse-Grip Lat Pulldown', ex('latzug-untergriff', 'Latzug (Untergriff)', ['latissimus'], ['bizeps', 'trapez'], 'kabel')),
 ];
+
+/**
+ * Seed-Version 5: Nr. 31-60 aus derselben Tabelle, soweit sie noch fehlten.
+ * - Rudern frei vorgebeugt = unterer Ruecken als Nebenmuskel; gestuetzt, an der Maschine oder umgekehrt nicht
+ *   (Fenwick et al. 2009: umgekehrtes Rudern belastet ihn am wenigsten).
+ * - Ueberzug mit Kurzhantel: in Studien arbeitet die Brust mindestens so stark wie der Latissimus, darum beide Hauptmuskel.
+ *   Am Kabel mit gestreckten Armen ist es klar der Latissimus, der Trizeps hilft.
+ * - Druecken ueber Kopf wie beim Schulterdruecken mit Kurzhanteln, Push Press mit Beinschwung (Quadrizeps).
+ */
+const SEED_5 = [
+  withAka('Single-Arm Lat Pulldown', ex('latzug-einarmig', 'Einarmiger Latzug', ['latissimus'], ['bizeps', 'trapez'], 'kabel')),
+  withAka('Straight-Arm Pulldown', ex('ueberzug-kabel', 'Überzug am Kabelzug', ['latissimus'], ['trizeps', 'schulter_hinten'], 'kabel')),
+  withAka('Dumbbell Pullover', ex('ueberzug-kh', 'Überzug (Kurzhantel)', ['latissimus', 'brust'], ['trizeps'], 'kurzhantel')),
+  withAka('Pendlay Row', ex('pendlay-rudern', 'Pendlay-Rudern', ['latissimus', 'trapez'], ['schulter_hinten', 'bizeps', 'unterer_ruecken'], 'langhantel')),
+  withAka('Underhand Barbell Row, vorgebeugtes Rudern im Untergriff', ex('langhantelrudern-untergriff', 'Langhantelrudern (Untergriff)', ['latissimus', 'trapez'], ['bizeps', 'schulter_hinten', 'unterer_ruecken'], 'langhantel')),
+  withAka('Chest-Supported Row', ex('rudern-brustgestuetzt', 'Brustgestütztes Rudern (Kurzhantel)', ['latissimus', 'trapez'], ['schulter_hinten', 'bizeps'], 'kurzhantel')),
+  withAka('T-Bar Row', ex('t-bar-rudern', 'T-Bar-Rudern', ['latissimus', 'trapez'], ['schulter_hinten', 'bizeps', 'unterer_ruecken'], 'maschine')),
+  withAka('Single-Arm Cable Row', ex('kabelrudern-einarmig', 'Einarmiges Kabelrudern', ['latissimus'], ['trapez', 'schulter_hinten', 'bizeps'], 'kabel')),
+  withAka('Machine Row', ex('rudern-maschine', 'Rudern an der Maschine', ['latissimus', 'trapez'], ['schulter_hinten', 'bizeps'], 'maschine')),
+  withAka('Meadows Row', ex('meadows-rudern', 'Meadows-Rudern', ['latissimus'], ['trapez', 'schulter_hinten', 'bizeps'], 'langhantel')),
+  withAka('Inverted Row', ex('rudern-umgekehrt', 'Umgekehrtes Rudern', ['latissimus', 'trapez'], ['schulter_hinten', 'bizeps'], 'koerpergewicht', 'wdh')),
+  withAka('Barbell Shrug, Schulterheben', ex('shrugs-lh', 'Shrugs (Langhantel)', ['trapez'], ['unterarme'], 'langhantel')),
+  withAka('Superman', ex('superman', 'Superman', ['unterer_ruecken'], ['gesaess', 'beinbeuger'], 'koerpergewicht', 'wdh')),
+  withAka('Rack Pull', ex('kreuzheben-ablage', 'Kreuzheben ab Ablage', ['unterer_ruecken', 'gesaess'], ['trapez', 'beinbeuger', 'unterarme'], 'langhantel')),
+  withAka('Overhead Press, Military Press', ex('schulterdruecken-lh', 'Schulterdrücken stehend (Langhantel)', ['schulter_vorne'], ['schulter_seite', 'trizeps'], 'langhantel')),
+  withAka('Arnold Press', ex('arnold-press', 'Arnold Press', ['schulter_vorne'], ['schulter_seite', 'trizeps'], 'kurzhantel')),
+  withAka('Machine Shoulder Press', ex('schulterpresse', 'Schulterpresse', ['schulter_vorne'], ['schulter_seite', 'trizeps'], 'maschine')),
+  withAka('Smith Machine Shoulder Press', ex('schulterdruecken-multipresse', 'Schulterdrücken (Multipresse)', ['schulter_vorne'], ['schulter_seite', 'trizeps'], 'maschine')),
+  withAka('Barbell Push Press, Schwungdrücken', ex('push-press-lh', 'Push Press (Langhantel)', ['schulter_vorne'], ['schulter_seite', 'trizeps', 'quadrizeps'], 'langhantel')),
+  withAka('Landmine Press', ex('landmine-press', 'Landmine Press', ['schulter_vorne'], ['brust', 'trizeps'], 'langhantel')),
+  withAka('Pike Push-up', ex('liegestuetze-pike', 'Pike-Liegestütze', ['schulter_vorne'], ['trizeps', 'schulter_seite', 'brust'], 'koerpergewicht', 'wdh')),
+  withAka('Handstand Push-up', ex('liegestuetze-handstand', 'Handstand-Liegestütze', ['schulter_vorne'], ['trizeps', 'schulter_seite'], 'koerpergewicht', 'wdh')),
+];
+
+/** Nachtraege fuer bestehende Installationen: Seed-Version -> Uebungen, die mit ihr dazukamen (siehe upgradePlan in db.js) */
+export const SEED_ADDED = { 4: SEED_4, 5: SEED_5 };
 
 export const EXERCISES = [
   // ---- Aus dem Trainingsplan (Lower A/B, Upper A/B, „Allgemein“) ----
@@ -154,8 +190,9 @@ export const EXERCISES = [
   ex('russian-twists', 'Russian Twists', ['seitl_bauch'], ['bauch_oben', 'bauch_unten'], 'koerpergewicht', 'zusatzgewicht_wdh'),
   ex('box-jumps', 'Box Jumps', ['quadrizeps', 'gesaess'], ['waden'], 'koerpergewicht', 'zusatzgewicht_wdh', 'plyometrie'),
 
-  // ---- Aus der Uebungsdatenbank des Nutzers (Seed-Version 4) ----
+  // ---- Aus der Uebungsdatenbank des Nutzers (Seed-Version 4 und 5) ----
   ...SEED_4,
+  ...SEED_5,
 
   // ---- Stretching: aus dem Aufwaermen des Nutzers (Seed-Version 3) ----
   stretch('band-pass-through', 'Band Pass-Through', 'Schultermobilisation mit Band', ['schulter_vorne', 'brust'], ['schulter_hinten', 'latissimus'], 'wdh',
