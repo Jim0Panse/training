@@ -240,3 +240,12 @@ export function raupe() {
     ...mitRuhe(pose, { hueft: 40, heb: 90 }), PLATZ: 0, ...aufMatte(-1.04, 0.96), KAMERA: { az: 18, el: 9, ziel: [0, 0.88, -0.08], breite: 2.2, hoehe: 2.15 },
   };
 }
+/** Vorbeuge im Stand: Huefte zurueck, Ruecken lang ablassen, die Haende sinken zu den Fuessen */
+export function vorbeugeStand() {
+  const tief = () => aufHoehe({ huefte: [0, STEH - 0.01, -0.13], beuge: 50, kopf: 0 }, 0.72, -40, 60).rumpf;
+  const pose = (k) => {
+    const o = { huefte: [0, STEH - 0.01 * k, mix(0, -0.13, smooth(0, 0.8, k))], rumpf: mix(90, tief(), k), beuge: mix(0, 50, smooth(0.1, 1, k)), kopf: mix(0, 12, k) }, S = schulter(o), v = smooth(0.1, 0.5, k);
+    return figur({ ...o, bein: { knoechel: [0.11, 0.075, 0], vorn: [0.1, 0, 1], spitze: [0.12, 0, 1] }, arm: { ort: [mix(0.27, 0.17, v), S[1] - 0.497, S[2] + mix(0.02, -0.03, v)], oben: [1, 0.1, mix(0, 0.5, v)], finger: [0, -1, 0.1], pol: [0.5, 0, -1] } });
+  };
+  return { ...DEHNEN, ...mitRuhe(pose, { hueft: 35, heb: 40 }), PLATZ: 0, ...OHNE, KAMERA: { az: 16, el: 8, ziel: [0, 0.92, 0.02], breite: 2.0, hoehe: 2.1 } };
+}

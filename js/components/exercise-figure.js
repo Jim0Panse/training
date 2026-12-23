@@ -50,6 +50,8 @@ for (const id of [
   'rudergeraet', 'ski-ergometer', 'treppensteiger', 'treppenlaufen', 'klettermaschine', 'kraulschwimmen', 'brustschwimmen', 'aquajogging', 'seilspringen',
   'double-unders', 'hampelmann', 'burpees', 'mountain-climbers', 'kniehebelauf', 'anfersen', 'battle-ropes', 'schlitten-schieben', 'schlitten-rueckwaerts',
   'schlitten-seil', 'baerengang', 'schattenboxen', 'boxsack',
+  'bss-jumps', 'push-press-kh', 'explosive-liegestuetze', 'ss-jumps-seitlich', 'kabelrotation', 'ausfallschritte',
+  'arm-swings', 'torso-twist', 'hip-circles', 'wall-chest-stretch', 'forward-fold',
 ]) MODULES[id] = `uebungen/${id}`;
 const laden = async (id) => { const m = await import(`../figure/${MODULES[id]}.js`); return m.default || m; };
 // Uebungen, die viele auf verschiedene Weise machen: je Weg eine Animation aus MODULES, der Nutzer waehlt oben

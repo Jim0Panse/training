@@ -1,6 +1,6 @@
 // Service Worker: haelt die komplette App offline verfuegbar (Cache zuerst).
 // WICHTIG: Bei jeder Aenderung an App-Dateien CACHE_VERSION erhoehen!
-const CACHE_VERSION = 'training-v67';
+const CACHE_VERSION = 'training-v68';
 
 const FILES = [
   './',
@@ -420,6 +420,17 @@ const FILES = [
   'js/figure/uebungen/baerengang.js',
   'js/figure/uebungen/schattenboxen.js',
   'js/figure/uebungen/boxsack.js',
+  'js/figure/uebungen/bss-jumps.js',
+  'js/figure/uebungen/push-press-kh.js',
+  'js/figure/uebungen/explosive-liegestuetze.js',
+  'js/figure/uebungen/ss-jumps-seitlich.js',
+  'js/figure/uebungen/kabelrotation.js',
+  'js/figure/uebungen/ausfallschritte.js',
+  'js/figure/uebungen/arm-swings.js',
+  'js/figure/uebungen/torso-twist.js',
+  'js/figure/uebungen/hip-circles.js',
+  'js/figure/uebungen/wall-chest-stretch.js',
+  'js/figure/uebungen/forward-fold.js',
   'js/figure/worker.js',
   'js/figure/render.js',
   'js/figure/faultier.js',

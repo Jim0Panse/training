@@ -391,3 +391,30 @@ export function auftakt() {
   const T = 3.0, fahrt = (t) => ruhig(t, [[0, 0], [1.4, 0], [1.72, 0.4], [1.99, 1.05], [2.26, 1.82], [2.53, 2.68], [2.8, 3.58], [T, 4.24]]);
   return sprung(liste, { T, schnitt: true, luft: [[0, 0.5], [0.6, 1], [1.3, 0.4], [1.9, 0.9], [2.4, 0.1], [T, 0.8]], last: [[0, 0.5], [0.7, 0.8], [0.98, 0.45], [1.3, 1], [1.6, 1], [T, 0.95]], phasen: [[0, 'hoch'], [1.1, 'landen'], [1.42, 'ab']] }, { fahrt, linien: bodenlinien(fahrt, 0.6, { rand: 0.95 }), KAMERA: { az: 34, ziel: [0, 0.92, 0], breite: 2.4, hoehe: 2.15 } });
 }
+/** Bulgarian Split Squat Jumps: der Spann des rechten Fusses bleibt auf der Bank, das linke Bein springt ab */
+export function bulgarischSprung() {
+  const ZB = -0.62, F = (y, w) => [0.1, y, 0.24, w], v = { h: [0.86, -0.04], w: 84, kopf: -4, li: F(BODEN, 0) }, T = 2.7;
+  const f = haltungen([
+    [0, { ...GRUND, ...arme(HAENGT), ...v, re: F(BODEN, 0) }], [0.2, {}], [1.05, { h: [0.52, -0.09], w: 74, kopf: -10 }], [1.15, {}], [1.42, { h: [0.91, -0.02], w: 85, kopf: -4, li: F(BODEN, 42) }],
+    [1.64, { h: [1.0, -0.01], w: 86, li: F(0.14, 40) }], [1.86, { h: [0.86, -0.04], w: 82, li: F(BODEN, 14) }], [2.12, { h: [0.66, -0.08], w: 77, li: F(BODEN, 0) }], [T, v],
+  ]);
+  const griff = (b) => { const S = b.p(J.schulter); return { griff: [S[0] + 0.075, S[1] - 0.553, S[2] + 0.015], achse: [-0.12, 0, 1], pol: [0.2, 0, -1] }; };
+  const beinRe = { knoechel: [0.1, BANK + 0.055, ZB], vorn: [0.05, -1, 0.6], sohle: [0, 0.15, 1], spitze: [0, -0.35, -1] };
+  const pose = (t) => f.pose(t, (s, b) => ({ arm: griff(b), armRe: griff(b.re), beinRe, einseitig: true }));
+  const takt = { T, luft: [[0, 0.2], [1.1, 1], [1.6, 0.1], [2.1, 0.6], [T, 0.2]], last: [[0, 0.45], [1.05, 0.9], [1.35, 1], [1.62, 0.5], [2.0, 0.95], [T, 0.45]], phasen: [[0, 'ab'], [1.12, 'hoch'], [1.76, 'landen']] };
+  return mitHanteln({ ...eigenerTakt(takt), ...mitRuhe(pose, { hueft: 32, knie: 35, flach: false, einseitig: true }), PLATZ: [1, 0], KAMERA: { az: 26, el: 8, ziel: [0, 0.94, -0.12], breite: 2.2, hoehe: 2.25 } }, { dazu: (m) => querbank(m, ZB - 0.1) });
+}
+/** Split Squat Jumps seitlich: die Schrittstellung bleibt (links vorn), beide Fuesse springen ueber eine Linie hin und her */
+export function schrittSeitlich() {
+  const M = 0.24, D = 1.5, V = (y, w) => [0.09, y, 0.3, w], H = (y, w) => [0.09, y, -0.4, w];
+  const halb = (t, s) => [ // s: von dieser Seite geht es ab, zur anderen hin
+    [t, { m: s * M, hx: -0.02 * s, h: [0.58, -0.05], w: 80, kopf: -6, kipp: 0, li: V(BODEN, 0), re: H(BODEN, 46), ...arme([-62, 84, 0.2, -0.05]) }], [t + 0.3, { h: [0.55, -0.05] }],
+    [t + 0.62, { hx: -0.12 * s, h: [0.86, 0], w: 86, kopf: -2, kipp: 3 * s, li: V(BODEN, 38), re: H(BODEN, 64), ...arme([-34, 88, 0.24, -0.02]) }],
+    [t + 0.86, { m: 0, hx: 0, h: [0.96, 0], kipp: 0, li: V(0.13, 32), re: H(0.13, 58) }], [t + 1.1, { m: -s * M, hx: 0.05 * s, h: [0.82, -0.02], w: 84, li: V(BODEN, 12), re: H(BODEN, 54), ...arme([-60, 80, 0.24, -0.02]) }],
+  ];
+  const liste = [...halb(0, -1), ...halb(D, 1), halb(2 * D, -1)[0]]; liste[0][1] = { ...GRUND, ...liste[0][1] };
+  const zwei = (l) => [...l, ...l.slice(1).map(([t, v]) => [t + D, v])];
+  return sprung(liste, {
+    T: 2 * D, luft: zwei([[0, 0.8], [0.3, 1], [0.86, 0.1], [D, 0.8]]), last: zwei([[0, 0.9], [0.5, 1], [0.86, 0.45], [1.15, 0.9], [D, 0.9]]), phasen: [[0, 'ab'], [0.32, 'hoch'], [1.02, 'ab'], [D + 0.32, 'hoch'], [D + 1.02, 'ab']],
+  }, { PLATZ: [1, 0], KAMERA: { az: 52, ziel: [0, 0.88, 0], breite: 2.1, hoehe: 2.05 }, geraet: (m) => m.box([0, 0.0025, 0.0], [0.02, 0.0025, 0.66], 0.002, [X, Y, Z], 3) });
+}

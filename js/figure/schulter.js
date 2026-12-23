@@ -22,6 +22,12 @@ export function druecken({ schwung = false } = {}) {
   const pose = (k) => { const u = an(k); return figur({ huefte: H(k), rumpf: rumpf(k), kopf: -14 * Math.sin(Math.PI * Math.min(1, u * 1.3)) - 2, bein: stand(-0.01, 0.15), arm: { griff: [0.28, ...mitte(k).slice(1)], achse: [-1, 0, 0], pol: [mix(0.45, 0.9, u), -1, mix(0.55, 0.1, u)], fest: true } }); };
   return mitStange({ ...O, pose, KAMERA: { az: 48, el: 6, ziel: [0, 1.13, 0], breite: 2.6, hoehe: 2.6 } }, mitte);
 }
+/** Push Press mit Kurzhanteln: neben den Schultern, der Griff bleibt neutral */
+export function schwungKH() {
+  const tief = (k) => 0.1 * Math.sin(Math.PI * smooth(0, 0.34, k)) ** 1.5, an = (k) => smooth(0.17, 1, k), H = (k) => [0, STEH + 0.008 - tief(k), -0.02 - tief(k) * 0.35], rumpf = (k) => mix(92, 90, an(k)) - tief(k) * 40;
+  const pose = (k) => { const u = an(k), S = amRumpf(H(k), rumpf(k), RUMPF); return figur({ huefte: H(k), rumpf: rumpf(k), kopf: -2, bein: stand(-0.01, 0.15), arm: { griff: [mix(0.265, 0.2, u), S[1] + mix(0.04, 0.6, u), S[2] + mix(0.125, 0.015, u)], achse: [mix(-0.25, -0.35, u), 0, -1], pol: [mix(0.45, 0.85, u), -1, mix(0.5, 0.15, u)] } }); };
+  return mitHanteln({ ...O, pose, KAMERA: { az: 48, el: 6, ziel: [0, 1.13, 0], breite: 2.2, hoehe: 2.55 } });
+}
 const SITZ = { H: [0, 0.565, 0], w: 101, bein: { knoechel: [0.2, 0.075, 0.42], vorn: [0.25, 1, 0.5] } };
 const hoheBank = (m) => bank(m, { huefte: SITZ.H, lehne: SITZ.w, sitz: 6, kopf: 0.8 });
 const SITZKAMERA = { az: 46, el: 9, ziel: [0, 0.86, 0], breite: 2.1, hoehe: 2.05 };

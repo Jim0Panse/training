@@ -79,3 +79,9 @@ export function bergsteiger() {
   const atem = Array.from({ length: 5 }, (_, i) => [T * i / 4, i % 2]);
   return { ...s, ...eigenerTakt({ T, luft: atem, last: [[0, 0.88], [T, 0.88]], phasen: atem.slice(0, 4).map(([t, v]) => [t, v ? 'hoch' : 'ab']) }), REST: -1, pose: (t) => (t < 0 ? s.pose(s.REST) : pose(t)), KAMERA: { ...s.KAMERA, az: 32 } };
 }
+/** Explosiv hochdruecken: die Haende loesen sich kurz vom Boden */
+export function abheben() {
+  const AUF = { x: HAND_X, y: 0, q: 0 };
+  return explosiv([[0, { h: 0.19, ...AUF }], [0.34, { h: 0.515, ...AUF }], [0.42, { h: 0.562, y: 0.045 }], [0.56, { h: 0.605, y: 0.09 }], [0.7, { h: 0.55, y: 0.035 }], [0.78, { h: 0.47, y: 0 }], [1.5, { h: 0.2 }], [1.9, { h: 0.19 }]],
+    { T: 1.9, luft: [[0, 1], [0.6, 0.1], [0.85, 0.2], [1.9, 1]], last: [[0, 1], [0.32, 1], [0.56, 0.45], [0.9, 0.85], [1.9, 1]], phasen: [[0, 'hoch'], [0.74, 'ab']] });
+}

@@ -251,3 +251,13 @@ export function hueftkreis() {
   };
   return { ...kreisen(8), ...mitRuhe(pose, { hueft: 45, knie: 45, heb: 45, einseitig: true }), PLATZ: [1, 0], ...fest((m) => seitenwand(m, -0.581, -0.4, 0.55)), KAMERA: { az: 48, el: 9, ziel: [0, 0.98, 0], breite: 1.9, hoehe: 2.25 } };
 }
+/** Hueftkreisen im Stand: die Huefte wandert im Kreis, Kopf und Fuesse bleiben ungefaehr, wo sie sind */
+export function hueftkreisStand() {
+  const F = { knoechel: [0.18, 0.075, 0], vorn: [0.14, 0, 1], spitze: [0.2, 0, 1] }, neig = (d) => Math.asin(d * 0.85 / 0.5) * 180 / Math.PI;
+  const pose = (k) => {
+    const c = 2 * Math.PI * k, x = 0.105 * Math.sin(c), z = 0.085 * Math.cos(c), o = { huefte: [x, STEH - 0.012, z], rumpf: 90 + neig(z), kipp: -neig(x), kopf: { nick: neig(z) * 0.6, neige: neig(x) * 0.6 }, einseitig: false }, q = amKoerper(rumpfLage(o).becken), a = anHuefte([0, J.huefte[1] + 0.02, 0]);
+    const hand = (q) => ({ ort: q.p(a.ort), oben: q.v(a.oben), finger: q.v(a.finger), pol: q.v(a.pol) });
+    return figur({ ...o, bein: F, beinRe: F, arm: hand(q), armRe: hand(q.re) });
+  };
+  return { ...kreisen(5), ...mitRuhe(pose, { heb: 40 }), PLATZ: 0, ...OHNE, KAMERA: { az: -38, el: 8, ziel: [0, 0.98, 0], breite: 1.9, hoehe: 2.1 } };
+}

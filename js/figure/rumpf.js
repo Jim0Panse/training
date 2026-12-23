@@ -109,6 +109,16 @@ export function situp() {
 // ---------- Am Kabelturm, seitlich dazu ----------
 /** Beide Faeuste uebereinander am Griff. p: Ort in der Welt */
 const beide = (p, achse, pol) => ({ arm: { griff: add(p, [0, 0.028, 0]), achse, pol }, armRe: { griff: [-p[0], p[1] - 0.045, p[2]], achse: [-achse[0], achse[1], achse[2]], pol } });
+/** Kabelrotation: die Arme bleiben auf Brusthoehe lang, der Rumpf dreht vom Turm weg */
+export function kabeldrehung() {
+  const HOCH = 1.27, T = kabelturm({ ort: [-1.15, 0.12], zu: [1, 0], hoehe: HOCH });
+  const pose = (k) => {
+    const o = { huefte: [mix(-0.03, 0.03, k), 0.885, -0.03], rumpf: 88, wende: mix(-18, 16, k), dreh: mix(-30, 28, k), kopf: 0 }, b = amKoerper(rumpfLage(o).rumpf), M = b.p([0, J.schulter[1], 0]), p = add(M, mul(b.v([0, 0, 1]), 0.49));
+    p[1] = HOCH;
+    return figur({ ...o, bein: { knoechel: [0.22, 0.075, 0], vorn: [mix(0, 0.4, k), 0, 1], spitze: [mix(0.1, 0.3, k), 0, 1] }, beinRe: { knoechel: [0.22, 0.075, 0], vorn: [mix(0.4, 0, k), 0, 1], spitze: [mix(0.3, 0.1, k), 0, 1] }, einseitig: false, ...beide(p, [0, 1, 0], [0.8, -0.7, 0]) });
+  };
+  return { ...mitRuhe(pose, { flach: false }), ablauf: ziehen, PLATZ: 0, ...amTurm(T, einhand(pose, T.quelle)), KAMERA: { az: 58, el: 9, ziel: [-0.38, 1.02, 0.05], breite: 2.5, hoehe: 2.35, schwenk: 10 } };
+}
 /** Pallof Press: das Kabel zieht zur Seite, Arme und Rumpf bleiben gerade */
 export function pallof() {
   const HOCH = 1.2, T = kabelturm({ ort: [-1.15, 0.1], zu: [1, 0], hoehe: HOCH });

@@ -2,7 +2,7 @@
 import { add, sub, mul, mix, norm, smooth, dirDeg } from './mathe.js';
 import { Mesh } from './formen.js';
 import { J } from './koerper.js';
-import { figur, amRumpf, amKoerper, rumpfLage, ballen, strecke, RUMPF, X, Y, Z } from './haltung.js';
+import { figur, amRumpf, amKoerper, rumpfLage, ballen, kippe, strecke, RUMPF, X, Y, Z } from './haltung.js';
 import { DEHNEN, WECHSELN, kreisen, eigenerTakt, ziehen, TRAPEZ_VORN } from './uebung.js';
 import { matte, MATTE, wand, seitenwand, tuerrahmen, gummiband, querbank, BANK } from './geraete.js';
 import { STEH } from './frei.js';
@@ -151,4 +151,44 @@ export function handKreisen() {
   const S = schulter(), E = add(S, [0.035, -0.28, 0.03]), W = add(E, mul(norm([-0.22, 0.28, 1]), 0.232));
   const pose = (k) => { const w = 2 * Math.PI * k; return figur({ ...STAND, kopf: { nick: 14 }, arm: ueber(S, E, W, { oben: [0, 1, 0.1], finger: norm([-0.15 + 0.75 * Math.sin(w), 0.2 + 0.75 * Math.cos(w), 1]) }) }); };
   return { ...kreisen(3.6), ...mitRuhe(pose, { heb: 45 }), PLATZ: 0, ...OHNE, KAMERA: { az: 46, el: 9, ziel: [0, 1.28, 0.14], breite: 1.15, hoehe: 1.1, schwenk: 11 } };
+}
+
+// ---------- Aufwaermen im Stand ----------
+/** Arme waagerecht oeffnen und vor der Brust kreuzen, abwechselnd liegt der andere Arm oben */
+export function armschwung() {
+  const D = 2.2, T = 2 * D, S = schulter();
+  const pose = (t) => {
+    const q = 0.5 - 0.5 * Math.cos(2 * Math.PI * t / D), oben = t < D / 2 || t > 1.5 * D ? 1 : -1, g = mix(-44, 104, q) * Math.PI / 180, n = Math.sin(g), c = Math.cos(g);
+    const arm = (s) => { const d = norm([n, mix(0.17 * s, 0.02, q), c]); return { ort: add(S, mul(d, 0.503)), oben: [c, 0.05, -n], finger: d, pol: [c, -0.6, -n] }; };
+    return figur({ ...STAND, rumpf: mix(87, 92, q), arm: arm(oben), armRe: arm(-oben) });
+  };
+  const zwei = (l) => [...l, ...l.slice(1).map(([t, v]) => [t + D, v])];
+  return { ...eigenerTakt({ T, luft: zwei([[0, 0], [D / 2, 1], [D, 0]]), last: zwei([[0, 0.8], [D / 4, 0.5], [D / 2, 0.9], [D * 0.75, 0.5], [D, 0.8]]), phasen: [[0, 'hoch'], [D / 2, 'ab'], [D, 'hoch'], [1.5 * D, 'ab']] }), ...mitRuhe(pose, { heb: 80 }), PLATZ: [1, 0], ...OHNE, KAMERA: { ...GANZ, az: 56, breite: 2.1 } };
+}
+/** Rumpf im Stand zu beiden Seiten drehen, die Haende liegen vor der Brust */
+export function rumpfdrehen() {
+  const pose = (k) => {
+    const q = k - 1, o = { ...STAND, huefte: [0, STEH - 0.006, 0], wende: 13 * q, dreh: 36 * q, kopf: { dreh: 9 * q } }, b = amKoerper(rumpfLage(o).rumpf), S = J.schulter;
+    const arm = (b, y, z) => ueber(b.p(S), b.p([S[0] + 0.2, S[1] - 0.15, 0.1]), b.p([0.135, y, z]), { oben: b.v([0.15, 0.3, 1]), finger: b.v([-1, 0.02, 0.05]) });
+    return figur({ ...o, arm: arm(b, 1.315, 0.235), armRe: arm(b.re, 1.285, 0.205) });
+  };
+  return { ...WECHSELN, ...mitRuhe(pose, { heb: 60 }), PLATZ: 1, ...OHNE, KAMERA: { ...GANZ, az: 62, hoehe: 2.2 } };
+}
+/** Brust und Schulter an der Wand: der linke Unterarm liegt an, der Koerper dreht sich weg */
+export function wandBrust() {
+  const W = 0.62, E = [W - 0.045, 1.41, -0.12];
+  const lageVon = (k) => {
+    const o = { huefte: [0, 0.89, 0], rumpf: 89, wende: -mix(2, 38, k), kopf: { dreh: -8 * k }, einseitig: true }, d = norm([1, 0, mix(0.1, -0.16, k)]), S = schulter(o), z = sub([E[0], S[1], E[2]], mul(d, 0.28));
+    return { ...o, huefte: [z[0] - S[0], 0.89, z[2] - S[2]] };
+  };
+  const M = lageVon(0.6).huefte;
+  const pose = (k) => {
+    const o = lageVon(k), b = amKoerper(rumpfLage(o).rumpf), T = b.re.p(J.schulter);
+    // Alles um 180 Grad gedreht, sonst steht die Figur im Schatten der Wand
+    return kippe(figur({
+      ...o, bein: { knoechel: [M[0] + 0.12, 0.075, M[2] - 0.13], vorn: [-0.15, 0, 1], spitze: [-0.1, 0, 1] }, beinRe: { knoechel: [-(M[0] - 0.1), 0.075, M[2] + 0.18], vorn: [0.45, 0, 1], spitze: [0.45, 0, 1] },
+      arm: ueber(b.p(J.schulter), E, [W - 0.022, 1.635, E[2] + 0.012], { oben: [-1, 0, 0], finger: [0, 1, 0.04] }), armRe: { ort: [T[0] + 0.05, T[1] - 0.49, T[2] + 0.03], oben: [1, 0.1, 0], finger: [0, -1, 0.1], pol: [0.4, 0, -1] },
+    }), [[-1, 0, 0], Y, [0, 0, -1]], [0, 0, 0]);
+  };
+  return { ...DEHNEN, ...mitRuhe(pose, { heb: 60, einseitig: true }), PLATZ: 1, ...fest((m) => seitenwand(m, -W, -0.6, 0.6)), KAMERA: { az: -58, el: 7, ziel: [-0.22, 1.02, 0], breite: 1.95, hoehe: 2.35, schwenk: 9 } };
 }

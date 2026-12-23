@@ -32,6 +32,17 @@ export function rueckwaerts() {
   return mitHanteln({ ...O, REST: 0, pose, KAMERA });
 }
 
+/** Vorwaerts: der rechte Fuss bleibt stehen, der linke geht nach vorn und stoesst sich zurueck */
+export function vorwaerts() {
+  const ZR = -0.615, H = (k) => [0, mix(STEH, 0.51, smooth(0.28, 1, k)), mix(ZR - 0.01, -0.125, smooth(0, 0.92, k))], w = (k) => mix(88, 80, k);
+  const pose = (k) => {
+    const s = smooth(0, 0.66, k), l = Math.sin(Math.PI * s), g = mix(0, 62, smooth(0.12, 0.72, k)) + 8 * smooth(0.6, 1, k), r = fuss(0.1, 0, ZR + 0.115, g), v = fuss(0.1, 0.075 * l, mix(ZR, 0.24, s) + 0.115, 14 * l - 12 * smooth(0.5, 0.85, s) * (1 - smooth(0.9, 1, s)), 14 * l);
+    const b = (f) => ({ knoechel: f.knoechel, vorn: [0.08, -0.1, 1], fuss: f.fuss, zehen: f.zehen });
+    return figur({ huefte: H(k), rumpf: w(k), kopf: mix(-2, -6, k), bein: b(v), beinRe: b(r), arm: haengend(H(k), w(k)), einseitig: true });
+  };
+  return mitHanteln({ ...O, REST: 0, pose, KAMERA: { ...KAMERA, ziel: [0, 0.86, -0.2], breite: 2.3 } });
+}
+
 const RUNDE = 6.4; // zwei Schritte
 /** Gehen: k zaehlt die Schritte (0 = links vorn unten, 1 = rechts vorn unten). Die Figur bleibt auf der Buehne, der Boden laeuft unter ihr durch */
 export function gehend() {
