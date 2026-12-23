@@ -109,6 +109,7 @@ A hash router that never creates browser-history entries, so iOS offers no swipe
 - **Exercise animation** (`components/exercise-figure.js`, `js/figure/`): a 3D figure in our own WebGL 2 shows the exercise on its page. `MODULES` lists the exercises that have one. `beinpresse` is the template; a new exercise needs a file like `js/figure/beinpresse.js`, an entry in `MODULES` and one in `sw.js`.
   - Seated machines share `js/figure/maschine.js` (seated pose, frame, weight stack, rep timing); the two hip machines also share `hueftmaschine.js`. `geraet()` returns `{ fest, teile }`, and `bewegt(k)` returns one matrix per moving part.
   - The arms and trunk do not move during a rep yet; only the leg bones do.
+  - There are two bodies, a man and a woman, chosen by `settings.sex` like the 2D figures (`waehle()` in `anatomie.js`). Both share `TEILE` and the skeleton except the shoulder width; `FORMEN` holds the differences. Check every new exercise with both. Feet are bare, in the body colour, with toes only hinted at.
   - The body is described in `js/figure/anatomie.js`: strands (`s`), ellipsoids (`e`) and, for the flat trunk muscles, plates with an outline on the unrolled trunk (`p`). `koerper.js` turns it into a mesh once per exercise, in a worker (1–2 s).
   - Every muscle ID of the app must light up in the right shape, split as in `js/data/body-shapes.js`.
   - The user wants the figure neutral: one colour, facial forms only hinted at, muscles as soft contours. No fibres, skin tones or hair, and nothing that looks like ribs.

@@ -11,14 +11,36 @@ export const J = {
 };
 export const L = { oberschenkel: 0.43, unterschenkel: 0.425, oberarm: 0.285, unterarm: 0.305 };
 
-// Gesamteindruck: Muskelumfang, Abstand der Muskeln vom Knochen (Arme, Beine), Weichheit der Uebergaenge (kleiner = definierter),
-// Kopfgroesse und ihr Fixpunkt. staerke: wie viel vom Umfang ein Muskel abbekommt (ohne Eintrag 1)
-export const FORM = {
-  muskel: 1.38, breit: 1.2, weich: 0.5, kopf: 1.12, kopfFix: [0, 1.6, -0.012],
-  staerke: { gesaess: 0.35, trapez: 0.9, brust: 0.75, adduktoren: 0.35, schulter_hinten: 0.7, unterarme: 1.15, bizeps: 1.45, trizeps: 1.45, schulter_vorne: 1.1, schulter_seite: 1.15 },
-  schulter: 0.018, // so viel breiter als unten in BAU beschrieben sitzen die Arme (in J schon enthalten)
-  achse: { ober: 0.095, unter: 0.095, arm: 0.2, hand: 0.205 },
+// Gesamteindruck je Koerper (m, w): Muskelumfang, Abstand der Muskeln vom Knochen (Arme, Beine), Weichheit der Uebergaenge
+// (kleiner = definierter), Kopfgroesse. staerke: wie viel vom Umfang ein Muskel abbekommt (ohne Eintrag 1).
+// Beide Koerper haben dasselbe Skelett bis auf die Schulterbreite. So passen Geraete und Haltungen fuer beide.
+const FORMEN = {
+  m: {
+    muskel: 1.38, breit: 1.2, weich: 0.5, kopf: 1.12, platte: 1, rille: 1, bauch: 1,
+    staerke: { gesaess: 0.35, trapez: 0.9, brust: 0.75, adduktoren: 0.35, schulter_hinten: 0.7, unterarme: 1.15, bizeps: 1.45, trizeps: 1.45, schulter_vorne: 1.1, schulter_seite: 1.15 },
+    schulter: 0.018, // so viel breiter als unten in BAU beschrieben sitzen die Arme
+    glied: {}, klein: {},
+  },
+  // Sportliche Frau: schmalere Schultern und Taille, breiteres Becken, schlankere Glieder, weichere Konturen
+  w: {
+    muskel: 1.12, breit: 1.04, weich: 1.1, kopf: 1.09, platte: 0.7, rille: 0.45, bauch: 0.5,
+    staerke: { gesaess: 0.7, trapez: -0.5, brust: -2.2, adduktoren: 0.8, latissimus: -1.4, schulter_vorne: -1.3, schulter_seite: -1.3, schulter_hinten: -1.4, bizeps: -0.9, trizeps: -0.7, unterarme: -1, quadrizeps: 1.2, beinbeuger: 1, waden: 0.2 },
+    schulter: -0.016,
+    glied: { arm: 0.74, hand: 0.8, ober: 0.92, unter: 0.86 }, // Dicke der Glieder ohne Muskeln
+    klein: { hand: 0.9, fuss: 0.92 },                         // Haende und Fuesse im Ganzen
+    // Rumpf je Hoehe: Faktor fuer Breite und Tiefe
+    rumpf: [[0.86, 1, 1], [0.93, 1.1, 1.03], [1.0, 1.04, 1], [1.1, 0.85, 0.9], [1.2, 0.8, 0.87], [1.32, 0.84, 0.89], [1.45, 0.82, 0.88], [1.52, 0.78, 0.84], [1.6, 0.76, 0.84]],
+  },
 };
+export const FIX = { kopf: [0, 1.6, -0.012], hand: [0.205, 0.85, 0], fuss: [0.095, 0, 0] }; // Fixpunkte beim Vergroessern
+export const ACHSE = { ober: 0.095, unter: 0.095, arm: 0.2, hand: 0.205 };
+export let art = '', FORM = null, BAU = [];
+/** Koerper waehlen: 'm' oder 'w'. Danach gelten J, FORM und BAU fuer ihn */
+export function waehle(a) {
+  if (a === art) return;
+  art = a; FORM = FORMEN[a]; BAU = TEILE.filter((b) => !b.nur || b.nur === a);
+  J.schulter[0] = 0.185 + FORM.schulter; J.ellbogen[0] = J.faust[0] = 0.205 + FORM.schulter;
+}
 
 // e: Ellipsoid (Knochen, Mitte, Radien, Weichheit), s: Strang (Knochen, Muskel-Id der App oder null, Punkte).
 // k = Weichheit der Verschmelzung (je groesser, desto flacher die Furche), teil trennt Koepfe eines Muskels
@@ -30,7 +52,8 @@ const s = (b, m, pts, o = {}) => ({ t: 's', b, m, pts, k: 0.02, ...o });
 // keine dunkle Furche, nur eine weiche Mulde
 const p = (m, umriss, o = {}) => ({ t: 'p', b: 'rumpf', m, umriss, d: 0.009, w: 0.024, k: 0.006, ...o });
 
-export const BAU = [
+// nur: Teil gibt es nur an einem der beiden Koerper; fix: Masse gelten so, wie sie dastehen
+const TEILE = [
   // ---------- Rumpf ----------
   e('rumpf', [0, 1.31, -0.004], [0.153, 0.195, 0.104], 0.03),
   e('rumpf', [0, 1.1, 0.004], [0.132, 0.185, 0.088], 0.06),
@@ -47,6 +70,10 @@ export const BAU = [
   s('rumpf', 'brust', [[0.016, 1.385, 0.072, 0.018], [0.082, 1.377, 0.081, 0.033], [0.145, 1.38, 0.06, 0.03], [0.184, 1.388, 0.02, 0.012, 'arm']], { k: 0.05, flach: [[0.25, 0, 1], 0.7] }),
   s('rumpf', 'brust', [[0.018, 1.336, 0.079, 0.018], [0.079, 1.332, 0.085, 0.032], [0.137, 1.35, 0.062, 0.029], [0.182, 1.382, 0.018, 0.012, 'arm']], { k: 0.03, flach: [[0.25, 0, 1], 0.7] }),
   p('brust', [[5, 1.436], [30, 1.446], [55, 1.44], [66, 1.4], [58, 1.34], [36, 1.312], [14, 1.316], [5, 1.332]], { d: 0.012, k: 0.02 }),
+  // Weibliche Brust: eine weiche, schlichte Rundung
+  e('rumpf', [0.068, 1.332, 0.066], [0.053, 0.055, 0.054], 0.032, { m: 'brust', nur: 'w', fix: true }),
+  // Weicher Uebergang vom Becken zum Oberschenkel
+  s('rumpf', null, [[0.112, 1.01, -0.012, 0.022], [0.124, 0.94, -0.01, 0.036], [0.128, 0.87, -0.006, 0.036, 'ober'], [0.122, 0.79, 0, 0.03, 'ober']], { k: 0.06, nur: 'w', fix: true }),
   // Flaechige Rumpfmuskeln nach anatomischen Tafeln, aufgeteilt wie auf der Muskelkarte der App (data/body-shapes.js)
   // Gerader Bauch: zwei Reihen oben, unten die dritte Reihe und der lange Teil bis zum Schambein
   p('bauch_oben', [[5, 1.286], [30, 1.28], [35, 1.262], [36, 1.24], [31, 1.23], [5, 1.234]], { teil: 'b0', bund: 'bauch', d: 0.0095, k: 0.006 }),
@@ -72,11 +99,16 @@ export const BAU = [
   p('unterer_ruecken', [[176, 1.18], [170, 1.19], [164, 1.13], [157, 1.06], [154, 1.01], [162, 0.975], [175, 0.96]], { d: 0.009, voll: [[165, 1.08, 9, 0.07, 0.007]] }),
   // ---------- Kopf: Schaedel, Kiefer und angedeutete Stirn, Augenhoehlen, Nase, Mund, Ohren ----------
   e('kopf', [0, 1.713, -0.012], [0.075, 0.09, 0.094], 0.03),
-  e('kopf', [0, 1.655, 0.022], [0.054, 0.076, 0.058], 0.045),
-  e('kopf', [0, 1.602, 0.052], [0.026, 0.02, 0.022], 0.045),
-  s('kopf', null, [[0, 1.712, 0.069, 0.009], [0.03, 1.713, 0.061, 0.008], [0.053, 1.704, 0.042, 0.007]], { k: 0.036 }),
-  e('kopf', [0.031, 1.689, 0.092], [0.02, 0.013, 0.014], 0.034, { minus: true }),
-  s('kopf', null, [[0, 1.702, 0.073, 0.007], [0, 1.68, 0.083, 0.0085], [0, 1.664, 0.09, 0.0105]], { k: 0.018 }),
+  e('kopf', [0, 1.655, 0.022], [0.054, 0.076, 0.058], 0.045, { nur: 'm' }),
+  e('kopf', [0, 1.602, 0.052], [0.026, 0.02, 0.022], 0.045, { nur: 'm' }),
+  e('kopf', [0, 1.657, 0.02], [0.047, 0.072, 0.056], 0.04, { nur: 'w' }),
+  e('kopf', [0, 1.604, 0.05], [0.019, 0.018, 0.02], 0.045, { nur: 'w' }),
+  s('kopf', null, [[0, 1.712, 0.069, 0.009], [0.03, 1.713, 0.061, 0.008], [0.053, 1.704, 0.042, 0.007]], { k: 0.036, nur: 'm' }),
+  e('kopf', [0.031, 1.689, 0.092], [0.02, 0.013, 0.014], 0.034, { minus: true, nur: 'm' }),
+  s('kopf', null, [[0, 1.702, 0.073, 0.007], [0, 1.68, 0.083, 0.0085], [0, 1.664, 0.09, 0.0105]], { k: 0.018, nur: 'm' }),
+  s('kopf', null, [[0, 1.712, 0.066, 0.008], [0.028, 1.714, 0.057, 0.007], [0.049, 1.706, 0.04, 0.006]], { k: 0.045, nur: 'w' }),
+  e('kopf', [0.03, 1.688, 0.0925], [0.018, 0.011, 0.0115], 0.036, { minus: true, nur: 'w' }),
+  s('kopf', null, [[0, 1.7, 0.071, 0.006], [0, 1.68, 0.079, 0.0068], [0, 1.666, 0.0855, 0.0082]], { k: 0.02, nur: 'w' }),
   e('kopf', [0, 1.63, 0.071], [0.021, 0.0085, 0.0085], 0.014),
   e('kopf', [0.0745, 1.682, -0.014], [0.0085, 0.029, 0.0175], 0.01),
   // ---------- Huefte und Gesaess ----------
@@ -100,10 +132,18 @@ export const BAU = [
   s('unter', 'waden', [[0.116, 0.49, -0.02, 0.016], [0.118, 0.415, -0.029, 0.033], [0.113, 0.34, -0.028, 0.028], [0.1, 0.24, -0.026, 0.014]], { teil: 'w2', k: 0.013 }),
   s('unter', null, [[0.094, 0.24, -0.028, 0.017], [0.095, 0.08, -0.034, 0.014]], { k: 0.022 }),
   s('unter', 'schienbein', [[0.112, 0.45, 0.012, 0.014], [0.111, 0.36, 0.019, 0.022], [0.103, 0.24, 0.016, 0.015], [0.095, 0.13, 0.012, 0.01]], { k: 0.016 }),
-  // ---------- Schuh ----------
-  s('fuss', null, [[0.095, 0.1, -0.006, 0.039], [0.095, 0.07, -0.012, 0.04]], { k: 0.008, art: 'schuh' }),
-  s('fuss', null, [[0.095, 0.05, -0.045, 0.04], [0.097, 0.058, 0.015, 0.037], [0.102, 0.038, 0.09, 0.033], [0.103, 0.03, 0.135, 0.028]], { k: 0.024, art: 'schuh' }),
-  e('fuss', [0.105, 0.026, 0.1], [0.046, 0.032, 0.075], 0.024, { art: 'schuh' }),
+  // ---------- Fuss: Ferse, Knoechel, Spann, Laengsgewoelbe, Ballen und angedeutete Zehen ----------
+  e('fuss', [0.094, 0.034, -0.036], [0.029, 0.036, 0.034], 0.03),
+  s('fuss', null, [[0.094, 0.105, -0.004, 0.031], [0.094, 0.075, 0.002, 0.033], [0.094, 0.05, -0.012, 0.03]], { k: 0.03 }),
+  s('fuss', null, [[0.095, 0.11, -0.036, 0.0125], [0.094, 0.06, -0.05, 0.016]], { k: 0.03 }),
+  e('fuss', [0.125, 0.076, -0.008], [0.0105, 0.014, 0.012], 0.014),
+  e('fuss', [0.0635, 0.085, 0.002], [0.0105, 0.014, 0.012], 0.014),
+  s('fuss', null, [[0.093, 0.082, 0.014, 0.029], [0.092, 0.064, 0.045, 0.027], [0.094, 0.043, 0.085, 0.022], [0.098, 0.027, 0.12, 0.015]], { k: 0.026 }),
+  s('fuss', null, [[0.112, 0.024, -0.02, 0.02], [0.121, 0.02, 0.05, 0.0185], [0.127, 0.0165, 0.112, 0.0155]], { k: 0.026 }),
+  s('fuss', null, [[0.082, 0.046, 0.03, 0.02], [0.078, 0.034, 0.075, 0.019], [0.077, 0.0205, 0.125, 0.0195]], { k: 0.024 }),
+  e('fuss', [0.101, 0.017, 0.118], [0.04, 0.0165, 0.032], 0.02),
+  ...[[0.0775, 0.152, 0.0745, 0.186, 0.0145, 0.0125], [0.0965, 0.15, 0.0965, 0.187, 0.0105, 0.0088], [0.109, 0.146, 0.1105, 0.178, 0.01, 0.0083], [0.1205, 0.139, 0.123, 0.167, 0.0095, 0.0079], [0.131, 0.128, 0.1345, 0.152, 0.009, 0.0076]]
+    .map(([x, z, x2, z2, r, r2]) => s('fuss', null, [[x, 0.017, z - 0.015, r], [x2, 0.0105, z2 - 0.006, r2]], { k: 0.007 })),
   // ---------- Schulter und Arm ----------
   s('arm', null, [[0.18, 1.435, -0.004, 0.046], [0.198, 1.3, 0, 0.038], [0.205, 1.165, 0, 0.036]], { k: 0.03 }),
   s('arm', 'schulter_vorne', [[0.142, 1.468, 0.014, 0.016, 'rumpf'], [0.18, 1.445, 0.024, 0.03], [0.199, 1.385, 0.019, 0.027], [0.205, 1.32, 0.006, 0.013]], { teil: 'd1', k: 0.015 }),
@@ -121,4 +161,5 @@ export const BAU = [
   ...[-0.031, -0.0105, 0.01, 0.0305].map((z) => s('hand', null, [[0.237, 0.848, z, 0.0115], [0.228, 0.822, z, 0.0112], [0.203, 0.814, z, 0.0106], [0.182, 0.83, z, 0.01], [0.18, 0.852, z, 0.0092]], { k: 0.006 })),
   s('hand', null, [[0.225, 0.888, 0.03, 0.014], [0.204, 0.886, 0.046, 0.0122], [0.182, 0.868, 0.047, 0.011], [0.172, 0.85, 0.042, 0.0095]], { k: 0.01 }),
 ];
+waehle('m');
 export const GRUPPE = { rumpf: 0, kopf: 0, ober: 1, unter: 1, fuss: 1, arm: 2, hand: 2 };

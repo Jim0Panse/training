@@ -1,7 +1,7 @@
 // Bausteine fuer Maschinen, an denen man sitzt: Sitzhaltung, Gestell, Gewichtsblock und der Takt einer Wiederholung.
 // Genutzt von leg-extension.js, leg-curl.js und hueftmaschine.js.
 import { add, sub, mul, dirDeg, frame, frameYZ, toWorld, ik, mix, smooth, norm, cross, dot } from './mathe.js';
-import { J, L } from './koerper.js';
+import { J, L, art } from './koerper.js';
 import { Mesh } from './formen.js';
 
 const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
@@ -21,7 +21,11 @@ export function dreh(punkt, achse, grad) {
 
 // ---------- Sitzhaltung ----------
 /** hoehe: Hueftgelenk ueber dem Boden, lehne: Neigung der Lehne, sitz: Neigung des Sitzes (Grad), griff: linke Hand */
-export function sitz({ hoehe, lehne = 106, sitz: neigung = 6, griff = [0.3, hoehe - 0.005, 0.1], griffDir = dirDeg(12) }) {
+export function sitz(o) {
+  let fuer = '', S = null; // Mann und Frau haben verschieden breite Schultern: bei einem Wechsel neu rechnen
+  return new Proxy({}, { get(_, k) { if (fuer !== art) { fuer = art; S = haltung(o); } return S[k]; } });
+}
+function haltung({ hoehe, lehne = 106, sitz: neigung = 6, griff = [0.3, hoehe - 0.005, 0.1], griffDir = dirDeg(12) }) {
   const HIP = [0, hoehe, 0], back = dirDeg(lehne), front = dirDeg(lehne - 90), se = dirDeg(neigung), sn = dirDeg(neigung + 90);
   const rumpf = frame(X, back, front, [0, J.huefte[1], 0], HIP), hw = toWorld(rumpf, J.huefte), sw = toWorld(rumpf, J.schulter);
   const arm = ik(sw, griff, L.oberarm, L.unterarm, [0.7, -0.3, -0.8]);

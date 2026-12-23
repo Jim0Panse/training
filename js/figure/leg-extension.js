@@ -43,7 +43,7 @@ const K = [0, S.knie[1], S.knie[2]], SEITE = -0.25; // Drehachse durch die Knie,
 export const bewegt = (k) => [dreh(K, X, UNTEN - winkel(k)), schiebe([0, 0.34 * k, 0])];
 export function geraet() {
   const { fest, stapel } = gestell(S, { vorn: 0.34 }), hebel = new Mesh();
-  const d = dirDeg(UNTEN), f = dirDeg(UNTEN + 90), rolle = add(K, add(mul(d, 0.345), mul(f, 0.103)));
+  const d = dirDeg(UNTEN), f = dirDeg(UNTEN + 90), rolle = add(K, add(mul(d, 0.345), mul(f, 0.098)));
   const bei = (p, x) => [x, p[1], p[2]];
   hebel.cyl(bei(rolle, SEITE), bei(rolle, 0.215), 0.014, 1);
   hebel.rolle(bei(rolle, -0.2), bei(rolle, 0.2), 0.055, 2);

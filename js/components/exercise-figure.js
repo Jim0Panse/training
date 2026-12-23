@@ -8,6 +8,7 @@
 
 import { el, esc } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
+import { bodySex } from './body-map.js';
 import { isDark } from '../lib/theme.js';
 import { accent, toRGB, toHex, mix, DEFAULT_ACCENT } from '../lib/skin.js';
 
@@ -21,8 +22,8 @@ const MODULES = {
 
 // haupt/neben: arbeitender Muskel, ruhe: derselbe fast entspannt. geraet: Rahmen, Stahl, Polster, Platte, Gewicht, Gummi, Nabe
 const FARBEN = {
-  hell: { haut: '#CFC3B6', schuh: '#3A332E', haupt: '#FF5F0F', ruhe: '#F0A67B', neben: '#FF9E57', boden: '#4A2A14', bodenKraft: 0.42, sonne: [0.62, 1, 0.22], geraet: ['#4B4642', '#C9C5C0', '#2B2623', '#6A645E', '#36312E', '#1C1917', '#B9B4AE'] },
-  dunkel: { haut: '#BDB1A5', schuh: '#5A514A', haupt: '#FF6A1A', ruhe: '#D98A58', neben: '#FF9E57', boden: '#000000', bodenKraft: 0.75, sonne: [0.62, 1, 0.22], geraet: ['#5C5650', '#CFCAC4', '#3A332F', '#7A736C', '#49433E', '#2A2623', '#C4BEB7'] },
+  hell: { haut: '#CFC3B6', haupt: '#FF5F0F', ruhe: '#F0A67B', neben: '#FF9E57', boden: '#4A2A14', bodenKraft: 0.42, sonne: [0.62, 1, 0.22], geraet: ['#4B4642', '#C9C5C0', '#2B2623', '#6A645E', '#36312E', '#1C1917', '#B9B4AE'] },
+  dunkel: { haut: '#BDB1A5', haupt: '#FF6A1A', ruhe: '#D98A58', neben: '#FF9E57', boden: '#000000', bodenKraft: 0.75, sonne: [0.62, 1, 0.22], geraet: ['#5C5650', '#CFCAC4', '#3A332F', '#7A736C', '#49433E', '#2A2623', '#C4BEB7'] },
 };
 /** Farben zu Schema und Hauptfarbe (Orange ist von Hand abgestimmt) */
 function palette() {
@@ -32,16 +33,17 @@ function palette() {
   return { ...p, haupt: toHex(c), neben: toHex(mix(c, w, 0.35)), ruhe: toHex(mix(c, w, 0.45)) };
 }
 
-const cache = {}; // Netz je Uebung
-function mesh(id) {
-  cache[id] = cache[id] || new Promise((ok, fail) => {
+const cache = {}; // Netz je Uebung und Koerper
+function mesh(id, art) {
+  const key = `${id} ${art}`;
+  cache[key] = cache[key] || new Promise((ok, fail) => {
     const w = new Worker(new URL('../figure/worker.js', import.meta.url), { type: 'module' });
     w.onmessage = ({ data }) => { w.terminate(); if (data.fehler) fail(new Error(data.fehler)); else ok(data.koerper); };
     w.onerror = (e) => { w.terminate(); fail(new Error(e.message || 'Worker')); };
-    w.postMessage(id);
+    w.postMessage({ id, art });
   });
-  cache[id].catch(() => { delete cache[id]; });
-  return cache[id];
+  cache[key].catch(() => { delete cache[key]; });
+  return cache[key];
 }
 
 let howto = false; // Erklaerung hinter dem i, bleibt offen, solange die App laeuft
@@ -141,13 +143,15 @@ export function exerciseFigure(id) {
 
   (async () => {
     try {
+      const art = bodySex(), { waehle } = await import('../figure/koerper.js');
+      waehle(art); // Mann oder Frau, wie bei den Muskelfiguren
       U = await MODULES[id]();
       const E = U.ERKLAERUNG;
       $('.exfig-howto').innerHTML = `<h3>Ausführung</h3><ol>${E.ausfuehrung.map((x) => `<li>${esc(x)}</li>`).join('')}</ol><h3>Darauf achten</h3><ul>${E.achten.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
       $('.exfig-muscles').innerHTML = U.MUSKELN.map((m) => `<li class="${m.art === 'Hauptmuskel' ? '' : 'sec'}" aria-label="${esc(m.name)}, ${esc(m.art)}">${esc(m.name)}</li>`).join('');
       $('.exfig-gear').textContent = U.GERAET;
       showPhase(U.ablauf(s.t).phase);
-      const [{ Buehne }, { FAULTIER }, koerper] = await Promise.all([import('../figure/render.js'), import('../figure/faultier.js'), mesh(id)]);
+      const [{ Buehne }, { FAULTIER }, koerper] = await Promise.all([import('../figure/render.js'), import('../figure/faultier.js'), mesh(id, art)]);
       if (s.dead) return;
       daten = { Buehne, koerper, geraet: U.geraet(), ruhe: U.pose(U.REST), pose: U.pose, bewegt: U.bewegt, logo: U.LOGO && { ...U.LOGO, bild: FAULTIER }, neu: () => { s.dirty = true; } };
       open();

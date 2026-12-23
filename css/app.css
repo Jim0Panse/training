@@ -898,9 +898,9 @@ html[data-theme="light"] {
 .exfig-howto ol { list-style: decimal; } .exfig-howto ul { list-style: disc; }
 .exfig-howto li { padding-left: 4px; } .exfig-howto li + li { margin-top: 6px; }
 .exfig-howto li::marker { color: var(--accent); font-weight: 600; }
-.exfig-breath { position: absolute; left: 12px; top: 12px; display: flex; align-items: center; gap: 9px; height: 36px; padding: 0 14px 0 9px; border-radius: 18px; background: var(--bg); font-size: 16px; font-weight: 650; pointer-events: none; opacity: 0; transition: opacity 300ms; }
+.exfig-breath { position: absolute; left: 12px; top: 12px; display: flex; align-items: center; gap: 7px; height: 28px; padding: 0 11px 0 8px; border-radius: 14px; background: var(--bg); font-size: 14px; font-weight: 600; pointer-events: none; opacity: 0; transition: opacity 300ms; }
 .ready .exfig-breath { opacity: 1; }
-.exfig-breath i { width: 20px; height: 20px; border-radius: 50%; background: var(--gym); }
+.exfig-breath i { width: 14px; height: 14px; border-radius: 50%; background: var(--gym); }
 .exfig-muscles { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 14px 16px 0; padding: 0; list-style: none; font-size: 15px; }
 .exfig-muscles li { display: flex; align-items: center; gap: 7px; }
 .exfig-muscles li::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--gym); }

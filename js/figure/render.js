@@ -4,9 +4,9 @@ import { matMul, lookAt, persp, orthoM, project, delta, mirrorM, toWorld, add, m
 const HEAD = '#version 300 es\nprecision highp float;precision highp int;precision highp sampler2DShadow;\n';
 const VS_KOERPER = `${HEAD}
 layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec3 aW;layout(location=3) in float aS;
-layout(location=4) in vec3 aF;layout(location=5) in vec3 aE;
+layout(location=4) in vec3 aF;layout(location=5) in vec2 aE;
 uniform mat4 uVP,uL,uB[6];uniform vec3 uKurz;
-out vec3 vP,vN,vF,vE;out vec4 vL;invariant gl_Position;
+out vec3 vP,vN,vF;out vec2 vE;out vec4 vL;invariant gl_Position;
 void main(){
   vec3 m=smoothstep(vec3(0.),vec3(1.),aF);
   vec4 q=vec4(aP+aN*dot(m,uKurz),1.);            // arbeitende Muskeln schwellen an
@@ -29,20 +29,19 @@ float schatten(vec4 l,float weich){vec3 c=l.xyz/l.w*.5+.5;if(c.z>1.||any(lessTha
 vec3 ton(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}
 vec3 lin(vec3 c){return pow(c,vec3(2.2));}`;
 const FS_KOERPER = `${HEAD}
-in vec3 vP,vN,vF,vE;in vec4 vL;out vec4 aus;
-uniform vec3 uHaut,uSchuh,uHaupt,uRuhe,uNeben,uAct;uniform bool uDurch;
+in vec3 vP,vN,vF;in vec2 vE;in vec4 vL;out vec4 aus;
+uniform vec3 uHaut,uHaupt,uRuhe,uNeben,uAct;uniform bool uDurch;
 ${LICHT}
 void main(){
   vec3 N=normalize(vN),V=normalize(uAuge-vP);float quer=dot(N,V);if(dot(N,V)<0.)N=normalize(N-V*dot(N,V)*1.02);
   vec3 m=smoothstep(vec3(-.12),vec3(.3),vF);float sum=m.x+m.y+m.z,ges=min(1.,sum); // Farbe laeuft am Rand weich aus
   float act=dot(m,uAct)/max(1e-3,sum),haupt=min(1.,(m.x+m.y)/max(1e-3,sum));
   if(uDurch){float a=(.3+.3*act)*smoothstep(.3,.7,ges)*smoothstep(0.,.35,quer);aus=vec4(mix(uNeben,uHaupt,haupt)*a*.8,a*.8);return;} // Muskel hinter dem Geraet
-  float schuh=clamp(vE.z/max(fwidth(vE.z),1e-4)+.5,0.,1.),furche=vE.x,ao=vE.y;
+  float furche=vE.x,ao=vE.y;
   float ndl=dot(N,uSonne),ndv=clamp(dot(N,V),0.,1.);
   float s=mix(1.,schatten(vL,.0055),smoothstep(-.02,.3,ndl)); // am Schattenrand zaehlt die Rundung, nicht das grobe Netz
   vec3 b=mix(lin(uHaut),mix(lin(uRuhe),lin(mix(uNeben,uHaupt,haupt)),smoothstep(.1,.85,act)),ges);
   b*=mix(mix(.62,.58,ges),1.,furche);
-  b=mix(b,lin(uSchuh),schuh);
   float w=max(0.,(ndl+.18)/1.18),key=w*w*s;
   vec3 l=vec3(1.,.95,.88)*key*1.05+mix(vec3(.3,.25,.21),vec3(.62,.63,.66),N.y*.5+.5)*.62*ao;
   vec3 H=normalize(uSonne+V);
@@ -101,7 +100,7 @@ export class Buehne {
       if (m.I) { gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.I, gl.STATIC_DRAW); }
       return { a, n: m.I ? m.I.length : 0 };
     };
-    this.vK = vao(daten.koerper, [3, 3, 3, 1, 3, 3]);
+    this.vK = vao(daten.koerper, [3, 3, 3, 1, 3, 2]);
     this.vF = vao(daten.geraet.fest, [3, 3, 1]); this.vT = daten.geraet.teile.map((m) => vao(m, [3, 3, 1]));
     this.vB = vao({ V: new Float32Array([-2.5, -2.5, 2.5, -2.5, -2.5, 2.5, 2.5, 2.5]), stride: 2 }, [2]);
     gl.bindVertexArray(null);
@@ -168,7 +167,7 @@ export class Buehne {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     { const u = this.pB.u; setG(this.pB, VP); licht(this.pB); f3(u.uBoden, pal.boden); gl.uniform1f(u.uKraft, pal.bodenKraft); gl.enable(gl.BLEND); gl.depthMask(false); gl.bindVertexArray(this.vB.a); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.depthMask(true); gl.disable(gl.BLEND); }
-    const farbenK = (durch) => { const u = this.pK.u; licht(this.pK); for (const n of ['Haut', 'Schuh', 'Haupt', 'Ruhe', 'Neben']) f3(u[`u${n}`], pal[n.toLowerCase()]); gl.uniform3fv(u.uAct, st.act); gl.uniform1i(u.uDurch, durch ? 1 : 0); };
+    const farbenK = (durch) => { const u = this.pK.u; licht(this.pK); for (const n of ['Haut', 'Haupt', 'Ruhe', 'Neben']) f3(u[`u${n}`], pal[n.toLowerCase()]); gl.uniform3fv(u.uAct, st.act); gl.uniform1i(u.uDurch, durch ? 1 : 0); };
     gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
     setK(this.pK, VP); farbenK(false); drawK();
     // Im Stencil steht danach, wo das Geraet vor der Figur liegt

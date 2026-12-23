@@ -1,10 +1,10 @@
 // Netz der Figur: aus den Muskeln und Knochen in anatomie.js wird einmal je Uebung, in einer mittleren Haltung, eine
 // glatte Oberflaeche berechnet (Abstandsfunktionen + Surface Nets). Danach bewegen sie nur noch die Knochen.
 import { add, sub, mul, dot, norm, len, clamp, smooth, toBone, toWorld } from './mathe.js';
-import { BAU, FORM, GRUPPE, J, L } from './anatomie.js';
+import { ACHSE, BAU, FIX, FORM, GRUPPE, J, L, art, waehle } from './anatomie.js';
 
-export { J, L };
-export const WERTE = 16; // je Ecke: Ort 3, Normale 3, Gewichte 3, Seite, Zielmuskeln 3, Furche, Nische, Schuh
+export { J, L, art, waehle };
+export const WERTE = 15; // je Ecke: Ort 3, Normale 3, Gewichte 3, Seite, Zielmuskeln 3, Furche, Nische
 
 const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
 
@@ -22,20 +22,29 @@ function kurve(p, n = 4) {
   return out.map((q) => [q[0], q[1], q[2], Math.max(0.002, q[3])]);
 }
 
-/** Muskeln und Kopf auf die Masse aus FORM bringen */
+/** Bauteile auf die Masse des gewaehlten Koerpers (FORM) bringen */
 const ARM = { arm: 1, hand: 1 };
 function forme(b) {
-  const kopf = b.b === 'kopf', F = FORM.kopfFix, ax = FORM.achse[b.b];
-  if (b.t === 'p' || (!b.m && !kopf && !ARM[b.b])) return b;
-  const s = kopf ? FORM.kopf : b.m ? 1 + (FORM.muskel - 1) * (FORM.staerke[b.m] ?? 1) : 1;
-  const ort = (p) => {
-    if (kopf) return F.map((f, q) => f + (p[q] - f) * s);
-    const w = b.m && ax && !p[4] ? FORM.breit : 1, dx = ARM[p[4]] || ARM[b.b] ? FORM.schulter : 0;
-    return [w === 1 ? p[0] + dx : ax + (p[0] - ax) * w + dx, p[1], p[2] * w];
+  const F = FORM;
+  if (b.t === 'p') return { ...b, d: b.d * (b.bund === 'bauch' ? F.bauch : F.platte), k: b.k * Math.max(1, F.weich * 1.6), voll: (b.voll || []).map((v) => [v[0], v[1], v[2], v[3], v[4] * F.platte]), rillen: (b.rillen || []).map((r) => [r[0], r[1], r[2], r[3], r[4] * F.rille, r[5]]) };
+  const kopf = b.b === 'kopf', ax = ACHSE[b.b], punkte = b.t === 'e' ? [b.c] : b.pts;
+  const s = kopf ? F.kopf : b.m ? 1 + (F.muskel - 1) * (F.staerke[b.m] ?? 1) : F.glied[b.b] ?? 1;
+  const klein = F.klein[b.b] && punkte.every((p) => b.b !== 'hand' || p[1] < 0.93) ? F.klein[b.b] : 1;
+  const um = (p, m, q) => m.map((f, i) => f + (p[i] - f) * q);
+  const rumpf = (p) => { // Breite und Tiefe des Rumpfs in dieser Hoehe
+    const T = F.rumpf; if (!T || b.fix || b.b !== 'rumpf' || (p[4] || 'rumpf') !== 'rumpf') return [1, 1];
+    let i = 0; while (i < T.length - 2 && p[1] > T[i + 1][0]) i++;
+    const t = clamp((p[1] - T[i][0]) / (T[i + 1][0] - T[i][0])); return [1, 2].map((q) => T[i][q] + (T[i + 1][q] - T[i][q]) * t);
   };
-  const o = { ...b, k: b.m ? b.k * FORM.weich : b.k };
-  if (b.t === 'e') return { ...o, c: ort(b.c), r: b.r.map((r) => r * (kopf ? s : 1)) };
-  return { ...o, pts: b.pts.map((p) => [...ort(p), p[3] * s, p[4]]) };
+  const ort = (p) => {
+    if (kopf) return um(p, FIX.kopf, s);
+    const w = b.m && ax && !p[4] ? F.breit : 1, dx = ARM[p[4]] || ARM[b.b] ? F.schulter : 0, [fx, fz] = rumpf(p);
+    const q = [(w === 1 ? p[0] : ax + (p[0] - ax) * w) * fx, p[1], p[2] * w * fz], k = klein === 1 ? q : um(q, FIX[b.b], klein);
+    return [k[0] + dx, k[1], k[2]];
+  };
+  const o = { ...b, k: b.m ? b.k * F.weich : b.k };
+  if (b.t === 'e') { const [fx, fz] = rumpf(b.c), g = b.m ? 1 : s; return { ...o, c: ort(b.c), r: [b.r[0] * g * fx * klein, b.r[1] * g * klein, b.r[2] * g * fz * klein] }; }
+  return { ...o, pts: b.pts.map((p) => { const [fx, fz] = rumpf(p); return [...ort(p), p[3] * (klein === 1 ? s : klein) * (fx + fz) / 2, p[4]]; }) };
 }
 
 // ---------- Platten: Muskeln, die als Flaeche auf dem Rumpf liegen ----------
@@ -101,7 +110,7 @@ function platte(o, x, y, z) {
 function stelle(pose) {
   const kern = [], grund = grundform(kern);
   return BAU.map(forme).map((b, nr) => {
-    const f = pose[b.b], o = { nr, t: b.t, m: b.m || null, teil: b.bund || `${b.m}${b.teil || ''}`, k: b.k, art: b.art || null, g: GRUPPE[b.g || b.b], b: b.b, minus: b.minus };
+    const f = pose[b.b], o = { nr, t: b.t, m: b.m || null, teil: b.bund || `${b.m}${b.teil || ''}`, k: b.k, g: GRUPPE[b.g || b.b], b: b.b, minus: b.minus };
     if (b.t === 'p') {
       const P = b.umriss.map(([u, v]) => { const w = u * Math.PI / 180; return toWorld(f, [0.155 * Math.sin(w), v, 0.105 * Math.cos(w)]); });
       const lo = [0, 1, 2].map((q) => Math.min(...P.map((p) => p[q]))), hi = [0, 1, 2].map((q) => Math.max(...P.map((p) => p[q])));
@@ -163,7 +172,7 @@ function abstand(o, x, y, z) {
 export function buildBody(pose, ziele) {
   const targets = [0, 1, 2].map((i) => ziele[i] || '-'); // je Ecke ist Platz fuer drei Zielmuskeln: zwei Hauptmuskeln, ein Nebenmuskel
   const teile = stelle(pose);
-  // Arm nur an der Schulter weich mit dem Rumpf verbinden; Schuhsohle eben abschneiden
+  // Arm nur an der Schulter weich mit dem Rumpf verbinden; Fusssohle eben abschneiden
   const hoehe = (fr, x, y, z) => (x - fr.o[0]) * fr.Y[0] + (y - fr.o[1]) * fr.Y[1] + (z - fr.o[2]) * fr.Y[2] + fr.j[1];
   function dist(list, x, y, z) {
     let a = 1e3, b = 1e3, c = 1e3;
@@ -180,7 +189,7 @@ export function buildBody(pose, ziele) {
   const nah = (list, x, y, z, rand) => list.filter((o) => { const a = x - o.mitte[0], b = y - o.mitte[1], c = z - o.mitte[2], r = o.R + rand; return a * a + b * b + c * c < r * r; });
 
   const V = [], I = [];
-  const kopfHoehe = (p) => toBone(pose.kopf, p)[1], handHoehe = (p) => toBone(pose.hand, p)[1];
+  const kopfHoehe = (p) => toBone(pose.kopf, p)[1], handHoehe = (p) => toBone(pose.hand, p)[1], fussHoehe = (p) => toBone(pose.fuss, p)[1];
 
   /** Normalen, Furchen und Farbraender mit den Nachbarecken mitteln: nimmt feine Rillen weg, die Raender der Teilnetze bleiben */
   function glaette(w, tri, mal = 4) {
@@ -213,9 +222,11 @@ export function buildBody(pose, ziele) {
   // Ein Netz ueber einen Quader. weg(p): Ecke gehoert zu einem feineren Netz
   function netz(lo, hi, h, weg) {
     const N = lo.map((v, i) => Math.ceil((hi[i] - v) / h / 4) * 4), sx = N[0] + 1, sy = N[1] + 1, sz = N[2] + 1;
-    const F = new Float32Array(sx * sy * sz).fill(1), id = (i, j, k) => i + sx * (j + sy * k), B = 4, rho = h * 1.5 * 1.7321;
+    const F = new Float32Array(sx * sy * sz).fill(1), id = (i, j, k) => i + sx * (j + sy * k), B = 4, rho = h * 1.5 * 1.7321, ecken = [-1, 1].flatMap((a) => [-1, 1].flatMap((b) => [-1, 1].map((c) => [a * h * 4, b * h * 4, c * h * 4])));
+    const fern = (x, y, z) => weg([x, y, z]) && ecken.every((e) => weg([x + e[0], y + e[1], z + e[2]]));
     for (let k = 0; k < sz; k += B) for (let j = 0; j < sy; j += B) for (let i = 0; i < sx; i += B) {
       const cx = lo[0] + (i + 1.5) * h, cy = lo[1] + (j + 1.5) * h, cz = lo[2] + (k + 1.5) * h;
+      if (weg && fern(cx, cy, cz)) continue; // dieser Teil gehoert ganz zu einem anderen Netz
       const ds = [], cand = nah(teile, cx, cy, cz, 0.12);
       let D = 1e3;
       for (const o of cand) { const d = abstand(o, cx, cy, cz); ds.push(d); if (!o.minus) D = Math.min(D, d); }
@@ -294,13 +305,12 @@ export function buildBody(pose, ziele) {
     for (let i = 0; i < 2; i++) p = sub(p, mul(n, clamp(D(p), -0.006, 0.006)));
     n = eben(grad(p));
     // Naechster Muskel, naechster anderer Muskel(kopf), naechster Nichtmuskel
-    let d1 = 1e3, d2 = 1e3, t1 = '', rumpf = 1e3, arm = 1e3, rest = 1e3, schuh = 1e3;
+    let d1 = 1e3, d2 = 1e3, t1 = '', rumpf = 1e3, arm = 1e3, rest = 1e3;
     const ziel = targets.map(() => 1e3), andere = targets.map(() => 1e3);
     for (const o of eng) {
       if (o.minus) continue;
       const d = abstand(o, ...p);
       if (o.g === 2) arm = Math.min(arm, d); else rest = Math.min(rest, d);
-      if (o.art === 'schuh') { schuh = Math.min(schuh, d); continue; }
       targets.forEach((t, i) => { if (o.m === t) ziel[i] = Math.min(ziel[i], d); else andere[i] = Math.min(andere[i], o.m ? d : d + 0.003); });
       if (!o.m) rumpf = Math.min(rumpf, d);
       else if (o.teil === t1) d1 = Math.min(d1, d);
@@ -318,17 +328,19 @@ export function buildBody(pose, ziele) {
     for (const [s, w] of [[0.01, 0.9], [0.025, 0.8], [0.055, 0.6], [0.1, 0.4]]) ao += Math.max(0, s - dist(weit, p[0] + n[0] * s, p[1] + n[1] * s, p[2] + n[2] * s)) / s * w;
     // Furche: 0 genau zwischen zwei Muskeln, 1 auf dem Muskelbauch; tief unter der Oberflaeche zaehlt sie nicht
     const furche = 1 - (1 - smooth(0, 0.014, d2 - d1)) * (1 - smooth(0.008, 0.02, d1));
-    return [...p, ...n, ober, unter, fuss, 1, ...feld, furche, clamp(1 - ao * 0.42, 0.2), clamp((Math.min(rumpf, d1) - schuh) / 0.004, -1, 1)];
+    return [...p, ...n, ober, unter, fuss, 1, ...feld, furche, clamp(1 - ao * 0.42, 0.2)];
   }
 
-  // Grenzen aus der Haltung: grobes Netz fuer den Koerper, feine Netze fuer Kopf und Hand
+  // Grenzen aus der Haltung: grobes Netz fuer den Koerper, feine Netze fuer Kopf, Hand und Fuss
   const kiste = (l, r) => [0, 1, 2].map((q) => Math.min(...l.map((o) => o.mitte[q] - o.R)) - r).concat([0, 1, 2].map((q) => Math.max(...l.map((o) => o.mitte[q] + o.R)) + r));
-  const alle = kiste(teile, 0.01), kopf = kiste(teile.filter((o) => o.b === 'kopf'), 0.04), hand = kiste(teile.filter((o) => o.b === 'hand' && !o.m && o.R < 0.08), 0.012);
+  const alle = kiste(teile, 0.01), kopf = kiste(teile.filter((o) => o.b === 'kopf'), 0.04), hand = kiste(teile.filter((o) => o.b === 'hand' && !o.m && o.R < 0.08), 0.012), fuss = kiste(teile.filter((o) => o.b === 'fuss'), 0.012);
   const inKopf = (p) => kopfHoehe(p) > 1.6 && p[0] < 0.12;
   const naechst = (p, arm) => teile.reduce((m, o) => ((o.g === 2) === arm ? Math.min(m, abstand(o, ...p)) : m), 1e3);
   const inHand = (p) => handHoehe(p) < 0.905 && [0, 1, 2].every((q) => p[q] > hand[q] && p[q] < hand[q + 3]) && naechst(p, true) < naechst(p, false);
-  netz([0, alle[1], alle[2]], [alle[3], alle[4], alle[5]], 0.0085, (p) => inKopf(p) || inHand(p));
+  const inFuss = (p) => fussHoehe(p) < 0.088 && [0, 1, 2].every((q) => p[q] > fuss[q] && p[q] < fuss[q + 3]);
+  netz([0, alle[1], alle[2]], [alle[3], alle[4], alle[5]], 0.0085, (p) => inKopf(p) || inHand(p) || inFuss(p));
   netz([0, kopf[1], kopf[2]], [kopf[3], kopf[4], kopf[5]], 0.0045, (p) => !inKopf(p) || kopfHoehe(p) < 1.595);
   netz([hand[0], hand[1], hand[2]], [hand[3], hand[4], hand[5]], 0.0045, (p) => !inHand(p));
+  netz([fuss[0], fuss[1], fuss[2]], [fuss[3], fuss[4], fuss[5]], 0.0048, (p) => !inFuss(p));
   return { V: new Float32Array(V), I: new Uint32Array(I), stride: WERTE };
 }
