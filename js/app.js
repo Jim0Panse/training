@@ -12,6 +12,8 @@ import { initSwitch } from './components/switch.js';
 import { bodySex, swapFigures } from './components/body-map.js';
 import { applyTheme, watchSystemTheme } from './lib/theme.js';
 import { accent, setAccent } from './lib/skin.js';
+import { setupState } from './lib/setup.js';
+import { startTour } from './components/tour.js';
 import { el } from './lib/dom.js';
 import { icon } from './lib/icons.js';
 
@@ -38,6 +40,7 @@ import * as templates from './views/templates.js';
 import * as templateDetail from './views/template-detail.js';
 import * as sandbox from './views/sandbox.js';
 import * as streakView from './views/streak.js';
+import * as onboarding from './views/onboarding.js';
 
 export { APP_VERSION } from './version.js';
 
@@ -54,6 +57,7 @@ defineRoutes([
   { pattern: '/workouts/:id', view: templateDetail, tab: 'start' },
   { pattern: '/testbereich', view: sandbox, tab: 'start' },
   { pattern: '/serie', view: streakView, tab: 'start' },
+  { pattern: '/einrichtung', view: onboarding, tabbar: false },
   { pattern: '/vorlage/:id', view: templateEdit, tabbar: false },
   { pattern: '/workout', view: activeWorkout, tabbar: false },
   { pattern: '/zusammenfassung/:id', view: summary, tabbar: false },
@@ -106,7 +110,12 @@ async function main() {
   } else if (!h || h === '#' || h === '#/') {
     history.replaceState(null, '', '#/start');
   }
+  // Neu installiert: zuerst die Umfrage. Danach beginnt der Rundgang; wurde er unterbrochen, noch einmal von vorn
+  const setup = setupState();
+  if (setup === 'survey') history.replaceState(null, '', '#/einrichtung');
+  else if (setup === 'tour') history.replaceState(null, '', '#/start');
   startRouter(document.getElementById('view'));
+  if (setup === 'tour') startTour();
 
   // Anderer Koerper gewaehlt (Einstellungen oder Import): Die gezeigte Seite zeichnet sich selbst neu,
   // die Abzuege der Seiten darunter (Zurueckwischen) brauchen den neuen Koerper auch.

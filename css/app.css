@@ -2696,3 +2696,125 @@ html[data-theme="light"] .body-defs { --good-glow: #74E392; }
   .rotate-lock img { border-radius: 16px; }
   body { overflow: hidden; }
 }
+
+/* ---------- Einrichtung (views/onboarding.js) ---------- */
+.ob-page { display: flex; flex-direction: column; min-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 34px); }
+.ob-in { animation: ob-in 380ms var(--ease); }
+.ob-in-back { animation: ob-in-back 380ms var(--ease); }
+@keyframes ob-in { from { opacity: 0; transform: translateX(36px); } }
+@keyframes ob-in-back { from { opacity: 0; transform: translateX(-36px); } }
+.ob-head { display: flex; align-items: center; gap: 12px; padding: var(--bar-top) 0 20px; }
+.ob-bar { flex: 1; height: 6px; border-radius: 3px; background: var(--fill); overflow: hidden; }
+.ob-bar i { display: block; height: 100%; border-radius: inherit; background: var(--gym); }
+.ob-skip { min-height: 44px; padding: 0 4px; color: var(--accent); font-size: 15px; font-weight: 600; }
+.ob-title { font-size: 28px; line-height: 1.15; font-weight: 700; letter-spacing: -.01em; text-wrap: balance; }
+.ob-title:focus, .tour h2:focus, .fw h1:focus { outline: none; }
+.ob-sub { margin: 8px 0 20px; color: var(--text-2); font-size: 16px; line-height: 1.4; }
+.ob-foot { position: sticky; bottom: 0; z-index: 5; display: grid; gap: 6px; margin-top: auto; padding: 20px 0 calc(var(--safe-bottom) + 6px); }
+.ob-page:has(.ob-head) .ob-foot::before { content: ""; position: absolute; inset: 0 calc(-1 * var(--pad)) -28px; z-index: -1; background: linear-gradient(to bottom, transparent, var(--bg) 22px); opacity: .92; }
+.ob-hero { display: flex; flex-direction: column; align-items: center; text-align: center; margin: auto 0; padding: 40px 0 28px; }
+.ob-hero.sm { margin: 0; padding: 0 0 22px; }
+.ob-sloth { width: 132px; height: 190px; margin-bottom: 26px; }
+.ob-sloth-sit { width: 62px; height: 100px; margin-bottom: 8px; }
+.ob-lead { margin-top: 12px; max-width: 32ch; color: var(--text-2); font-size: 17px; line-height: 1.4; }
+.ob-hero .title-xl { text-wrap: balance; }
+.ob-tick { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--text-2); }
+.ob-tick svg { width: 15px; height: 15px; stroke-width: 2.8; }
+.ob-opt.on .ob-tick { background: var(--accent-fill); color: var(--on-accent); box-shadow: none; }
+.ob-opt .row-title, .ob-opt .row-sub, .fw-row .row-title, .fw-row .row-sub, .ob-hero + .list .row-title, .ob-hero + .list .row-sub { display: block; }
+.ob-sex { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ob-body { display: grid; gap: 10px; justify-items: center; padding: 16px 10px 14px; font-size: 16px; font-weight: 600; }
+.ob-body .body-fig { height: 270px; width: auto; max-width: 100%; }
+:is(.ob-body, .ob-sport).on { outline: 2.5px solid var(--gym); outline-offset: -1px; }
+.ob-nums { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.ob-nums .chip { justify-content: center; height: 52px; padding: 0; font-size: 18px; font-weight: 700; }
+.ob .day-chips .chip:not(.on) { background: var(--card); }
+.ob .day-chips .chip { height: 46px; }
+.ob-day { width: 26px; color: var(--text-2); font-weight: 600; }
+.ob-sports { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ob-sport { display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 78px; padding: 10px 4px; font-size: 13.5px; font-weight: 600; }
+.ob-sport svg { width: 26px; height: 26px; }
+.ob-line { display: flex; align-items: center; gap: 12px; }
+.ob-line .row-title, .ob-line .row-sub { display: block; }
+.ob-accents { justify-content: space-between; }
+.ob-preview { display: grid; place-items: center; padding: 34px 0 0; }
+.ob-preview .sloth { width: 96px; height: 138px; }
+.tile-wrap.wide { grid-column: 1 / -1; }
+.tile-wrap.wide > .tile { flex: 1; }
+
+/* ---------- Rundgang (components/tour.js) ----------
+   Die helle Stelle ist ein leeres Feld, dessen riesiger Schatten den Rest abdunkelt; so gleitet sie weich von
+   Halt zu Halt. Ohne Stelle dunkelt ::before alles ab. */
+.tour { position: fixed; inset: 0; z-index: 95; overflow: hidden; opacity: 0; transition: opacity 240ms; touch-action: none; }
+.tour.on { opacity: 1; }
+.tour::before { content: ""; position: absolute; inset: 0; background: rgba(10, 7, 5, .66); opacity: 0; transition: opacity 260ms; }
+.tour.no-hole::before { opacity: 1; }
+.tour-hole { position: absolute; box-shadow: 0 0 0 200vmax rgba(10, 7, 5, .66); transition: left 420ms var(--ease), top 420ms var(--ease), width 420ms var(--ease), height 420ms var(--ease), border-radius 420ms, opacity 200ms; }
+.tour-hole::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 2px var(--gym); }
+.tour.no-hole .tour-hole { opacity: 0; }
+.tour-card {
+  position: absolute; left: 14px; right: 14px; max-width: 420px; margin: 0 auto; padding: 18px;
+  border-radius: 24px; background: var(--sheet-bg); color: var(--text);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, .35); transition: top 420ms var(--ease);
+}
+.tour-in { position: relative; }
+.tour-card h2 { padding-right: 34px; font-size: 21px; line-height: 1.2; font-weight: 700; letter-spacing: -.005em; text-wrap: balance; }
+.tour-card p { margin-top: 7px; color: var(--text-2); font-size: 16px; line-height: 1.4; }
+.tour-card .stack-sm { margin-top: 18px; }
+.tour-foot { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
+.tour-foot .btn-sm { min-height: 44px; padding: 0 18px; }
+.tour-foot .icon-btn { background: var(--fill); }
+.tour-n { flex: 1; color: var(--text-2); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tour-x { position: absolute; top: -8px; right: -8px; width: 44px; height: 44px; }
+/* Das Faultier sitzt auf der Karte (Sitzhoehe wie .sloth-cal: 78 % des Bildes); am Anfang und Ende steht es darauf */
+.tour-sit { position: absolute; right: 26px; top: -56px; }
+.tour-sit .sloth { width: 45px; height: 72px; filter: drop-shadow(0 2px 3px rgb(0 0 0 / .3)); }
+.tour.big .tour-sit { right: auto; left: 50%; top: -98px; margin-left: -36px; }
+.tour.big .tour-sit .sloth { width: 72px; height: 104px; }
+.tour.big :is(h2, p) { padding-right: 0; text-align: center; }
+.tour-sets { margin: 14px 0 12px; font-size: 15px; font-variant-numeric: tabular-nums; }
+.tour-sets > div { display: grid; grid-template-columns: 36px 1fr 52px 44px 34px; align-items: center; text-align: center; min-height: 40px; border-radius: 10px; }
+.tour-sets .ts-head { min-height: 26px; color: var(--text-2); font-size: 12.5px; font-weight: 600; }
+.tour-sets .ts-row > span:nth-child(2) { color: var(--text-2); font-size: 14px; }
+.tour-sets .ph { color: var(--text-2); font-weight: 500; }
+.tour-sets i { display: grid; place-items: center; width: 26px; height: 26px; margin: 0 auto; border-radius: 8px; background: var(--fill); color: var(--text-2); }
+.tour-sets i svg { width: 16px; height: 16px; stroke-width: 2.6; }
+.tour-sets .done { background: var(--good-soft); }
+.tour-sets .done i { background: var(--good); color: #fff; }
+
+/* ---------- Feier des ersten Workouts (components/first-workout.js) ---------- */
+.fw { position: fixed; inset: 0; z-index: 95; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); animation: fw-in 320ms ease both; transition: opacity 260ms; }
+.fw.out { opacity: 0; pointer-events: none; }
+@keyframes fw-in { from { opacity: 0; } }
+.fw-scroll { flex: 1; width: 100%; max-width: 560px; margin: 0 auto; padding: calc(var(--safe-top) + 30px) var(--pad) 12px; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.fw-hero { position: relative; text-align: center; padding-bottom: 8px; }
+.fw-glow { position: absolute; left: 50%; top: -60px; width: 340px; height: 340px; margin-left: -170px; border-radius: 50%; background: radial-gradient(closest-side, var(--gym), transparent); opacity: .42; pointer-events: none; }
+.fw-sloth { position: relative; width: 116px; height: 168px; margin: 0 auto 18px; animation: fw-jump 900ms var(--spring) 200ms both; }
+@keyframes fw-jump { 0% { transform: translateY(60px) scale(.6); opacity: 0; } 55% { transform: translateY(-16px) scale(1.05); opacity: 1; } 100% { transform: none; } }
+.fw-hero h1 { position: relative; }
+.fw-lead { position: relative; max-width: 32ch; margin: 10px auto 0; color: var(--text-2); font-size: 17px; line-height: 1.4; }
+.fw-row { align-items: flex-start; animation: sum-rise 520ms var(--ease) both; animation-delay: calc(500ms + var(--i) * 110ms); }
+.fw-next { margin-top: 12px; padding: 16px; text-align: center; }
+.fw-next p { margin-top: 10px; color: var(--text-2); font-size: 15px; }
+.fw-next strong { color: var(--text); }
+.fw-dots { display: flex; justify-content: space-between; gap: 6px; }
+.fw-dots i { flex: 1; height: 8px; border-radius: 4px; background: var(--fill); }
+.fw-dots i.on { background: var(--gym); }
+.fw-foot { width: 100%; max-width: 560px; margin: 0 auto; padding: 12px var(--pad) calc(var(--safe-bottom) + 14px); }
+.fw-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.fw-confetti i { position: absolute; top: -24px; border-radius: 2px; opacity: 0; animation: fw-fall var(--t) cubic-bezier(.3, .3, .6, 1) var(--d) both; }
+@keyframes fw-fall { 0% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), 105vh) rotate(var(--rot)); } }
+/* Karte in der Zusammenfassung, oeffnet die Feier wieder */
+.ms-first { width: 100%; text-align: left; }
+.ms-first strong, .ms-first small { display: block; }
+.ms-first small { margin-top: 1px; color: var(--text-2); font-size: 14px; }
+.ms-first .chev { width: 18px; height: 18px; color: var(--text-2); }
+@media (prefers-reduced-motion: reduce) {
+  .fw-confetti { display: none; }
+  .ob-in, .ob-in-back, .fw, .fw-sloth, .fw-row { animation: none; }
+  .tour, .tour::before, .tour-hole, .tour-card { transition: none; }
+}
+.ob-foot .btn-row .btn { padding: 0 6px; font-size: 15px; white-space: nowrap; }
+.ob { overflow-x: clip; } /* Fragen gleiten von der Seite herein */
+.ob .ob-accents { flex-wrap: nowrap; gap: 0; }
+.ob .input { background: var(--card); box-shadow: inset 0 0 0 1px var(--card-edge); }

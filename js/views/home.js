@@ -11,6 +11,7 @@ import { openBodyweight, openQuickWeight } from '../components/bodyweight-sheet.
 import { sportCard, bindSportCard } from '../components/sport-card.js';
 import { streakCard, togglePlan, playStreak } from '../components/dot-gauge.js';
 import { hasPlan, weekPlan } from '../lib/plan.js';
+import { tracksWeight } from '../lib/setup.js';
 import { runningIcon, runningText } from '../lib/workout.js';
 import { sport, doneEntries } from '../lib/sport.js';
 import * as db from '../db.js';
@@ -117,14 +118,16 @@ function tilesHTML() {
   const fill = done && firstDone() ? 'fill-anim' : '';
 
   // Das Faultier liegt neben dem Link (Antippen = Spruch, nicht Statistik); ab 10 Workouts braucht die Zahl den Platz.
-  return `
+  // Gewicht verfolgen ist abschaltbar (Einrichtung, Einstellungen): Dann fuellt „Diese Woche“ die ganze Breite
+  const bw = !tracksWeight() ? '' : `
     <div class="card tile bw-tile${enter ? '' : ' entered'}">
       <button class="stretch-link" type="button" data-bw aria-label="Körpergewicht öffnen"></button>
       <span class="tile-head">${icon('scale')}<span>Körpergewicht</span></span>
       <span class="bw-row"><span class="big-md"><span data-roll="bw-kg">${l ? esc(fmtKg(l.kg)) : '–'}</span><span class="unit">${wu()}</span></span>${delta}</span>
       ${enter}
-    </div>
-    <div class="tile-wrap">
+    </div>`;
+  return `${bw}
+    <div class="tile-wrap${bw ? '' : ' wide'}">
       <a class="card card-tap tile ${done ? 'week-done' : ''} ${fill}" href="#/statistik/woche" data-zoom="woche"${fill ? ' data-once="fill-anim"' : ''}>
         ${done ? '<span class="tile-fill" aria-hidden="true"></span>' : ''}
         <span class="tile-head">${icon(done ? 'check' : 'calendar')}<span>Diese Woche</span>${done ? '<span class="sr-only">: Woche geschafft</span>' : ''}</span>

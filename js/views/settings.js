@@ -1,4 +1,5 @@
-// Einstellungen: Testbereich (views/sandbox.js), Darstellung (-> Erscheinungsbild), Einheit kg/lbs, Geschlecht (Koerperfigur), Hauptsport (-> eigene Seite), Pausen-Stoppuhr, Daten (Backup
+// Einstellungen: Testbereich (views/sandbox.js), Darstellung (-> Erscheinungsbild), Einheit kg/lbs, Geschlecht (Koerperfigur), Hauptsport (-> eigene Seite), Pausen-Stoppuhr,
+// Koerpergewicht auf Start, Hilfe (Rundgang, Einrichtung wiederholen), Daten (Backup
 // exportieren/importieren, alles loeschen), Info. Mit ?dev=1 zusaetzlich Testdaten
 // erzeugen/loeschen. Erklaertexte stehen hinter einem ⓘ rechts neben der Ueberschrift und klappen darunter auf.
 
@@ -18,6 +19,8 @@ import { enter as enterSandbox } from './sandbox.js';
 import { APP_VERSION } from '../version.js';
 import { sport, sportIcon, WEEKDAYS_SHORT } from '../lib/sport.js';
 import { THEMES, accentName } from './appearance.js';
+import { startTour } from '../components/tour.js';
+import { tracksWeight } from '../lib/setup.js';
 
 const UNITS = [['kg', 'Kilogramm (kg)'], ['lb', 'Pfund (lbs)']];
 const SEXES = [['m', 'Männlich'], ['w', 'Weiblich']];
@@ -142,6 +145,19 @@ export function render(root) {
         <button class="btn btn-secondary mt-12" type="button" data-test-tone>${icon('volume')}Testton abspielen</button>
       </div>
 
+      <h2 class="section-title">Körpergewicht</h2>
+      <div class="card set-card"><div class="ob-line">
+        <label class="grow" for="bw-track"><span class="row-title">Auf Start anzeigen</span><span class="row-sub">Kachel mit Gewicht, Verlauf und Zielgewicht</span></label>
+        <label class="switch"><input type="checkbox" id="bw-track" ${tracksWeight() ? 'checked' : ''}><span></span></label></div></div>
+
+      <h2 class="section-title">Hilfe</h2>
+      <div class="list">
+        <button class="row" type="button" data-tour><span class="icon-disc sm">${icon('play')}</span>
+          <span class="grow"><span class="row-title">Rundgang</span><span class="row-sub">Das Faultier zeigt dir die App</span></span>${icon('chevronRight', 'chev')}</button>
+        <a class="row" href="#/einrichtung"><span class="icon-disc sm">${icon('list')}</span>
+          <span class="grow"><span class="row-title">Einrichtung wiederholen</span><span class="row-sub">Ziele, Trainingstage und mehr neu festlegen</span></span>${icon('chevronRight', 'chev')}</a>
+      </div>
+
       ${infoTitle('Daten', 'data')}
       ${infoHTML('data', `<div class="stack-sm">
         <div class="info-note">${icon('lock')}<span><strong>Alle Daten liegen nur auf diesem iPhone.</strong> Die App sendet nichts ins Internet. Öffne sie immer über das Symbol auf dem Home-Bildschirm – sie hat einen eigenen Speicher, getrennt vom normalen Safari.</span></div>
@@ -216,7 +232,8 @@ export function render(root) {
     });
     if (!ok || !(await typedConfirm())) return;
     const st = db.state.settings;
-    const keep = { theme: st.theme, unit: st.unit, sex: st.sex, stopwatchIntervalSec: st.stopwatchIntervalSec, stopwatchAutoStart: st.stopwatchAutoStart };
+    // onboarding: hier nicht noch einmal mit der Umfrage beginnen (sie steht unter „Hilfe“)
+    const keep = { onboarding: null, theme: st.theme, unit: st.unit, sex: st.sex, stopwatchIntervalSec: st.stopwatchIntervalSec, stopwatchAutoStart: st.stopwatchAutoStart };
     await db.flushAll();
     const before = db.exportData();
     await db.wipeAll();
@@ -235,6 +252,8 @@ export function render(root) {
     on(root, 'click', '[data-interval]', (e, b) => db.saveSettings({ stopwatchIntervalSec: Number(b.dataset.interval) })),
     // Ohne Neuzeichnen, sonst waere der Schalter ausgetauscht, bevor sein Knopf drueben ist
     on(root, 'change', '#sw-auto', async (e, inp) => { quiet = true; await db.saveSettings({ stopwatchAutoStart: inp.checked }); quiet = false; }),
+    on(root, 'change', '#bw-track', async (e, inp) => { quiet = true; await db.saveSettings({ trackWeight: inp.checked }); quiet = false; }),
+    on(root, 'click', '[data-tour]', () => startTour()),
     on(root, 'click', '[data-info]', (e, b) => {
       const key = b.dataset.info;
       const open = !openInfo.has(key);

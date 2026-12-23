@@ -241,9 +241,11 @@ const top = () => stack[stack.length - 1];
 const entry = (hash) => ({ hash, scroll: 0, snap: null });
 
 /** Zu einer Seite gehen. Hauptmenues ersetzen den Stapel, alles andere kommt oben drauf.
- *  back: mit der Bewegung von „Zurueck“ (z. B. Zusammenfassung -> wieder geoeffnetes Workout). */
-export function navigate(hash, { replace = false, back = false } = {}) {
+ *  back: mit der Bewegung von „Zurueck“ (z. B. Zusammenfassung -> wieder geoeffnetes Workout).
+ *  still: ohne Bewegung (Rundgang, components/tour.js). */
+export function navigate(hash, { replace = false, back = false, still = false } = {}) {
   if (!hash.startsWith('#')) hash = '#' + hash;
+  if (still) quiet = true;
   return go(hash, isRoot(hash) ? 'root' : replace ? 'replace' : 'push', back);
 }
 
@@ -446,7 +448,7 @@ function snapshot() {
   return { el, y: window.scrollY, offs, bar: barCopy };
 }
 
-const canSwipe = () => stack.length > 1 && !busy && !document.querySelector('.sheet-wrap, .lifted');
+const canSwipe = () => stack.length > 1 && !busy && !document.querySelector('.sheet-wrap, .lifted, .guide');
 
 function swipeStart(x, y, kind) {
   if (gesture || x > EDGE || !canSwipe()) return;

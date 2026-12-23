@@ -1,0 +1,341 @@
+// Einrichtung (#/einrichtung): kurze Umfrage beim allerersten Start, eine Frage je Seite. Danach fuehrt das
+// Faultier durch die App (components/tour.js). Aus den Einstellungen laesst sie sich wiederholen, dann sind
+// die bisherigen Antworten vorausgewaehlt.
+//
+// Antworten sammelt `a`; gespeichert wird erst am Ende (apply), und nur, was man beantwortet hat (touched).
+// Uebersprungene Fragen lassen alles, wie es ist. Sofort gelten nur Einheit, Modus und Hauptfarbe, weil man
+// sie gleich sehen soll. Auf der ersten Seite laesst sich statt der Umfrage ein Backup einspielen: Wer die App
+// neu auf den Home-Bildschirm legt, beginnt mit leerem Speicher.
+
+import * as db from '../db.js';
+import { sloth } from '../components/sloth.js';
+import { figureSVG, bodySex } from '../components/body-map.js';
+import { confirmSheet } from '../components/sheet.js';
+import { startTour } from '../components/tour.js';
+import { GOALS, MAX_DAYS, setupState, suggestDays, suggestInterval, distribute, savePlanDays, tracksWeight } from '../lib/setup.js';
+import { planDays, slotName } from '../lib/plan.js';
+import { sport, sportKey, chooseSport, addCustomSport, addSlots, WEEKDAYS, WEEKDAYS_SHORT } from '../lib/sport.js';
+import { SPORT_PRESETS } from '../data/sports.js';
+import { readBackupFile, summaryText } from '../lib/backup.js';
+import { applyTheme } from '../lib/theme.js';
+import { accent, setAccent, ACCENTS } from '../lib/skin.js';
+import { latest } from '../lib/bodyweight.js';
+import { parseW, wInput, wu, weightUnit, roundKg, fmtW, fmtKg, dateKey } from '../lib/format.js';
+import { on, esc, toast } from '../lib/dom.js';
+import { icon } from '../lib/icons.js';
+import { goBack, navigate } from '../router.js';
+import { THEMES } from './appearance.js';
+
+const MIN_KG = 20, MAX_KG = 400; // wie im Blatt Koerpergewicht
+const TONES = [[60, '60 s'], [90, '90 s'], [120, '120 s'], [0, 'Aus']];
+
+/** Laeuft die App im normalen Safari statt vom Home-Bildschirm? Dort hat sie einen anderen Speicher. */
+const inBrowserOnPhone = () => /iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone;
+
+export function render(root) {
+  root.classList.add('ob');
+  const fresh = setupState() === 'survey';
+  const st = db.state.settings;
+  const oldDays = [...new Set(db.state.templates.flatMap((t) => planDays(t)))].sort((x, y) => x - y);
+  const hadSlots = !fresh && !!(sport() && (sport().schedule || []).length);
+  // Beim ersten Start ist nur vorausgewaehlt, was ein Vorschlag ist (Tage, Pausenton), sonst der jetzige Stand
+  const a = {
+    goals: fresh ? [] : [...(st.goals || [])],
+    sex: fresh ? '' : bodySex(),
+    days: fresh ? suggestDays(3) : oldDays,
+    sport: fresh ? '' : sport() ? sportKey() : 'none',
+    ownName: '', sportDays: [], from: '18:00', to: '19:30',
+    track: fresh ? null : tracksWeight(),
+    kg: '',
+    tone: fresh ? null : Number(st.stopwatchIntervalSec),
+    auto: fresh ? true : !!st.stopwatchAutoStart,
+  };
+  const touched = new Set();
+  let step = 0;
+  let busy = false;
+
+  const opt = (attr, value, on_, ic, title, sub = '', multi = false) => `<button class="row ob-opt ${on_ ? 'on' : ''}" type="button" data-${attr}="${esc(value)}" ${multi ? `aria-pressed="${on_}"` : `role="radio" aria-checked="${on_}"`}>
+      ${ic ? `<span class="icon-disc sm">${icon(ic)}</span>` : ''}
+      <span class="grow"><span class="row-title">${esc(title)}</span>${sub ? `<span class="row-sub">${esc(sub)}</span>` : ''}</span>
+      <span class="ob-tick" aria-hidden="true">${on_ ? icon('check') : ''}</span></button>`;
+
+  // ---------- Fragen ----------
+  // ok: darf man weiter? (Ueberspringen geht immer)  save: Antwort am Ende speichern  sum: Zeile in der Uebersicht
+  const QUESTIONS = [
+    {
+      id: 'goals', title: 'Was möchtest du erreichen?', sub: 'Du kannst mehrere Ziele wählen. Meine Vorschläge richten sich danach.',
+      html: () => `<div class="list">${GOALS.map((g) => opt('goal', g.id, a.goals.includes(g.id), g.icon, g.name, '', true)).join('')}</div>`,
+      ok: () => a.goals.length > 0,
+      save: () => db.saveSettings({ goals: a.goals }),
+      sum: () => ['trophy', 'Ziele', GOALS.filter((g) => a.goals.includes(g.id)).map((g) => g.name).join(', ')],
+    },
+    {
+      id: 'sex', title: 'Welcher Körper passt zu dir?', sub: 'So sehen deine Muskelkarte und die Figur in den Übungen aus.',
+      html: () => `<div class="ob-sex" role="radiogroup" aria-label="Geschlecht">${[['m', 'Männlich'], ['w', 'Weiblich']].map(([v, l]) =>
+        `<button class="card ob-body ${a.sex === v ? 'on' : ''}" type="button" data-sex="${v}" role="radio" aria-checked="${a.sex === v}">${figureSVG('front', {}, { sex: v })}<span>${l}</span></button>`).join('')}</div>`,
+      ok: () => !!a.sex,
+      save: () => db.saveSettings({ sex: a.sex }),
+      sum: () => ['body', 'Körper', a.sex === 'w' ? 'Weiblich' : 'Männlich'],
+    },
+    {
+      id: 'days', title: 'Wie oft willst du pro Woche trainieren?', sub: 'Schaffst du alle Workouts einer Woche, wächst deine Serie. Nimm lieber etwas weniger, das du sicher schaffst.',
+      html: () => {
+        const slots = distribute(a.days);
+        return `<div class="ob-nums" role="radiogroup" aria-label="Workouts pro Woche">${[1, 2, 3, 4, 5, 6].map((n) => `<button class="chip ${a.days.length === n ? 'on' : ''}" type="button" data-num="${n}" role="radio" aria-checked="${a.days.length === n}" aria-label="${n}-mal pro Woche">${n}×</button>`).join('')}</div>
+          <h2 class="section-title">An diesen Tagen</h2>
+          <div class="day-chips">${WEEKDAYS_SHORT.map((l, i) => `<button class="chip ${a.days.includes(i) ? 'on' : ''}" type="button" data-day="${i}" aria-pressed="${a.days.includes(i)}" aria-label="${WEEKDAYS[i]}">${l}</button>`).join('')}</div>
+          ${slots.length ? `<div class="list mt-12">${slots.map((s) => `<div class="row ob-plan"><span class="ob-day">${WEEKDAYS_SHORT[s.day]}</span><span class="grow row-title">${esc(slotName(s.ts))}</span>${s.ts.length > 1 ? '<span class="row-value">im Wechsel</span>' : ''}</div>`).join('')}</div>` : ''}
+          <p class="field-hint set-hint">${!fresh && oldDays.length ? 'Änderst du hier etwas, verteile ich deinen Wochenplan neu.' : 'Den Plan kannst du jederzeit im Wochenplan ändern.'}</p>`;
+      },
+      ok: () => a.days.length > 0,
+      save: () => (fresh || a.days.join() !== oldDays.join() ? savePlanDays(a.days) : null),
+      sum: () => ['calendar', 'Training', `${a.days.length}× pro Woche: ${a.days.map((d) => WEEKDAYS_SHORT[d]).join(', ')}`],
+    },
+    {
+      id: 'sport', title: 'Hast du einen Hauptsport?', sub: 'Er belastet deine Muskeln mit. Ich rechne ihn bei der Erholung ein.',
+      html: () => {
+        const own = !fresh && a.sport.startsWith('c:') && sport() ? sport().name : '';
+        const chosen = a.sport && a.sport !== 'none';
+        return `<div class="list">${opt('sport', 'none', a.sport === 'none', 'close', 'Nein, nur Krafttraining')}</div>
+          <div class="ob-sports mt-12" role="radiogroup" aria-label="Sportart">
+            ${SPORT_PRESETS.map((p) => sportBtn(`p:${p.id}`, p.icon, p.name)).join('')}
+            ${own ? sportBtn(a.sport, sport().icon || 'sp_eigene', own) : ''}
+            ${sportBtn('own', 'plus', 'Andere')}
+          </div>
+          ${a.sport === 'own' ? `<input class="input mt-12" id="ob-own" type="text" maxlength="40" autocomplete="off" enterkeyhint="done" placeholder="Name deiner Sportart" aria-label="Name deiner Sportart" value="${esc(a.ownName)}">
+            <p class="field-hint set-hint">Welche Muskeln sie fordert, trägst du später unter „Hauptsport“ ein.</p>` : ''}
+          ${chosen && !hadSlots ? `<h2 class="section-title">Feste Trainingstage?</h2>
+            <div class="day-chips">${WEEKDAYS_SHORT.map((l, i) => `<button class="chip ${a.sportDays.includes(i) ? 'on' : ''}" type="button" data-sday="${i}" aria-pressed="${a.sportDays.includes(i)}" aria-label="${WEEKDAYS[i]}">${l}</button>`).join('')}</div>
+            ${a.sportDays.length ? `<div class="slot-edit mt-12"><span class="tfield"><input class="input" type="time" id="ob-from" value="${a.from}" aria-label="Beginn"></span><span class="dash">–</span><span class="tfield"><input class="input" type="time" id="ob-to" value="${a.to}" aria-label="Ende"></span></div>` : ''}
+            <p class="field-hint set-hint">Optional. An diesen Tagen frage ich dich auf Start, ob du da warst.</p>` : ''}`;
+      },
+      ok: () => !!a.sport && (a.sport !== 'own' || !!a.ownName.trim()),
+      save: async () => {
+        if (a.sport === 'none') { await db.saveSettings({ sport: null }); return; }
+        if (a.sport === 'own') await addCustomSport({ name: a.ownName.trim() });
+        else if (!sport() || a.sport !== sportKey()) await chooseSport(a.sport);
+        if (!hadSlots && a.sportDays.length) await addSlots(a.sportDays.map((day) => ({ day, start: a.from, end: a.to })));
+      },
+      sum: () => {
+        if (a.sport === 'none') return ['sport', 'Hauptsport', 'Keiner'];
+        const p = SPORT_PRESETS.find((x) => `p:${x.id}` === a.sport);
+        const name = p ? p.name : a.sport === 'own' ? a.ownName.trim() : sport() ? sport().name : '';
+        const days = [...a.sportDays].sort((x, y) => x - y).map((d) => WEEKDAYS_SHORT[d]).join(', ');
+        return [p ? p.icon : 'sp_eigene', 'Hauptsport', `${name}${days ? `: ${days}` : ''}`];
+      },
+    },
+    {
+      id: 'weight', title: 'Möchtest du dein Gewicht verfolgen?', sub: 'Dann bekommst du auf Start eine Kachel mit Verlauf, 7-Tage-Mittel und Zielgewicht.',
+      html: () => `<div class="list" role="radiogroup" aria-label="Körpergewicht">${opt('track', '1', a.track === true, 'scale', 'Ja, gerne', a.goals.includes('abnehmen') ? 'Passt zu deinem Ziel' : '')}${opt('track', '0', a.track === false, 'close', 'Nein, lieber nicht')}</div>
+        <h2 class="section-title">Einheit für alle Gewichte</h2>
+        <div class="seg" role="tablist" aria-label="Gewichtseinheit">${[['kg', 'Kilogramm (kg)'], ['lb', 'Pfund (lbs)']].map(([v, l]) => `<button type="button" data-unit="${v}" class="${weightUnit() === v ? 'on' : ''}" role="tab" aria-selected="${weightUnit() === v}">${l}</button>`).join('')}</div>
+        ${a.track ? `<h2 class="section-title">Dein Gewicht heute</h2>
+          <div class="input-unit"><input class="input" id="ob-kg" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="${latest() ? esc(wInput(latest().kg)) : 'Optional'}" value="${esc(a.kg)}" aria-label="Gewicht in ${wu()}"><span>${wu()}</span></div>
+          <p class="bw-hint" id="ob-kg-hint" aria-live="polite"></p>` : ''}`,
+      ok: () => a.track != null,
+      check: () => {
+        if (!a.track || !a.kg.trim()) return '';
+        const v = parseW(a.kg);
+        return v == null || v < MIN_KG || v > MAX_KG ? `Bitte ein Gewicht zwischen ${fmtW(MIN_KG, 0)} und ${fmtW(MAX_KG, 0)} ${wu()} eingeben` : '';
+      },
+      save: async () => {
+        await db.saveSettings({ trackWeight: a.track });
+        const v = a.track && a.kg.trim() ? parseW(a.kg) : null;
+        if (v != null) await db.putBodyweight({ date: dateKey(), kg: roundKg(v) });
+      },
+      sum: () => {
+        const v = a.track && a.kg.trim() ? parseW(a.kg) : null;
+        return ['scale', 'Körpergewicht', !a.track ? 'Nicht verfolgen' : v != null ? `Verfolgen, heute ${fmtKg(roundKg(v))} ${wu()}` : 'Verfolgen'];
+      },
+    },
+    {
+      id: 'tone', title: 'Soll dich ein Ton an die Pause erinnern?', sub: 'Eine Stoppuhr zählt deine Pause zwischen den Sätzen. Im gewählten Abstand gibt sie ein kurzes Signal.',
+      enter: () => { if (a.tone == null) a.tone = suggestInterval(a.goals); },
+      html: () => {
+        const best = suggestInterval(a.goals);
+        const list = TONES.some(([v]) => v === a.tone) ? TONES : [[a.tone, `${a.tone} s`], ...TONES];
+        return `<div class="list" role="radiogroup" aria-label="Pausenton">${list.map(([v, l]) => opt('tone', String(v), a.tone === v, v ? 'timer' : 'close', v ? `Alle ${l}` : 'Kein Ton', v === best && a.goals.length ? 'Passt zu deinem Ziel' : '')).join('')}</div>
+          <div class="card set-card mt-12"><div class="ob-line"><label class="grow" for="ob-auto"><span class="row-title">Automatisch starten</span><span class="row-sub">sobald du einen Satz abhakst</span></label>
+            <label class="switch"><input type="checkbox" id="ob-auto" ${a.auto ? 'checked' : ''}><span></span></label></div></div>`;
+      },
+      ok: () => a.tone != null,
+      save: () => db.saveSettings({ stopwatchIntervalSec: a.tone, stopwatchAutoStart: a.auto }),
+      sum: () => ['timer', 'Pausenton', a.tone ? `Alle ${a.tone} s` : 'Aus'],
+    },
+    {
+      id: 'look', title: 'Wie soll die App aussehen?', sub: 'Tippe einfach durch, du siehst es sofort.',
+      html: () => `<div class="seg" role="tablist" aria-label="Hell oder dunkel">${THEMES.map(([v, l]) => `<button type="button" data-look="${v}" class="${db.state.settings.theme === v ? 'on' : ''}" role="tab" aria-selected="${db.state.settings.theme === v}">${l}</button>`).join('')}</div>
+        <h2 class="section-title">Hauptfarbe</h2>
+        <div class="card set-card"><div class="accent-row ob-accents" role="radiogroup" aria-label="Hauptfarbe">${ACCENTS.map(([c, l]) => `<button type="button" class="accent-sw ${c === accent() ? 'on' : ''}" data-ob-accent="${c}" role="radio" aria-checked="${c === accent()}" aria-label="${l}" style="--sw:${c}"></button>`).join('')}</div></div>
+        <div class="ob-preview">${sloth('lift', { quotes: 'motivate' })}</div>`,
+      ok: () => true,
+      sum: null,
+    },
+  ];
+  const sportBtn = (key, ic, name) => `<button class="card ob-sport ${a.sport === key ? 'on' : ''}" type="button" data-sport-key="${esc(key)}" role="radio" aria-checked="${a.sport === key}">${icon(ic)}<span>${esc(name)}</span></button>`;
+  const LAST = QUESTIONS.length + 1; // 0: Begruessung, 1 … n: Fragen, LAST: Uebersicht
+
+  // ---------- Zeichnen ----------
+  function welcomeHTML() {
+    return `<div class="ob-hero">
+        ${sloth('lift', { cls: 'ob-sloth', quotes: 'motivate' })}
+        <h1 class="title-xl">${fresh ? 'Schön, dass du da bist!' : 'Alles neu einstellen?'}</h1>
+        <p class="ob-lead">${fresh ? 'Ich bin dein Faultier und ab heute dein Coach. Ein paar kurze Fragen, dann passt die App zu dir.' : 'Deine bisherigen Antworten sind schon ausgewählt. Ändere, was nicht mehr passt.'}</p>
+      </div>
+      <div class="stack-sm">
+        ${fresh && inBrowserOnPhone() ? `<div class="info-note">${icon('phone')}<span><strong>Erst auf den Home-Bildschirm:</strong> Tippe in Safari auf Teilen und dann auf „Zum Home-Bildschirm“. Öffne die App danach dort, sie hat einen eigenen Speicher.</span></div>` : ''}
+        ${fresh ? `<div class="info-note">${icon('lock')}<span>Deine Antworten bleiben auf diesem Gerät. Die App sendet nichts ins Internet.</span></div>` : ''}
+      </div>
+      <div class="ob-foot">
+        <button class="btn" type="button" data-next>Los geht’s</button>
+        ${fresh ? `<div class="btn-row"><label class="btn btn-text" for="ob-import">Backup einspielen</label><button class="btn btn-text" type="button" data-leave>Ohne Fragen starten</button></div>
+        <input class="file-input" type="file" id="ob-import" accept="application/json,.json">` : '<button class="btn btn-text" type="button" data-leave>Abbrechen</button>'}
+      </div>`;
+  }
+
+  function questionHTML(q) {
+    return `<header class="ob-head">
+        <button class="icon-btn" type="button" data-prev aria-label="Vorherige Frage">${icon('chevronLeft')}</button>
+        <div class="ob-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${QUESTIONS.length}" aria-valuenow="${step}" aria-label="Frage ${step} von ${QUESTIONS.length}"><i style="width:${(step / QUESTIONS.length) * 100}%"></i></div>
+        <button class="ob-skip" type="button" data-skip>Überspringen</button>
+      </header>
+      <h1 class="ob-title" tabindex="-1">${esc(q.title)}</h1>
+      <p class="ob-sub">${esc(q.sub)}</p>
+      <div class="ob-body-area" id="ob-q">${q.html()}</div>
+      <div class="ob-foot"><button class="btn" type="button" data-next ${q.ok() ? '' : 'disabled'}>Weiter</button></div>`;
+  }
+
+  function doneHTML() {
+    const rows = QUESTIONS.filter((q) => q.sum && touched.has(q.id)).map((q) => q.sum());
+    return `<header class="ob-head"><button class="icon-btn" type="button" data-prev aria-label="Vorherige Frage">${icon('chevronLeft')}</button><span class="grow"></span></header>
+      <div class="ob-hero sm">${sloth('sit', { cls: 'ob-sloth-sit' })}
+        <h1 class="ob-title" tabindex="-1">Alles eingerichtet</h1>
+        <p class="ob-lead">Du kannst alles später in den Einstellungen ändern. Soll ich dir jetzt zeigen, was wo ist?</p></div>
+      ${rows.length ? `<div class="list">${rows.map(([ic, k, v]) => `<div class="row"><span class="icon-disc sm">${icon(ic)}</span><span class="grow"><span class="row-sub">${esc(k)}</span><span class="row-title">${esc(v)}</span></span></div>`).join('')}</div>` : ''}
+      <div class="ob-foot"><button class="btn" type="button" data-finish="tour">${icon('play')}Rundgang starten</button>
+        <button class="btn btn-text" type="button" data-finish="none">Ohne Rundgang loslegen</button></div>`;
+  }
+
+  /** dir: 1 weiter, -1 zurueck (die Seite kommt von dieser Seite herein) */
+  function draw(dir = 0) {
+    const q = QUESTIONS[step - 1];
+    if (q && q.enter) q.enter();
+    root.innerHTML = `<div class="ob-page ${dir > 0 ? 'ob-in' : dir < 0 ? 'ob-in-back' : ''}">${step === 0 ? welcomeHTML() : step === LAST ? doneHTML() : questionHTML(q)}</div>`;
+    window.scrollTo(0, 0);
+    const h = dir && root.querySelector('.ob-title');
+    if (h) h.focus({ preventScroll: true });
+  }
+  /** Nur die Antworten neu zeichnen; Kopf und Knopf bleiben stehen */
+  function redraw() {
+    const q = QUESTIONS[step - 1];
+    if (!q) return;
+    root.querySelector('#ob-q').innerHTML = q.html();
+    refresh();
+  }
+  const refresh = () => {
+    const q = QUESTIONS[step - 1];
+    const b = root.querySelector('[data-next]');
+    if (q && b) b.disabled = !q.ok();
+  };
+
+  // ---------- Fertig ----------
+  async function apply() {
+    for (const q of QUESTIONS) if (q.save && touched.has(q.id)) await q.save();
+    // Neu und Frage nach dem Sport uebersprungen: nicht mit dem vorbelegten Badminton beginnen
+    if (fresh && !touched.has('sport')) await db.saveSettings({ sport: null });
+  }
+  async function finish(tour) {
+    if (busy) return;
+    busy = true;
+    try {
+      await apply();
+      await db.saveSettings({ onboarding: tour ? 'tour' : null });
+      await navigate('#/start');
+      if (tour) startTour();
+    } catch (e) {
+      console.error(e);
+      toast('Speichern hat nicht geklappt');
+      busy = false;
+    }
+  }
+
+  async function importFile(inp) {
+    const file = inp.files && inp.files[0];
+    inp.value = '';
+    if (!file) return;
+    try {
+      const res = await readBackupFile(file);
+      const ok = await confirmSheet({ title: 'Backup einspielen?', message: `Enthält ${summaryText(res.summary)}.`, confirm: 'Einspielen' });
+      if (!ok) return;
+      await db.replaceAll(res.data);
+      await db.saveSettings({ lastBackupAt: (res.summary.exportedAt || new Date()).toISOString(), backupSnoozeUntil: null });
+      applyTheme(db.state.settings.theme);
+      navigate('#/start');
+      toast('Backup importiert');
+    } catch (err) {
+      await confirmSheet({ title: 'Import nicht möglich', message: err.message, confirm: 'OK', cancel: null });
+    }
+  }
+
+  const go = (dir) => { step = Math.max(0, Math.min(LAST, step + dir)); draw(dir); };
+  const toggle = (list, v) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]).sort((x, y) => x - y);
+
+  draw();
+  const offs = [
+    on(root, 'click', '[data-next]', () => {
+      const q = QUESTIONS[step - 1];
+      const err = q && q.check ? q.check() : '';
+      if (err) {
+        const hint = root.querySelector('#ob-kg-hint');
+        hint.textContent = err; hint.classList.add('err');
+        root.querySelector('#ob-kg').focus();
+        return;
+      }
+      if (q) touched.add(q.id);
+      go(1);
+    }),
+    on(root, 'click', '[data-skip]', () => { touched.delete(QUESTIONS[step - 1].id); go(1); }),
+    on(root, 'click', '[data-prev]', () => go(-1)),
+    on(root, 'click', '[data-leave]', () => { if (fresh) finish(false); else goBack('#/einstellungen'); }),
+    on(root, 'click', '[data-finish]', (e, b) => finish(b.dataset.finish === 'tour')),
+    on(root, 'change', '#ob-import', (e, inp) => importFile(inp)),
+
+    on(root, 'click', '[data-goal]', (e, b) => {
+      const v = b.dataset.goal;
+      a.goals = a.goals.includes(v) ? a.goals.filter((x) => x !== v) : [...a.goals, v];
+      if (fresh) a.tone = null; // der Vorschlag fuer den Pausenton richtet sich nach den Zielen
+      redraw();
+    }),
+    on(root, 'click', '[data-sex]', (e, b) => { a.sex = b.dataset.sex; redraw(); }),
+    on(root, 'click', '[data-num]', (e, b) => { a.days = suggestDays(Number(b.dataset.num)); redraw(); }),
+    on(root, 'click', '[data-day]', (e, b) => {
+      const d = Number(b.dataset.day);
+      if (!a.days.includes(d) && a.days.length >= MAX_DAYS) { toast('Ein Tag Pause muss sein'); return; }
+      a.days = toggle(a.days, d);
+      redraw();
+    }),
+    on(root, 'click', '[data-sport], [data-sport-key]', (e, b) => {
+      a.sport = b.dataset.sport || b.dataset.sportKey;
+      redraw();
+      if (a.sport === 'own') root.querySelector('#ob-own').focus({ preventScroll: true });
+    }),
+    on(root, 'input', '#ob-own', (e, inp) => { a.ownName = inp.value; refresh(); }),
+    on(root, 'click', '[data-sday]', (e, b) => { a.sportDays = toggle(a.sportDays, Number(b.dataset.sday)); redraw(); }),
+    on(root, 'change', '#ob-from', (e, inp) => { if (inp.value) a.from = inp.value; }),
+    on(root, 'change', '#ob-to', (e, inp) => { if (inp.value) a.to = inp.value; }),
+    on(root, 'click', '[data-track]', (e, b) => { a.track = b.dataset.track === '1'; redraw(); }),
+    on(root, 'click', '[data-unit]', async (e, b) => {
+      const v = parseW(a.kg); // schon Eingetipptes in der neuen Einheit zeigen
+      await db.saveSettings({ unit: b.dataset.unit });
+      if (v != null) a.kg = wInput(v);
+      redraw();
+    }),
+    on(root, 'input', '#ob-kg', (e, inp) => { a.kg = inp.value; const h = root.querySelector('#ob-kg-hint'); h.textContent = ''; h.classList.remove('err'); }),
+    on(root, 'keydown', '#ob-kg, #ob-own', (e, inp) => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } }),
+    on(root, 'click', '[data-tone]', (e, b) => { a.tone = Number(b.dataset.tone); redraw(); }),
+    on(root, 'change', '#ob-auto', (e, inp) => { a.auto = inp.checked; }),
+    on(root, 'click', '[data-look]', async (e, b) => { applyTheme(b.dataset.look); await db.saveSettings({ theme: b.dataset.look }); redraw(); }),
+    on(root, 'click', '[data-ob-accent]', (e, b) => { setAccent(b.dataset.obAccent); redraw(); }),
+  ];
+  return () => offs.forEach((f) => f());
+}

@@ -2,6 +2,7 @@
 // Dauer, Arbeitssaetze, Volumen (mit kleiner Marke „±x %“ gegenueber dem letzten Mal derselben Vorlage),
 // neue Rekorde (nur wenn es welche gibt), Mini-Figur der trainierten Muskeln, Uebungen.
 // Beim 10., 25., 50. und 100. Workout steht oben eine kleine Karte „Dein 50. Workout“.
+// Beim allerersten legt sich vorher einmal die Feier darueber (components/first-workout.js); eine Karte oeffnet sie wieder.
 // Direkt nach dem Beenden (markFresh) zaehlen die Kennzahlen hoch und die Rekorde blitzen golden auf.
 // Der Pfeil oben links oeffnet das Workout wieder (lib/workout.js, reopenWorkout), solange kein anderes laeuft.
 // „Teilen“ macht daraus ein Bild (components/share-sheet.js).
@@ -10,6 +11,7 @@ import * as db from '../db.js';
 import { bodyMapHTML } from '../components/body-map.js';
 import { sloth } from '../components/sloth.js';
 import { openShareSheet } from '../components/share-sheet.js';
+import { cheerFirstWorkout, isFirstWorkout, shouldCheer } from '../components/first-workout.js';
 import { sessionVolume, sessionWorkSets, sessionDuration, sessionRecords, setLabel, fmtSec, RECORD_LABEL, doneWorkSets } from '../lib/stats.js';
 import { sessionMuscleSets } from '../lib/muscle-load.js';
 import { canReopen, reopenWorkout, IDLE_MS } from '../lib/workout.js';
@@ -117,6 +119,7 @@ export function render(root, { id }) {
       <p class="subtitle">${esc(s.name)}\u2003${esc(fmtDateShort(start))}, ${esc(fmtTime(start))} Uhr</p>
     </section>
     ${milestone ? `<section class="card milestone sum-in" style="--i:1"><span class="ms-num" aria-hidden="true">${milestone}</span><strong>Dein ${milestone}. Workout</strong></section>` : ''}
+    ${isFirstWorkout(s) && sets ? `<button class="card milestone ms-first sum-in" style="--i:1" type="button" data-first><span class="ms-num" aria-hidden="true">1</span><span class="grow"><strong>Dein erstes Workout</strong><small>Was jetzt alles möglich ist</small></span>${icon('chevronRight', 'chev')}</button>` : ''}
     <div class="stat-row sum-in" style="--i:1">
       <div class="card stat-mini"><div class="v" data-count="dur">${esc(fmtDuration(dur))}</div><div class="l">Dauer</div></div>
       <div class="card stat-mini"><div class="v" data-count="sets">${sets}</div><div class="l">Arbeitssätze</div>${setBadge}</div>
@@ -150,7 +153,7 @@ export function render(root, { id }) {
     </div>`;
 
   // Frisch beendet: Abschnitte steigen nacheinander auf, Kennzahlen zaehlen hoch, danach blitzen die Rekorde
-  if (isFresh) {
+  const playFresh = () => {
     root.classList.add('sum-fresh');
     const $ = (k) => root.querySelector(`[data-count="${k}"]`);
     const opt = { duration: 900, delay: 180 };
@@ -158,12 +161,16 @@ export function render(root, { id }) {
     countUp($('sets'), sets, (v) => String(Math.round(v)), opt);
     countUp($('vol'), volume, (v) => fmtVolume(Math.round(v)), opt);
     setTimeout(() => root.querySelectorAll('.rec-row').forEach((r) => r.classList.add('rec-flash')), 950);
-  }
+  };
+  // Das erste Workout: erst feiern, danach laeuft die Bewegung der Zusammenfassung
+  if (isFresh && shouldCheer(s)) cheerFirstWorkout(s).then(() => { if (root.querySelector('[data-first]')) playFresh(); });
+  else if (isFresh) playFresh();
 
   let reopening = false;
   const offs = [
     on(root, 'click', '[data-done]', () => navigate('#/start', { replace: true })),
     on(root, 'click', '[data-share]', () => openShareSheet(s)),
+    on(root, 'click', '[data-first]', () => cheerFirstWorkout(s)),
     on(root, 'click', '[data-reopen]', async () => {
       if (reopening) return;
       reopening = true;

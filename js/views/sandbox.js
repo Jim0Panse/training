@@ -8,18 +8,23 @@
 // - „Letztes Workout der Woche“: Plan bis heute erledigt, das heutige Workout laeuft mit einem offenen Satz
 //   („Letzter Satz“). Wer es beendet, sieht den gewaehlten Meilenstein und danach „Woche geschafft“.
 // - „Wie neu installiert“: nur die vorgespeicherten Uebungen und Workouts (leere Zustaende)
+// Dazu der Abschnitt „Erster Start“: Umfrage, Rundgang und die Feier nach dem ersten Workout, zusammen und einzeln
+// (STARTS). „Nur Umfrage“ und „Nur Rundgang“ laufen mit den Testdaten, die gerade da sind.
 // Dazu die Jahreszeit des Faultiers (gilt nur hier). Verlassen loescht alle Testdaten und laedt die echten.
 
 import * as db from '../db.js';
 import { topbar } from '../components/header.js';
 import { sloth, SEASONS, setSeasonOverride } from '../components/sloth.js';
-import { newSession, sessionWarmup } from '../lib/workout.js';
+import { newSession, sessionWarmup, closeSession } from '../lib/workout.js';
 import { weekdayIdx } from '../lib/sport.js';
 import { SPORT_PRESETS, sportFromPreset } from '../data/sports.js';
 import { dateKey, addDays, startOfWeek, startOfDay } from '../lib/format.js';
 import { on, esc, uid, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
+import { startTour } from '../components/tour.js';
+import { savePlanDays } from '../lib/setup.js';
+import { markFresh } from './summary.js';
 
 export const SEASON_KEY = 'training-sandbox-season';
 const MILESTONES = [10, 25, 50, 100];
@@ -111,13 +116,14 @@ function shift(s, ms) {
   s.items.forEach((it) => it.sets.forEach((x) => { x.doneAt = mv(x.doneAt); }));
 }
 
+/** count: das heutige wird das wievielte Workout? Beim ersten gibt es davor keines, auch nicht in dieser Woche */
 async function presetLast(count) {
   await reset();
   const { makeSession } = await import('../dev/testdata.js');
   const now = new Date(), today = weekdayIdx(now), monday = startOfWeek(now);
   const tpls = seeded();
   // Diese Woche: bis zu drei Plantage bis heute, je ein anderes Workout
-  const days = [...new Set([today - 4, today - 2, today].filter((d) => d >= 0))];
+  const days = count === 1 ? [today] : [...new Set([today - 4, today - 2, today].filter((d) => d >= 0))];
   await setPlanDays(Object.fromEntries(days.map((d, i) => [tpls[i % tpls.length].id, [d]])));
   const kgOf = new Map();
   const sessions = [];
@@ -154,11 +160,44 @@ async function presetLast(count) {
   const w = sessionWarmup(t);
   s.warmup = w ? { ...w, rows: w.rows.map((r) => ({ ...r, done: true })), open: false } : null;
   await db.putSession(s);
+  // Erstes Workout: drei Trainingstage planen, einer davon heute, damit die Serie etwas zu zaehlen hat
+  if (count === 1) await savePlanDays([today, (today + 2) % 7, (today + 4) % 7]);
+  return s;
 }
 
 async function presetFresh() {
   await reset();
 }
+
+// ---------- Erster Start ----------
+/** Wie direkt nach dem Installieren: leere App, die Umfrage beginnt, danach der Rundgang */
+async function startAll() {
+  await reset();
+  await startSurvey();
+}
+async function startSurvey() {
+  await db.saveSettings({ onboarding: 'survey' });
+  navigate('#/einrichtung');
+}
+/** Das erste Workout ist schon beendet: gleich zur Feier */
+async function startCheer() {
+  const s = await presetLast(1);
+  const last = s.items[s.items.length - 1].sets;
+  const model = last[last.length - 2] || last[0];
+  Object.assign(last[last.length - 1], { kg: model.kg, reps: model.reps, seconds: model.seconds, km: model.km, done: true, doneAt: new Date().toISOString() });
+  closeSession(s);
+  await db.putSession(s);
+  markFresh(s.id);
+  navigate(`#/zusammenfassung/${s.id}`);
+}
+
+const STARTS = [
+  { id: 'all', icon: 'phone', title: 'Kompletter erster Start', sub: 'Leere App, erst die Umfrage, dann der Rundgang', run: startAll },
+  { id: 'survey', icon: 'list', title: 'Nur Umfrage', sub: 'Mit den jetzigen Testdaten', run: startSurvey },
+  { id: 'tour', icon: 'play', title: 'Nur Rundgang', sub: 'Mit den jetzigen Testdaten', run: () => { startTour(); } },
+  { id: 'first', icon: 'dumbbell', title: 'Erstes Workout', sub: 'Läuft schon, nur noch ein Satz ist offen', run: async () => { await presetLast(1); navigate('#/workout'); } },
+  { id: 'cheer', icon: 'trophy', title: 'Feier des ersten Workouts', sub: 'Sofort ansehen, ohne ein Workout zu beenden', run: startCheer },
+];
 
 const PRESETS = [
   { id: 'busy', icon: 'chart', title: 'Viel trainiert', sub: '12 Wochen Workouts, Gewicht und Badminton, ein Turnier in elf Tagen', run: presetBusy },
@@ -186,6 +225,13 @@ function insideHTML() {
       </div>
       <p class="field-hint mt-8">Gilt für „Letztes Workout der Woche“.</p>
     </div>
+
+    <h2 class="section-title">Erster Start</h2>
+    <div class="list">
+      ${STARTS.map((p) => `<button class="row" type="button" data-first-start="${p.id}"><span class="icon-disc sm">${icon(p.icon)}</span>
+        <span class="grow"><span class="row-title">${esc(p.title)}</span><span class="row-sub">${esc(p.sub)}</span></span>${icon('chevronRight', 'chev')}</button>`).join('')}
+    </div>
+    <p class="field-hint set-hint">„Kompletter erster Start“, „Erstes Workout“ und die Feier ersetzen die Testdaten.</p>
 
     <h2 class="section-title">Faultier</h2>
     <div class="card set-card">
@@ -220,6 +266,16 @@ export function render(root) {
         toast(`„${p.title}“ geladen`);
         navigate('#/start');
       } catch (err) {
+        console.error(err);
+        toast('Hat nicht geklappt');
+      } finally { busy = false; b.classList.remove('busy'); }
+    }),
+    on(root, 'click', '[data-first-start]', async (e, b) => {
+      const p = STARTS.find((x) => x.id === b.dataset.firstStart);
+      if (!p || busy) return;
+      busy = true;
+      b.classList.add('busy');
+      try { await p.run(); } catch (err) {
         console.error(err);
         toast('Hat nicht geklappt');
       } finally { busy = false; b.classList.remove('busy'); }

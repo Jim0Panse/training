@@ -41,6 +41,10 @@ export const DEFAULT_SETTINGS = {
   sport: DEFAULT_SPORT,
   sportLog: [],
   sportCustom: [], // eigene Sportarten [{ id, name, icon, primary, secondary, intensity }]
+  // Einrichtung (lib/setup.js): Stand der Umfrage und des Rundgangs, Ziele, Kachel Koerpergewicht auf Start
+  onboarding: null, // 'survey' | 'tour' | null (fertig). Nur seed() beginnt mit 'survey', bestehende Daten nie
+  goals: [],
+  trackWeight: true,
   seedVersion: SEED_VERSION,
   createdAt: null,
 };
@@ -113,7 +117,8 @@ async function seed(tx) {
   const now = new Date().toISOString();
   for (const ex of EXERCISES) tx.objectStore('exercises').put(clone(ex));
   for (const t of TEMPLATES) tx.objectStore('templates').put(clone(t));
-  tx.objectStore('settings').put({ ...DEFAULT_SETTINGS, createdAt: now }, 'app');
+  // Neu installiert: mit der Umfrage beginnen. Im Testbereich startet man sie dort von Hand
+  tx.objectStore('settings').put({ ...DEFAULT_SETTINGS, onboarding: inSandbox ? null : 'survey', createdAt: now }, 'app');
 }
 
 export async function init() {
@@ -339,13 +344,14 @@ export function exportData() {
 export async function replaceAll(dump) {
   const tx = idb.transaction(['settings', ...DATA_STORES], 'readwrite');
   ['settings', ...DATA_STORES].forEach((s) => tx.objectStore(s).clear());
-  tx.objectStore('settings').put({ ...DEFAULT_SETTINGS, ...(dump.settings || {}) }, 'app');
+  // Wer ein Backup einspielt, ist eingerichtet: nie mit einer halben Umfrage darin weitermachen
+  tx.objectStore('settings').put({ ...DEFAULT_SETTINGS, ...(dump.settings || {}), onboarding: null }, 'app');
   dump.bodyweight.forEach((x) => tx.objectStore('bodyweight').put(x));
   dump.exercises.forEach((x) => tx.objectStore('exercises').put(x));
   dump.templates.forEach((x) => tx.objectStore('templates').put(x));
   dump.sessions.forEach((x) => tx.objectStore('sessions').put(x));
   await done(tx);
-  state.settings = { ...DEFAULT_SETTINGS, seedVersion: 1, ...(dump.settings || {}) };
+  state.settings = { ...DEFAULT_SETTINGS, seedVersion: 1, ...(dump.settings || {}), onboarding: null };
   await loadAll();
   await upgradeData(); // aeltere Backups
   await upgradePlan();

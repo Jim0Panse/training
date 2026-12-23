@@ -118,6 +118,8 @@ export function backupDue(now = new Date()) {
   const snooze = db.state.settings.backupSnoozeUntil;
   if (snooze && new Date(snooze) > now) return false;
   const days = daysSinceBackup(now);
+  // Gleich nach der Einrichtung gibt es nur das eine Gewicht aus der Umfrage: noch nicht mahnen
+  if (days == null && db.state.bodyweight.length < 2 && !db.state.sessions.some((s) => s.status === 'done')) return false;
   return days == null || days >= 30;
 }
 
