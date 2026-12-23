@@ -31,11 +31,18 @@ for (const id of [
   'nordic-curls', 'leg-curl-ball', 'kreuzheben', 'kreuzheben-sumo', 'kreuzheben-trapbar', 'rdl', 'rdl-kh', 'rdl-einbeinig', 'good-mornings', 'hip-thrust',
   'hip-thrust-maschine', 'beckenheben', 'beckenheben-einbeinig', 'kickback-kabel', 'pull-through', 'copenhagen-plank', 'kettlebell-swings',
   'wadenheben-sitzend', 'wadenheben-einbeinig', 'zehenheben', 'plank', 'seitstuetz', 'crunches', 'crunches-kabel', 'abdominal', 'reverse-crunches',
+  'beinheben-haengend', 'knieheben-haengend', 'beinheben-liegend', 'russian-twists', 'fahrrad-crunches', 'bauchroller', 'dead-bug', 'bird-dog', 'pallof-press', 'hollow-hold',
+  'kabelholzhacker', 'sit-ups', 'umsetzen', 'umsetzen-stossen', 'reissen', 'thruster', 'farmers-walk', 'tragen-einseitig', 'tragen-ueber-kopf', 'turkish-get-up',
+  'nacken-seitlich', 'kinn-zur-brust', 'kopf-drehen', 'kinn-zurueckziehen', 'brustdehnung-tuerrahmen', 'schulterdehnung-quer', 'trizepsdehnung', 'bizepsdehnung-wand', 'latissimusdehnung-bank', 'sleeper-stretch',
+  'band-pass-through', 'arm-circles', 'wall-slides', 'schulterblatt-liegestuetze', 'schulter-cars', 'handgelenk-beuger', 'handgelenk-strecker', 'handgelenk-kreisen', 'katze-kuh', 'kindhaltung',
+  'kobra', 'nadel-einfaedeln', 'open-book', 'bws-strecken-rolle', 'drehung-liegend', 'drehung-sitzend', 'seitneigung', 'knie-zur-brust', 'hip-flexor-stretch', 'couch-stretch',
+  'taube', 'figure-four-stretch', 'neunzig-neunzig-dehnung', 'neunzig-neunzig-wechsel', 'butterfly-stretch', 'frosch-dehnung', 'happy-baby', 'worlds-greatest-stretch', 'tiefe-hocke', 'huefte-cars',
 ]) MODULES[id] = `uebungen/${id}`;
 const laden = async (id) => { const m = await import(`../figure/${MODULES[id]}.js`); return m.default || m; };
 // Uebungen, die viele auf verschiedene Weise machen: je Weg eine Animation aus MODULES, der Nutzer waehlt oben
 const VARIANTEN = {
   'calf-raise': [['wadenheben-stehend', 'Stehend'], ['wadenheben-presse', 'Beinpresse']],
+  'wrist-stretch': [['handgelenk-beuger', 'Beuger'], ['handgelenk-strecker', 'Strecker'], ['handgelenk-kreisen', 'Kreisen']],
 };
 
 // haupt/neben: arbeitender Muskel, ruhe: derselbe fast entspannt. geraet: Rahmen, Stahl, Polster, Platte, Gewicht, Gummi, Nabe

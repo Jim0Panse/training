@@ -1,0 +1,154 @@
+// Dehnen und Lockern von Nacken, Schultern, Armen und Handgelenken, meist im Stand.
+import { add, sub, mul, mix, norm, smooth, dirDeg } from './mathe.js';
+import { Mesh } from './formen.js';
+import { J } from './koerper.js';
+import { figur, amRumpf, amKoerper, rumpfLage, ballen, strecke, RUMPF, X, Y, Z } from './haltung.js';
+import { DEHNEN, WECHSELN, kreisen, eigenerTakt, ziehen, TRAPEZ_VORN } from './uebung.js';
+import { matte, MATTE, wand, seitenwand, tuerrahmen, gummiband, querbank, BANK } from './geraete.js';
+import { STEH } from './frei.js';
+import { mitRuhe, OHNE } from './rumpf.js';
+import { stuetz } from './stuetz.js';
+
+const FUSS = { knoechel: [0.13, 0.075, 0], vorn: [0.13, 0, 1], spitze: [0.2, 0, 1] };
+const STAND = { huefte: [0, STEH, 0], rumpf: 89, bein: FUSS, beinRe: FUSS, einseitig: false };
+const NAH = { az: 48, el: 6, ziel: [0, 1.36, 0.02], breite: 1.15, hoehe: 1.25 }, GANZ = { az: 40, el: 7, ziel: [0, 1.02, 0], breite: 2.0, hoehe: 2.4 };
+const fest = (bau) => ({ bewegt: () => [], geraet: () => { const m = new Mesh(); bau(m); return { fest: m.done(), teile: [] }; } });
+/** Arm haengt locker */
+const locker = (H = STAND.huefte, w = STAND.rumpf) => { const S = amRumpf(H, w, RUMPF); return { ort: [0.27, S[1] - 0.495, S[2] + 0.02], oben: [1, 0.1, 0], finger: [0, -1, 0.1], pol: [0.2, 0, -1] }; };
+/** Arm ueber den Ellbogen E zum Handgelenk W */
+const ueber = (S, E, W, hand) => ({ ort: W, pol: sub(E, mul(add(S, W), 0.5)), ...hand });
+/** Handgelenk des gestreckten Arms in Richtung d (am aufrechten Koerper) */
+const reich = (S, d, l = 0.508) => { const h = smooth(-0.1, 1, norm(d)[1]); return add(add(S, [-0.014 * h, 0.045 * h, 0]), mul(norm(d), l)); };
+const schulter = (o = STAND) => amKoerper(rumpfLage(o).rumpf).p(J.schulter);
+
+// ---------- Nacken ----------
+/** Ohr zur rechten Schulter, die rechte Hand liegt auf dem Kopf: die linke Seite wird gedehnt */
+export function nackenSeite() {
+  const pose = (k) => {
+    const o = { ...STAND, kopf: { neige: mix(-5, -34, k) }, einseitig: true }, q = amKoerper(figur({ ...o, arm: locker() }).kopf);
+    return figur({ ...o, arm: locker(), armRe: { ort: q.re.p([0.047, 1.85, 0.0]), oben: q.re.v([-0.44, 0.9, 0]), finger: q.re.v([-0.9, -0.44, 0]), pol: [1, 0.15, 0.1] } });
+  };
+  return { ...DEHNEN, ...mitRuhe(pose, { heb: 60, einseitig: true }), PLATZ: 0, ORTE: TRAPEZ_VORN, ...OHNE, KAMERA: { ...NAH, az: 60, ziel: [0, 1.42, 0.02] } };
+}
+export function kinnBrust() {
+  const pose = (k) => figur({ ...STAND, kopf: { nick: mix(0, 46, k), vor: 0.008 * k }, arm: locker() });
+  return { ...DEHNEN, ...mitRuhe(pose), PLATZ: 1, ...OHNE, KAMERA: { ...NAH, az: -32, ziel: [0, 1.4, 0] } };
+}
+export function kopfDrehen() {
+  const pose = (k) => figur({ ...STAND, kopf: { dreh: 62 * (k - 1) }, arm: locker() });
+  return { ...WECHSELN, ...mitRuhe(pose), PLATZ: 0, ORTE: TRAPEZ_VORN, ...OHNE, KAMERA: { ...NAH, az: 52, ziel: [0, 1.4, 0.02] } };
+}
+export function kinnZurueck() {
+  const pose = (k) => figur({ ...STAND, kopf: { vor: mix(0.034, -0.02, k), nick: mix(-5, 7, k) }, arm: locker() });
+  return { ...mitRuhe(pose), ablauf: ziehen, PLATZ: 1, ...OHNE, KAMERA: { ...NAH, az: -8, schwenk: 8, ziel: [0, 1.42, 0.02] } };
+}
+
+// ---------- Brust, Schulter, Arme ----------
+/** Beide Unterarme am Rahmen, der Koerper geht einen Schritt hindurch */
+export function tuer() {
+  const pose = (k) => {
+    const H = [0, 0.885, mix(-0.07, 0.065, k)], S = add(amRumpf(H, 88, RUMPF), [J.schulter[0], 0, 0]), f = ballen([0.12, 0.018, -0.24], Y, norm([0.12, 0, 1]), 32);
+    return figur({ huefte: H, rumpf: 88, bein: { knoechel: [0.11, 0.075, 0.27], vorn: [0.1, 0, 1], spitze: [0.12, 0, 1] }, beinRe: { knoechel: f.knoechel, vorn: [0.1, 0, 1], fuss: f.fuss, zehen: f.zehen }, einseitig: false, arm: ueber(S, [0.475, 1.41, -0.045], [0.485, 1.635, -0.032], { oben: [0, 0, -1], finger: [0, 1, 0.02] }) });
+  };
+  return { ...DEHNEN, ...mitRuhe(pose, { heb: 60 }), PLATZ: 0, ...fest((m) => tuerrahmen(m, 0, 0.42)), KAMERA: { az: 118, el: 6, ziel: [0, 1.0, 0], breite: 2.2, hoehe: 2.35, schwenk: 10 } };
+}
+/** Der gestreckte linke Arm geht vor die Brust, die rechte Hand zieht ihn heran */
+export function quer() {
+  const S = schulter(), pose = (k) => {
+    const w = mix(12, 60, k) * Math.PI / 180, d = norm([-Math.sin(w), -0.09, Math.cos(w)]), E = add(S, mul(d, 0.285)), R = add(E, [-0.035, -0.035, 0.088]);
+    return figur({ ...STAND, einseitig: true, kopf: { dreh: 6 * k }, arm: { ort: add(S, mul(d, 0.508)), oben: [0.2, 0.7, 0.7], finger: d, pol: [0.1, -1, 0.15], schulter: [-0.01 * k, 0, 0.018 * k] }, armRe: { ort: [-R[0], R[1], R[2]], oben: [0, 0.1, 1], finger: [-0.35, 1, -0.1], pol: [0.35, -1, 0.35] } });
+  };
+  return { ...DEHNEN, ...mitRuhe(pose, { heb: 70, einseitig: true }), PLATZ: 1, ...OHNE, KAMERA: { ...NAH, az: 38, ziel: [0, 1.32, 0.1], breite: 1.2 } };
+}
+/** Hand zwischen die Schulterblaetter, die andere zieht am Ellbogen */
+export function trizepsDehnung() {
+  const S = schulter(), pose = (k) => {
+    const T = reich(S, Y, 0), E = add(T, mul(norm([mix(0.32, 0.0, k), 1, mix(0.12, -0.08, k)]), 0.285)), W = add(E, mul(norm([-0.42, -1, -0.42]), 0.235)), R = add(E, [-0.07, 0.05, -0.02]);
+    return figur({ ...STAND, einseitig: true, kopf: { nick: 12 }, arm: ueber(T, E, W, { oben: [0, -0.15, -1], finger: [-0.25, -1, 0.1] }), armRe: { ort: [-R[0], R[1], R[2]], oben: [-0.45, 1, -0.3], finger: [-1, -0.55, -0.1], pol: [0.7, 1, -0.35] } });
+  };
+  return { ...DEHNEN, ...mitRuhe(pose, { heb: 150, einseitig: true }), PLATZ: 0, ...OHNE, KAMERA: { ...NAH, az: 20, ziel: [0, 1.45, 0], hoehe: 1.35 } };
+}
+/** Hand hinten an der Wand, der Koerper dreht sich davon weg. Alles steht mit dem Ruecken zur Kamera, damit man den Bizeps im Licht sieht */
+export function bizepsWand() {
+  const M = [0.2, 1.42, 0], WAND = 0.6, um = ([x, y, z]) => [-x, y, -z];
+  const pose = (k) => {
+    const g = mix(4, 46, k), r = g * Math.PI / 180, H = [M[0] - 0.2 * Math.cos(r), STEH - 0.005, -0.2 * Math.sin(r)], f = (p, v) => ({ knoechel: um(p), vorn: um(v), spitze: um(v) });
+    return figur({ huefte: um(H), rumpf: 90, wende: 180 - g, kopf: { dreh: -6 * k }, einseitig: true, bein: f([0.14, 0.075, -0.02], [-0.35, 0, 1]), beinRe: f([0.13, 0.075, 0.02], [0.45, 0, 1]), arm: { ort: um([WAND - 0.021, 1.36, -0.32]), oben: X, finger: um([0, 0.3, -1]), pol: um([0.1, -1, 0.1]) }, armRe: { ort: um([-H[0] + 0.27 * Math.cos(r), 0.95, H[2] + 0.27 * Math.sin(r) + 0.04]), oben: um([1, 0.1, 0]), finger: um([0, -1, 0.1]), pol: um([0.3, 0, -1]) } });
+  };
+  return { ...DEHNEN, ...mitRuhe(pose, { heb: 60, einseitig: true }), PLATZ: 0, ...fest((m) => seitenwand(m, -WAND, -0.5, 0.75)), KAMERA: { az: 46, el: 9, ziel: [-0.12, 1.02, 0.05], breite: 2.0, hoehe: 2.35, schwenk: 9 } };
+}
+/** Kniend, die Ellbogen auf der Bank, die Brust sinkt zwischen den Armen nach unten */
+export function latBank() {
+  const E = [0.15, BANK + 0.048, 0.62], K = [0.09, MATTE + 0.056, -0.21];
+  const pose = (k) => {
+    const y = mix(0.55, 0.405, k), S = [J.schulter[0], y, E[2] - Math.sqrt(0.322 ** 2 - (E[1] - y) ** 2 - 0.0028)], g = Math.asin((y - 0.492) / RUMPF) * 180 / Math.PI, H = sub([0, S[1], S[2]], mul(dirDeg(g), RUMPF));
+    return figur({ huefte: H, rumpf: g + 4 * k, beuge: 0.01 - 8 * k, kopf: mix(8, 34, k), bein: { ober: sub(K, [0.09, H[1], H[2]]), unter: [0, 0, -1], vorn: Z, streck: 74 }, arm: ueber(S, E, add(E, mul(norm([-0.42, 0.95, -0.62]), 0.232)), { oben: [1, 0.1, 0.2], finger: [-0.3, 0.8, -0.75] }) });
+  };
+  return { ...DEHNEN, ...mitRuhe(pose, { hueft: 40, knie: 45, heb: 140 }), PLATZ: 0, ...fest((m) => { matte(m, -0.78, 0.2, 0.36); querbank(m, E[2] + 0.115); }), KAMERA: { az: 16, el: 12, ziel: [0, 0.42, 0.04], breite: 2.0, hoehe: 1.35 } };
+}
+/** Auf der linken Seite liegend: der Unterarm sinkt Richtung Boden, die rechte Hand hilft nach */
+export function sleeper() {
+  const H = [0, MATTE + 0.172, 0.05], o = { huefte: H, rumpf: 173, wende: 90, kopf: { neige: 26 }, einseitig: true }, V = [-0.055, 0, 0.02], b = amKoerper(rumpfLage(o).rumpf), S = b.p(add(J.schulter, V)), E = [S[0] + 0.28, MATTE + 0.05, S[2] + 0.03];
+  const pose = (k) => {
+    const w = mix(0, 56, k) * Math.PI / 180, d = [0, Math.cos(w), Math.sin(w)], W = add(E, mul(d, 0.232)), R = add(W, add([-0.085, 0, 0], mul([0, Math.sin(w), -Math.cos(w)], 0.052)));
+    return figur({
+      ...o, bein: { ober: [0.75, -0.02, 0.62], unter: [-0.62, 0, 0.78], streck: 30 }, beinRe: { ober: [-0.75, -0.1, 0.62], unter: [0.62, -0.12, 0.78], streck: 30 },
+      arm: { ...ueber(S, E, W, { oben: [0, Math.sin(w), -Math.cos(w)], finger: d }), schulter: V }, armRe: { ort: [-R[0], R[1], R[2]], oben: [0, Math.sin(w), -Math.cos(w)], finger: [-1, 0, 0], pol: [0.2, 1, -0.4] },
+    });
+  };
+  return { ...DEHNEN, ...mitRuhe(pose, { hueft: 35, knie: 40, heb: 70, einseitig: true }), PLATZ: 0, ...fest((m) => matte(m, -0.95, 0.85, 0.46)), KAMERA: { az: -40, el: 24, ziel: [0.05, 0.22, -0.06], breite: 2.1, hoehe: 1.15 } };
+}
+
+// ---------- Schultern bewegen ----------
+/** Gestreckter Arm in der Seitenansicht bei g Grad (-90 = haengt, 90 = ueber Kopf), aus: seitlicher Abstand */
+const kreisArm = (S, g, aus) => { const d = norm(add(dirDeg(g), [aus, 0, 0])); return { ort: reich(S, d, 0.505), oben: [1, 0, 0], finger: d, pol: add([0.25, 0, 0], dirDeg(g - 90)) }; };
+const weit = (g) => 0.14 + 0.3 * smooth(100, 170, g) * (1 - smooth(225, 268, g));
+/** Beide Arme kreisen gestreckt nach vorn oben und hinten hinunter */
+export function armkreisen() {
+  const S = schulter(), pose = (k) => { const g = -90 + 360 * k; return figur({ ...STAND, arm: kreisArm(S, g, weit(g)) }); };
+  return { ...kreisen(4.5), ...mitRuhe(pose, { heb: 90 }), PLATZ: [0, 1], ...OHNE, KAMERA: { ...GANZ, hoehe: 2.6, ziel: [0, 1.1, 0] } };
+}
+/** Ein Arm so langsam und so gross wie moeglich, der Rumpf bleibt still */
+export function schulterCars() {
+  const S = schulter(), pose = (k) => { const g = -90 + 360 * k; return figur({ ...STAND, einseitig: true, arm: { ...kreisArm(S, g, weit(g) - 0.08), oben: [1, 0, 0] }, armRe: locker() }); };
+  return { ...kreisen(8), ...mitRuhe(pose, { heb: 90, einseitig: true }), PLATZ: [1, 0, 2], ...OHNE, KAMERA: { ...GANZ, az: 22, hoehe: 2.6, ziel: [0, 1.1, 0] } };
+}
+/** Das Band mit breitem Griff gestreckt ueber den Kopf bis hinter den Koerper fuehren */
+export function bandUeberKopf() {
+  const S = schulter(), GX = 0.56, faust = (k) => { const g = mix(-68, 206, k), d = dirDeg(g), h = smooth(-0.1, 1, d[1]), r = Math.sqrt(0.572 ** 2 - (GX - S[0]) ** 2); return [GX, S[1] + 0.045 * h + d[1] * r, S[2] + d[2] * r]; };
+  const pose = (k) => figur({ ...STAND, arm: { griff: faust(k), achse: [-1, 0, 0], pol: add([0.25, 0, 0], dirDeg(mix(-68, 206, k) - 90)) } });
+  return {
+    ...eigenerTakt({ T: 7, k: [[0.2, 0], [3.1, 1], [3.6, 1], [6.7, 0]], luft: [[0, 0], [1.7, 1], [3.4, 0], [5.2, 1], [6.9, 0]], last: [[0, 0.45], [2.4, 0.9], [4.4, 0.9], [6.8, 0.45]], phasen: [[0, 'hoch'], [1.75, 'hinten'], [3.5, 'ab'], [5.2, 'vorn']] }),
+    ...mitRuhe(pose, { heb: 100, flach: false }), PLATZ: [1, 0], bewegt: (k) => { const p = faust(k); return [strecke([-p[0], p[1], p[2]], p)]; }, geraet: () => ({ fest: new Mesh().done(), teile: [gummiband().done()] }),
+    KAMERA: { ...GANZ, hoehe: 2.6, ziel: [0, 1.1, 0] },
+  };
+}
+/** Mit dem Ruecken an der Wand gleiten die Arme nach oben und zurueck */
+export function wandGleiten() {
+  const H = [0, 0.875, 0], S = add(amRumpf(H, 90, RUMPF), [J.schulter[0], 0, 0]), WZ = -0.122;
+  const pose = (k) => {
+    const h = smooth(-0.2, 1, k), a = mix(-14, 62, k) * Math.PI / 180, T = reich(S, [0, mix(0.2, 1, h), 0], 0), E = add(T, mul(norm([Math.cos(a), Math.sin(a), -0.12]), 0.285)), W = add(E, mul(norm([mix(0.02, -0.02, k), 1, -0.05]), 0.232));
+    return figur({ huefte: H, rumpf: 90, bein: { knoechel: [0.13, 0.075, 0.17], vorn: [0.12, 0, 1], spitze: [0.15, 0, 1] }, arm: ueber(T, E, [W[0], W[1], WZ + 0.03], { oben: [0, 0, -1], finger: [0.02, 1, 0] }) });
+  };
+  return { ...mitRuhe(pose, { heb: 100 }), ablauf: ziehen, PLATZ: 0, ORTE: TRAPEZ_VORN, ...fest((m) => wand(m, WZ - 0.06, 0.6, 2.2)), KAMERA: { ...GANZ, az: 52, hoehe: 2.6, ziel: [0, 1.1, 0] } };
+}
+/** Liegestuetzposition, nur die Schulterblaetter bewegen sich */
+export const schulterblatt = () => ({ ...stuetz({ blatt: true }), ablauf: ziehen, PLATZ: 0 });
+
+// ---------- Handgelenke ----------
+/** Der linke Arm ist nach vorn gestreckt, die rechte Hand zieht die Finger heran. strecker: Handruecken nach vorn */
+export function handDehnen(strecker) {
+  // Der Rumpf dreht leicht zum gestreckten Arm, sonst reicht die rechte Hand nicht bis an die Finger
+  const o = { ...STAND, dreh: 16, einseitig: true }, S = schulter(o), W = add(S, mul(norm([0.03 - S[0], -0.27, 0.42]), 0.506)), s = strecker ? 1 : -1;
+  const pose = (k) => {
+    const w = mix(8, 78, k) * Math.PI / 180, f = [0, -Math.sin(w), Math.cos(w)], oben = mul([0, Math.cos(w), Math.sin(w)], s), P = add(W, mul(f, 0.1)), n = [0, Math.cos(w), Math.sin(w)], R = add(add(P, mul(n, 0.042)), [-0.085, 0, 0]);
+    return figur({ ...o, kopf: { nick: 18, dreh: -10 }, arm: { ort: W, oben, finger: f, pol: [0.5, -1, 0] }, armRe: { ort: [-R[0], R[1], R[2]], oben: n, finger: [-1, 0.05, 0], pol: [0.9, -0.8, -0.1] } });
+  };
+  return { ...DEHNEN, ...mitRuhe(pose, { heb: 60, einseitig: true }), PLATZ: 0, ...OHNE, KAMERA: { az: 28, el: 9, ziel: [0, 1.3, 0.2], breite: 1.15, hoehe: 1.1, schwenk: 11 } };
+}
+/** Beide Haende kreisen locker, die Unterarme bleiben ruhig */
+export function handKreisen() {
+  const S = schulter(), E = add(S, [0.035, -0.28, 0.03]), W = add(E, mul(norm([-0.22, 0.28, 1]), 0.232));
+  const pose = (k) => { const w = 2 * Math.PI * k; return figur({ ...STAND, kopf: { nick: 14 }, arm: ueber(S, E, W, { oben: [0, 1, 0.1], finger: norm([-0.15 + 0.75 * Math.sin(w), 0.2 + 0.75 * Math.cos(w), 1]) }) }); };
+  return { ...kreisen(3.6), ...mitRuhe(pose, { heb: 45 }), PLATZ: 0, ...OHNE, KAMERA: { az: 46, el: 9, ziel: [0, 1.28, 0.14], breite: 1.15, hoehe: 1.1, schwenk: 11 } };
+}

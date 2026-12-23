@@ -221,7 +221,7 @@ export function scheibenpaar() {
   return m;
 }
 /** Stueck Wand hinter dem Handstand, Vorderseite bei z */
-export function wand(m, z) { m.box([0, 1.02, z + 0.03], [0.5, 1.02, 0.03], 0.008, [X, Y, Z], 6); }
+export function wand(m, z, halb = 0.5, hoehe = 2.04) { m.box([0, hoehe / 2, z + 0.03], [halb, hoehe / 2, 0.03], 0.008, [X, Y, Z], 6); }
 
 // ---------- Kasten, Stufe, Kettlebell, Trap-Bar, Gymnastikball ----------
 /** Kasten zum Aufsteigen und Hinsetzen, Mitte bei z */
@@ -284,3 +284,27 @@ export function schlaufe() {
 /** Flache Bank quer zum Sportler, Mitte bei z, Oberflaeche in Hoehe BANK. x verschiebt sie zur Seite */
 export const BANK = 0.442;
 export function querbank(m, z, x = 0) { m.versetzt([0, 0, 1, 0, 0, 1, 0, 0, -1, 0, 0, 0, x - 0.305, 0, z, 1], () => bank(m, { huefte: [0, BANK + POLSTER, 0] })); }
+
+// ---------- Kleingeraete zum Dehnen und fuer den Rumpf ----------
+/** Bauchroller: Rad mit zwei Griffen laengs x, Mitte im Ursprung */
+export const ROLLER = 0.095;
+export function bauchroller() {
+  const m = new Mesh();
+  m.plate([0, 0, 0], X, ROLLER, 0.05, 5, 0); m.cyl([-0.19, 0, 0], [0.19, 0, 0], 0.011, 1);
+  for (const s of SEITEN) { m.cyl([0.075 * s, 0, 0], [0.19 * s, 0, 0], 0.0165, 5); m.cyl([0.19 * s, 0, 0], [0.196 * s, 0, 0], 0.02, 5); }
+  return m;
+}
+/** Faszienrolle laengs x, Mitte bei y und z */
+export const FASZIE = 0.07;
+export function faszienrolle(m, z, y = MATTE + FASZIE) {
+  m.lathe([0, y, z], X, [[-0.2, 0], [-0.2, FASZIE - 0.006], [-0.194, FASZIE], [0.194, FASZIE], [0.2, FASZIE - 0.006], [0.2, 0]], 5, 40);
+  for (const s of SEITEN) m.cyl([0.2 * s, y, z], [0.202 * s, y, z], FASZIE - 0.022, 3);
+}
+/** Wandstueck an der Seite des Sportlers, laengs z; die Vorderseite liegt bei x und zeigt zur Koerpermitte */
+export function seitenwand(m, x, z0, z1, hoehe = 2.04) { m.box([x + 0.03 * Math.sign(x), hoehe / 2, (z0 + z1) / 2], [0.03, hoehe / 2, (z1 - z0) / 2], 0.008, [X, Y, Z], 6); }
+/** Tuerrahmen quer vor dem Sportler: Oeffnung halb breit, Wandstuecke links und rechts, Vorderseite bei z */
+export function tuerrahmen(m, z, halb) {
+  for (const s of SEITEN) m.box([(halb + 0.17) * s, 1.02, z + 0.04], [0.17, 1.02, 0.04], 0.008, [X, Y, Z], 6);
+}
+/** Gummiband als Einheitszylinder zwischen zwei Haenden */
+export function gummiband() { const m = new Mesh(); m.lathe([0, 0, 0], Y, [[0, 0.0085], [1, 0.0085]], 5, 14); return m; }

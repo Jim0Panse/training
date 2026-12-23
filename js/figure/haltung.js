@@ -12,8 +12,9 @@ export const RUMPF = J.schulter[1] - J.huefte[1];
 
 /**
  * huefte: Mitte zwischen den Hueftgelenken, rumpf: Richtung des Rueckens (90 = aufrecht, 180 = Ruecklage, Kopf nach hinten),
- * kopf: Nicken in Grad (+ = Kinn zur Brust).
- * bein: { knoechel, vorn (Richtung des Knies), sohle, spitze } oder { winkel: [Oberschenkel, Unterschenkel, Fuss gestreckt], x (nach aussen) }, dazu zehen
+ * kopf: Nicken in Grad (+ = Kinn zur Brust) oder mehr, siehe kopfLage().
+ * bein: { knoechel, vorn (Richtung des Knies), sohle, spitze } oder { winkel: [Oberschenkel, Unterschenkel, Fuss gestreckt], x (nach aussen) }
+ *   oder { ober, unter (Richtungen), streck (Fuss gestreckt), vorn }, dazu zehen
  * arm: { griff, achse, pol, fest } oder { ort, oben, finger, pol } fuer die flache Hand.
  *   griff: Mitte der Faust, achse: Richtung des Griffs zur Daumenseite, pol: dorthin zeigt der Ellbogen,
  *   fest: der Griff liegt genau in achse (Stange), sonst bleibt das Handgelenk gerade
@@ -22,16 +23,41 @@ export const RUMPF = J.schulter[1] - J.huefte[1];
  *   form: 'zange' statt der Faust
  * beinRe, armRe: eigene Haltung der rechten Seite, Orte gespiegelt angegeben (x positiv = rechts)
  * einseitig: nur die linke Seite arbeitet und leuchtet (mit armRe von selbst)
- * beuge: Ruecken nach vorn gerundet (Grad). rumpf ist dann die Richtung des Beckens, der Brustkorb steht bei rumpf - beuge.
+ * beuge: Ruecken nach vorn gerundet (Grad, negativ = gestreckt). rumpf ist dann die Richtung des Beckens, der Brustkorb steht bei rumpf - beuge.
+ * neige, dreh, kipp, wende: siehe rumpfLage()
  *   In der Ruhehaltung (REST) muss der Ruecken gerade sein
  */
-export function figur({ huefte, rumpf: grad, kopf: nick = 0, bein: b, arm: a, beinRe, armRe, beuge = 0, einseitig = !!armRe }) {
-  const [hb, wb] = brustkorb(huefte, grad, beuge), hoch = dirDeg(wb), vorn = dirDeg(wb - 90), rumpf = frame(X, hoch, vorn, [0, J.huefte[1], 0], hb);
-  const becken = beuge ? frame(X, dirDeg(grad), dirDeg(grad - 90), [0, J.huefte[1], 0], huefte) : rumpf;
-  const n = nick * Math.PI / 180, c = Math.cos(n), s = Math.sin(n);
-  const kopf = frame(X, add(mul(hoch, c), mul(vorn, s)), add(mul(vorn, c), mul(hoch, -s)), J.hals, toWorld(rumpf, J.hals));
-  const seite = (r, u, b, a) => ({ ...beine(toWorld(u, J.huefte), b), ...arme(r, hoch, a), ...(b.zehen ? { zehen: b.zehen } : {}) });
-  return { rumpf, gesaess: becken, kopf, ...(beuge ? { beuge } : {}), ...seite(rumpf, becken, b, a), ...(beinRe || armRe ? { re: seite(spiegel(rumpf), spiegel(becken), beinRe || b, armRe || a), einseitig } : {}) };
+export function figur(o) {
+  const { kopf: nick = 0, bein: b, arm: a, beinRe, armRe, einseitig = !!armRe } = o, { rumpf, becken, biegung } = rumpfLage(o);
+  const seite = (r, u, b, a) => ({ ...beine(toWorld(u, J.huefte), b), ...arme(r, r.Y, a), ...(b.zehen ? { zehen: b.zehen } : {}) });
+  return { rumpf, gesaess: becken, kopf: kopfLage(rumpf, nick), ...(biegung ? { biegung } : {}), ...seite(rumpf, becken, b, a), ...(beinRe || armRe ? { re: seite(spiegel(rumpf), spiegel(becken), beinRe || b, armRe || a), einseitig } : {}) };
+}
+/** Becken und Brustkorb als Knochen. kipp: der ganze Rumpf zur linken Seite geneigt, wende: um die eigene Laengsachse nach links gedreht,
+ *  neige und dreh: dasselbe nur zwischen Becken und Brustkorb. Alles in Grad */
+export function rumpfLage({ huefte, rumpf: grad, kipp = 0, wende = 0, beuge = 0, neige = 0, dreh = 0 }) {
+  let x = X, y = dirDeg(grad), z = dirDeg(grad - 90);
+  if (kipp) { x = drehV(x, z, -kipp); y = drehV(y, z, -kipp); }
+  if (wende) { x = drehV(x, y, wende); z = drehV(z, y, wende); }
+  const j = [0, J.huefte[1], 0], becken = frame(x, y, z, j, huefte);
+  if (!beuge && !neige && !dreh) return { becken, rumpf: becken };
+  // Biegung vom Brustkorb aus umkehren: unter dem Beckenkamm ist sie eine starre Bewegung
+  const biegung = [beuge, neige, dreh].map((g) => g * Math.PI / 180), o = biege(j, biegung), e = [[0.1, 0, 0], [0, -0.1, 0], [0, 0, 0.1]].map((v, i) => mul(sub(biege(add(j, v), biegung), o), i === 1 ? -10 : 10));
+  const G = (v) => add(add(mul(x, v[0]), mul(y, v[1])), mul(z, v[2])), T = (v) => G(e.map((s) => dot(s, v)));
+  return { becken, rumpf: frame(T(X), T(Y), T(Z), j, add(huefte, T(sub(j, o)))), biegung };
+}
+/** Kopf ueber dem Brustkorb. n: Nicken in Grad oder { nick, dreh (nach links), neige (zur linken Schulter), vor (nach vorn geschoben, Meter) } */
+function kopfLage(r, n) {
+  const { nick = 0, dreh = 0, neige = 0, vor = 0 } = typeof n === 'object' ? n : { nick: n };
+  let x = r.X, y = r.Y, z = r.Z;
+  if (dreh) { x = drehV(x, y, dreh); z = drehV(z, y, dreh); }
+  if (nick) { y = drehV(y, x, nick); z = drehV(z, x, nick); }
+  if (neige) [x, y, z] = [x, y, z].map((v) => drehV(v, r.Z, -neige));
+  return frame(x, y, z, J.hals, add(toWorld(r, J.hals), mul(r.Z, vor)));
+}
+/** Punkte und Richtungen am Brustkorb (im Stand gemessen) in der Welt. re: dieselben Stellen auf der rechten Seite (x positiv = rechts), Ergebnis wie armRe es braucht */
+export function amKoerper(f) {
+  const s = (v) => [-v[0], v[1], v[2]], p = (q) => toWorld(f, q), v = (q) => add(add(mul(f.X, q[0]), mul(f.Y, q[1])), mul(f.Z, q[2]));
+  return { p, v, re: { p: (q) => s(p(s(q))), v: (q) => s(v(s(q))) } };
 }
 /** Brustkorb bei gerundetem Ruecken: [Huefte, Neigung], mit denen amRumpf() Punkte an Brust und Schultern findet */
 export function brustkorb(huefte, grad, beuge) {
@@ -59,6 +85,10 @@ export function beine(hw, b) {
     const [o, u, p] = b.winkel, x = b.x || 0, seit = (g, w) => norm(add(dirDeg(g), [w, 0, 0]));
     const od = seit(o, x), ud = seit(u, b.xu ?? 0), knie = add(hw, mul(od, L.oberschenkel)), kn = add(knie, mul(ud, L.unterschenkel));
     return { ober: frameYZ(mul(od, -1), dirDeg(o + 90), J.huefte, hw), unter: frameYZ(mul(ud, -1), dirDeg(u + 90), J.knie, knie), fuss: frameYZ(dirDeg(u + 180 - p), dirDeg(u + 90 - p), J.knoechel, kn) };
+  }
+  if (b.ober) {
+    const od = norm(b.ober), ud = norm(b.unter), v = ortho(b.vorn || mul(ud, -1), od), vu = ortho(add(od, mul(v, 0.02)), ud), p = (b.streck || 0) * Math.PI / 180, knie = add(hw, mul(od, L.oberschenkel)), kn = add(knie, mul(ud, L.unterschenkel));
+    return { ober: frameYZ(mul(od, -1), v, J.huefte, hw), unter: frameYZ(mul(ud, -1), vu, J.knie, knie), fuss: frameYZ(add(mul(ud, -Math.cos(p)), mul(vu, Math.sin(p))), add(mul(vu, Math.cos(p)), mul(ud, Math.sin(p))), J.knoechel, kn) };
   }
   const k = ik(hw, b.knoechel, L.oberschenkel, L.unterschenkel, b.vorn), ende = k.end;
   return {

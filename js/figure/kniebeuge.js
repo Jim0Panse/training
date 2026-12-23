@@ -9,7 +9,7 @@ import { mitStange } from './frei.js';
 
 const O = { REST: 0.4, ablauf: senken, PLATZ: [1, 0] }, GRAD = 180 / Math.PI;
 /** Neigung des Rumpfs, bei der der Punkt (s, f) am Rumpf um d vor der Huefte steht: haelt die Last ueber dem Fuss */
-const neigung = (s, f, d) => Math.atan2(f, s) * GRAD + Math.acos(d / Math.hypot(s, f)) * GRAD;
+export const neigung = (s, f, d) => Math.atan2(f, s) * GRAD + Math.acos(d / Math.hypot(s, f)) * GRAD;
 /** Stelle der Langhantel am Ruecken und vorn auf den Schultern: s am Rumpf entlang, f nach vorn */
 export const NACKEN = { s: 0.555, f: -0.093 }, VORN = { s: 0.512, f: 0.108 };
 /** Beide Haende an der Stange auf dem Ruecken */

@@ -62,12 +62,15 @@ export function ik(a, c, l1, l2, pole) {
 
 // Wirbelsaeule: zwischen Beckenkamm (y0) und Rippenbogen (y1) biegt sich der Rumpf gleichmaessig, gemessen an der Linie z0 vor dem Rueckgrat
 export const BIEGE = { y0: 1.0, y1: 1.3, z0: -0.045 };
-/** Punkt am Rumpf (im Stand gemessen) bei gebeugtem Ruecken, vom Brustkorb aus gesehen. w: Beugung nach vorn (Bogenmass). render.js rechnet dasselbe je Ecke */
+/** Punkt am Rumpf (im Stand gemessen) bei gebogenem Ruecken, vom Brustkorb aus gesehen. w: Beugung nach vorn oder
+ *  [nach vorn, zur linken Seite, Brustkorb nach links gedreht], im Bogenmass. render.js rechnet dasselbe je Ecke */
 export function biege([x, y, z], w) {
-  const { y0, y1, z0 } = BIEGE, d = y1 - y, l = y1 - y0;
-  if (!w || d <= 0) return [x, y, z];
-  const f = w * Math.min(d, l) / l, r = l / w, s = Math.sin(f), c = Math.cos(f), e = Math.max(0, d - l), t = z - z0;
-  return [x, y1 - r * s - e * c + t * s, z0 + r * (1 - c) + e * s + t * c];
+  const { y0, y1, z0 } = BIEGE, d = y1 - y, l = y1 - y0, [vor, seit, dreh] = Array.isArray(w) ? w : [w, 0, 0], g = Math.hypot(vor, seit);
+  if (d <= 0 || (!g && !dreh)) return [x, y, z];
+  const teil = Math.min(d, l) / l, a = -dreh * teil, ca = Math.cos(a), sa = Math.sin(a), qx = x * ca + (z - z0) * sa, qz = (z - z0) * ca - x * sa;
+  if (g < 1e-5) return [qx, y, z0 + qz];
+  const f = g * teil, r = l / g, s = Math.sin(f), c = Math.cos(f), e = Math.max(0, d - l), ux = seit / g, uz = vor / g, t = qx * ux + qz * uz, neu = r * (1 - c) + e * s + t * c - t;
+  return [qx + ux * neu, y1 - r * s - e * c + t * s, z0 + qz + uz * neu];
 }
 /** Weicher Verlauf durch Stuetzpunkte [[k, Wert], ...] */
 export function folge(k, p) {
@@ -75,6 +78,32 @@ export function folge(k, p) {
   const m = (j) => { const a = p[Math.max(0, j - 1)], b = p[Math.min(p.length - 1, j + 1)]; return j === 0 || j === p.length - 1 ? (p[Math.min(p.length - 1, j + 1)][1] - p[Math.max(0, j - 1)][1]) / (b[0] - a[0]) : (b[1] - a[1]) / (b[0] - a[0]); };
   const [x0, v0] = p[i], [x1, v1] = p[i + 1], h = x1 - x0, t = clamp((k - x0) / h), q = t * t, c = q * t;
   return (2 * c - 3 * q + 1) * v0 + (c - 2 * q + t) * h * m(i) + (3 * q - 2 * c) * v1 + (c - q) * h * m(i + 1);
+}
+
+/** Wie folge(), aber ohne Ueberschwingen: an Umkehrpunkten und am Rand steht die Bewegung kurz, gleiche Werte halten an */
+export function ruhig(k, p) {
+  let i = 0; while (i < p.length - 2 && k > p[i + 1][0]) i++;
+  const s = (j) => (p[j + 1][1] - p[j][1]) / (p[j + 1][0] - p[j][0]), m = (j) => { if (j === 0 || j === p.length - 1) return 0; const a = s(j - 1), b = s(j); return a * b <= 0 ? 0 : 2 * a * b / (a + b); };
+  const [x0, v0] = p[i], [x1, v1] = p[i + 1], h = x1 - x0, t = clamp((k - x0) / h), q = t * t, c = q * t;
+  return (2 * c - 3 * q + 1) * v0 + (c - 2 * q + t) * h * m(i) + (3 * q - 2 * c) * v1 + (c - q) * h * m(i + 1);
+}
+/** Stufenweise: [[t, Wert], ...], zwischen zwei Punkten weich und ohne Ueberschwingen, gleiche Werte halten an */
+export function stufen(t, p) {
+  let i = 0; while (i < p.length - 2 && t > p[i + 1][0]) i++;
+  return mix(p[i][1], p[i + 1][1], smooth(p[i][0], p[i + 1][0], t));
+}
+/** Schluesselhaltungen: [[k, { ... }], ...], alle Zahlen darin laufen weich ineinander. Was fehlt, gilt aus der Haltung davor weiter */
+export function schluessel(liste) {
+  const ganz = (a, b) => (b && typeof b === 'object' && !Array.isArray(b) && a ? { ...a, ...b } : b), alle = [];
+  for (const [k, h] of liste) { const v = alle.length ? alle[alle.length - 1][1] : {}; alle.push([k, { ...v, ...Object.fromEntries(Object.entries(h).map(([n, w]) => [n, ganz(v[n], w)])) }]); }
+  const misch = (k, w) => {
+    const a = w[0][1];
+    if (typeof a === 'number') return ruhig(k, w);
+    if (Array.isArray(a)) return a.map((_, i) => misch(k, w.map(([q, v]) => [q, v[i]])));
+    if (a && typeof a === 'object') return Object.fromEntries(Object.keys(a).map((n) => [n, misch(k, w.map(([q, v]) => [q, v[n]]))]));
+    return a;
+  };
+  return (k) => misch(k, alle);
 }
 
 export function matMul(a, b) {
