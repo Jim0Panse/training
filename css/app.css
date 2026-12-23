@@ -875,6 +875,7 @@ html[data-theme="light"] {
 .exfig-stage { position: relative; aspect-ratio: 1; }
 .exfig-stage canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; opacity: 0; transition: opacity 300ms; }
 .exfig-stage.ready canvas { opacity: 1; }
+.exfig-lines { transition: opacity 300ms; }
 .exfig-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; color: var(--text); }
 .exfig-lines path { fill: none; stroke: currentColor; stroke-width: 1.25; opacity: .7; }
 .exfig-lines circle { fill: currentColor; }

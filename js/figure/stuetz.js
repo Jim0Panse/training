@@ -1,9 +1,10 @@
 // Liegestuetze: der gerade Koerper dreht sich um die Zehenballen oder die Knie, die Haende bleiben liegen.
-import { add, mul, sub, dirDeg, mix, dot } from './mathe.js';
+import { add, mul, dirDeg, mix, norm, schluessel } from './mathe.js';
 import { Mesh } from './formen.js';
 import { L } from './koerper.js';
-import { figur, ballen, RUMPF, Y, Z } from './haltung.js';
-import { querbank, matte, MATTE } from './geraete.js';
+import { figur, ballen, RUMPF, Y } from './haltung.js';
+import { querbank, matte, MATTE, SCHEIBE, liegescheibe } from './geraete.js';
+import { eigenerTakt } from './uebung.js';
 
 const HAND_X = 0.29;
 const OBEN = 0.495, UNTEN = 0.185;              // Schulter ueber der Handflaeche
@@ -17,8 +18,9 @@ export function stuetz({ haende = MATTE, fuesse = MATTE, knie = false, blatt = f
   const wOben = winkel(haende + OBEN), wUnten = winkel(haende + tief);
   const mitte = -l * Math.cos(wOben * Math.PI / 180) * 0.5, z0 = mitte;   // Koerper mittig auf die Buehne
   const handZ = z0 + l * Math.cos(wOben * Math.PI / 180) - 0.02;
-  const pose = (k) => {
-    const w = winkel(haende + (blatt ? mix(0.472, 0.522, k) : mix(OBEN, tief, k))), d = dirDeg(w), fuss = add(dreh, [0, 0, z0]), H = add(fuss, mul(d, knie ? L.oberschenkel : bein));
+  // Haltung zur Hoehe der Schulter, die Arme gibt der Aufrufer an
+  const stelle = (h, arm) => {
+    const w = winkel(h), d = dirDeg(w), fuss = add(dreh, [0, 0, z0]), H = add(fuss, mul(d, knie ? L.oberschenkel : bein));
     let b;
     if (knie) b = { winkel: [w + 180, 118, 25] };
     else {
@@ -27,18 +29,43 @@ export function stuetz({ haende = MATTE, fuesse = MATTE, knie = false, blatt = f
       // Huefte so, dass sie genau auf der Linie Knoechel - Schulter liegt
       H[1] += f.knoechel[1] - fuss[1]; H[2] += f.knoechel[2] - fuss[2];
     }
-    return figur({ huefte: H, rumpf: w, kopf: -8, bein: b, arm: { ort: [handX, haende + 0.021, handZ], oben: Y, finger, pol, ...(blatt ? { schulter: [0, 0, mix(-0.022, 0.026, k)] } : {}) } });
+    return figur({ huefte: H, rumpf: w, kopf: -8, bein: b, arm });
   };
+  const pose = (k) => stelle(haende + (blatt ? mix(0.472, 0.522, k) : mix(OBEN, tief, k)), { ort: [handX, haende + 0.021, handZ], oben: Y, finger, pol, ...(blatt ? { schulter: [0, 0, mix(-0.022, 0.026, k)] } : {}) });
   const erhoeht = haende > 0.2 ? handZ + 0.035 : fuesse > 0.2 ? z0 - 0.03 : null;
   return {
-    pose, REST: 0.6,
+    stelle, handZ, pose, REST: 0.6,
     bewegt: () => [],
-    geraet: () => {
+    geraet: (mehr) => {
       const m = new Mesh();
+      if (mehr) mehr(m);
       matte(m, haende > 0.2 ? z0 - 0.22 : fuesse > 0.2 ? handZ - 0.75 : z0 - (knie ? 0.35 : 0.22), haende > 0.2 ? handZ - 0.25 : handZ + 0.32, 0.4);
       if (erhoeht !== null) querbank(m, erhoeht);
       return { fest: m.done(), teile: [] };
     },
     KAMERA: { az: 40, el: 7, ziel: [0, 0.38, 0.05], breite: 2.1, hoehe: 1.3, ...kamera },
   };
+}
+
+/** Liegestuetze mit Abheben. liste: [[Zeit, { h: Schulter ueber der Matte, x, y: Handgelenk, q: 0 = Hand liegt auf, 1 = Handflaeche zur Mitte }], ...] */
+function explosiv(liste, takt, scheiben = [], kamera = {}) {
+  const s = stuetz({}), bei = schluessel(liste);
+  return {
+    ...eigenerTakt(takt), bewegt: () => [], REST: -1, KAMERA: { ...s.KAMERA, ziel: [0, 0.44, 0.05], hoehe: 1.45, ...kamera },
+    pose: (t) => { if (t < 0) return s.pose(s.REST); const v = bei(t); return s.stelle(MATTE + v.h, { ort: [v.x, MATTE + 0.021 + v.y, s.handZ - 0.05 * v.q], oben: norm([v.q, 1.001 - v.q, 0]), finger: [-0.12, 0.12 * v.q, 1], pol: [0.75, 0.25, -0.8] }); },
+    geraet: () => s.geraet((m) => { for (const x of scheiben) liegescheibe(m, x, s.handZ + 0.07); }),
+  };
+}
+/** In der Luft einmal klatschen */
+export function klatschen() {
+  const AUF = { x: HAND_X, y: 0, q: 0 };
+  return explosiv([[0, { h: 0.19, ...AUF }], [0.3, { h: 0.515, ...AUF }], [0.38, { h: 0.6, ...AUF, y: 0.05 }], [0.58, { h: 0.71, x: 0.021, y: 0.36, q: 1 }], [0.8, { h: 0.55, ...AUF, y: 0.05 }], [0.88, { h: 0.47, ...AUF }], [1.4, { h: 0.2 }], [1.7, { h: 0.19 }]],
+    { T: 1.7, luft: [[0, 1], [0.6, 0.1], [0.9, 0.2], [1.7, 1]], last: [[0, 1], [0.28, 1], [0.55, 0.45], [0.95, 0.85], [1.7, 1]], phasen: [[0, 'hoch'], [0.84, 'ab']] });
+}
+/** Vom Boden auf zwei Hantelscheiben und wieder herunter */
+export function aufScheiben() {
+  const X0 = 0.2, X1 = 0.43, H = SCHEIBE - MATTE, D = 1.75, halb = (t, x, y, x2, y2) => [[t, { h: 0.2 + y, x, y, q: 0 }], [t + 0.32, { h: 0.5 + y, x, y }], [t + 0.42, { h: 0.57 + y, y: y + 0.04 }], [t + 0.56, { h: 0.61, x: (x + x2) / 2, y: 0.17 }], [t + 0.72, { h: 0.53 + y2, x: x2, y: y2 + 0.03 }], [t + 0.8, { h: 0.455 + y2, y: y2 }], [t + 1.4, { h: 0.205 + y2 }]];
+  const zwei = (l) => [...l, ...l.slice(1).map(([t, v]) => [t + D, v])];
+  return explosiv([...halb(0, X0, 0, X1, H), ...halb(D, X1, H, X0, 0), [2 * D, { h: 0.2 }]],
+    { T: 2 * D, luft: zwei([[0, 1], [0.6, 0.1], [0.9, 0.2], [D, 1]]), last: zwei([[0, 1], [0.3, 1], [0.56, 0.45], [0.9, 0.85], [D, 1]]), phasen: [[0, 'hoch'], [0.76, 'ab'], [D, 'hoch'], [D + 0.76, 'ab']] }, [0.44, -0.44], { az: 48, breite: 2.2 });
 }

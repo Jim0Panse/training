@@ -64,13 +64,14 @@ export function halten(t) {
   return { t, k, act: [a, a, a * 0.7], kurz: [0.7, 0.7, 0.7], luft: k, phase: t < 2.3 ? 'ab' : 'hoch', anteil: t / DAUER };
 }
 
-/** Takt aus Stuetzpunkten [[t, Wert], ...]: k = Bewegung (fehlt es, ist k die Zeit), luft = Atem, last = Anspannung, phasen = [[Beginn, Name], ...] */
-export function eigenerTakt({ T, k, luft, last, phasen }) {
+/** Takt aus Stuetzpunkten [[t, Wert], ...]: k = Bewegung (fehlt es, ist k die Zeit), luft = Atem, last = Anspannung, phasen = [[Beginn, Name], ...],
+ *  schnitt = am Ende steht die Figur woanders als am Anfang: die Buehne blendet kurz aus (weg) */
+export function eigenerTakt({ T, k, luft, last, phasen, schnitt }) {
   const ablauf = (t) => {
     t = ((t % T) + T) % T;
     const a = stufen(t, last); let phase = phasen[0][1];
     for (const [ab, name] of phasen) if (t >= ab) phase = name;
-    return { t, k: k ? stufen(t, k) : t, act: [a, a, a * 0.7], kurz: [a * 0.7, a * 0.7, a * 0.7], luft: stufen(t, luft), phase, anteil: t / T };
+    return { t, k: k ? stufen(t, k) : t, act: [a, a, a * 0.7], kurz: [a * 0.7, a * 0.7, a * 0.7], luft: stufen(t, luft), phase, anteil: t / T, ...(schnitt && t > T - 0.32 ? { weg: true } : {}) };
   };
   return { ablauf, DAUER: T };
 }

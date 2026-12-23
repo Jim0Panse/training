@@ -37,12 +37,22 @@ for (const id of [
   'band-pass-through', 'arm-circles', 'wall-slides', 'schulterblatt-liegestuetze', 'schulter-cars', 'handgelenk-beuger', 'handgelenk-strecker', 'handgelenk-kreisen', 'katze-kuh', 'kindhaltung',
   'kobra', 'nadel-einfaedeln', 'open-book', 'bws-strecken-rolle', 'drehung-liegend', 'drehung-sitzend', 'seitneigung', 'knie-zur-brust', 'hip-flexor-stretch', 'couch-stretch',
   'taube', 'figure-four-stretch', 'neunzig-neunzig-dehnung', 'neunzig-neunzig-wechsel', 'butterfly-stretch', 'frosch-dehnung', 'happy-baby', 'worlds-greatest-stretch', 'tiefe-hocke', 'huefte-cars',
+  'hueftkreisen-vierfuessler', 'leg-swings', 'beinpendel-seitlich', 'cossack-squat', 'adduktoren-rockback', 'graetsche-sitzend',
+  'beinbeugerdehnung-stehend', 'vorbeuge-sitzend', 'beinrueckseite-band', 'jefferson-curl', 'quad-stretch', 'quad-dehnung-seitenlage', 'oberschenkel-aussen',
+  'wall-calf-stretch', 'wadendehnung-gebeugt', 'knie-zur-wand', 'fuss-kreisen', 'fuss-sohle', 'herabschauender-hund', 'inchworm',
+  'box-jumps', 'box-jumps-sitzend', 'box-jumps-seitlich', 'box-jumps-einbeinig', 'drop-jumps', 'box-landung', 'strecksprung', 'squat-jumps', 'hocksprung',
+  'weitsprung', 'weitsprung-serie', 'weitsprung-einbeinig', 'dreifachsprung-einbeinig', 'jump-lunges', 'skatersprung', 'liniensprung-seitlich',
+  'huerdensprung', 'huerdensprung-seitlich', 'pogo-jumps', 'pogo-jumps-einbeinig', 'sprunglauf', 'hopserlauf', 'drehsprung-180', 'step-up-jumps',
+  'split-step-antritt', 'squat-jumps-kh', 'hexbar-jumps', 'burpee-weitsprung', 'klatsch-liegestuetze', 'plyo-pushup-plates',
+  'medball-brustpass', 'medball-ueberkopfwurf', 'medball-slam', 'medball-rotationswurf', 'medball-rueckwaertswurf',
+  'laufband', 'laufband-berg', 'laufband-intervalle', 'laufen', 'gehen',
 ]) MODULES[id] = `uebungen/${id}`;
 const laden = async (id) => { const m = await import(`../figure/${MODULES[id]}.js`); return m.default || m; };
 // Uebungen, die viele auf verschiedene Weise machen: je Weg eine Animation aus MODULES, der Nutzer waehlt oben
 const VARIANTEN = {
   'calf-raise': [['wadenheben-stehend', 'Stehend'], ['wadenheben-presse', 'Beinpresse']],
   'wrist-stretch': [['handgelenk-beuger', 'Beuger'], ['handgelenk-strecker', 'Strecker'], ['handgelenk-kreisen', 'Kreisen']],
+  'ankle-circles': [['fuss-kreisen', 'Kreisen'], ['fuss-sohle', 'Fußsohle']],
 };
 
 // haupt/neben: arbeitender Muskel, ruhe: derselbe fast entspannt. geraet: Rahmen, Stahl, Polster, Platte, Gewicht, Gummi, Nabe
@@ -137,6 +147,7 @@ function figure(id) {
     const st = U.ablauf(s.t);
     stageGL.az = U.KAMERA.az + s.turn + (s.turn ? 0 : Math.sin(s.time * 0.42) * U.KAMERA.schwenk);
     stageGL.el = s.tilt ?? U.KAMERA.el;
+    canvas.style.opacity = svg.style.opacity = st.weg && s.run ? 0 : ''; // Schnitt zwischen Ende und Anfang, die Blende steht im CSS
     const r = stageGL.zeichne(st, palette());
     if (!r) return;
     if (st.phase !== s.phase) showPhase(st.phase);

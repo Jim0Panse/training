@@ -308,3 +308,54 @@ export function tuerrahmen(m, z, halb) {
 }
 /** Gummiband als Einheitszylinder zwischen zwei Haenden */
 export function gummiband() { const m = new Mesh(); m.lathe([0, 0, 0], Y, [[0, 0.0085], [1, 0.0085]], 5, 14); return m; }
+
+// ---------- Spruenge, Wuerfe, Laufen ----------
+/** Markierung auf dem Boden, quer zum Sportler. Ursprung in der Mitte am Boden; bodenlinien() laesst mehrere davon vorbeiziehen */
+export function bodenlinie(halb = 0.42) { const m = new Mesh(); m.box([0, 0.0025, 0], [halb, 0.0025, 0.014], 0.002, [X, Y, Z], 3); return m; }
+/** Huerde quer zum Sportler, Mitte am Boden bei z = 0 */
+export const HUERDE = 0.36;
+export function huerde() {
+  const m = new Mesh();
+  m.cyl([-0.36, HUERDE, 0], [0.36, HUERDE, 0], 0.0135, 1);
+  for (const s of SEITEN) { m.cyl([0.35 * s, 0.02, 0], [0.35 * s, HUERDE + 0.012, 0], 0.0135, 0); m.cyl([0.35 * s, 0.014, -0.15], [0.35 * s, 0.014, 0.15], 0.0135, 0); }
+  return m;
+}
+/** Medizinball um den Ursprung */
+export const MEDBALL = 0.125;
+export function medizinball() {
+  const m = new Mesh(), prof = [], n = 48;
+  for (let i = 0; i <= n; i++) { const w = i / n * Math.PI, r = MEDBALL - (Math.abs(i - n / 2) < 1 ? 0.004 : 0); prof.push([-r * Math.cos(w), r * Math.sin(w)]); }
+  m.lathe([0, 0, 0], X, prof, 4, 48);
+  for (const s of SEITEN) m.lathe([0.088 * s, 0, 0], X, [[-0.007, 0.0885], [-0.007, 0.0945], [0.007, 0.0945], [0.007, 0.0885]], 5, 40);
+  return m;
+}
+/** Hantelscheibe, flach auf dem Boden: Dicke SCHEIBE */
+export const SCHEIBE = 0.045;
+export function liegescheibe(m, x, z) { m.plate([x, SCHEIBE / 2, z], Y, 0.185, SCHEIBE, 4, 6); }
+/** Laufband: die Laufflaeche liegt in Hoehe BAND laengs z, vorn um steigung Grad angehoben (Drehpunkt hinten) */
+export const BAND = 0.16, BAND_LANG = 0.8;
+/** Lage der Laufflaeche: Matrix fuer alles, was auf dem ebenen Band bei [x, BAND + y, z] liegt */
+export function bandlage(steigung = 0) {
+  const w = steigung * Math.PI / 180, c = Math.cos(w), s = Math.sin(w), py = BAND, pz = -BAND_LANG;
+  return [1, 0, 0, 0, 0, c, -s, 0, 0, s, c, 0, 0, py - py * c - pz * s, pz + py * s - pz * c, 1];
+}
+export function laufband(m, steigung = 0) {
+  const M = bandlage(steigung), vorn = 0.86, yv = M[5] * BAND + M[9] * vorn + M[13], zv = M[6] * BAND + M[10] * vorn + M[14];
+  m.versetzt(M, () => {
+    m.box([0, BAND - 0.012, 0], [0.25, 0.012, BAND_LANG + 0.02], 0.008, [X, Y, Z], 5);
+    m.box([0, BAND - 0.07, 0], [0.24, 0.04, BAND_LANG - 0.02], 0.01, [X, Y, Z], 0);
+    for (const s of SEITEN) m.box([0.31 * s, BAND - 0.035, 0], [0.06, 0.045, 0.88], 0.016, [X, Y, Z], 0);
+    m.cyl([-0.25, BAND - 0.03, -0.84], [0.25, BAND - 0.03, -0.84], 0.028, 1);
+    m.box([0, BAND - 0.02, vorn + 0.05], [0.37, 0.075, 0.12], 0.03, [X, Y, Z], 0);
+  });
+  const schraeg = [X, [0, 0.944, 0.33], [0, -0.33, 0.944]];
+  for (const s of SEITEN) {
+    const x = 0.35 * s;
+    m.beam([x, yv - 0.05, zv - 0.02], [x, yv + 0.98, zv - 0.06], 0.024, 0);
+    m.cyl([x, yv + 0.82, zv - 0.05], [x, yv + 0.8, zv - 0.44], 0.018, 5);
+    m.box([0.33 * s, 0.03, -0.72], [0.035, 0.03, 0.05], 0.006, [X, Y, Z], 5);
+    m.box([0.33 * s, (yv - 0.08) / 2, zv - 0.06], [0.035, (yv - 0.08) / 2, 0.05], 0.006, [X, Y, Z], 5);
+  }
+  m.box([0, yv + 1.02, zv - 0.05], [0.375, 0.09, 0.028], 0.02, schraeg, 0);
+  m.box([0, yv + 1.03, zv - 0.082], [0.2, 0.06, 0.004], 0.003, schraeg, 3);
+}
