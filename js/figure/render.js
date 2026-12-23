@@ -1,12 +1,20 @@
 // WebGL-2-Zeichner fuer die Uebungsfigur: Figur mit Muskelrelief und Geraet in weichem Studiolicht.
-import { matMul, lookAt, persp, orthoM, project, delta, halb, mirrorM, toWorld, add, mul, norm } from './mathe.js';
+import { matMul, lookAt, persp, orthoM, project, delta, halb, mirrorM, toWorld, add, mul, norm, biege, BIEGE } from './mathe.js';
+import { an } from './haltung.js';
 
 const HEAD = '#version 300 es\nprecision highp float;precision highp int;precision highp sampler2DShadow;\n';
 const VS_KOERPER = `${HEAD}
 layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec3 aW;layout(location=3) in float aS;
 layout(location=4) in vec3 aF;layout(location=5) in vec3 aE;layout(location=6) in vec4 aA;
-uniform mat4 uVP,uL,uR,uK,uB[6],uZ[2],uA[10];uniform vec3 uKurz; // uR: Rumpf, uK: Kopf, uB: Beine, uZ: Zehen, uA: je Arm Schulter, Oberarm, Ellbogen, Unterarm, Hand
+uniform mat4 uVP,uL,uR,uK,uB[6],uZ[2],uA[10];uniform vec3 uKurz,uBiege;uniform mat4 uQ,uQi;uniform float uBeuge; // uBeuge: Ruecken gerundet, uQ: Welt -> Rumpf in der Ruhehaltung, uR: Rumpf, uK: Kopf, uB: Beine, uZ: Zehen, uA: je Arm Schulter, Oberarm, Ellbogen, Unterarm, Hand
 out vec3 vP,vN,vF;out vec2 vE;out vec4 vL;invariant gl_Position;
+// Wirbelsaeule wie biege() in mathe.js, dreht die Normale mit
+vec3 biege(vec3 p,inout vec3 n){
+  float d=uBiege.y-p.y,l=uBiege.y-uBiege.x;if(d<=0.)return p;
+  float f=uBeuge*min(d,l)/l,r=l/uBeuge,s=sin(f),c=cos(f),e=max(0.,d-l),t=p.z-uBiege.z;
+  n=vec3(n.x,n.y*c+n.z*s,n.z*c-n.y*s);
+  return vec3(p.x,uBiege.y-r*s-e*c+t*s,uBiege.z+r*(1.-c)+e*s+t*c);
+}
 void main(){
   vec3 m=smoothstep(vec3(0.),vec3(1.),aF);
   vec4 q=vec4(aP+aN*dot(m,uKurz),1.);            // arbeitende Muskeln schwellen an
@@ -20,6 +28,10 @@ void main(){
   if(aA.y>0.){T=T*(1.-h.y)+uA[a+2]*h.y;T=T*(1.-v.y)+uA[a+3]*v.y;T=T*(1.-aA.z)+uA[a+4]*aA.z;}
   vec4 w=T*q*r+M*q;
   vec3 n=mat3(T)*aN*r+mat3(M)*aN;
+  if(uBeuge!=0.){ // nur der Teil, der am Rumpf haengt
+    vec3 nb=mat3(uQ)*aN,pb=biege((uQ*q).xyz,nb);float a=r*(1.-aA.w)*(1.-h.x)*(1.-v.x)*(1.-h.y)*(1.-v.y);
+    w+=a*(uR*(uQi*vec4(pb,1.)-q));n+=a*(mat3(uR)*(mat3(uQi)*nb-aN));
+  }
   vP=w.xyz;vN=normalize(n);vF=aF;vE=aE.xy;vL=uL*vec4(vP+vN*.01,1.);gl_Position=uVP*vec4(vP,1.);
 }`;
 const VS_GERAET = `${HEAD}
@@ -76,6 +88,8 @@ void main(){float s=1.-schatten(vL,.012),d=length(vP.xz-vec2(0.,.2));vec2 e=vec2
   float nah=exp(-dot(e,e)*1.6)*.35,a=(s*(1.-nah)+nah)*uKraft*(1.-smoothstep(1.3,2.2,d));aus=vec4(uBoden*a,a);}`;
 const FS_TIEFE = `${HEAD}void main(){}`;
 
+/** Kehrt eine Matrix aus Drehung und Verschiebung um */
+const invers = (m) => { const t = [m[12], m[13], m[14]], s = (i) => -(m[i] * t[0] + m[i + 1] * t[1] + m[i + 2] * t[2]); return [m[0], m[4], m[8], 0, m[1], m[5], m[9], 0, m[2], m[6], m[10], 0, s(0), s(4), s(8), 1]; };
 const EINS = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 
@@ -164,7 +178,8 @@ export class Buehne {
     const p = this.d.pose(st.k), B = this.knochen(p), R = delta(this.d.ruhe.rumpf, p.rumpf), N = delta(this.d.ruhe.kopf, p.kopf), A = this.arme(p, R), zeh = (q) => delta(this.d.ruhe.zehen || this.d.ruhe.fuss, q.zehen || q.fuss), z = zeh(p), Z = new Float32Array([...z, ...mirrorM(p.re ? zeh(p.re) : z)]), T = this.d.bewegt(st.k);
     const bulge = st.act.map((a, i) => 0.005 * st.kurz[i] + 0.003 * a);
 
-    const setK = (P, vp) => { gl.useProgram(P.p); const u = P.u; gl.uniformMatrix4fv(u.uVP, false, vp); if (u.uL) gl.uniformMatrix4fv(u.uL, false, LM); gl.uniformMatrix4fv(u.uB, false, B); gl.uniformMatrix4fv(u.uR, false, R); gl.uniformMatrix4fv(u.uK, false, N); gl.uniformMatrix4fv(u.uA, false, A); gl.uniformMatrix4fv(u.uZ, false, Z); gl.uniform3fv(u.uKurz, bulge); };
+    const Q = an(this.d.ruhe.rumpf), Qi = invers(Q), beuge = (p.beuge || 0) * Math.PI / 180;
+    const setK = (P, vp) => { gl.useProgram(P.p); const u = P.u; gl.uniformMatrix4fv(u.uVP, false, vp); if (u.uL) gl.uniformMatrix4fv(u.uL, false, LM); gl.uniformMatrix4fv(u.uB, false, B); gl.uniformMatrix4fv(u.uR, false, R); gl.uniformMatrix4fv(u.uK, false, N); gl.uniformMatrix4fv(u.uA, false, A); gl.uniformMatrix4fv(u.uZ, false, Z); gl.uniform3fv(u.uKurz, bulge); gl.uniform1f(u.uBeuge, beuge); if (beuge) { gl.uniform3f(u.uBiege, BIEGE.y0, BIEGE.y1, BIEGE.z0); gl.uniformMatrix4fv(u.uQ, false, Qi); gl.uniformMatrix4fv(u.uQi, false, Q); } };
     const setG = (P, vp) => { gl.useProgram(P.p); const u = P.u; gl.uniformMatrix4fv(u.uVP, false, vp); if (u.uL) gl.uniformMatrix4fv(u.uL, false, LM); };
     const licht = (P) => { const u = P.u; gl.uniform1i(u.uSch, 0); if (u.uSonne) gl.uniform3fv(u.uSonne, sonne); if (u.uAuge) gl.uniform3fv(u.uAuge, auge); };
     const f3 = (l, h) => l && gl.uniform3fv(l, hex(h));
@@ -197,6 +212,6 @@ export class Buehne {
     gl.enable(gl.BLEND); setK(this.pK, VP); farbenK(true); drawK(); gl.disable(gl.BLEND);
     gl.disable(gl.STENCIL_TEST); gl.depthFunc(gl.LESS); gl.disable(gl.CULL_FACE); gl.bindVertexArray(null);
     const ort = (q) => { const [x, y] = project(VP, q); return [(x * 0.5 + 0.5) * c.clientWidth, (0.5 - y * 0.5) * c.clientHeight]; };
-    return { knochenpunkt: (b, q, rechts) => { const w = toWorld((rechts && p.re?.[b]) || p[b], q); return ort(rechts ? [-w[0], w[1], w[2]] : w); } };
+    return { knochenpunkt: (b, q, rechts) => { const w = toWorld((rechts && p.re?.[b]) || p[b], b === 'rumpf' ? biege(q, beuge) : q); return ort(rechts ? [-w[0], w[1], w[2]] : w); } };
   }
 }

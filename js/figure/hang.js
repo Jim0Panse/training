@@ -5,7 +5,7 @@ import { L } from './koerper.js';
 import { block, KOPF, schiebe, DAUER } from './maschine.js';
 import { figur, amRumpf, strecke, X, Y, Z } from './haltung.js';
 import { ziehen, senken } from './uebung.js';
-import { klimmzugstange, dipbarren, stange, holm, seil, rolle, STANGE, HOLM, HOLM_X, NEUTRAL_X } from './geraete.js';
+import { klimmzugstange, dipbarren, stange, holm, seil, rolle, kasten, STANGE, HOLM, HOLM_X, NEUTRAL_X } from './geraete.js';
 
 const TZ = 0.78, OBEN = 2.36;  // Turm der Maschine vor dem Sportler
 const GRIFFE = {
@@ -15,6 +15,7 @@ const GRIFFE = {
 };
 // Huefte und Neigung des Rumpfs zu k (0 = Arme lang, 1 = oben an der Stange)
 const zug = (g) => (k) => ({ huefte: [0, mix(g.tief, 1.56, k), g.z + mix(0.0, -0.13, k)], rumpf: mix(90, 99, k), kopf: mix(-4, -10, k) });
+const aufrecht = (k) => ({ huefte: [0, mix(1.265, 1.04, k), mix(-0.055, 0.035, k)], rumpf: mix(88, 79, k), kopf: mix(-2, -6, k) }); // Trizeps-Dips: der Oberkoerper bleibt senkrecht
 const stuetzen = (k) => ({ huefte: [0, mix(1.285, 1.04, k), mix(-0.09, -0.02, k)], rumpf: mix(81, 66, k), kopf: mix(-4, -12, k) }); // 0 = oben gestuetzt
 
 function maschine(knie, hub) {
@@ -45,8 +46,8 @@ function maschine(knie, hub) {
 }
 
 /** art: klimmzug oder dips, griff: ober, unter, neutral. hilfe: an der Maschine mit Kniepolster */
-export function hang({ art = 'klimmzug', griff = 'ober', hilfe = false, negativ = false, kamera = {} }) {
-  const dips = art === 'dips', g = dips ? { x: HOLM_X, z: 0, achse: [0, 0, 1], pol: [0.35, 0.1, -1] } : GRIFFE[griff], lage = dips ? stuetzen : zug(g);
+export function hang({ art = 'klimmzug', griff = 'ober', hilfe = false, negativ = false, trizeps = false, kamera = {} }) {
+  const dips = art === 'dips', g = dips ? { x: HOLM_X, z: 0, achse: [0, 0, 1], pol: [0.35, 0.1, -1] } : GRIFFE[griff], lage = trizeps ? aufrecht : dips ? stuetzen : zug(g);
   const arm = { griff: [g.x, dips ? HOLM : STANGE, g.z], achse: g.achse, pol: g.pol, fest: true };
   const frei = { winkel: dips ? [-82, -168, 30] : [-84, -158, 35] }, kniend = { winkel: [-88, -176, 55] };
   let pose = (k) => figur({ ...lage(k), bein: hilfe ? kniend : frei, arm });
@@ -85,8 +86,7 @@ function negativer(o, lage, arm, frei) {
     ...o, pose, ablauf, DAUER: T, bewegt: () => [],
     geraet: () => {
       const m = new Mesh(); klimmzugstange(m);
-      m.box([0, KASTEN / 2, 0.16], [0.27, KASTEN / 2, 0.2], 0.012, [X, Y, Z], 0);
-      m.box([0, KASTEN - 0.006, 0.16], [0.25, 0.008, 0.18], 0.004, [X, Y, Z], 5);
+      kasten(m, KASTEN, 0.16);
       return { fest: m.done(), teile: [] };
     },
   };

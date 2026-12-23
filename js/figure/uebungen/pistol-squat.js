@@ -1,0 +1,23 @@
+import { uebung } from '../uebung.js';
+import { pistol } from '../kniebeuge.js';
+
+export default uebung(pistol(), {
+  haupt: ['quadrizeps', 'gesaess'], neben: ['adduktoren', 'beinbeuger'], geraet: 'Ohne Gerät',
+  phasen: {
+    hoch: ['Aufstehen', 'Ausatmen', 'Ein Bein drückt dich allein wieder nach oben.'],
+    ab: ['Beugen', 'Einatmen', 'Geh auf einem Bein tief in die Hocke, das andere bleibt gestreckt vor dir.'],
+  },
+  ausfuehrung: [
+    'Stell dich auf ein Bein und heb das andere gestreckt nach vorn.',
+    'Streck die Arme als Gegengewicht nach vorn.',
+    'Atme ein und geh langsam nach unten, die Ferse bleibt am Boden.',
+    'Atme aus und drück dich wieder hoch.',
+    'Mach alle Wiederholungen auf einer Seite, dann wechselst du.',
+  ],
+  achten: [
+    'Das Knie zeigt in Richtung der Zehen.',
+    'Die Ferse des Standbeins bleibt am Boden.',
+    'Halt dich am Anfang fest oder setz dich auf eine Bank.',
+    'Geh nur so tief, wie du die Bewegung bremsen kannst.',
+  ],
+});

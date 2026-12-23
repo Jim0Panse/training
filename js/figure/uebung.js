@@ -19,11 +19,15 @@ const PUNKTE = {
   quadrizeps: ['Quadrizeps', 'ober', [0.12, 0.72, 0.075]],
   bauch_oben: ['Obere Bauchmuskeln', 'rumpf', [0.04, 1.22, 0.1]],
   bauch_unten: ['Untere Bauchmuskeln', 'rumpf', [0.04, 1.04, 0.1]],
+  seitl_bauch: ['Seitliche Bauchmuskeln', 'rumpf', [0.135, 1.1, 0.045]],
+  adduktoren: ['Adduktoren', 'ober', [0.045, 0.78, 0.05]],
+  waden: ['Waden', 'unter', [0.125, 0.4, -0.055]],
+  schienbein: ['Schienbein', 'unter', [0.118, 0.36, 0.04]], // in der App keine eigene Gruppe, zaehlt dort zu den Waden
 };
 function muskeln(haupt, neben, platz = 1) {
   const eintrag = (id, art, platz) => ({ name: PUNKTE[id][0], art, b: PUNKTE[id][1], p: PUNKTE[id][2], ...(platz === undefined ? {} : { platz }) });
   return {
-    ZIELE: [haupt[0], haupt[1] || '-', neben.join('+') || '-'],
+    ZIELE: [haupt[0], haupt.slice(1).join('+') || '-', neben.join('+') || '-'],
     // Ein einzelner Hauptmuskel steht unten links (platz 1) oder oben rechts (platz 0), wo die Linie kuerzer ist; zwei stehen oben rechts und unten links, mit platz [1, 0] umgekehrt
     MUSKELN: [...haupt.map((id, i) => eintrag(id, 'Hauptmuskel', Array.isArray(platz) ? platz[i] : haupt.length === 1 ? platz : i)), ...neben.map((id) => eintrag(id, 'Nebenmuskel'))],
   };

@@ -19,12 +19,12 @@ export const frame = (X, Y, Z, j, o) => ({ X, Y, Z, j, o });
 export const frameYZ = (Y, front, j, o) => { const y = norm(Y), z = ortho(front, y); return frame(cross(y, z), y, z, j, o); };
 export const toWorld = (f, p) => { const q = sub(p, f.j); return add(f.o, add(add(mul(f.X, q[0]), mul(f.Y, q[1])), mul(f.Z, q[2]))); };
 export const toBone = (f, p) => { const q = sub(p, f.o); return [dot(q, f.X) + f.j[0], dot(q, f.Y) + f.j[1], dot(q, f.Z) + f.j[2]]; };
-/** Matrix (spaltenweise), die einen Punkt der Ruhepose a in die Pose b bringt */
+/** Matrix (spaltenweise), die einen Punkt der Ruhepose a in die Pose b bringt. a und b duerfen verschiedene Drehpunkte haben (Fuss am Knoechel oder am Ballen) */
 export function delta(a, b) {
   const c = [];
   for (let i = 0; i < 3; i++) c.push(add(add(mul(b.X, a.X[i]), mul(b.Y, a.Y[i])), mul(b.Z, a.Z[i])));
   const R = (p) => add(add(mul(c[0], p[0]), mul(c[1], p[1])), mul(c[2], p[2]));
-  const t = sub(b.o, R(a.o));
+  const t = sub(a.j.every((v, i) => v === b.j[i]) ? b.o : toWorld(b, a.j), R(a.o));
   return [...c[0], 0, ...c[1], 0, ...c[2], 0, ...t, 1];
 }
 /** Drehung einer Matrix als Quaternion [x, y, z, w] */
@@ -58,6 +58,23 @@ export function ik(a, c, l1, l2, pole) {
   const x = (d * d + l1 * l1 - l2 * l2) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - x * x));
   const p = ortho(pole, dir);
   return { mid: add(a, add(mul(dir, x), mul(p, h))), bend: p, end: add(a, mul(dir, d)) };
+}
+
+// Wirbelsaeule: zwischen Beckenkamm (y0) und Rippenbogen (y1) biegt sich der Rumpf gleichmaessig, gemessen an der Linie z0 vor dem Rueckgrat
+export const BIEGE = { y0: 1.0, y1: 1.3, z0: -0.045 };
+/** Punkt am Rumpf (im Stand gemessen) bei gebeugtem Ruecken, vom Brustkorb aus gesehen. w: Beugung nach vorn (Bogenmass). render.js rechnet dasselbe je Ecke */
+export function biege([x, y, z], w) {
+  const { y0, y1, z0 } = BIEGE, d = y1 - y, l = y1 - y0;
+  if (!w || d <= 0) return [x, y, z];
+  const f = w * Math.min(d, l) / l, r = l / w, s = Math.sin(f), c = Math.cos(f), e = Math.max(0, d - l), t = z - z0;
+  return [x, y1 - r * s - e * c + t * s, z0 + r * (1 - c) + e * s + t * c];
+}
+/** Weicher Verlauf durch Stuetzpunkte [[k, Wert], ...] */
+export function folge(k, p) {
+  let i = 0; while (i < p.length - 2 && k > p[i + 1][0]) i++;
+  const m = (j) => { const a = p[Math.max(0, j - 1)], b = p[Math.min(p.length - 1, j + 1)]; return j === 0 || j === p.length - 1 ? (p[Math.min(p.length - 1, j + 1)][1] - p[Math.max(0, j - 1)][1]) / (b[0] - a[0]) : (b[1] - a[1]) / (b[0] - a[0]); };
+  const [x0, v0] = p[i], [x1, v1] = p[i + 1], h = x1 - x0, t = clamp((k - x0) / h), q = t * t, c = q * t;
+  return (2 * c - 3 * q + 1) * v0 + (c - 2 * q + t) * h * m(i) + (3 * q - 2 * c) * v1 + (c - q) * h * m(i + 1);
 }
 
 export function matMul(a, b) {

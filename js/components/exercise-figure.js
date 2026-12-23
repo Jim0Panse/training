@@ -25,6 +25,12 @@ for (const id of [
   'seitheben-kabel', 'seitheben-maschine', 'frontheben-kh', 'frontheben-kabel', 'reverse-butterfly', 'seitheben-vorgebeugt', 'face-pulls', 'rudern-aufrecht', 'aussenrotation-kabel', 'innenrotation-kabel',
   'langhantel-curls', 'sz-curls', 'bizepscurls', 'hammercurls', 'schraegbank-curls', 'konzentrationscurls', 'scottcurls-sz', 'scottcurls-maschine', 'bizepscurls-kabel', 'hammercurls-seil',
   'spider-curls', 'bayesian-curls', 'reverse-curls', 'zottman-curls', 'handgelenkcurls', 'handgelenkcurls-umgekehrt', 'aushaengen', 'plate-pinch', 'trizeps-pressdown-seil', 'trizeps-pressdown',
+  'trizeps-pressdown-einarmig', 'overhead-trizeps', 'overhead-trizeps-kh', 'sz-stirndruecken', 'bankdruecken-eng', 'dips-trizeps', 'bank-dips', 'trizeps-kickback', 'liegestuetze-eng', 'trizepsmaschine',
+  'kniebeuge', 'frontkniebeuge', 'goblet-squat', 'kniebeuge-multipresse', 'beinpresse-einbeinig', 'kniebeuge-ohne-gewicht', 'box-kniebeuge', 'bulgarian-split-squats',
+  'ausfallschritte-gehend', 'ausfallschritte-rueckwaerts', 'ausfallschritte-seitlich', 'step-ups', 'pistol-squat', 'wandsitz', 'leg-extension-einbeinig', 'leg-curl-liegend',
+  'nordic-curls', 'leg-curl-ball', 'kreuzheben', 'kreuzheben-sumo', 'kreuzheben-trapbar', 'rdl', 'rdl-kh', 'rdl-einbeinig', 'good-mornings', 'hip-thrust',
+  'hip-thrust-maschine', 'beckenheben', 'beckenheben-einbeinig', 'kickback-kabel', 'pull-through', 'copenhagen-plank', 'kettlebell-swings',
+  'wadenheben-sitzend', 'wadenheben-einbeinig', 'zehenheben', 'plank', 'seitstuetz', 'crunches', 'crunches-kabel', 'abdominal', 'reverse-crunches',
 ]) MODULES[id] = `uebungen/${id}`;
 const laden = async (id) => { const m = await import(`../figure/${MODULES[id]}.js`); return m.default || m; };
 // Uebungen, die viele auf verschiedene Weise machen: je Weg eine Animation aus MODULES, der Nutzer waehlt oben

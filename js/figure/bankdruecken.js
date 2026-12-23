@@ -19,12 +19,12 @@ const BEINE = {
 };
 
 /** lage: flach, schraeg, negativ, boden. mit: langhantel, multipresse, kurzhantel. art: druecken oder fliegen */
-export function liegen({ lage = 'flach', mit = 'langhantel', art = 'druecken', kamera = {} }) {
+export function liegen({ lage = 'flach', mit = 'langhantel', art = 'druecken', eng = false, kamera = {} }) {
   const O = LAGEN[lage], H = O.huefte, back = dirDeg(O.lehne), front = dirDeg(O.lehne - 90), kh = mit === 'kurzhantel';
   const s = amRumpf(H, O.lehne, RUMPF), bein = BEINE[lage === 'negativ' ? 'negativ' : lage === 'boden' ? 'matte' : 'boden'];
   const multi = mit === 'multipresse';
   // Griff oben: senkrecht ueber der Schulter. Unten: Stange an der Brust, Kurzhanteln neben der Brust
-  const breit = 0.4, unten = kh ? amRumpf(H, O.lehne, O.brust + 0.03, 0.1) : amRumpf(H, O.lehne, O.brust, 0.152);
+  const breit = eng ? 0.215 : 0.4, unten = kh ? amRumpf(H, O.lehne, O.brust + 0.03, 0.1) : amRumpf(H, O.lehne, O.brust, 0.152);
   const oben = [0, s[1] + (kh ? 0.565 : 0.525), multi ? unten[2] : s[2] + 0.015];
   if (multi) oben[1] -= 0.012;
   if (lage === 'boden') unten[1] = 0.37;
@@ -36,7 +36,7 @@ export function liegen({ lage = 'flach', mit = 'langhantel', art = 'druecken', k
     if (kh) { const x = mix(0.235, lage === 'boden' ? 0.4 : 0.43, Math.sin(k * Math.PI / 2)); return [x, mix(oben[1], unten[1], k), mix(oben[2], unten[2], k)]; }
     return [breit, mix(oben[1], unten[1], k), mix(oben[2], unten[2], k)];
   };
-  const pol = art === 'fliegen' ? add(add(mul(X, 0.75), mul(front, -0.8)), mul(back, -0.25)) : add(add(mul(X, 0.75), mul(front, -0.75)), mul(back, lage === 'boden' ? -0.55 : -0.42));
+  const pol = eng ? add(add(mul(X, 0.35), mul(front, -0.75)), mul(back, -0.75)) : art === 'fliegen' ? add(add(mul(X, 0.75), mul(front, -0.8)), mul(back, -0.25)) : add(add(mul(X, 0.75), mul(front, -0.75)), mul(back, lage === 'boden' ? -0.55 : -0.42));
   const pose = (k) => figur({
     huefte: H, rumpf: O.lehne, kopf: lage === 'schraeg' ? 4 : 0, bein,
     arm: art === 'fliegen' ? { griff: griff(k), achse: back, pol } : { griff: griff(k), achse: kh ? add([-1, 0, 0], mul(back, 0.25)) : [-1, 0, 0], pol, fest: !kh },

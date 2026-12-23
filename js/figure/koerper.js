@@ -177,6 +177,7 @@ export function buildBody(pose, ziele) {
   let teile = stelle(pose, form);
   // Arm nur an der Schulter weich mit dem Rumpf verbinden; Fusssohle eben abschneiden
   const hoehe = (fr, x, y, z) => (x - fr.o[0]) * fr.Y[0] + (y - fr.o[1]) * fr.Y[1] + (z - fr.o[2]) * fr.Y[2] + fr.j[1];
+  const kn = toWorld(pose.fuss, J.knoechel); // nur am Fuss, sonst schneidet die Ebene beim Knien durch den Oberschenkel
   function dist(list, x, y, z) {
     let a = 1e3, b = 1e3, c = 1e3;
     for (let i = 0; i < list.length; i++) {
@@ -185,7 +186,7 @@ export function buildBody(pose, ziele) {
       if (o.minus) { const h = Math.max(o.k - Math.abs(v + d), 0) / o.k; w = Math.max(v, -d) + h * h * o.k * 0.25; } else w = v > 100 ? d : smin(v, d, o.k);
       if (o.g === 0) a = w; else if (o.g === 1) b = w; else c = w;
     }
-    if (b < 0.03) { const s = -hoehe(pose.fuss, x, y, z); if (s > -0.01 && s < 0.05) b = Math.max(b, s); }
+    if (b < 0.03 && (x - kn[0]) ** 2 + (y - kn[1]) ** 2 + (z - kn[2]) ** 2 < 0.09) { const s = -hoehe(pose.fuss, x, y, z); if (s > -0.01 && s < 0.05) b = Math.max(b, s); }
     const r = smin(a, b, 0.012);
     return Math.abs(r - c) > 0.034 ? Math.min(r, c) : smin(r, c, 0.004 + 0.03 * smooth(1.32, 1.42, hoehe(pose.arm, x, y, z)));
   }

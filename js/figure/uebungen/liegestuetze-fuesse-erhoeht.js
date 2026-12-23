@@ -1,5 +1,6 @@
 import { uebung } from '../uebung.js';
-import { stuetz, BANK } from '../stuetz.js';
+import { stuetz } from '../stuetz.js';
+import { BANK } from '../geraete.js';
 
 export default uebung(stuetz({ fuesse: BANK, tief: 0.2, kamera: { ziel: [0, 0.45, -0.12], breite: 2.45, el: 8 } }), {
   haupt: ['brust'], neben: ['schulter_vorne', 'trizeps', 'bauch_oben', 'bauch_unten'], geraet: 'Flachbank, quer gestellt',

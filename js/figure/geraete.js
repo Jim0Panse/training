@@ -222,3 +222,65 @@ export function scheibenpaar() {
 }
 /** Stueck Wand hinter dem Handstand, Vorderseite bei z */
 export function wand(m, z) { m.box([0, 1.02, z + 0.03], [0.5, 1.02, 0.03], 0.008, [X, Y, Z], 6); }
+
+// ---------- Kasten, Stufe, Kettlebell, Trap-Bar, Gymnastikball ----------
+/** Kasten zum Aufsteigen und Hinsetzen, Mitte bei z */
+export function kasten(m, hoehe, z, x = 0) {
+  m.box([x, hoehe / 2, z], [0.27, hoehe / 2, 0.2], 0.012, [X, Y, Z], 0);
+  m.box([x, hoehe - 0.006, z], [0.25, 0.008, 0.18], 0.004, [X, Y, Z], 5);
+}
+/** Trittstufe zum Wadenheben: hintere Kante bei z */
+export const STUFE = 0.17;
+export function stufe(m, z) {
+  for (const s of SEITEN) m.box([0.24 * s, 0.076, z + 0.12], [0.02, 0.076, 0.09], 0.008, [X, Y, Z], 0);
+  m.box([0, STUFE - 0.018, z + 0.11], [0.29, 0.018, 0.11], 0.012, [X, Y, Z], 3);
+  for (let i = 0; i < 4; i++) m.box([0, STUFE + 0.0002, z + 0.03 + i * 0.05], [0.25, 0.002, 0.006], 0.0015, [X, Y, Z], 5);
+}
+/** Kettlebell: Ursprung in der Mitte des Griffs, der Griff liegt laengs x, die Kugel haengt nach unten */
+export const KUGEL = 0.168; // Abstand Griff - Mitte der Kugel
+export function kettlebell() {
+  const m = new Mesh(), prof = [], r = 0.102;
+  for (let i = 0; i <= 14; i++) { const w = i / 14 * Math.PI; prof.push([-r * Math.cos(w) * 0.97, r * Math.sin(w)]); }
+  prof[0][0] = prof[1][0]; // Standflaeche
+  m.lathe([0, -KUGEL, 0], Y, prof, 4);
+  const p = [[0.052, -0.078], [0.076, -0.04], [0.07, -0.01], [0.05, 0]]; // Buegel
+  for (const s of SEITEN) for (let i = 1; i < p.length; i++) m.cyl([p[i - 1][0] * s, p[i - 1][1], 0], [p[i][0] * s, p[i][1], 0], 0.0165, 1);
+  m.cyl([-0.052, 0, 0], [0.052, 0, 0], 0.0165, 1);
+  return m;
+}
+/** Trap-Bar: sechseckiger Rahmen um den Sportler, Griffe laengs z bei x = TRAPGRIFF */
+export const TRAPGRIFF = 0.3;
+export function trapbar() {
+  const m = new Mesh(), e = [[0.24, 0.36], [0.6, 0], [0.24, -0.36]]; // Ecken [x, z] einer Seite
+  for (const s of SEITEN) {
+    const p = ([x, z]) => [x * s, 0, z];
+    for (let i = 1; i < 3; i++) m.cyl(p(e[i - 1]), p(e[i]), 0.016, 1);
+    m.cyl(p([TRAPGRIFF, -0.3]), p([TRAPGRIFF, 0.3]), 0.014, 1); m.cyl(p([TRAPGRIFF, -0.075]), p([TRAPGRIFF, 0.075]), 0.0165, 5);
+    const x = (v) => [v * s, 0, 0];
+    m.cyl(x(0.585), x(0.605), 0.036, 1); m.cyl(x(0.6), x(0.92), 0.025, 1);
+    m.plate(x(0.632), X, 0.225, 0.045, 4, 6); m.plate(x(0.678), X, 0.185, 0.038, 4, 6); m.cyl(x(0.7), x(0.725), 0.042, 1);
+  }
+  for (const z of [0.36, -0.36]) m.cyl([-0.244, 0, z], [0.244, 0, z], 0.016, 1);
+  return m;
+}
+/** Gymnastikball um den Ursprung, mit angedeuteten Ringen */
+export const BALL = 0.32;
+export function gymnastikball() {
+  const m = new Mesh(), prof = [], n = 72;
+  for (let i = 0; i <= n; i++) { const w = i / n * Math.PI, r = BALL - (i % 9 === 0 && i && i < n ? 0.004 : 0); prof.push([-r * Math.cos(w), r * Math.sin(w)]); }
+  m.lathe([0, 0, 0], X, prof, 3, 64);
+  return m;
+}
+/** Polster um die Langhantel fuer den Hip Thrust */
+export function polsterstange() { const m = langhantel(); m.rolle([-0.2, 0, 0], [0.2, 0, 0], 0.045, 2); return m; }
+/** Fussschlaufe am linken Knoechel, mit an(pose.unter) mitgefuehrt. vorn: Seite des Rings */
+export const SCHLAUFE = [0.094, 0.115, 0.082];
+export function schlaufe() {
+  const m = new Mesh();
+  m.lathe([0.094, 0.115, -0.003], Y, [[-0.024, 0.043], [-0.024, 0.049], [-0.02, 0.052], [0.02, 0.052], [0.024, 0.049], [0.024, 0.043]], 5);
+  m.cyl([0.094, 0.115, 0.044], [0.094, 0.115, 0.082], 0.007, 1);
+  return m;
+}
+/** Flache Bank quer zum Sportler, Mitte bei z, Oberflaeche in Hoehe BANK. x verschiebt sie zur Seite */
+export const BANK = 0.442;
+export function querbank(m, z, x = 0) { m.versetzt([0, 0, 1, 0, 0, 1, 0, 0, -1, 0, 0, 0, x - 0.305, 0, z, 1], () => bank(m, { huefte: [0, BANK + POLSTER, 0] })); }

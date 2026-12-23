@@ -18,12 +18,12 @@ const OA = 0.285, UA = 0.303; // Oberarm, Unterarm bis zur Faust
  * Beugen im Ellbogen. S: Schultergelenk (y, z), o: Richtung des Oberarms, u: Richtung des Unterarms (Grad), x: Abstand der Hand zur Mitte.
  * Liefert den Griff und den Pol fuer figur(): der Ellbogen bleibt genau dort, wohin der Oberarm zeigt
  */
-function beuge(S, o, u, x, xe = J.schulter[0] + 0.02) {
+export function beuge(S, o, u, x, xe = J.schulter[0] + 0.02) {
   const E = add([xe, S[1], S[2]], mul(dirDeg(o), OA)), griff = add([x, E[1], E[2]], mul(dirDeg(u), Math.sqrt(UA * UA - Math.min(0.04, (x - xe) ** 2))));
   return { griff, pol: add(sub(E, mul(add([J.schulter[0], S[1], S[2]], griff), 0.5)), [0.002, 0, 0]), E };
 }
 /** Griffrichtung: 0 = Daumen oben (neutral), 90 = Handflaeche oben, -90 = Handflaeche unten. u: Richtung des Unterarms */
-const griffachse = (w, u) => { const r = w * Math.PI / 180; return add(mul(X, Math.sin(r)), mul(dirDeg(u + 90), Math.cos(r))); };
+export const griffachse = (w, u) => { const r = w * Math.PI / 180; return add(mul(X, Math.sin(r)), mul(dirDeg(u + 90), Math.cos(r))); };
 
 // ---------- Curls im Stehen ----------
 const H = [0, STEH, -0.03], W = 89, STAND = { huefte: H, rumpf: W, kopf: -2, bein: stand(-0.02, 0.13) };
@@ -89,11 +89,12 @@ export function scottSZ() {
   const pose = pultPose(g, (k) => add(X, mul(n(k), SZ.aussen.neigung)));
   return mitSZ({ ...O, pose, KAMERA: { az: 40, el: 13, ziel: [0, 0.7, 0.14], breite: 1.9, hoehe: 1.7 } }, (k) => [0, ...g(k).griff.slice(1)], n, SZ.aussen, { dazu: pult });
 }
-export function scottMaschine() {
-  const x = 0.17, HX = 0.33, TZ = 0.98, AB = -35, AUF = 78, u = (k) => mix(AB, AUF, k), g = (k) => beuge(pultSchulter(), PULT, u(k), x, J.schulter[0] - 0.012);
+/** trizeps: dieselbe Maschine andersherum, die Haende druecken die Griffe nach unten */
+export function scottMaschine(trizeps = false) {
+  const x = 0.17, HX = 0.33, TZ = 0.98, AB = trizeps ? 76 : -35, AUF = trizeps ? -36 : 78, u = (k) => mix(AB, AUF, k), g = (k) => beuge(pultSchulter(), PULT, u(k), x, J.schulter[0] - 0.012);
   const P = () => [0, ...g(0).E.slice(1)];
   return {
-    ...O, pose: pultPose(g, () => X), LOGO: { ort: [0.15, KOPF, TZ], r: 0.05 },
+    ...O, pose: pultPose(g, () => (trizeps ? [-1, 0, 0] : X)), LOGO: { ort: [0.15, KOPF, TZ], r: 0.05 },
     bewegt: (k) => [dreh(P(), X, -(AUF - AB) * k), schiebe([0, 0.32 * k, 0])],
     geraet: () => {
       const m = new Mesh(), stapel = new Mesh(), b = new Mesh(), p = P(), q = [0, ...g(0).griff.slice(1)], an = (o, x) => [x, o[1], o[2]];
