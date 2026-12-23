@@ -42,8 +42,8 @@ html[data-theme="dark"] {
   --good: #34C759;
   --warn: #FF9F0A;
   --bad: #FF453A;
-  --bad-ink: #FF6961; /* rote Schrift: auf den grauen Sheet-Karten reicht --bad nicht */
-  --bad-fill: #D6372D; /* Rot als Flaeche hinter weisser Schrift (Loesch-Knoepfe, Wischen zum Loeschen): dunkler als --bad, damit Weiss mind. 4,5 : 1 erreicht */
+  --bad-ink: #FF5449; /* rote Schrift: auf den grauen Sheet-Karten reicht --bad nicht */
+  --bad-fill: #E3211C; /* Rot als Flaeche hinter weisser Schrift (Loesch-Knoepfe, Wischen zum Loeschen): dunkler als --bad, damit Weiss mind. 4,5 : 1 erreicht */
   --on-accent: #FFFFFF;
   --on-warn: #1C1C1E;
   --accent-soft: rgba(53, 132, 211, .2);
@@ -112,8 +112,8 @@ html[data-theme="light"] {
   --good: #28A745;
   --warn: #C9800E;
   --bad: #D9493D;
-  --bad-ink: #C8352B; /* rote Schrift: mind. 4,5 : 1 auch auf dem grauen Grund (--bad nur fuer Flaechen und Rahmen) */
-  --bad-fill: var(--bad-ink); /* hinter weisser Schrift derselbe Ton wie die rote Schrift (5,2 : 1) */
+  --bad-ink: #D20500; /* rote Schrift: mind. 4,5 : 1 auch auf dem grauen Grund (--bad nur fuer Flaechen und Rahmen) */
+  --bad-fill: var(--bad-ink); /* hinter weisser Schrift derselbe Ton wie die rote Schrift */
   --on-accent: #FFFFFF;
   --on-warn: #FFFFFF;
   --accent-soft: rgba(20, 89, 182, .1);
@@ -2235,7 +2235,7 @@ html:root[data-theme="light"] {
   --bar-bg: #EFE6DA;
   --glass-bar: rgba(239, 230, 218, .3);
   --sheet-bg: #F4EDE4;
-  --sheet-glass: rgba(244, 237, 228, .74);
+  --sheet-glass: rgba(244, 237, 228, .69);
   --sheet-card: rgba(255, 255, 255, .72);
   --sheet-card-2: rgba(21, 17, 14, .06);
   --seg-bg: rgba(255, 255, 255, .32);
@@ -2287,7 +2287,7 @@ html:root[data-theme="dark"] {
   --bar-bg: #0E0C0A;
   --glass-bar: rgba(14, 12, 10, .3);
   --sheet-bg: #181512;
-  --sheet-glass: rgba(24, 21, 18, .8);
+  --sheet-glass: rgba(24, 21, 18, .75);
   --sheet-card: rgba(255, 255, 255, .06);
   --sheet-card-2: rgba(255, 255, 255, .09);
   --seg-bg: rgba(255, 255, 255, .06);
@@ -2554,8 +2554,10 @@ html[data-theme="dark"] .flame svg { filter: none; }
 .sd { display: block; width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--c); --c: var(--gym); }
 .sd.sport { --c: var(--sport); }
 .sd.done { background: var(--c); }
-.sd.free { width: 4px; height: 4px; margin: 4px 0; background: var(--text-2); opacity: .45; box-shadow: none; }
-.sw-d.past .sd:not(.done):not(.free) { opacity: .45; }
+.sd-cup { display: block; width: 18px; height: 18px; margin: -3px 0; color: var(--sport); } /* Turnier: Pokal statt Punkt, erledigt gefuellt */
+.sd-cup svg { display: block; width: 100%; height: 100%; stroke-width: 2; }
+.sd-cup.done svg { fill: currentColor; }
+.sw-d.past :is(.sd, .sd-cup):not(.done) { opacity: .45; }
 .sw-d.paused .sw-dots { opacity: .3; }
 .sw-d.paused .sw-l { text-decoration: line-through; }
 .sw-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin-top: 4px; font-size: 12px; font-weight: 600; color: var(--text-2); }

@@ -104,8 +104,7 @@ export function render(root) {
         : `<div class="card empty">${sloth('sleep', { cls: 'sloth-empty' })}<strong>Noch keine Workouts</strong>Lege mit + dein erstes Workout an oder starte frei.</div>`}
       <div class="stack mt-16">
         <button class="btn btn-secondary" data-free>${icon('bolt')}Freies Workout</button>
-      </div>
-      <p class="small muted center mt-12">Tippen startet sofort. Gedrückt halten oder ⋯ zum Bearbeiten.</p>`;
+      </div>`;
     clearInterval(timer);
     if (active) {
       timer = setInterval(() => {

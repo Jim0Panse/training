@@ -5,7 +5,8 @@
 // der Mitte groesser und heller. Leere Punkte nehmen die Textfarbe (CSS).
 //
 // Darunter klappt der Wochenplan auf („Wochenplan anzeigen“): je Tag ein Punkt pro Einheit, Krafttraining in
-// der Hauptfarbe, der Hauptsport in Schwarz (dunkel: hell). Gefuellt = erledigt, Ring = offen. Pausen
+// der Hauptfarbe, der Hauptsport in Schwarz (dunkel: hell), ein Turnier als Pokal. Gefuellt = erledigt,
+// Umriss = offen, freie Tage bleiben leer. Pausen
 // (Urlaub, krank) setzt das Blatt aus components/pause-sheet.js.
 
 import { streak, pauseOn, pauses, PAUSE_WHY } from '../lib/streak.js';
@@ -84,18 +85,18 @@ export function weekDotsHTML(now = new Date()) {
     const paused = !!pauseOn(dateKey(d.date), list);
     const dots = [
       ...d.slots.map((s) => `<i class="sd gym ${s.done ? 'done' : ''}"></i>`),
-      ...d.units.map((u) => `<i class="sd sport ${u.done ? 'done' : ''}"></i>`),
+      ...d.units.map((u) => (u.s.event && u.s.event.kind !== 'spiel' ? `<i class="sd-cup ${u.done ? 'done' : ''}">${icon('trophy')}</i>` : `<i class="sd sport ${u.done ? 'done' : ''}"></i>`)),
     ].join('');
     const text = [...d.slots.map((s) => `${s.t.name}${s.done ? ', erledigt' : ''}`),
       ...d.units.map((u) => `${u.s.event ? eventTitle(u.s.event) : (sp ? sp.name : 'Sport')}${u.done ? ', erledigt' : ''}`)].join(', ') || 'frei';
     return `<li class="sw-d ${i === today ? 'today' : ''} ${i < today ? 'past' : ''} ${paused ? 'paused' : ''}">
         <span class="sw-l" aria-hidden="true">${l}</span>
-        <span class="sw-dots" aria-hidden="true">${dots || '<i class="sd free"></i>'}</span>
+        <span class="sw-dots" aria-hidden="true">${dots}</span>
         <span class="sr-only">${WEEKDAYS[i]}: ${esc(text)}${paused ? ', Pause' : ''}</span>
       </li>`;
   }).join('');
   return `<ul class="sw-week">${cells}</ul>
-    <div class="sw-legend"><span><i class="sd gym done"></i>Krafttraining</span>${sp ? `<span><i class="sd sport done"></i>${esc(sp.name)}</span>` : ''}<span><i class="sd gym"></i>offen</span></div>
+    <div class="sw-legend"><span><i class="sd gym done"></i>Krafttraining</span>${sp ? `<span><i class="sd sport done"></i>${esc(sp.name)}</span>` : ''}</div>
     <a class="sw-link" href="#/wochenplan" data-zoom="wochenplan">Wochenplan bearbeiten${icon('chevronRight')}</a>`;
 }
 
