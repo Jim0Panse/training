@@ -1,6 +1,7 @@
 // Testbereich (#/testbereich, aus den Einstellungen): Funktionen ausprobieren, die Daten brauchen, ohne die
-// echten anzufassen. Die App oeffnet dann eine eigene Datenbank (db.inSandbox); ein orangefarbener Rahmen und
-// die Marke „Testbereich“ an der Tableiste zeigen das an (app.js). Wechseln laedt die App neu.
+// echten anzufassen. Die App oeffnet dann eine eigene Datenbank (db.inSandbox). Ein Tipp in den Einstellungen
+// oeffnet ihn, ein Tipp auf „Verlassen“ schliesst ihn, beides ohne Rueckfrage. Wechseln laedt die App neu.
+// Dass er aktiv ist, steht nur in den Einstellungen, sonst sieht alles aus wie in der echten App.
 // Voreinstellungen ersetzen jeweils alle Testdaten:
 // - „Viel trainiert“: 12 Wochen Workouts und Gewicht (dev/testdata.js), Badminton mit Trainingszeiten und
 //   Trainings, Wochenplan, ein Turnier in elf Tagen (Statistik, Diagramme, Erholung, Balance, Kalender)
@@ -11,7 +12,6 @@
 
 import * as db from '../db.js';
 import { topbar } from '../components/header.js';
-import { confirmSheet } from '../components/sheet.js';
 import { sloth, SEASONS, setSeasonOverride } from '../components/sloth.js';
 import { newSession, sessionWarmup } from '../lib/workout.js';
 import { weekdayIdx } from '../lib/sport.js';
@@ -32,20 +32,22 @@ export function applySandboxSeason() {
 }
 
 // ---------- Wechseln ----------
-/** Neu laden mit frischem Stapel: Start unten, darueber die Zielseite */
-function restart(hash) {
+/** Neu laden mit frischem Stapel: Start unten, darueber die Einstellungen und ggf. der Testbereich */
+function restart(...pages) {
+  const hash = pages[pages.length - 1];
   try {
-    sessionStorage.setItem('training-stack', JSON.stringify([{ hash: '#/start', scroll: 0 }, { hash, scroll: 0 }]));
+    sessionStorage.setItem('training-stack', JSON.stringify(['#/start', ...pages].map((h) => ({ hash: h, scroll: 0 }))));
     sessionStorage.removeItem('training-reopen'); // gehoert zu einem Workout der anderen Datenbank
   } catch (e) { /* egal */ }
   history.replaceState(null, '', hash);
   location.reload();
 }
 
-async function enter() {
+/** Testbereich oeffnen (Einstellungen) */
+export async function enter() {
   await db.flushAll();
   localStorage.setItem(db.SANDBOX_KEY, '1');
-  restart('#/testbereich');
+  restart('#/einstellungen', '#/testbereich');
 }
 
 async function leave() {
@@ -167,16 +169,6 @@ const PRESETS = [
 
 
 // ---------- Seite ----------
-function outsideHTML() {
-  return `
-    <div class="card sb-intro">
-      <span class="icon-disc">${icon('flask')}</span>
-      <p>Probiere Funktionen mit Beispieldaten aus, etwa Statistik, Meilensteine oder „Woche geschafft“.</p>
-      <p class="muted">Deine Daten bleiben unberührt: Der Testbereich hat einen eigenen Speicher. Beim Verlassen wird er wieder gelöscht.</p>
-    </div>
-    <button class="btn mt-16" type="button" data-enter>${icon('flask')}Testbereich öffnen</button>`;
-}
-
 function insideHTML() {
   let season = '';
   try { season = localStorage.getItem(SEASON_KEY) || ''; } catch (e) { /* egal */ }
@@ -208,19 +200,16 @@ function insideHTML() {
 }
 
 export function render(root) {
+  if (!db.inSandbox) { enter(); return undefined; } // Adresse direkt aufgerufen: gleich hinein
   root.classList.add('has-topbar');
   let busy = false;
   const draw = () => {
-    root.innerHTML = `${topbar({ title: 'Testbereich', back: '#/einstellungen' })}<h2 class="section-title">Beispieldaten</h2>${db.inSandbox ? insideHTML() : outsideHTML()}`;
+    root.innerHTML = `${topbar({ title: 'Testbereich', back: '#/einstellungen' })}<h2 class="section-title">Beispieldaten</h2>${insideHTML()}`;
   };
   draw();
 
   const offs = [
-    on(root, 'click', '[data-enter]', () => enter()),
-    on(root, 'click', '[data-leave]', async () => {
-      const ok = await confirmSheet({ title: 'Testbereich verlassen?', message: 'Alle Testdaten werden gelöscht. Deine eigenen Daten bleiben, wie sie sind.', confirm: 'Verlassen', danger: true });
-      if (ok) leave();
-    }),
+    on(root, 'click', '[data-leave]', () => { if (!busy) { busy = true; leave(); } }),
     on(root, 'click', '[data-preset]', async (e, b) => {
       const p = PRESETS.find((x) => x.id === b.dataset.preset);
       if (!p || busy) return;

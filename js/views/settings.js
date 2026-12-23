@@ -1,5 +1,5 @@
-// Einstellungen: Darstellung (-> Erscheinungsbild), Einheit kg/lbs, Geschlecht (Koerperfigur), Hauptsport (-> eigene Seite), Pausen-Stoppuhr, Daten (Backup
-// exportieren/importieren, alles loeschen), Info, Testbereich (views/sandbox.js). Mit ?dev=1 zusaetzlich Testdaten
+// Einstellungen: Testbereich (views/sandbox.js), Darstellung (-> Erscheinungsbild), Einheit kg/lbs, Geschlecht (Koerperfigur), Hauptsport (-> eigene Seite), Pausen-Stoppuhr, Daten (Backup
+// exportieren/importieren, alles loeschen), Info. Mit ?dev=1 zusaetzlich Testdaten
 // erzeugen/loeschen. Erklaertexte stehen hinter einem ⓘ rechts neben der Ueberschrift und klappen darunter auf.
 
 import * as db from '../db.js';
@@ -14,6 +14,7 @@ import { on, esc, toast } from '../lib/dom.js';
 import { undoBar } from '../components/undo.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
+import { enter as enterSandbox } from './sandbox.js';
 import { APP_VERSION } from '../version.js';
 import { sport, sportIcon, WEEKDAYS_SHORT } from '../lib/sport.js';
 import { THEMES, accentName } from './appearance.js';
@@ -93,6 +94,11 @@ export function render(root) {
     root.innerHTML = `
       ${topbar({ title: 'Einstellungen', back: '#/start' })}
 
+      <div class="list">
+        <button class="row" type="button" data-sandbox><span class="icon-disc sm">${icon('flask')}</span>
+          <span class="grow"><span class="row-title">Testbereich</span><span class="row-sub">${db.inSandbox ? 'Aktiv: Beispieldaten statt deiner Daten' : 'Beispieldaten ausprobieren'}</span></span>${icon('chevronRight', 'chev')}</button>
+      </div>
+
       <h2 class="section-title">Darstellung</h2>
       <div class="list">
         <a class="row" href="#/erscheinungsbild"><span class="icon-disc sm">${icon(isDark() ? 'moon' : 'sun')}</span>
@@ -156,8 +162,6 @@ export function render(root) {
         <div class="row"><img class="sloth app-logo" src="icons/icon-180.png" alt="" width="44" height="44"
             role="button" tabindex="0" aria-label="Faultier – antippen für einen Spruch" data-sloth="logo" data-quotes="motivate">
           <span class="grow"><span class="row-title">SlothyCoach</span><span class="row-sub">Version ${esc(APP_VERSION)}</span></span></div>
-        <a class="row" href="#/testbereich"><span class="icon-disc sm">${icon('flask')}</span>
-          <span class="grow"><span class="row-title">Testbereich</span><span class="row-sub">${db.inSandbox ? 'Aktiv: Beispieldaten statt deiner Daten' : 'Beispieldaten ausprobieren'}</span></span>${icon('chevronRight', 'chev')}</a>
       </div>
 
       ${dev ? `
@@ -225,6 +229,7 @@ export function render(root) {
   let quiet = false;
   draw();
   const offs = [
+    on(root, 'click', '[data-sandbox]', () => (db.inSandbox ? navigate('#/testbereich') : enterSandbox())),
     on(root, 'click', '[data-unit]', (e, b) => db.saveSettings({ unit: b.dataset.unit })),
     on(root, 'click', '[data-sex]', (e, b) => db.saveSettings({ sex: b.dataset.sex })),
     on(root, 'click', '[data-interval]', (e, b) => db.saveSettings({ stopwatchIntervalSec: Number(b.dataset.interval) })),

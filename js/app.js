@@ -87,7 +87,7 @@ async function main() {
   applyTheme(db.state.settings.theme);
   setAccent(accent()); // eigene Hauptfarbe mit dem aktuellen Stand der Ableitungen neu berechnen (lib/skin.js)
   renderTabbar(document.getElementById('tabbar'));
-  if (db.inSandbox) showSandbox();
+  sandbox.applySandboxSeason(); // Testbereich: Faultier in der dort gewaehlten Jahreszeit
   initSlothTalk(); // Faultier antippen -> Spruch
   initSlothMotion(); // Faultiere schwingen beim Scrollen mit
   initSeg(); // Segment-Umschalter: gleitender, ziehbarer Knopf
@@ -132,17 +132,6 @@ async function main() {
   window.addEventListener('pagehide', () => db.flushAll());
 
   registerServiceWorker();
-}
-
-// ---------- Testbereich ----------
-// Eigene Datenbank mit Beispieldaten (views/sandbox.js): ein orangefarbener Rahmen um den Bildschirm und eine
-// Marke auf der Tableiste, die zur Seite „Testbereich“ fuehrt. Das Faultier traegt die dort gewaehlte Jahreszeit.
-function showSandbox() {
-  document.body.classList.add('sandbox');
-  document.body.insertAdjacentHTML('beforeend', '<div class="sandbox-frame" aria-hidden="true"></div>');
-  // Neben der Leiste, nicht in ihr: Im Test-Design „Glut“ schnitte die Maske der Leiste die Marke sonst ab
-  document.body.insertAdjacentHTML('beforeend', `<a class="sandbox-pill" href="#/testbereich">${icon('flask')}Testbereich</a>`);
-  sandbox.applySandboxSeason();
 }
 
 // ---------- Service Worker / Updates ----------
