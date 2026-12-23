@@ -248,11 +248,180 @@ const SEED_7 = [
     'Dehnt die hintere Schulter mit den Außendrehern der Rotatorenmanschette. Die Dehnung gehört hinten in die Schulter: Spürst du sie vorne oder tut es weh, hör auf.'),
 ];
 
+/**
+ * Seed-Version 8: Nr. 181-300 aus derselben Tabelle, soweit sie noch fehlten: Dehnen, Spruenge und Wuerfe, Cardio.
+ * - Plyometrie erfasst immer Zusatzgewicht (siehe trackingAllowed), leer = nur Koerpergewicht. Weiten kennt die App nicht.
+ * - Cardio und Dehnen zaehlen nicht fuer Wochen-Saetze und Erholung, die Muskeln stehen dort nur zur Uebersicht.
+ * - Der Saegemuskel hat keine eigene Muskelgruppe: Uebungen fuer die Schulterblaetter laufen unter Trapez.
+ */
+const DISTANCE_NOTE = 'Die Weite misst die App nicht. Du kannst sie beim Training in die Notiz schreiben.';
+const jump = (id, name, aka, primary, secondary, note = '') =>
+  withAka(aka, { ...ex(id, name, primary, secondary, 'koerpergewicht', 'zusatzgewicht_wdh', 'plyometrie'), note });
+const ballThrow = (id, name, aka, primary, secondary) =>
+  withAka(aka, ex(id, name, primary, secondary, 'sonstiges', 'gewicht_wdh', 'plyometrie', 1));
+const cardio = (id, name, aka, primary, secondary, equipment = 'koerpergewicht', tracking = 'distanz_zeit') =>
+  withAka(aka, ex(id, name, primary, secondary, equipment, tracking, 'cardio'));
+const SEED_8 = [
+  // Schultern beweglich machen
+  stretch('wall-slides', 'Wall Slides', 'Arme an der Wand hochschieben', ['trapez'], ['schulter_vorne', 'schulter_seite'], 'wdh',
+    'Übt die Drehung der Schulterblätter nach oben und aktiviert Sägemuskel und Trapez. Bereitet auf Arbeit über Kopf vor.'),
+  stretch('schulterblatt-liegestuetze', 'Schulterblatt-Liegestütze', 'Scapular Push-up', ['trapez'], ['brust', 'schulter_vorne'], 'wdh',
+    'Bewegt nur die Schulterblätter, die Arme bleiben gestreckt. Aktiviert vor allem den Sägemuskel, der sie am Brustkorb hält.'),
+  stretch('schulter-cars', 'Kontrolliertes Schulterkreisen (CARs)', 'Shoulder CARs', ['schulter_vorne', 'schulter_seite', 'schulter_hinten'], ['trapez'], 'wdh',
+    'Führt das Schultergelenk langsam und mit Spannung durch seinen ganzen Bewegungsumfang.'),
+  // Wirbelsaeule und Rumpf
+  stretch('katze-kuh', 'Katze-Kuh', 'Cat-Cow', ['unterer_ruecken'], ['bauch_oben', 'bauch_unten', 'trapez'], 'wdh',
+    'Beugt und streckt die ganze Wirbelsäule im Wechsel und lockert den Rücken.'),
+  stretch('kindhaltung', 'Kindhaltung', 'Child’s Pose, Childs Pose', ['latissimus', 'unterer_ruecken'], ['gesaess'], 'zeit',
+    'Dehnt Latissimus und unteren Rücken sanft und hilft beim Runterkommen nach dem Training.'),
+  stretch('kobra', 'Kobra', 'Cobra Stretch', ['bauch_oben', 'bauch_unten'], ['quadrizeps'], 'zeit',
+    'Dehnt den Bauch und die Vorderseite der Hüfte. Geh nur so hoch, wie es im unteren Rücken angenehm ist.'),
+  stretch('nadel-einfaedeln', 'Nadel einfädeln', 'Thread the Needle', ['trapez', 'schulter_hinten'], ['latissimus'], 'wdh',
+    'Dreht die Brustwirbelsäule und dehnt die hintere Schulter und den oberen Rücken.'),
+  stretch('open-book', 'Open Book', 'Open Book Rotation, Brustwirbelsäule öffnen', ['brust', 'seitl_bauch'], ['schulter_vorne'], 'wdh',
+    'Dreht die Brustwirbelsäule in Seitenlage auf und dehnt dabei Brust und vordere Schulter.'),
+  stretch('bws-strecken-rolle', 'Brustwirbelsäule strecken auf der Faszienrolle', 'Foam Roller Thoracic Extension', ['trapez'], ['brust', 'latissimus'], 'wdh',
+    'Streckt die Brustwirbelsäule, ein Ausgleich zu langem Sitzen. Der untere Rücken bleibt dabei ruhig.', 'sonstiges'),
+  stretch('drehung-liegend', 'Wirbelsäulendrehung liegend', 'Supine Spinal Twist', ['unterer_ruecken', 'gesaess'], ['seitl_bauch', 'brust'], 'zeit',
+    'Dehnt unteren Rücken, Gesäß und seitlichen Rumpf im Liegen, ohne viel Kraft.'),
+  stretch('drehung-sitzend', 'Wirbelsäulendrehung sitzend', 'Seated Spinal Twist', ['unterer_ruecken', 'seitl_bauch'], ['gesaess', 'trapez'], 'zeit',
+    'Dreht die Wirbelsäule im Sitzen und dehnt Rücken, seitlichen Bauch und Gesäß.'),
+  stretch('seitneigung', 'Seitneigung im Stand', 'Seitneigung stehend, Standing Side Bend', ['seitl_bauch'], ['latissimus'], 'zeit',
+    'Dehnt die ganze Körperseite von der Hüfte bis zum Latissimus.'),
+  stretch('knie-zur-brust', 'Knie zur Brust', 'Knee-to-Chest Stretch', ['unterer_ruecken', 'gesaess'], [], 'zeit',
+    'Entlastet und dehnt den unteren Rücken und das Gesäß.'),
+  // Huefte und Gesaess
+  stretch('couch-stretch', 'Couch Stretch', 'Hüftbeuger dehnen an der Wand', ['quadrizeps'], [], 'zeit',
+    'Dehnt Hüftbeuger und Vorderseite des Oberschenkels sehr kräftig, weil das Knie dabei stark gebeugt ist.'),
+  stretch('taube', 'Taube', 'Pigeon Pose', ['gesaess'], ['quadrizeps'], 'zeit',
+    'Dehnt Gesäß und tiefe Hüftmuskeln am vorderen Bein und den Hüftbeuger am hinteren. Bei Druck im Knie lieber die Figure Four Stretch nehmen.'),
+  stretch('neunzig-neunzig-dehnung', '90/90-Dehnung', '90/90 Hip Stretch', ['gesaess'], ['adduktoren'], 'zeit',
+    'Dehnt Gesäß und Außenrotatoren der Hüfte, je nach Haltung auch die Innenseite des Oberschenkels.'),
+  stretch('neunzig-neunzig-wechsel', '90/90-Seitenwechsel', '90/90 Hip Switch', ['gesaess'], ['adduktoren', 'seitl_bauch'], 'wdh',
+    'Dreht beide Hüften im Wechsel nach innen und außen und macht sie aktiv beweglicher.'),
+  stretch('frosch-dehnung', 'Frosch-Dehnung', 'Frog Stretch', ['adduktoren'], ['gesaess'], 'zeit',
+    'Dehnt die Innenseite beider Oberschenkel kräftig und öffnet die Hüfte. Langsam in die Dehnung gehen.'),
+  stretch('happy-baby', 'Happy Baby', 'Happy Baby Pose', ['adduktoren', 'gesaess'], ['beinbeuger', 'unterer_ruecken'], 'zeit',
+    'Öffnet die Hüfte und entspannt den unteren Rücken im Liegen.'),
+  stretch('worlds-greatest-stretch', 'World’s Greatest Stretch', 'Worlds Greatest Stretch, World\'s Greatest Stretch', ['quadrizeps', 'gesaess'], ['adduktoren', 'beinbeuger', 'brust', 'seitl_bauch'], 'wdh',
+    'Verbindet Ausfallschritt und Drehung: dehnt Hüftbeuger, Gesäß und Beinrückseite und dreht die Brustwirbelsäule auf. Gut als kurzes Aufwärmen.'),
+  stretch('tiefe-hocke', 'Tiefe Hocke halten', 'Deep Squat Hold', ['adduktoren', 'gesaess'], ['waden', 'unterer_ruecken'], 'zeit',
+    'Macht Hüfte und Sprunggelenke beweglicher und gewöhnt dich an die tiefe Position der Kniebeuge.'),
+  stretch('huefte-cars', 'Kontrolliertes Hüftkreisen (CARs)', 'Hip CARs', ['gesaess', 'quadrizeps'], ['adduktoren'], 'wdh',
+    'Führt das Hüftgelenk langsam und mit Spannung durch seinen ganzen Bewegungsumfang.'),
+  stretch('hueftkreisen-vierfuessler', 'Hüftkreisen im Vierfüßlerstand', 'Fire Hydrant Circles', ['gesaess'], ['quadrizeps', 'adduktoren'], 'wdh',
+    'Bewegt die Hüfte im Kreis und aktiviert das Gesäß, vor allem seinen seitlichen Teil.'),
+  stretch('beinpendel-seitlich', 'Beinpendel seitlich', 'Lateral Leg Swing', ['adduktoren'], ['gesaess'], 'wdh',
+    'Dehnt die Innenseite der Oberschenkel in der Bewegung und bereitet auf seitliche Schritte vor.'),
+  // Innenseite und Rueckseite der Beine
+  stretch('cossack-squat', 'Cossack Squat', 'Seitliche tiefe Kniebeuge', ['adduktoren', 'quadrizeps'], ['gesaess', 'beinbeuger'], 'wdh',
+    'Dehnt die Innenseite des gestreckten Beins, während das andere arbeitet. Gut für seitliche Ausfallschritte.'),
+  stretch('adduktoren-rockback', 'Rückschaukeln mit gestrecktem Bein', 'Adductor Rockback', ['adduktoren'], ['beinbeuger'], 'wdh',
+    'Dehnt die Innenseite des gestreckten Beins im sanften Wechsel und übt das Beugen in der Hüfte.'),
+  stretch('graetsche-sitzend', 'Grätsche sitzend', 'Seated Straddle Stretch', ['adduktoren', 'beinbeuger'], ['unterer_ruecken'], 'zeit',
+    'Dehnt Innenseite und Rückseite der Oberschenkel gleichzeitig.'),
+  stretch('beinbeugerdehnung-stehend', 'Dehnung der hinteren Oberschenkel stehend', 'Standing Hamstring Stretch', ['beinbeuger'], ['waden'], 'zeit',
+    'Dehnt die Rückseite eines Beins mit der Ferse vorne. So lässt sich jede Seite einzeln dehnen.'),
+  stretch('vorbeuge-sitzend', 'Vorbeuge sitzend', 'Seated Forward Fold', ['beinbeuger'], ['unterer_ruecken', 'waden'], 'zeit',
+    'Dehnt die Körperrückseite im Sitzen, ohne dass du das Gleichgewicht halten musst.'),
+  stretch('beinrueckseite-band', 'Beinrückseite dehnen mit Band', 'Banded Hamstring Stretch', ['beinbeuger'], ['waden'], 'zeit',
+    'Dehnt die Beinrückseite im Liegen. Mit dem Band bestimmst du genau, wie stark.', 'sonstiges'),
+  { ...stretch('jefferson-curl', 'Jefferson Curl', 'Kettlebell, Wirbelsäule abrollen', ['beinbeuger', 'unterer_ruecken'], ['trapez'], 'gewicht_wdh',
+    'Rollt die Wirbelsäule mit leichtem Gewicht Wirbel für Wirbel ab und dehnt dabei die Beinrückseite.', 'sonstiges'),
+    noHint: true, note: 'Nimm sehr wenig Gewicht und steigere es nur langsam. Bei Rückenbeschwerden lass die Übung aus.' },
+  // Oberschenkel vorne und aussen
+  stretch('quad-dehnung-seitenlage', 'Dehnung der vorderen Oberschenkel in Seitenlage', 'Side-Lying Quad Stretch', ['quadrizeps'], [], 'zeit',
+    'Dehnt die Vorderseite des Oberschenkels im Liegen, ohne dass du das Gleichgewicht halten musst.'),
+  stretch('oberschenkel-aussen', 'Dehnung der Oberschenkelaußenseite', 'Standing IT Band Stretch', ['gesaess'], ['seitl_bauch'], 'zeit',
+    'Dehnt den seitlichen Teil des Gesäßes und den Muskel, der in die Sehnenplatte an der Außenseite übergeht. Die Sehnenplatte selbst gibt kaum nach.'),
+  // Unterschenkel und Ganzkoerper
+  stretch('wadendehnung-gebeugt', 'Wadendehnung mit gebeugtem Knie', 'Bent-Knee Calf Stretch, Soleus', ['waden'], [], 'zeit',
+    'Dehnt den tiefen Wadenmuskel (Schollenmuskel), den die Dehnung mit gestrecktem Bein kaum erreicht.'),
+  stretch('knie-zur-wand', 'Knie zur Wand', 'Knee-to-Wall Ankle Mobilization', ['waden'], [], 'wdh',
+    'Verbessert die Beugung im Sprunggelenk. Das hilft bei tiefen Kniebeugen und Landungen.'),
+  stretch('herabschauender-hund', 'Herabschauender Hund', 'Downward Dog', ['beinbeuger', 'waden'], ['latissimus', 'schulter_vorne'], 'zeit',
+    'Dehnt Beinrückseite und Waden und öffnet Schultern und oberen Rücken.'),
+  stretch('inchworm', 'Inchworm', 'Raupe', ['beinbeuger'], ['waden', 'bauch_oben', 'bauch_unten', 'schulter_vorne'], 'wdh',
+    'Wärmt den ganzen Körper auf: dehnt die Beinrückseite und lässt Bauch und Schultern im Stütz arbeiten.'),
+
+  // Spruenge
+  jump('box-jumps-sitzend', 'Box Jumps aus dem Sitzen', 'Seated Box Jump', ['quadrizeps', 'gesaess'], ['waden']),
+  jump('box-jumps-seitlich', 'Seitliche Box Jumps', 'Lateral Box Jump', ['quadrizeps', 'gesaess'], ['waden', 'adduktoren']),
+  jump('box-jumps-einbeinig', 'Einbeinige Box Jumps', 'Single-Leg Box Jump', ['quadrizeps', 'gesaess'], ['waden', 'beinbeuger']),
+  jump('box-landung', 'Landung von der Box', 'Drop Landing', ['quadrizeps', 'gesaess'], ['waden', 'beinbeuger']),
+  jump('strecksprung', 'Strecksprünge mit Ausholbewegung', 'Countermovement Jump, CMJ, Strecksprung', ['quadrizeps', 'gesaess'], ['waden', 'beinbeuger']),
+  jump('squat-jumps', 'Strecksprünge aus der Hocke', 'Squat Jump, Strecksprung', ['quadrizeps', 'gesaess'], ['waden']),
+  jump('hocksprung', 'Hocksprünge', 'Tuck Jump, Hocksprung', ['quadrizeps', 'gesaess'], ['waden', 'bauch_unten']),
+  jump('weitsprung-serie', 'Weitsprünge in Serie', 'Repeated Broad Jumps, Standweitsprung', ['quadrizeps', 'gesaess'], ['waden', 'beinbeuger']),
+  jump('weitsprung-einbeinig', 'Einbeiniger Weitsprung', 'Single-Leg Hop for Distance', ['quadrizeps', 'gesaess'], ['waden', 'beinbeuger'], DISTANCE_NOTE),
+  jump('dreifachsprung-einbeinig', 'Einbeiniger Dreifachsprung', 'Single-Leg Triple Hop', ['quadrizeps', 'gesaess'], ['waden', 'beinbeuger'], `Eine Wiederholung sind drei Sprünge am Stück. ${DISTANCE_NOTE}`),
+  jump('jump-lunges', 'Wechselsprünge im Ausfallschritt', 'Jump Lunge', ['quadrizeps', 'gesaess'], ['waden', 'beinbeuger', 'adduktoren']),
+  jump('skatersprung', 'Skatersprünge', 'Skater Jump', ['gesaess', 'quadrizeps'], ['adduktoren', 'waden']),
+  jump('liniensprung-seitlich', 'Seitliche Sprünge über die Linie', 'Lateral Line Hops', ['waden'], ['quadrizeps', 'adduktoren']),
+  jump('huerdensprung', 'Hürdensprünge', 'Hurdle Jumps', ['quadrizeps', 'gesaess'], ['waden', 'beinbeuger']),
+  jump('huerdensprung-seitlich', 'Seitliche Hürdensprünge', 'Lateral Hurdle Jumps', ['quadrizeps', 'gesaess'], ['waden', 'adduktoren']),
+  jump('pogo-jumps-einbeinig', 'Einbeinige Pogo Jumps', 'Single-Leg Pogo Jumps, Pogo-Sprünge', ['waden'], ['quadrizeps']),
+  jump('sprunglauf', 'Sprunglauf', 'Bounding', ['gesaess', 'quadrizeps'], ['beinbeuger', 'waden']),
+  jump('hopserlauf', 'Hopserlauf auf Höhe', 'Power Skips', ['quadrizeps', 'gesaess'], ['waden']),
+  jump('drehsprung-180', '180-Grad-Sprünge', '180 Jumps', ['quadrizeps', 'gesaess'], ['waden', 'seitl_bauch']),
+  jump('step-up-jumps', 'Explosive Step-up-Sprünge', 'Explosive Step-up Jump, Box', ['quadrizeps', 'gesaess'], ['waden', 'beinbeuger']),
+  jump('split-step-antritt', 'Auftaktsprung mit Antritt', 'Split Step to Sprint', ['quadrizeps', 'waden'], ['gesaess', 'beinbeuger']),
+  withAka('Dumbbell Squat Jump, Strecksprung', ex('squat-jumps-kh', 'Strecksprünge (Kurzhantel)', ['quadrizeps', 'gesaess'], ['waden'], 'kurzhantel', 'gewicht_wdh', 'plyometrie')),
+  jump('burpee-weitsprung', 'Burpees mit Weitsprung', 'Burpee Broad Jump', ['quadrizeps', 'gesaess'], ['brust', 'trizeps', 'schulter_vorne', 'waden']),
+  jump('klatsch-liegestuetze', 'Klatsch-Liegestütze', 'Clap Push-up', ['brust'], ['trizeps', 'schulter_vorne']),
+  // Medizinball
+  ballThrow('medball-brustpass', 'Medizinball-Brustpass', 'Medicine Ball Chest Pass', ['brust'], ['trizeps', 'schulter_vorne']),
+  ballThrow('medball-ueberkopfwurf', 'Medizinball-Überkopfwurf', 'Medicine Ball Overhead Throw', ['latissimus', 'bauch_oben'], ['trizeps', 'bauch_unten']),
+  ballThrow('medball-slam', 'Medizinball-Slams', 'Medicine Ball Slam, Medizinball auf den Boden schmettern', ['latissimus', 'bauch_oben'], ['trizeps', 'bauch_unten', 'gesaess']),
+  ballThrow('medball-rotationswurf', 'Medizinball-Rotationswurf', 'Medicine Ball Rotational Throw', ['seitl_bauch'], ['gesaess', 'schulter_vorne', 'brust']),
+  ballThrow('medball-rueckwaertswurf', 'Medizinball-Rückwärtswurf über Kopf', 'Backward Overhead Medicine Ball Throw', ['gesaess', 'quadrizeps'], ['beinbeuger', 'unterer_ruecken', 'schulter_vorne']),
+
+  // Laufen und Gehen
+  cardio('laufband', 'Laufen (Laufband)', 'Treadmill Run, Joggen', ['quadrizeps', 'waden'], ['gesaess', 'beinbeuger'], 'maschine'),
+  cardio('laufband-berg', 'Bergaufgehen (Laufband)', 'Incline Treadmill Walk', ['gesaess', 'waden'], ['quadrizeps', 'beinbeuger'], 'maschine'),
+  cardio('laufband-intervalle', 'Intervalllauf (Laufband)', 'Treadmill Intervals', ['quadrizeps', 'waden'], ['gesaess', 'beinbeuger'], 'maschine'),
+  cardio('laufen', 'Laufen (draußen)', 'Outdoor Run, Joggen', ['quadrizeps', 'waden'], ['gesaess', 'beinbeuger']),
+  cardio('gehen', 'Gehen', 'Walking, Spazieren', ['waden'], ['quadrizeps', 'gesaess', 'beinbeuger']),
+  cardio('wandern', 'Wandern', 'Hiking', ['quadrizeps', 'gesaess'], ['waden', 'beinbeuger']),
+  cardio('sprintintervalle', 'Sprintintervalle', 'Sprint Intervals', ['beinbeuger', 'gesaess'], ['quadrizeps', 'waden']),
+  cardio('bergsprints', 'Bergsprints', 'Hill Sprints', ['gesaess', 'waden'], ['beinbeuger', 'quadrizeps']),
+  // Rad und Geraete
+  cardio('fahrradergometer', 'Fahrradergometer', 'Upright Stationary Bike', ['quadrizeps'], ['gesaess', 'beinbeuger', 'waden'], 'maschine'),
+  cardio('liegeergometer', 'Liegeergometer', 'Recumbent Bike', ['quadrizeps'], ['gesaess', 'beinbeuger'], 'maschine'),
+  cardio('indoor-cycling', 'Indoor Cycling', 'Spinning', ['quadrizeps'], ['gesaess', 'beinbeuger', 'waden'], 'maschine'),
+  cardio('radfahren', 'Radfahren (draußen)', 'Outdoor Cycling, Fahrrad', ['quadrizeps'], ['gesaess', 'beinbeuger', 'waden'], 'sonstiges'),
+  cardio('air-bike', 'Air Bike', 'Assault Bike', ['quadrizeps'], ['gesaess', 'beinbeuger', 'schulter_vorne', 'trizeps', 'latissimus'], 'maschine'),
+  cardio('crosstrainer', 'Crosstrainer', 'Elliptical Trainer', ['quadrizeps'], ['gesaess', 'beinbeuger', 'waden', 'latissimus', 'brust'], 'maschine'),
+  cardio('rudergeraet', 'Rudergerät', 'Rowing Machine, Ruderergometer', ['quadrizeps', 'latissimus'], ['gesaess', 'beinbeuger', 'trapez', 'unterer_ruecken', 'bizeps'], 'maschine'),
+  cardio('ski-ergometer', 'Ski-Ergometer', 'SkiErg', ['latissimus', 'trizeps'], ['bauch_oben', 'bauch_unten', 'gesaess'], 'maschine'),
+  cardio('treppensteiger', 'Treppensteiger', 'Stair Climber, Stairmaster', ['quadrizeps', 'gesaess'], ['waden', 'beinbeuger'], 'maschine', 'zeit'),
+  cardio('treppenlaufen', 'Treppenlaufen', 'Stair Running', ['quadrizeps', 'gesaess'], ['waden', 'beinbeuger'], 'koerpergewicht', 'zeit'),
+  cardio('klettermaschine', 'Klettermaschine', 'Vertical Climber', ['quadrizeps', 'latissimus'], ['gesaess', 'waden', 'schulter_vorne', 'bizeps'], 'maschine', 'zeit'),
+  // Wasser
+  cardio('kraulschwimmen', 'Kraulschwimmen', 'Freestyle Swimming, Front Crawl', ['latissimus'], ['brust', 'trizeps', 'schulter_vorne', 'schulter_hinten', 'gesaess']),
+  cardio('brustschwimmen', 'Brustschwimmen', 'Breaststroke Swimming', ['brust', 'adduktoren'], ['latissimus', 'quadrizeps', 'gesaess', 'schulter_vorne', 'trizeps']),
+  cardio('aquajogging', 'Aquajogging', 'Aqua Jogging', ['quadrizeps', 'beinbeuger'], ['gesaess', 'waden'], 'koerpergewicht', 'zeit'),
+  // Seil, Koerpergewicht, Boxen
+  cardio('seilspringen', 'Seilspringen', 'Jump Rope', ['waden'], ['quadrizeps', 'unterarme'], 'sonstiges', 'zeit'),
+  cardio('double-unders', 'Doppelte Seilsprünge', 'Double Unders', ['waden'], ['quadrizeps', 'unterarme'], 'sonstiges', 'wdh'),
+  cardio('hampelmann', 'Hampelmann', 'Jumping Jacks', ['waden', 'schulter_seite'], ['quadrizeps', 'gesaess', 'adduktoren'], 'koerpergewicht', 'zeit'),
+  cardio('burpees', 'Burpees', 'Burpee', ['quadrizeps', 'brust'], ['gesaess', 'trizeps', 'schulter_vorne', 'waden', 'bauch_oben', 'bauch_unten'], 'koerpergewicht', 'wdh'),
+  cardio('mountain-climbers', 'Mountain Climbers', 'Bergsteiger', ['bauch_oben', 'bauch_unten'], ['quadrizeps', 'schulter_vorne', 'seitl_bauch'], 'koerpergewicht', 'zeit'),
+  cardio('kniehebelauf', 'Kniehebelauf', 'High Knees', ['quadrizeps', 'waden'], ['gesaess', 'bauch_unten'], 'koerpergewicht', 'zeit'),
+  cardio('anfersen', 'Anfersen', 'Butt Kicks', ['beinbeuger', 'waden'], ['quadrizeps'], 'koerpergewicht', 'zeit'),
+  cardio('battle-ropes', 'Battle Ropes', 'Schwungseile', ['schulter_vorne', 'schulter_seite'], ['unterarme', 'bauch_oben', 'seitl_bauch', 'unterer_ruecken', 'latissimus'], 'sonstiges', 'zeit'),
+  withAka('Sled Push', { ...ex('schlitten-schieben', 'Schlitten schieben', ['quadrizeps', 'gesaess'], ['waden', 'beinbeuger'], 'sonstiges', 'gewicht_wdh', 'cardio', 5), note: LANE_NOTE }),
+  withAka('Sled Pull', { ...ex('schlitten-ziehen', 'Schlitten ziehen', ['quadrizeps', 'latissimus'], ['gesaess', 'beinbeuger', 'trapez', 'bizeps', 'unterarme', 'waden'], 'sonstiges', 'gewicht_wdh', 'cardio', 5), note: LANE_NOTE }),
+  cardio('baerengang', 'Bärengang', 'Bear Crawl', ['schulter_vorne', 'quadrizeps'], ['bauch_oben', 'bauch_unten', 'trizeps', 'seitl_bauch'], 'koerpergewicht', 'zeit'),
+  cardio('schattenboxen', 'Schattenboxen', 'Shadow Boxing', ['schulter_vorne'], ['seitl_bauch', 'trizeps', 'waden'], 'koerpergewicht', 'zeit'),
+  cardio('boxsack', 'Boxsack-Training', 'Heavy Bag Training', ['schulter_vorne', 'seitl_bauch'], ['brust', 'trizeps', 'unterarme', 'waden'], 'sonstiges', 'zeit'),
+];
+
 /** Uebungen, deren eigentlicher Muskel in der App fehlt: Die Muskelbalance schlaegt sie nicht als passendste Uebung vor */
 export const STAND_INS = new Set(['aussenrotation-kabel', 'innenrotation-kabel', 'zehenheben']);
 
 /** Nachtraege fuer bestehende Installationen: Seed-Version -> Uebungen, die mit ihr dazukamen (siehe upgradePlan in db.js) */
-export const SEED_ADDED = { 4: SEED_4, 5: SEED_5, 6: SEED_6, 7: SEED_7 };
+export const SEED_ADDED = { 4: SEED_4, 5: SEED_5, 6: SEED_6, 7: SEED_7, 8: SEED_8 };
 /** IDs aller Nachtraege */
 export const ADDED_IDS = new Set(Object.values(SEED_ADDED).flat().map((e) => e.id));
 
@@ -326,11 +495,12 @@ export const EXERCISES = [
   ex('russian-twists', 'Russian Twists', ['seitl_bauch'], ['bauch_oben', 'bauch_unten'], 'koerpergewicht', 'zusatzgewicht_wdh'),
   ex('box-jumps', 'Box Jumps', ['quadrizeps', 'gesaess'], ['waden'], 'koerpergewicht', 'zusatzgewicht_wdh', 'plyometrie'),
 
-  // ---- Aus der Uebungsdatenbank des Nutzers (Seed-Version 4 bis 7) ----
+  // ---- Aus der Uebungsdatenbank des Nutzers (Seed-Version 4 bis 8) ----
   ...SEED_4,
   ...SEED_5,
   ...SEED_6,
   ...SEED_7,
+  ...SEED_8,
 
   // ---- Stretching: aus dem Aufwaermen des Nutzers (Seed-Version 3) ----
   stretch('band-pass-through', 'Band Pass-Through', 'Schultermobilisation mit Band', ['schulter_vorne', 'brust'], ['schulter_hinten', 'latissimus'], 'wdh',
