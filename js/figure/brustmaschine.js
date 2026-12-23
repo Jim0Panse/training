@@ -2,7 +2,7 @@
 import { add, mul, sub, dirDeg, mix } from './mathe.js';
 import { Mesh } from './formen.js';
 import { gestell, dreh, schiebe, LOGO } from './maschine.js';
-import { figur, amRumpf, RUMPF, X, Y } from './haltung.js';
+import { figur, amRumpf, RUMPF, umgedreht, X, Y } from './haltung.js';
 import { ziehen } from './uebung.js';
 
 const HOCH = 0.5;
@@ -37,16 +37,24 @@ export function presse({ lehne, sitz, start, ende, achse, kamera }) {
   };
 }
 
-/** Butterfly: die Arme schwingen im Bogen zusammen, jeder Griff haengt an einem Hebel ueber der Schulter */
-export function butterfly() {
-  const lehne = 95, S = rahmen(lehne, 4), s = amRumpf(S.HIP, lehne, RUMPF), D = [0.19, 1.45, s[2] + 0.02], r = 0.525, y = s[1] - 0.03, AUF = 2, ZU = 105;
+/** Butterfly: die Arme schwingen im Bogen zusammen, jeder Griff haengt an einem Hebel ueber der Schulter.
+ *  hinten: Reverse Butterfly, dieselbe Maschine andersherum: die Brust liegt am Polster, die Arme gehen nach hinten auf */
+export function butterfly({ hinten = false } = {}) {
+  const lehne = hinten ? 88 : 95, S = rahmen(95, 4), s = amRumpf(S.HIP, lehne, RUMPF), D = [0.19, 1.45, s[2] + 0.02], r = 0.525, y = s[1] - 0.03, AUF = hinten ? 76 : 2, ZU = hinten ? -8 : 105, M = hinten ? umgedreht([0, 0, 0.0]) : schiebe([0, 0, 0]);
   const griff = (k) => { const w = mix(AUF, ZU, k) * Math.PI / 180; return [D[0] + r * Math.cos(w), y, D[2] + r * Math.sin(w)]; };
-  const pose = (k) => figur({ huefte: S.HIP, rumpf: lehne, bein: BEIN, arm: { griff: griff(k), achse: Y, pol: [0.8, -0.8, -0.45], fest: true } });
+  const pose = (k) => figur({ huefte: S.HIP, rumpf: lehne, bein: hinten ? { knoechel: [0.33, 0.075, 0.2], vorn: [1, 0.7, 0.9] } : BEIN, arm: { griff: griff(k), achse: Y, pol: [0.8, -0.8, -0.45], fest: true } });
   return {
-    pose, REST: 0.4, ablauf: ziehen, LOGO,
+    pose, REST: 0.4, ablauf: ziehen, LOGO: hinten ? { ...LOGO, ort: [LOGO.ort[0], LOGO.ort[1], M[14] - LOGO.ort[2]] } : LOGO,
     bewegt: (k) => { const w = mix(0, ZU - AUF, k); return [dreh(D, Y, -w), dreh([-D[0], D[1], D[2]], Y, w), schiebe([0, 0.3 * k, 0])]; },
     geraet: () => {
-      const { fest, stapel } = gestell(S, { griffe: false, vorn: 0.34 }), g = griff(0);
+      const fest = new Mesh(), g = griff(0), DM = hinten ? [D[0], D[1], M[14] - D[2]] : D; let stapel;
+      fest.versetzt(M, () => {
+        const b = gestell(S, { griffe: false, vorn: 0.34 }); fest.dazu(b.fest);
+        // Traeger ueber dem Kopf, am Turm befestigt
+        for (const q of [1, -1]) { fest.box([0.2 * q, 0.77, -0.735], [0.022, 0.77, 0.022], 0.008, [X, Y, [0, 0, 1]], 0); fest.beam([0.2 * q, D[1] + 0.07, -0.735], [D[0] * q, D[1] + 0.07, DM[2]], 0.024, 0); fest.cyl([D[0] * q, D[1] - 0.05, DM[2]], [D[0] * q, D[1] + 0.08, DM[2]], 0.018, 1); }
+        fest.box([0, D[1] + 0.07, -0.735], [0.2, 0.024, 0.024], 0.01, [X, Y, [0, 0, 1]], 0);
+        stapel = new Mesh().versetzt(M, (m) => m.dazu(b.stapel));
+      });
       const hebel = (q) => {
         const m = new Mesh(), d = [D[0] * q, D[1], D[2]], a = [g[0] * q, D[1], g[2]];
         m.beam(d, a, 0.02, 0);
@@ -55,11 +63,8 @@ export function butterfly() {
         m.lathe(d, Y, [[-0.04, 0], [-0.04, 0.045], [-0.034, 0.052], [0.034, 0.052], [0.04, 0.045], [0.04, 0]], 0);
         return m.done();
       };
-      // Traeger ueber dem Kopf, am Turm befestigt
-      for (const q of [1, -1]) { fest.box([0.2 * q, 0.77, -0.735], [0.022, 0.77, 0.022], 0.008, [X, Y, [0, 0, 1]], 0); fest.beam([0.2 * q, D[1] + 0.07, -0.735], [D[0] * q, D[1] + 0.07, D[2]], 0.024, 0); fest.cyl([D[0] * q, D[1] - 0.05, D[2]], [D[0] * q, D[1] + 0.08, D[2]], 0.018, 1); }
-      fest.box([0, D[1] + 0.07, -0.735], [0.2, 0.024, 0.024], 0.01, [X, Y, [0, 0, 1]], 0);
       return { fest: fest.done(), teile: [hebel(1), hebel(-1), stapel.done()] };
     },
-    PLATZ: 0, KAMERA: { az: 52, el: 13, ziel: [0, 0.78, -0.02], breite: 2.05, hoehe: 1.95 },
+    PLATZ: hinten ? 1 : 0, KAMERA: hinten ? { az: -38, el: 13, ziel: [0, 0.78, 0.16], breite: 2.05, hoehe: 1.95 } : { az: 52, el: 13, ziel: [0, 0.78, -0.02], breite: 2.05, hoehe: 1.95 },
   };
 }

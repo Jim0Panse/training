@@ -56,5 +56,16 @@ export class Mesh {
     const h = w / 2, g = 0.008;
     this.lathe(c, axis, [[-h, 0.03, hub], [-h, 0.055, hub], [-h + g, 0.062], [-h + g, R * 0.8], [-h, R * 0.85], [-h, R - 0.006], [-h + 0.006, R], [h - 0.006, R], [h, R - 0.006], [h, R * 0.85], [h - g, R * 0.8], [h - g, 0.062], [h, 0.055], [h, 0.03, hub]], m, 56);
   }
+  /** Baut mit fn(this) und versetzt alles Neue mit der Matrix M (nur Drehung und Verschiebung) */
+  versetzt(M, fn) {
+    const v0 = this.v.length; fn(this);
+    for (let i = v0; i < this.v.length; i += 7) {
+      const [a, b, c, p, q, r] = this.v.slice(i, i + 6);
+      for (let j = 0; j < 3; j++) { this.v[i + j] = M[j] * a + M[4 + j] * b + M[8 + j] * c + M[12 + j]; this.v[i + 3 + j] = M[j] * p + M[4 + j] * q + M[8 + j] * r; }
+    }
+    return this;
+  }
+  /** Uebernimmt alles aus einem anderen Netz */
+  dazu(n) { const o = this.v.length / 7; for (const x of n.v) this.v.push(x); for (const i of n.i) this.i.push(i + o); return this; }
   done() { return { V: new Float32Array(this.v), I: new Uint32Array(this.i), stride: 7 }; }
 }

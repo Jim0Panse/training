@@ -19,6 +19,12 @@ for (const id of [
   'bankdruecken-lh', 'schraegbank-lh', 'negativbank-lh', 'kh-bankdruecken', 'schraegbank-kh', 'bodendruecken-kh', 'brustpresse', 'brustpresse-schraeg', 'bankdruecken-multipresse', 'schraegbank-multipresse',
   'fliegende-kh', 'fliegende-schraeg-kh', 'butterfly', 'kabel-flys', 'kabel-flys-oben-unten', 'kabel-flys-unten-oben', 'liegestuetze', 'liegestuetze-haende-erhoeht', 'liegestuetze-fuesse-erhoeht', 'liegestuetze-knie',
   'dips', 'dips-unterstuetzt', 'klimmzuege', 'klimmzuege-untergriff', 'klimmzuege-neutral', 'klimmzuege-unterstuetzt', 'klimmzuege-negativ', 'latzug', 'latzug-eng', 'latzug-untergriff',
+  'latzug-einarmig', 'ueberzug-kabel', 'ueberzug-kh', 'langhantelrudern', 'pendlay-rudern', 'langhantelrudern-untergriff', 'kh-rudern-einarmig', 'rudern-brustgestuetzt', 't-bar-rudern', 'rudern-eng',
+  'rudern-breit', 'kabelrudern-einarmig', 'rudern-maschine', 'meadows-rudern', 'rudern-umgekehrt', 'shrugs', 'shrugs-lh', 'hyperextensions', 'superman', 'kreuzheben-ablage',
+  'schulterdruecken-lh', 'schulterdruecken-kh', 'arnold-press', 'schulterpresse', 'schulterdruecken-multipresse', 'push-press-lh', 'landmine-press', 'liegestuetze-pike', 'liegestuetze-handstand', 'seitheben',
+  'seitheben-kabel', 'seitheben-maschine', 'frontheben-kh', 'frontheben-kabel', 'reverse-butterfly', 'seitheben-vorgebeugt', 'face-pulls', 'rudern-aufrecht', 'aussenrotation-kabel', 'innenrotation-kabel',
+  'langhantel-curls', 'sz-curls', 'bizepscurls', 'hammercurls', 'schraegbank-curls', 'konzentrationscurls', 'scottcurls-sz', 'scottcurls-maschine', 'bizepscurls-kabel', 'hammercurls-seil',
+  'spider-curls', 'bayesian-curls', 'reverse-curls', 'zottman-curls', 'handgelenkcurls', 'handgelenkcurls-umgekehrt', 'aushaengen', 'plate-pinch', 'trizeps-pressdown-seil', 'trizeps-pressdown',
 ]) MODULES[id] = `uebungen/${id}`;
 const laden = async (id) => { const m = await import(`../figure/${MODULES[id]}.js`); return m.default || m; };
 // Uebungen, die viele auf verschiedene Weise machen: je Weg eine Animation aus MODULES, der Nutzer waehlt oben

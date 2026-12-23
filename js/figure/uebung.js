@@ -13,6 +13,10 @@ const PUNKTE = {
   unterarme: ['Unterarme', 'hand', [0.235, 1.08, 0.02]],
   latissimus: ['Latissimus', 'rumpf', [0.135, 1.2, -0.075]],
   trapez: ['Oberer Rücken', 'rumpf', [0.06, 1.4, -0.11]],
+  unterer_ruecken: ['Unterer Rücken', 'rumpf', [0.045, 1.08, -0.095]],
+  gesaess: ['Gesäß', 'gesaess', [0.09, 0.92, -0.105]],
+  beinbeuger: ['Beinbeuger', 'ober', [0.1, 0.7, -0.075]],
+  quadrizeps: ['Quadrizeps', 'ober', [0.12, 0.72, 0.075]],
   bauch_oben: ['Obere Bauchmuskeln', 'rumpf', [0.04, 1.22, 0.1]],
   bauch_unten: ['Untere Bauchmuskeln', 'rumpf', [0.04, 1.04, 0.1]],
 };
@@ -20,8 +24,8 @@ function muskeln(haupt, neben, platz = 1) {
   const eintrag = (id, art, platz) => ({ name: PUNKTE[id][0], art, b: PUNKTE[id][1], p: PUNKTE[id][2], ...(platz === undefined ? {} : { platz }) });
   return {
     ZIELE: [haupt[0], haupt[1] || '-', neben.join('+') || '-'],
-    // Ein einzelner Hauptmuskel steht unten links (platz 1) oder oben rechts (platz 0), wo die Linie kuerzer ist; zwei stehen oben rechts und unten links
-    MUSKELN: [...haupt.map((id, i) => eintrag(id, 'Hauptmuskel', haupt.length === 1 ? platz : i)), ...neben.map((id) => eintrag(id, 'Nebenmuskel'))],
+    // Ein einzelner Hauptmuskel steht unten links (platz 1) oder oben rechts (platz 0), wo die Linie kuerzer ist; zwei stehen oben rechts und unten links, mit platz [1, 0] umgekehrt
+    MUSKELN: [...haupt.map((id, i) => eintrag(id, 'Hauptmuskel', Array.isArray(platz) ? platz[i] : haupt.length === 1 ? platz : i)), ...neben.map((id) => eintrag(id, 'Nebenmuskel'))],
   };
 }
 
@@ -44,4 +48,10 @@ export function uebung(bewegung, { haupt, neben = [], phasen, geraet, ausfuehrun
     PHASEN: { hoch, ab }, GERAET: geraet, ERKLAERUNG: { ausfuehrung, achten },
     KAMERA: { schwenk: 13, fov: 24, ...bewegung.KAMERA, ...kamera },
   };
+}
+/** Takt zum Halten auf Zeit: der Muskel bleibt angespannt, nur der Atem bewegt sich (k 0 -> 1 einatmen) */
+export function halten(t) {
+  t = ((t % DAUER) + DAUER) % DAUER;
+  const k = smooth(0.2, 2.2, t) * (1 - smooth(2.4, 4.8, t)), a = 0.86 + 0.06 * (1 - k);
+  return { t, k, act: [a, a, a * 0.7], kurz: [0.7, 0.7, 0.7], luft: k, phase: t < 2.3 ? 'ab' : 'hoch', anteil: t / DAUER };
 }

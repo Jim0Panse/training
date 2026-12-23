@@ -883,6 +883,7 @@ html[data-theme="light"] {
 .exfig-label { position: absolute; pointer-events: none; font-size: 14px; line-height: 1.15; font-weight: 650; white-space: nowrap; }
 .exfig-label.m0 { right: 16px; top: 14px; }
 .exfig-label.m1 { left: 16px; bottom: 12px; }
+.exfig-label.m2 { right: 16px; bottom: 62px; }
 .exfig-play { position: absolute; right: 10px; bottom: 8px; width: 44px; height: 44px; border: 0; padding: 0; border-radius: 50%; display: grid; place-items: center; background: var(--accent-fill); color: var(--on-accent); }
 .exfig-play svg { width: 22px; height: 22px; }
 .exfig-seek { position: relative; height: 44px; margin: -6px 16px -10px; touch-action: pan-y; cursor: pointer; border-radius: 8px; }

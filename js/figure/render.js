@@ -135,15 +135,18 @@ export class Buehne {
   }
 
   knochen(pose) {
-    const r = this.d.ruhe, a = ['ober', 'unter', 'fuss'].map((b) => delta(r[b], pose[b]));
-    return new Float32Array([...a, ...a.map(mirrorM)].flat());
+    const r = this.d.ruhe, seite = (p) => ['ober', 'unter', 'fuss'].map((b) => delta(r[b], p[b])), a = seite(pose);
+    return new Float32Array([...a, ...(pose.re ? seite(pose.re) : a).map(mirrorM)].flat());
   }
 
-  /** Je Arm fuenf Matrizen: Schulter (halbe Drehung), Oberarm, Ellbogen (halbe Drehung), Unterarm, Hand */
+  /** Je Arm fuenf Matrizen: Schulter (halbe Drehung), Oberarm, Ellbogen (halbe Drehung), Unterarm, Hand.
+   *  pose.re: eigene Haltung der rechten Seite, gespiegelt angegeben (als waere sie links) */
   arme(pose, R) {
-    const r = this.d.ruhe, o = delta(r.arm, pose.arm), u = delta(r.hand, pose.hand), h = delta(r.griff || r.hand, pose.griff || pose.hand);
-    const a = [halb(R, o, r.arm.o, pose.arm.o), o, halb(o, u, r.hand.o, pose.hand.o), u, h];
-    return new Float32Array([...a, ...a.map(mirrorM)].flat());
+    const r = this.d.ruhe, seite = (p, R) => {
+      const o = delta(r.arm, p.arm), u = delta(r.hand, p.hand), h = delta(r.griff || r.hand, p.griff || p.hand);
+      return [halb(R, o, r.arm.o, p.arm.o), o, halb(o, u, r.hand.o, p.hand.o), u, h];
+    }, a = seite(pose, R);
+    return new Float32Array([...a, ...(pose.re ? seite(pose.re, mirrorM(R)) : a).map(mirrorM)].flat());
   }
 
   /** Zeichnet einen Augenblick. st = ablauf(), pal = Farben. Liefert Bildschirmorte fuer die Beschriftung */
@@ -158,7 +161,7 @@ export class Buehne {
     const VP = matMul(persp(fov, asp, 0.5, 14), lookAt(auge, at));
     const sonne = norm(pal.sonne), LM = matMul(orthoM(1.75, 1.75, 0.5, 7), lookAt(add([0, 0.6, 0.2], mul(sonne, 3.5)), [0, 0.6, 0.2]));
     // z, Z: Zehen. Ohne eigene Lage gehen sie mit dem Fuss
-    const p = this.d.pose(st.k), B = this.knochen(p), R = delta(this.d.ruhe.rumpf, p.rumpf), N = delta(this.d.ruhe.kopf, p.kopf), A = this.arme(p, R), z = delta(this.d.ruhe.zehen || this.d.ruhe.fuss, p.zehen || p.fuss), Z = new Float32Array([...z, ...mirrorM(z)]), T = this.d.bewegt(st.k);
+    const p = this.d.pose(st.k), B = this.knochen(p), R = delta(this.d.ruhe.rumpf, p.rumpf), N = delta(this.d.ruhe.kopf, p.kopf), A = this.arme(p, R), zeh = (q) => delta(this.d.ruhe.zehen || this.d.ruhe.fuss, q.zehen || q.fuss), z = zeh(p), Z = new Float32Array([...z, ...mirrorM(p.re ? zeh(p.re) : z)]), T = this.d.bewegt(st.k);
     const bulge = st.act.map((a, i) => 0.005 * st.kurz[i] + 0.003 * a);
 
     const setK = (P, vp) => { gl.useProgram(P.p); const u = P.u; gl.uniformMatrix4fv(u.uVP, false, vp); if (u.uL) gl.uniformMatrix4fv(u.uL, false, LM); gl.uniformMatrix4fv(u.uB, false, B); gl.uniformMatrix4fv(u.uR, false, R); gl.uniformMatrix4fv(u.uK, false, N); gl.uniformMatrix4fv(u.uA, false, A); gl.uniformMatrix4fv(u.uZ, false, Z); gl.uniform3fv(u.uKurz, bulge); };
@@ -194,6 +197,6 @@ export class Buehne {
     gl.enable(gl.BLEND); setK(this.pK, VP); farbenK(true); drawK(); gl.disable(gl.BLEND);
     gl.disable(gl.STENCIL_TEST); gl.depthFunc(gl.LESS); gl.disable(gl.CULL_FACE); gl.bindVertexArray(null);
     const ort = (q) => { const [x, y] = project(VP, q); return [(x * 0.5 + 0.5) * c.clientWidth, (0.5 - y * 0.5) * c.clientHeight]; };
-    return { knochenpunkt: (b, q, rechts) => { const w = toWorld(p[b], q); return ort(rechts ? [-w[0], w[1], w[2]] : w); } };
+    return { knochenpunkt: (b, q, rechts) => { const w = toWorld((rechts && p.re?.[b]) || p[b], q); return ort(rechts ? [-w[0], w[1], w[2]] : w); } };
   }
 }

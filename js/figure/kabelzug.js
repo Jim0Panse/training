@@ -6,7 +6,7 @@ import { figur, strecke, rechts, amRumpf, RUMPF, X, Y, Z } from './haltung.js';
 import { handgriff, RING, rolle, seil } from './geraete.js';
 import { ziehen } from './uebung.js';
 
-const T = 1.02, HT = 2.12, R = T - 0.115;   // Abstand der Tuerme zur Mitte, ihre Hoehe, Ort der Umlenkrolle
+export const T = 1.02, HT = 2.12, R = T - 0.115;   // Abstand der Tuerme zur Mitte, ihre Hoehe, Ort der Umlenkrolle
 export function turm(m, stapel, s, hoehe) {
   const x = T * s;
   for (const z of [0.2, -0.2]) { m.box([x, HT / 2, z], [0.024, HT / 2, 0.024], 0.008, [X, Y, Z], 0); m.box([x, 0.006, z * 1.6], [0.045, 0.006, 0.045], 0.004, [X, Y, Z], 5); }

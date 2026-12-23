@@ -10,12 +10,13 @@ export const POLSTER = 0.123; // Abstand der Polsterflaeche von der Koerperachse
 const fuesse = (m, x, z) => { for (const s of SEITEN) m.box([x * s, 0.006, z], [0.04, 0.006, 0.045], 0.004, [X, Y, Z], 5); };
 
 // ---------- Freie Gewichte ----------
-/** Langhantel um den Ursprung, laengs x */
-export function langhantel(m = new Mesh()) {
+/** Langhantel um den Ursprung, laengs x. leer: ohne Scheiben */
+export function langhantel(m = new Mesh(), leer = false) {
   m.cyl([-0.6, 0, 0], [0.6, 0, 0], 0.014, 1);
   for (const s of SEITEN) {
     const x = (v) => [v * s, 0, 0];
     m.cyl(x(0.585), x(0.605), 0.036, 1); m.cyl(x(0.6), x(0.92), 0.025, 1);
+    if (leer) continue;
     m.plate(x(0.632), X, 0.225, 0.045, 4, 6); m.plate(x(0.678), X, 0.185, 0.038, 4, 6);
     m.cyl(x(0.7), x(0.725), 0.042, 1);
   }
@@ -86,8 +87,8 @@ export function multipresse(m, z) {
   for (const y of [H - 0.02, 0.2]) m.box([0, y, zp], [0.53, 0.026, 0.026], 0.01, [X, Y, Z], 0);
 }
 /** Stange der Multipresse: dieselbe Langhantel, mit Laufbuchsen auf den Fuehrungen */
-export function multistange() {
-  const m = langhantel();
+export function multistange(leer = false) {
+  const m = langhantel(new Mesh(), leer);
   for (const s of SEITEN) { m.cyl([0.53 * s, -0.05, 0], [0.53 * s, 0.05, 0], 0.028, 0); m.box([0.53 * s, 0, -0.045], [0.016, 0.014, 0.04], 0.005, [X, Y, Z], 1); }
   return m;
 }
@@ -143,3 +144,81 @@ export function handgriff() {
   m.cyl([0, RING - 0.022, 0], [0, RING + 0.008, 0], 0.009, 1);
   return m;
 }
+/** Breite Zugstange fuer Latzug und Rudern: laengs x, haengt bei y 0.06. Aussen ab KNICK nach unten gebogen */
+const KNICK = 0.36, ENDE = 0.6, FALL = 0.1;
+export const STANGE_BREIT = { x: 0.45, tiefer: FALL * (0.45 - KNICK) / (ENDE - KNICK), neigung: FALL / (ENDE - KNICK) }; // Griffstelle aussen
+export function breiteStange() {
+  const m = new Mesh();
+  m.cyl([-KNICK, 0, 0], [KNICK, 0, 0], 0.014, 1);
+  for (const s of [1, -1]) {
+    const p = (x) => [x * s, -FALL * (x - KNICK) / (ENDE - KNICK), 0];
+    m.cyl(p(KNICK - 0.006), p(ENDE), 0.014, 1); m.cyl(p(KNICK + 0.03), p(ENDE + 0.004), 0.0175, 5);
+    m.cyl([0.13 * s, 0, 0], [0.27 * s, 0, 0], 0.0165, 5);
+  }
+  m.cyl([0, 0, 0], [0, 0.06, 0], 0.012, 1);
+  return m;
+}
+/** V-Griff: zwei parallele Griffe unter einem Buegel, die Griffe liegen 0.15 unter dem Ursprung */
+export function engerGriff() { // V-Griff: zwei parallele Griffe unter einem Buegel
+  const m = new Mesh();
+  for (const s of [1, -1]) {
+    const x = 0.058 * s;
+    m.cyl([x, -0.15, -0.062], [x, -0.15, 0.062], 0.0165, 5);
+    for (const z of [0.062, -0.062]) m.cyl([x, -0.15, z], [0.012 * s, 0, z * 0.25], 0.007, 1);
+  }
+  m.box([0, 0, 0], [0.022, 0.016, 0.024], 0.006, [X, Y, Z], 1);
+  m.cyl([0, 0, 0], [0, 0.06, 0], 0.012, 1);
+  return m;
+}
+/** Kurze gerade Stange: laengs x, haengt bei y 0.06 */
+export function kurzstange() {
+  const m = new Mesh();
+  m.cyl([-0.26, 0, 0], [0.26, 0, 0], 0.013, 1);
+  for (const s of SEITEN) { m.cyl([0.1 * s, 0, 0], [0.245 * s, 0, 0], 0.0165, 5); m.cyl([0.258 * s, 0, 0], [0.268 * s, 0, 0], 0.02, 1); }
+  m.cyl([0, 0, 0], [0, 0.06, 0], 0.012, 1);
+  return m;
+}
+/** Ende des Zugseils in der linken Faust, mit an(pose.griff) mitgefuehrt. knopf: Daumenseite (1) oder Kleinfingerseite (-1) */
+export function seilende(knopf) {
+  const m = new Mesh(), [x, y] = J.faust, p = (z) => [x, y, z * knopf];
+  m.cyl(p(-0.055), p(0.05), 0.0125, 5); m.cyl(p(0.045), p(0.082), 0.024, 5);
+  return m;
+}
+/** Dickes Tau als Einheitszylinder */
+export function tau() { const m = new Mesh(); m.lathe([0, 0, 0], Y, [[0, 0.0125], [1, 0.0125]], 5, 14); return m; }
+
+// ---------- Weitere freie Gewichte ----------
+/** Griffstellen der SZ-Stange: aussen schraeg (Daumen aussen oben) und innen (Daumen innen oben), y = Lage in der Stange */
+export const SZ = { aussen: { x: 0.155, y: -0.0153, neigung: 0.461 }, innen: { x: 0.07, y: -0.018, neigung: 0.45 } };
+/** SZ-Stange laengs x, der Knick liegt in der Ebene x-y */
+export function szstange() {
+  const m = new Mesh(), w = [[0, 0], [0.03, 0], [0.11, -0.036], [0.2, 0.0055], [0.23, 0], [0.38, 0]];
+  for (const s of SEITEN) {
+    for (let i = 1; i < w.length; i++) m.cyl([w[i - 1][0] * s, w[i - 1][1], 0], [(w[i][0] + 0.003) * s, w[i][1], 0], 0.0135, 1);
+    const x = (v) => [v * s, 0, 0];
+    m.cyl(x(0.365), x(0.385), 0.034, 1); m.cyl(x(0.38), x(0.6), 0.025, 1);
+    m.plate(x(0.41), X, 0.15, 0.04, 4, 6); m.plate(x(0.449), X, 0.12, 0.032, 4, 6); m.cyl(x(0.467), x(0.49), 0.04, 1);
+  }
+  return m;
+}
+/** Landmine: die Langhantel, nur vorn beladen. Ursprung am Drehpunkt, laengs z; LANDMINE = Abstand der Griffstelle am Ende */
+export const LANDMINE = 1.78;
+export function landminestange() {
+  const m = new Mesh(), p = (z) => [0, 0, z];
+  m.cyl(p(0), p(0.32), 0.025, 1); m.cyl(p(0.315), p(0.335), 0.036, 1); m.cyl(p(0.32), p(1.52), 0.014, 1); m.cyl(p(1.505), p(1.525), 0.036, 1); m.cyl(p(1.52), p(1.84), 0.025, 1);
+  m.plate(p(1.552), Z, 0.185, 0.045, 4, 6); m.plate(p(1.595), Z, 0.15, 0.036, 4, 6); m.cyl(p(1.615), p(1.64), 0.042, 1);
+  return m;
+}
+/** Fuss der Landmine am Drehpunkt */
+export function landminefuss(m, [x, y, z]) {
+  m.box([x, 0.012, z], [0.17, 0.012, 0.17], 0.006, [X, Y, Z], 3);
+  m.lathe([x, 0.024, z], Y, [[0, 0.05], [0.02, 0.04], [y - 0.01, 0.036], [y + 0.016, 0.02], [y + 0.016, 0]], 0);
+}
+/** Zwei Scheiben im Pinzettengriff, haengen an der linken Hand */
+export function scheibenpaar() {
+  const m = new Mesh(), [x, y] = J.faust;
+  for (const s of SEITEN) m.plate([x + 0.0105 * s, y - 0.185, 0.005], X, 0.15, 0.021, 4, 6);
+  return m;
+}
+/** Stueck Wand hinter dem Handstand, Vorderseite bei z */
+export function wand(m, z) { m.box([0, 1.02, z + 0.03], [0.5, 1.02, 0.03], 0.008, [X, Y, Z], 6); }

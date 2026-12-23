@@ -70,16 +70,19 @@ export function gestell(S, { sitzLang = 0.185, sitzMitte = 0.145, vorn = 0.3, st
     const g = [griff[0] * s, griff[1], griff[2]], a = add(g, mul(griffDir, -0.1)), b = add(g, mul(griffDir, 0.085)), c = [g[0], HIP[1] - 0.2, a[2] + stiel];
     fest.cyl(a, b, 0.0185, 5); fest.cyl(a, c, 0.014, 1); fest.cyl([0.1 * s, c[1], c[2]], add(c, [0.014 * s, 0, 0]), 0.016, 0);
   }
-  // Turm mit Gewichtsblock: die obere Haelfte haengt am Seil
-  for (const s of [1, -1]) {
-    fest.box([0.2 * s, 0.65, TURM - 0.075], [0.022, 0.61, 0.022], 0.008, [X, Y, Z], 0);
-    fest.cyl([0.1 * s, 0.06, TURM], [0.1 * s, 1.22, TURM], 0.009, 1);
-  }
-  fest.box([0, 1.24, TURM - 0.03], [0.222, 0.04, 0.07], 0.014, [X, Y, Z], 0);
-  fest.cyl([0, KOPF + 0.36, TURM], [0, 1.21, TURM], 0.0045, 5);
-  stapel.cyl([0, KOPF, TURM], [0, KOPF + 0.38, TURM], 0.0045, 5);
-  block(fest, stapel);
+  blockturm(fest, stapel);
   return { fest, stapel };
+}
+/** Turm mit Gewichtsblock: die obere Haelfte haengt am Seil. seite 1: steht hinter dem Sitzenden, -1: vor ihm */
+export function blockturm(fest, stapel, z = TURM, seite = 1) {
+  for (const s of [1, -1]) {
+    fest.box([0.2 * s, 0.65, z - 0.075 * seite], [0.022, 0.61, 0.022], 0.008, [X, Y, Z], 0);
+    fest.cyl([0.1 * s, 0.06, z], [0.1 * s, 1.22, z], 0.009, 1);
+  }
+  fest.box([0, 1.24, z - 0.03 * seite], [0.222, 0.04, 0.07], 0.014, [X, Y, Z], 0);
+  fest.cyl([0, KOPF + 0.36, z], [0, 1.21, z], 0.0045, 5);
+  stapel.cyl([0, KOPF, z], [0, KOPF + 0.38, z], 0.0045, 5);
+  block(fest, stapel, { z, stift: seite });
 }
 /** Gewichtsblock: die unteren Platten bleiben liegen (fest), die oberen fahren hoch. quer: lange Seite nach vorn, stift: Seite des Steckers */
 export function block(fest, stapel, { x = 0, z = TURM, quer = false, stift = 1 } = {}) {

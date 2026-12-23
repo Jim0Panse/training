@@ -107,9 +107,9 @@ function platte(o, x, y, z) {
 }
 
 /** Bauteile in die Haltung bringen */
-function stelle(pose) {
+function stelle(pose, form) {
   const kern = [], grund = grundform(kern);
-  const form = pose.flach ? 'flach' : 'faust', greif = pose.griff || pose.hand;
+  const greif = pose.griff || pose.hand;
   return BAU.filter((b) => !b.form || b.form === form).map(forme).map((b, nr) => {
     const f = b.form ? greif : pose[b.b], o = { nr, t: b.t, m: b.m || null, teil: b.bund || `${b.m}${b.teil || ''}`, k: b.k, g: GRUPPE[b.g || b.b], b: b.b, minus: b.minus };
     if (b.t === 'p') {
@@ -172,7 +172,9 @@ function abstand(o, x, y, z) {
 
 export function buildBody(pose, ziele) {
   const targets = [0, 1, 2].map((i) => (ziele[i] || '-').split('+')); // je Ecke drei Farben: zwei fuer Hauptmuskeln, eine fuer Nebenmuskeln ('a+b' = beide)
-  const teile = stelle(pose);
+  // Handform: faust, flach (aufgestuetzt) oder zange (Pinzettengriff); die rechte Hand darf eine andere haben
+  const form = pose.form || (pose.flach ? 'flach' : 'faust'), formRe = pose.re ? pose.re.form || (pose.re.flach ? 'flach' : 'faust') : form;
+  let teile = stelle(pose, form);
   // Arm nur an der Schulter weich mit dem Rumpf verbinden; Fusssohle eben abschneiden
   const hoehe = (fr, x, y, z) => (x - fr.o[0]) * fr.Y[0] + (y - fr.o[1]) * fr.Y[1] + (z - fr.o[2]) * fr.Y[2] + fr.j[1];
   function dist(list, x, y, z) {
@@ -220,8 +222,8 @@ export function buildBody(pose, ziele) {
     }
   }
 
-  // Ein Netz ueber einen Quader. weg(p): Ecke gehoert zu einem feineren Netz
-  function netz(lo, hi, h, weg) {
+  // Ein Netz ueber einen Quader. weg(p): Ecke gehoert zu einem feineren Netz. seite: nur links (1) oder nur rechts (-1) anhaengen
+  function netz(lo, hi, h, weg, seite = 0) {
     const N = lo.map((v, i) => Math.ceil((hi[i] - v) / h / 4) * 4), sx = N[0] + 1, sy = N[1] + 1, sz = N[2] + 1;
     const F = new Float32Array(sx * sy * sz).fill(1), id = (i, j, k) => i + sx * (j + sy * k), B = 4, rho = h * 1.5 * 1.7321, ecken = [-1, 1].flatMap((a) => [-1, 1].flatMap((b) => [-1, 1].map((c) => [a * h * 4, b * h * 4, c * h * 4])));
     const fern = (x, y, z) => weg([x, y, z]) && ecken.every((e) => weg([x + e[0], y + e[1], z + e[2]]));
@@ -286,11 +288,13 @@ export function buildBody(pose, ziele) {
     const neu = new Int32Array(pts.length).fill(-1), basis = V.length / WERTE, werte = [];
     for (const t of tri) if (neu[t] < 0) { neu[t] = werte.length; werte.push(ecke(pts[t])); }
     glaette(werte, tri.map((t) => neu[t]));
-    for (const w of werte) V.push(...w);
-    for (const w of werte) { const q = w.slice(); q[0] = -q[0]; q[3] = -q[3]; q[9] = -1; V.push(...q); }
+    if (seite >= 0) for (const w of werte) V.push(...w);
+    if (seite <= 0) for (const w of werte) { const q = w.slice(); q[0] = -q[0]; q[3] = -q[3]; q[9] = -1; if (pose.einseitig) for (const i of [10, 11, 12]) q[i] = Math.min(q[i], -0.5); V.push(...q); } // einarmige Uebung: rechts leuchtet nichts
+    const versatz = seite ? 0 : werte.length;
     for (let t = 0; t < tri.length; t += 3) {
       const [a, b, c] = [neu[tri[t]], neu[tri[t + 1]], neu[tri[t + 2]]].map((x) => x + basis);
-      I.push(a, b, c, a + werte.length, c + werte.length, b + werte.length);
+      if (seite >= 0) I.push(a, b, c);
+      if (seite <= 0) I.push(a + versatz, c + versatz, b + versatz);
     }
   }
 
@@ -349,7 +353,8 @@ export function buildBody(pose, ziele) {
 
   // Grenzen aus der Haltung: grobes Netz fuer den Koerper, feine Netze fuer Kopf, Hand und Fuss
   const kiste = (l, r) => [0, 1, 2].map((q) => Math.min(...l.map((o) => o.mitte[q] - o.R)) - r).concat([0, 1, 2].map((q) => Math.max(...l.map((o) => o.mitte[q] + o.R)) + r));
-  const alle = kiste(teile, 0.01), kopf = kiste(teile.filter((o) => o.b === 'kopf'), 0.04), hand = kiste(teile.filter((o) => o.b === 'hand' && !o.m && o.R < 0.08), 0.012), fuss = kiste(teile.filter((o) => o.b === 'fuss'), 0.012);
+  const alle = kiste(teile, 0.01), kopf = kiste(teile.filter((o) => o.b === 'kopf'), 0.04), handKiste = () => kiste(teile.filter((o) => o.b === 'hand' && !o.m && o.R < 0.08), 0.012), fuss = kiste(teile.filter((o) => o.b === 'fuss'), 0.012);
+  let hand = handKiste();
   const naechst = (p, arm) => teile.reduce((m, o) => ((o.g === 2) === arm ? Math.min(m, abstand(o, ...p)) : m), 1e3);
   const armRaum = kiste(teile.filter((o) => o.g === 2), 0.02); // Haende vor dem Gesicht gehoeren nicht zum Kopf
   const inKopf = (p) => kopfHoehe(p) > 1.6 && p[0] < 0.12 && !([0, 1, 2].every((q) => p[q] > armRaum[q] && p[q] < armRaum[q + 3]) && naechst(p, true) < naechst(p, false));
@@ -357,7 +362,9 @@ export function buildBody(pose, ziele) {
   const inFuss = (p) => fussHoehe(p) < 0.088 && [0, 1, 2].every((q) => p[q] > fuss[q] && p[q] < fuss[q + 3]);
   netz([0, alle[1], alle[2]], [alle[3], alle[4], alle[5]], 0.0085, (p) => inKopf(p) || inHand(p) || inFuss(p));
   netz([0, kopf[1], kopf[2]], [kopf[3], kopf[4], kopf[5]], 0.0045, (p) => !inKopf(p) || kopfHoehe(p) < 1.595);
-  netz([hand[0], hand[1], hand[2]], [hand[3], hand[4], hand[5]], 0.0045, (p) => !inHand(p));
+  const handnetz = (seite) => netz([hand[0], hand[1], hand[2]], [hand[3], hand[4], hand[5]], 0.0045, (p) => !inHand(p), seite);
+  handnetz(formRe === form ? 0 : 1);
   netz([fuss[0], fuss[1], fuss[2]], [fuss[3], fuss[4], fuss[5]], 0.0048, (p) => !inFuss(p));
+  if (formRe !== form) { teile = stelle(pose, formRe); hand = handKiste(); handnetz(-1); }
   return { V: new Float32Array(V), I: new Uint32Array(I), stride: WERTE };
 }

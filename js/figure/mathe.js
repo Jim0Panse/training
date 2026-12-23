@@ -47,6 +47,11 @@ export function halb(a, b, von, nach) {
 /** Spiegelt eine Matrix an der Koerpermitte (x = 0) */
 export const mirrorM = (m) => m.map((v, i) => ((i % 4 === 0) !== (i < 4) ? -v : v));
 
+/** Spiegelbild eines Knochens. Die rechte Seite wird gespiegelt gerechnet, als waere sie links */
+export const spiegel = (f) => { const s = (v) => [-v[0], v[1], v[2]]; return frame(mul(s(f.X), -1), s(f.Y), s(f.Z), s(f.j), s(f.o)); };
+/** Vektor v um die Achse a drehen (Grad) */
+export const drehV = (v, a, g) => { const w = g * Math.PI / 180, c = Math.cos(w), s = Math.sin(w); return add(add(mul(v, c), mul(cross(a, v), s)), mul(a, dot(a, v) * (1 - c))); };
+
 /** Zwei-Knochen-Kette: Gelenk in der Mitte zwischen a und c, ausgebeult Richtung pole */
 export function ik(a, c, l1, l2, pole) {
   const ac = sub(c, a), d = Math.min(len(ac), (l1 + l2) * 0.9995), dir = norm(ac);

@@ -1,6 +1,6 @@
 // Haltung der Figur aus wenigen Angaben: Huefte, Neigung des Rumpfs, Ziel der Fuesse und der Haende.
-// Fuer alle Uebungen, bei denen sich die Arme bewegen (js/figure/uebungen/). Beide Seiten sind immer gespiegelt.
-import { add, sub, mul, dot, cross, norm, ortho, dirDeg, frame, frameYZ, toWorld, ik, smooth } from './mathe.js';
+// Fuer alle Uebungen, bei denen sich die Arme bewegen (js/figure/uebungen/). Ohne beinRe und armRe sind beide Seiten gespiegelt.
+import { add, sub, mul, dot, cross, norm, ortho, dirDeg, frame, frameYZ, toWorld, ik, smooth, spiegel, drehV } from './mathe.js';
 import { J, L } from './koerper.js';
 
 export const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
@@ -17,12 +17,17 @@ export const RUMPF = J.schulter[1] - J.huefte[1];
  * arm: { griff, achse, pol, fest } oder { ort, oben, finger, pol } fuer die flache Hand.
  *   griff: Mitte der Faust, achse: Richtung des Griffs zur Daumenseite, pol: dorthin zeigt der Ellbogen,
  *   fest: der Griff liegt genau in achse (Stange), sonst bleibt das Handgelenk gerade
+ *   gelenk: Ort des Handgelenks statt griff
+ *   knick: Handgelenk zur Handflaeche hin gebeugt (Grad), schulter: Versatz des Schultergelenks am Rumpf (heben, zurueckziehen)
+ *   form: 'zange' statt der Faust
+ * beinRe, armRe: eigene Haltung der rechten Seite, Orte gespiegelt angegeben (x positiv = rechts)
  */
-export function figur({ huefte, rumpf: grad, kopf: nick = 0, bein: b, arm: a }) {
+export function figur({ huefte, rumpf: grad, kopf: nick = 0, bein: b, arm: a, beinRe, armRe }) {
   const hoch = dirDeg(grad), vorn = dirDeg(grad - 90), rumpf = frame(X, hoch, vorn, [0, J.huefte[1], 0], huefte);
   const n = nick * Math.PI / 180, c = Math.cos(n), s = Math.sin(n);
   const kopf = frame(X, add(mul(hoch, c), mul(vorn, s)), add(mul(vorn, c), mul(hoch, -s)), J.hals, toWorld(rumpf, J.hals));
-  return { rumpf, gesaess: rumpf, kopf, ...beine(toWorld(rumpf, J.huefte), b), ...arme(rumpf, hoch, a), ...(b.zehen ? { zehen: b.zehen } : {}) };
+  const seite = (r, b, a) => ({ ...beine(toWorld(r, J.huefte), b), ...arme(r, hoch, a), ...(b.zehen ? { zehen: b.zehen } : {}) });
+  return { rumpf, gesaess: rumpf, kopf, ...seite(rumpf, b, a), ...(beinRe || armRe ? { re: seite(spiegel(rumpf), beinRe || b, armRe || a), einseitig: !!armRe } : {}) };
 }
 
 function beine(hw, b) {
@@ -40,16 +45,17 @@ function beine(hw, b) {
 
 function arme(rumpf, hoch, a) {
   const l2 = J.ellbogen[1] - J.handgelenk[1], lh = J.handgelenk[1] - J.faust[1], flach = !!a.ort;
-  let s = J.schulter, sw, m, yg = null, zg, W, u;
+  const s0 = add(J.schulter, a.schulter || [0, 0, 0]);
+  let s = s0, sw, m, yg = null, zg, W, u;
   for (let i = 0; i < 8; i++) {
     sw = toWorld(rumpf, s);
-    W = flach ? a.ort : add(a.griff, mul(yg || norm(sub(sw, a.griff)), lh));
+    W = flach ? a.ort : a.gelenk ? a.gelenk : add(a.griff, mul(yg || norm(sub(sw, a.griff)), lh));
     m = ik(sw, W, L.oberarm, l2, a.pol);
     u = norm(sub(m.mid, m.end));
-    if (!flach) { zg = a.fest ? norm(a.achse) : ortho(a.achse, u); yg = a.fest ? ortho(u, zg) : u; }
+    if (!flach) { zg = a.fest ? norm(a.achse) : ortho(a.achse, u); yg = a.fest ? ortho(u, zg) : u; if (a.knick) yg = drehV(yg, zg, -a.knick); }
     // Schulterblatt: ueber Kopf geht die Schulter mit nach oben
     const h = smooth(-0.1, 1, dot(norm(sub(m.mid, sw)), hoch));
-    s = add(J.schulter, [-0.014 * h, 0.045 * h, 0]);
+    s = add(s0, [-0.014 * h, 0.045 * h, 0]);
   }
   const arm = frameYZ(sub(sw, m.mid), mul(m.bend, -1), J.schulter, sw);
   let griff;
@@ -58,7 +64,7 @@ function arme(rumpf, hoch, a) {
   // Die Drehung der Hand verteilt sich: der Unterarm macht die Haelfte mit
   const z0 = cross(arm.X, u), z1 = ortho(griff.Z, u);
   const hand = frameYZ(u, add(mul(z0, 0.5), mul(z1, 0.5)), J.ellbogen, m.mid);
-  return { arm, hand, griff, flach };
+  return { arm, hand, griff, flach, ...(a.form ? { form: a.form } : {}) };
 }
 
 /** Fuss auf dem Ballen: ballen = Ort des Zehengelenks, N = von der Flaeche weg, T = Richtung der Zehen, w = so weit ist die Ferse oben (Grad) */
@@ -74,6 +80,10 @@ export function an(f) {
 }
 /** Dasselbe Teil auf der rechten Seite */
 export const rechts = (m) => m.map((v, i) => (i % 4 === 0 ? -v : v));
+/** Matrix aus Achsen und Ort */
+export const lage = (x, y, z, o) => [...x, 0, ...y, 0, ...z, 0, ...o, 1];
+/** Ein halber Kreis um die Hochachse, dann verschoben: Geraet andersherum aufstellen */
+export const umgedreht = (o = [0, 0, 0]) => lage([-1, 0, 0], Y, [0, 0, -1], o);
 /** Einheitszylinder (Seil) von a nach b strecken */
 export function strecke(a, b) {
   const d = sub(b, a), y = norm(d), x = norm(cross(y, Math.abs(y[2]) > 0.9 ? X : Z)), z = cross(x, y);
