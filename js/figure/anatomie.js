@@ -25,12 +25,12 @@ const FORMEN = {
   w: {
     muskel: 1.12, breit: 1.04, weich: 1.1, kopf: 1.09, platte: 0.7, rille: 0.45, bauch: 0.5,
     weicher: { gesaess: 1.45 }, // einzelne Muskeln noch weicher
-    staerke: { gesaess: -1.2, trapez: -0.5, brust: -2.2, adduktoren: 0.8, latissimus: -1.4, schulter_vorne: -1.3, schulter_seite: -1.3, schulter_hinten: -1.4, bizeps: -0.9, trizeps: -0.7, unterarme: -1, quadrizeps: 1.2, beinbeuger: 1, waden: 0.2 },
+    staerke: { gesaess: -1.2, trapez: -0.5, brust: -2.2, adduktoren: 0.8, latissimus: -0.8, schulter_vorne: -0.8, schulter_seite: -0.8, schulter_hinten: -0.9, bizeps: -0.3, trizeps: 0, unterarme: 0, quadrizeps: 1.5, beinbeuger: 1.4, waden: 0.8 },
     schulter: -0.016,
-    glied: { arm: 0.74, hand: 0.8, ober: 0.92, unter: 0.86 }, // Dicke der Glieder ohne Muskeln
+    glied: { arm: 0.86, hand: 0.87, ober: 1.04, unter: 0.97 }, // Dicke der Glieder ohne Muskeln
     klein: { hand: 0.9, fuss: 0.92 },                         // Haende und Fuesse im Ganzen
     // Rumpf je Hoehe: Faktor fuer Breite und Tiefe
-    rumpf: [[0.86, 0.98, 0.86], [0.93, 1.02, 0.86], [1.0, 1, 0.9], [1.1, 0.85, 0.9], [1.2, 0.8, 0.87], [1.32, 0.84, 0.89], [1.45, 0.82, 0.88], [1.52, 0.78, 0.84], [1.6, 0.76, 0.84]],
+    rumpf: [[0.86, 0.98, 0.86], [0.93, 1.02, 0.86], [1.0, 1.02, 0.93], [1.1, 0.88, 0.95], [1.2, 0.835, 0.93], [1.32, 0.87, 0.94], [1.45, 0.85, 0.93], [1.52, 0.82, 0.88], [1.6, 0.8, 0.88]],
   },
 };
 export const FIX = { kopf: [0, 1.6, -0.012], hand: [0.205, 0.85, 0], fuss: [0.095, 0, 0] }; // Fixpunkte beim Vergroessern
@@ -73,7 +73,7 @@ const TEILE = [
   s('rumpf', 'brust', [[0.018, 1.336, 0.079, 0.018], [0.079, 1.332, 0.085, 0.032], [0.137, 1.35, 0.062, 0.029], [0.182, 1.382, 0.018, 0.012, 'arm']], { k: 0.03, flach: [[0.25, 0, 1], 0.7] }),
   p('brust', [[5, 1.436], [30, 1.446], [55, 1.44], [66, 1.4], [58, 1.34], [36, 1.312], [14, 1.316], [5, 1.332]], { d: 0.012, k: 0.02 }),
   // Weibliche Brust: eine weiche, schlichte Rundung
-  e('rumpf', [0.068, 1.332, 0.066], [0.053, 0.055, 0.054], 0.032, { m: 'brust', nur: 'w', fix: true }),
+  e('rumpf', [0.068, 1.332, 0.069], [0.054, 0.056, 0.054], 0.032, { m: 'brust', nur: 'w', fix: true }),
   // Weicher Uebergang vom Becken zum Oberschenkel
   s('rumpf', null, [[0.108, 1.0, -0.01, 0.02], [0.12, 0.94, -0.008, 0.034], [0.125, 0.87, -0.005, 0.035, 'ober'], [0.122, 0.79, 0, 0.03, 'ober']], { k: 0.06, nur: 'w', fix: true }),
   // Flaechige Rumpfmuskeln nach anatomischen Tafeln, aufgeteilt wie auf der Muskelkarte der App (data/body-shapes.js)
