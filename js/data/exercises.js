@@ -181,7 +181,7 @@ const SEED_7 = [
   withAka('Walking Lunge', ex('ausfallschritte-gehend', 'Gehende Ausfallschritte', ['quadrizeps', 'gesaess'], ['adduktoren', 'beinbeuger'], 'kurzhantel')),
   withAka('Reverse Lunge', ex('ausfallschritte-rueckwaerts', 'Ausfallschritte rückwärts', ['quadrizeps', 'gesaess'], ['adduktoren', 'beinbeuger'], 'kurzhantel')),
   withAka('Lateral Lunge', ex('ausfallschritte-seitlich', 'Seitliche Ausfallschritte', ['adduktoren', 'quadrizeps'], ['gesaess'], 'kurzhantel')),
-  withAka('Box', ex('step-ups', 'Step-ups', ['quadrizeps', 'gesaess'], ['beinbeuger'], 'koerpergewicht', 'zusatzgewicht_wdh')),
+  withAka('Box', ex('step-ups', 'Step-ups', ['quadrizeps', 'gesaess'], ['adduktoren', 'beinbeuger'], 'koerpergewicht', 'zusatzgewicht_wdh')),
   withAka('Pistol Squat', ex('pistol-squat', 'Einbeinige Kniebeuge (Pistol)', ['quadrizeps', 'gesaess'], ['adduktoren', 'beinbeuger'], 'koerpergewicht', 'wdh')),
   withAka('Wall Sit', ex('wandsitz', 'Wandsitz', ['quadrizeps'], [], 'koerpergewicht', 'zeit')),
   withAka('Single-Leg Extension, einbeiniger Beinstrecker', ex('leg-extension-einbeinig', 'Leg Extension (einbeinig)', ['quadrizeps'], [], 'maschine')),
