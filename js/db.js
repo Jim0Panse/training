@@ -54,6 +54,7 @@ export const DEFAULT_SETTINGS = {
   goals: [], // das erste ist das Hauptziel, danach richten sich Startplan und Pausenton
   level: null, // Erfahrung: 'neu' | 'geuebt' (data/plans.js)
   gear: null, // Ausstattung: 'studio' | 'kurzhanteln' | 'koerper'
+  minutes: null, // gewuenschte Dauer eines Workouts: 45 | 60 | 75 | 90 | 120
   trackWeight: true,
   seedVersion: SEED_VERSION,
   createdAt: null,

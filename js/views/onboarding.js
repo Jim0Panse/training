@@ -7,8 +7,9 @@
 // sie gleich sehen soll. Auf der ersten Seite laesst sich statt der Umfrage ein Backup einspielen: Wer die App
 // neu auf den Home-Bildschirm legt, beginnt mit leerem Speicher.
 //
-// Aus Ziel, Erfahrung, Ausstattung und Tagen entsteht der Startplan (data/plans.js). Beim ersten Start ersetzt er
-// den einfachen Plan aus dem Seed. Beim Wiederholen bleiben die eigenen Workouts, er kommt nur auf Wunsch dazu.
+// Aus Ziel, Erfahrung, Ausstattung, Tagen und Dauer entsteht der Startplan (data/plans.js), oft mit mehreren
+// Aufteilungen zur Wahl. Beim ersten Start ersetzt er den einfachen Plan aus dem Seed. Beim Wiederholen bleiben die
+// eigenen Workouts, er kommt nur auf Wunsch dazu.
 
 import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
@@ -16,7 +17,7 @@ import { sloth } from '../components/sloth.js';
 import { figureSVG, bodySex } from '../components/body-map.js';
 import { confirmSheet } from '../components/sheet.js';
 import { startTour } from '../components/tour.js';
-import { GOALS, LEVELS, GEAR, MAX_DAYS, setupState, suggestDays, suggestInterval, distribute, savePlanDays, starterPlan, applyStarter, addStarter, tracksWeight } from '../lib/setup.js';
+import { GOALS, LEVELS, GEAR, TIMES, MAX_DAYS, setupState, suggestDays, suggestInterval, distribute, savePlanDays, splitsOf, starterPlan, applyStarter, addStarter, tracksWeight } from '../lib/setup.js';
 import { targetText, groupInfo } from '../lib/workout.js';
 import { templateMinutes, fmtEstimate } from '../lib/estimate.js';
 import { planDays, slotName } from '../lib/plan.js';
@@ -53,6 +54,8 @@ export function render(root) {
     plan: fresh ? 'new' : 'keep', // beim Wiederholen: 'keep' oder 'add' (Startplan dazulegen)
     sex: fresh ? '' : bodySex(),
     days: fresh ? suggestDays(3) : oldDays,
+    minutes: fresh ? 60 : st.minutes || 0,
+    split: '', // Aufteilung des Startplans; leer: die empfohlene
     sport: fresh ? '' : sport() ? sportKey() : 'none',
     ownName: '', sportDays: [], from: '18:00', to: '19:30',
     track: fresh ? null : tracksWeight(),
@@ -72,10 +75,29 @@ export function render(root) {
   /** Antworten fuer den Startplan. Beim ersten Start zaehlen nur beantwortete Fragen, sonst auch die gespeicherten */
   const planAnswers = () => {
     const picked = (id, v, none) => (!fresh || touched.has(id) ? v : none);
-    return { goals: picked('goals', a.goals, []), level: picked('level', a.level, ''), gear: picked('gear', a.gear, ''), days: a.days };
+    return { goals: picked('goals', a.goals, []), level: picked('level', a.level, ''), gear: picked('gear', a.gear, ''), minutes: picked('time', a.minutes, 0), split: a.split, days: a.days };
   };
-  /** Der Startplan zu den Antworten, je Workout ein Klappfeld; das erste ist offen */
-  const planHTML = () => starterPlan(planAnswers()).map((t, i) => {
+  /** Der Startplan zu den Antworten: die Aufteilungen zur Wahl, darunter die Workouts und worauf er beruht */
+  const planHTML = () => {
+    const answers = planAnswers();
+    const splits = splitsOf(answers);
+    const now = (splits.find((s) => s.id === a.split) || splits[0]).id;
+    const list = starterPlan(answers);
+    const short = answers.minutes && Math.max(...list.map(templateMinutes)) < answers.minutes - 10;
+    return `${splits.length > 1 ? `<div class="list" role="radiogroup" aria-label="${$t('Aufteilung')}">${splits.map((s, i) => opt('split', s.id, s.id === now, '', s.name, i ? s.sub : $t`Empfohlen. ${s.sub}`)).join('')}</div>` : ''}
+      ${short ? `<div class="info-note">${icon('info')}<span>${$t`Die Workouts sind kürzer als ${answers.minutes} Minuten: Noch mehr Sätze würden dir kaum etwas bringen.`}</span></div>` : ''}
+      ${workoutsHTML(list)}${whyHTML()}`;
+  };
+  const whyHTML = () => `<details class="card ob-wo ob-why">
+      <summary><span class="grow row-title">${$t('Worauf der Plan beruht')}</span>${icon('chevronRight', 'chev')}</summary>
+      <div><p>${$t('Für Muskelaufbau zählt vor allem, wie viele schwere Sätze ein Muskel pro Woche bekommt. Ab etwa 4 tut sich etwas, um die 10 sind ein gutes Ziel. Danach bringt jeder weitere Satz weniger.')}</p>
+        <p>${$t('Ob Ganzkörper oder Split, macht bei gleich vielen Sätzen kaum einen Unterschied. Empfohlen ist, was jeden Muskel möglichst mehrmals pro Woche trifft.')}</p>
+        <p>${$t('Maschinen und freie Gewichte bauen gleich gut Muskeln auf. Für den Anfang stehen vor allem Maschinen im Plan, weil die Bewegungen dort leichter zu lernen sind.')}</p>
+        <p>${$t('Mach zwischen schweren Sätzen etwa zwei Minuten Pause, bei kleinen Muskeln reicht eine gute Minute.')}</p>
+        <p class="bal-src">${$t('Quellen: ACSM 2026 (Med Sci Sports Exerc)\u2003Pelland et al. 2024 (SportRxiv)\u2003Remmert et al. 2025 (SportRxiv)\u2003Ramos-Campo et al. 2024 (J Strength Cond Res)\u2003Haugen et al. 2023 (BMC Sports Sci Med Rehabil)\u2003Singer et al. 2024 (Front Sports Act Living)\u2003Iversen et al. 2021 (Sports Med)')}</p></div>
+    </details>`;
+  /** Je Workout ein Klappfeld; das erste ist offen */
+  const workoutsHTML = (list) => list.map((t, i) => {
     const groups = groupInfo(t.items);
     const facts = [t.items.length === 1 ? $t('1 Übung') : $t`${t.items.length} Übungen`, fmtEstimate(templateMinutes(t))];
     return `<details class="card ob-wo" ${i ? '' : 'open'}>
@@ -117,11 +139,19 @@ export function render(root) {
           <h2 class="section-title">${$t('An diesen Tagen')}</h2>
           <div class="day-chips">${WEEKDAYS_SHORT.map((l, i) => `<button class="chip ${a.days.includes(i) ? 'on' : ''}" type="button" data-day="${i}" aria-pressed="${a.days.includes(i)}" aria-label="${WEEKDAYS[i]}">${l}</button>`).join('')}</div>
           ${slots.length ? `<div class="list mt-12">${slots.map((s) => `<div class="row ob-plan"><span class="ob-day">${WEEKDAYS_SHORT[s.day]}</span><span class="grow row-title">${esc(slotName(s.ts))}</span>${s.ts.length > 1 ? '<span class="row-value">' + $t('im Wechsel') + '</span>' : ''}</div>`).join('')}</div>` : ''}
+          ${a.level === 'neu' && a.days.length > 4 ? `<div class="info-note mt-12">${icon('info')}<span>${$t('Für den Anfang reichen zwei bis vier Workouts pro Woche.')}</span></div>` : ''}
           <p class="field-hint set-hint">${!fresh && oldDays.length ? $t('Änderst du hier etwas, verteile ich deinen Wochenplan neu.') : $t('Den Plan kannst du jederzeit im Wochenplan ändern.')}</p>`;
       },
       ok: () => a.days.length > 0,
       save: () => (!fresh && a.days.join() !== oldDays.join() ? savePlanDays(a.days) : null), // beim ersten Start: applyStarter
       sum: () => ['calendar', $t('Training##Kraft'), $t`${a.days.length}× pro Woche: ${a.days.map((d) => WEEKDAYS_SHORT[d]).join(', ')}`],
+    },
+    {
+      id: 'time', title: $t('Wie lange soll ein Workout dauern?'), sub: $t('Mit Aufwärmen und Pausen. Danach richtet sich, wie viele Übungen und Sätze in deinen Plan kommen.'),
+      html: () => `<div class="list" role="radiogroup" aria-label="${$t('Dauer eines Workouts')}">${TIMES.map((x) => opt('time', String(x.id), a.minutes === x.id, '', x.name, x.sub)).join('')}</div>`,
+      ok: () => a.minutes > 0,
+      save: () => db.saveSettings({ minutes: a.minutes }),
+      sum: () => ['timer', $t('Dauer eines Workouts'), $t`${a.minutes} Minuten`],
     },
     fresh ? {
       id: 'plan', title: $t('Das ist dein Startplan'), sub: $t('Du kannst später jede Übung tauschen, ergänzen oder löschen.'),
@@ -299,7 +329,7 @@ export function render(root) {
     for (const q of QUESTIONS) if (q.save && touched.has(q.id)) await q.save();
     if (!fresh) return;
     // Alles uebersprungen: der einfache Plan aus dem Seed bleibt. Tage nur, wenn man sie gewaehlt oder gesehen hat
-    if (['goals', 'level', 'gear', 'days', 'plan'].some((id) => touched.has(id))) {
+    if (['goals', 'level', 'gear', 'days', 'time', 'plan'].some((id) => touched.has(id))) {
       await applyStarter(planAnswers(), touched.has('days') || touched.has('plan'));
     }
     // Frage nach dem Sport uebersprungen: nicht mit dem vorbelegten Badminton beginnen
@@ -376,6 +406,8 @@ export function render(root) {
     }),
     on(root, 'click', '[data-level]', (e, b) => { a.level = b.dataset.level; redraw(); }),
     on(root, 'click', '[data-gear]', (e, b) => { a.gear = b.dataset.gear; redraw(); }),
+    on(root, 'click', '[data-time]', (e, b) => { a.minutes = Number(b.dataset.time); redraw(); }),
+    on(root, 'click', '[data-split]', (e, b) => { a.split = b.dataset.split; redraw(); }),
     on(root, 'click', '[data-plan]', (e, b) => { a.plan = b.dataset.plan; redraw(); }),
     on(root, 'click', '[data-sex]', (e, b) => { a.sex = b.dataset.sex; redraw(); }),
     on(root, 'click', '[data-num]', (e, b) => { a.days = suggestDays(Number(b.dataset.num)); redraw(); }),

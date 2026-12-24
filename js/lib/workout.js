@@ -40,7 +40,7 @@ export function sessionWarmup(t) {
  */
 export function sessionItem(exerciseId, t = {}, setCount = null, { warmup = false } = {}) {
   const n = Math.max(1, Math.min(20, setCount ?? t.sets ?? 3));
-  const warm = warmup && presetWarmup(db.exercise(exerciseId));
+  const warm = warmup && t.warmup !== false && presetWarmup(db.exercise(exerciseId)); // false: Musterplaene (data/plans.js)
   return {
     id: uid(),
     exerciseId,

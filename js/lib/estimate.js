@@ -6,8 +6,7 @@
 import { $t } from './i18n.js';
 import * as db from '../db.js';
 import { newSession } from './workout.js';
-
-export const MINUTES = { work: 3, warmup: 2, warmupBlock: 10, plyoBlock: 10 };
+import { MINUTES } from '../data/minutes.js';
 
 const isWarm = (x) => x.type === 'warmup';
 

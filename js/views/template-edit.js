@@ -236,11 +236,11 @@ export function render(root, params, { isBack } = {}) {
       const res = await pickExercises({ title: $t('Übung tauschen'), multi: false });
       if (res.ids[0]) {
         const fresh = newItem(res.ids[0]);
-        t.items[i] = { ...it, exerciseId: res.ids[0], startKg: null, repsMin: it.repsMin ?? fresh.repsMin, repsMax: it.repsMax ?? fresh.repsMax };
+        t.items[i] = { ...it, exerciseId: res.ids[0], warmup: undefined, startKg: null, repsMin: it.repsMin ?? fresh.repsMin, repsMax: it.repsMax ?? fresh.repsMax };
         draw();
       } else if (res.create != null) {
         prefill.name = res.create;
-        prefill.onSaved = (id) => { t.items[i] = { ...it, exerciseId: id, startKg: null }; };
+        prefill.onSaved = (id) => { t.items[i] = { ...it, exerciseId: id, warmup: undefined, startKg: null }; };
         navigate('#/neue-uebung');
       }
     }
