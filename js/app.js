@@ -124,7 +124,18 @@ async function main() {
   if (setup === 'survey') history.replaceState(null, '', '#/einrichtung');
   else if (setup === 'tour') history.replaceState(null, '', '#/start');
   startRouter(document.getElementById('view'));
-  if (setup === 'tour') startTour();
+  if (setup === 'tour') window.splashDone.then(startTour);
+
+  // Laeuft ein Workout, kommt beim naechsten Start kein Ladebildschirm (js/splash.js)
+  const noteRunning = () => {
+    const s = db.activeSession();
+    try {
+      if (s && !s.pausedAt) localStorage.setItem('training-running', '1');
+      else localStorage.removeItem('training-running');
+    } catch (e) { /* privat-Modus */ }
+  };
+  noteRunning();
+  db.subscribe(noteRunning);
 
   // Anderer Koerper gewaehlt (Einstellungen oder Import): Die gezeigte Seite zeichnet sich selbst neu,
   // die Abzuege der Seiten darunter (Zurueckwischen) brauchen den neuen Koerper auch.
@@ -144,7 +155,7 @@ async function main() {
 
   // Vor dem Verlassen ausstehende Speichervorgaenge erledigen
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') db.flushAll();
+    if (document.visibilityState === 'hidden') { db.flushAll(); noteRunning(); }
     else checkForgotten();
   });
   window.addEventListener('pagehide', () => db.flushAll());

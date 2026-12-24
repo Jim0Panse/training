@@ -56,8 +56,9 @@ Privacy is why the app exists: all data stays in IndexedDB on the device. There 
 
 ### Start-up
 
-`index.html` loads two scripts:
+`index.html` loads three scripts:
 - `js/boot.js`, a classic script, sets the theme before the first paint and blocks pinch zoom.
+- `js/splash.js`, a classic script at the top of `body`, plays the loading screen (sloth, SC logo, lock) while the modules load. It shows only on a real fresh start: not after a reload (`training-splash` in sessionStorage) and not while a workout runs (`training-running` in localStorage, set by `app.js`). A tap skips it. Because it runs before the modules, its sentence stands there in both languages. `window.splashDone` resolves once it is gone. For your own checks, set `training-splash` in sessionStorage to get past it: in a hidden pane it stays up to 8 seconds.
 - `js/app.js`, a module, registers all routes. It then runs `db.init()`, draws the tab bar, calls `startRouter()`, and registers the service worker with its update bar. If a workout is running, the app opens it at start.
 
 ### Views
