@@ -11,6 +11,7 @@
 // Der allerletzte offene Satz traegt die kleine Marke „Letzter Satz“ (finalSet).
 // Neben dem Namen fuehrt „Workouts“ zu allen Vorlagen (templates.js), um die anderen nachzuschlagen.
 // Fertige Uebungen klappen zu einer gruen getoenten Zeile zusammen; Antippen klappt sie wieder auf.
+// „Gerät besetzt“ im Menue einer Uebung schlaegt Ersatz vor (components/busy-sheet.js, takeSubstitute).
 // Geloeschte Saetze und Uebungen holt die Leiste unten zurueck (components/undo.js).
 // Eigener Scrollbereich, damit Stoppuhr und „Beenden“ auf iOS fest unten bleiben.
 // Jede Eingabe wird entprellt (300 ms) gespeichert, zusaetzlich beim Verlassen/Sperren.
@@ -24,6 +25,7 @@ import * as db from '../db.js';
 import { openSheet, confirmSheet, actionSheet } from '../components/sheet.js';
 import { undoBar } from '../components/undo.js';
 import { pickExercises } from '../components/exercise-picker.js';
+import { pickSubstitute } from '../components/busy-sheet.js';
 import { stopwatchBar, unlockAudio } from '../components/stopwatch.js';
 import { lastPerformance, progressionHint, sessionRecords, sessionDuration, setLabel, isPlyo } from '../lib/stats.js';
 import { sessionItem, newSet, groupInfo, normalizeGroups, takeItem, presetWarmup, pauseWorkout, resumeWorkout, closeSession } from '../lib/workout.js';
@@ -839,6 +841,63 @@ export function render(root, params, { isBack = false } = {}) {
     item.sets = [...Array.from({ length: w }, () => newSet('warmup')), ...Array.from({ length: work }, () => newSet())];
     item.note = '';
     item.target = { ...(item.target || {}), startKg: null };
+    delete item.insteadOf;
+    delete item.splitFrom;
+  }
+
+  // ---------- Geraet besetzt ----------
+  // Der Ersatz gilt nur heute: insteadOf ({ id, target }) merkt sich die geplante Uebung, damit das Beenden
+  // nicht fragt, ob die Vorlage kuenftig so aussehen soll. Sind schon Arbeitssaetze abgehakt, bleiben sie bei
+  // ihrer Uebung stehen und der Ersatz uebernimmt nur die offenen (splitFrom = ID des Eintrags mit dem Rest).
+  function takeSubstitute(item, id) {
+    const plan = item.insteadOf || { id: item.exerciseId, target: item.target };
+    let restore;
+    if (item.sets.some((x) => !isWarm(x) && x.done)) {
+      const before = item.sets;
+      const rest = before.filter((x) => !isWarm(x) && !x.done).length;
+      const extra = sessionItem(id, { ...item.target, startKg: null, supersetGroup: item.supersetGroup }, Math.max(1, rest));
+      extra.insteadOf = plan;
+      extra.splitFrom = item.id;
+      if (undo) undo.close();
+      item.sets = before.filter((x) => x.done);
+      s.items.splice(s.items.indexOf(item) + 1, 0, extra);
+      restore = () => {
+        item.sets = before;
+        s.items = s.items.filter((it) => it !== extra);
+      };
+    } else {
+      const before = { ...item };
+      doSwap(item, id);
+      // Schon warm von der geplanten Uebung, oder der Ersatz braucht es nicht (z. B. Planks)
+      if (before.splitFrom || !presetWarmup(db.exercise(id))) item.sets = item.sets.filter((x) => !isWarm(x));
+      if (id === plan.id) item.target = plan.target; // das geplante Geraet ist wieder frei
+      else {
+        item.insteadOf = plan;
+        if (before.splitFrom) item.splitFrom = before.splitFrom;
+      }
+      restore = () => {
+        delete item.insteadOf;
+        delete item.splitFrom;
+        Object.assign(item, before);
+      };
+    }
+    swiper.forget();
+    save();
+    draw();
+    offerUndo($t('Übung getauscht'), restore);
+  }
+  async function busy(item) {
+    const current = exOf(item);
+    const planned = item.insteadOf && db.exercise(item.insteadOf.id);
+    const res = await pickSubstitute({
+      ex: planned || current,
+      current,
+      // Zurueck zur geplanten Uebung, ausser ihre ersten Saetze stehen noch im Workout
+      back: !!planned && !s.items.some((it) => it.exerciseId === planned.id),
+      skip: new Set(s.items.map((it) => it.exerciseId)),
+    });
+    if (!res || gone || finished || !s.items.includes(item)) return;
+    if (res.search) swap(item); else takeSubstitute(item, res.id);
   }
   async function swap(item) {
     const res = await pickExercises({ title: $t('Übung tauschen'), multi: false });
@@ -883,15 +942,18 @@ export function render(root, params, { isBack = false } = {}) {
   async function itemMenu(item) {
     // Verschieben geht per Gedrueckthalten, Saetze loescht man per Wischen oder ueber die Satznummer
     const ex = exOf(item);
+    const canBusy = !!ex.id && ex.category !== 'stretching' && ex.primary.length > 0 && !itemDone(item);
     const v = await actionSheet({
       title: ex.name,
       actions: [
+        ...(canBusy ? [{ label: $t('Gerät besetzt'), value: 'busy', icon: 'busy' }] : []),
         { label: $t('Übung tauschen'), value: 'swap', icon: 'swap' },
         ...(ex.id && !ex.note ? [{ label: $t('Notiz hinzufügen'), value: 'note', icon: 'note' }] : []),
         ...(ex.id ? [{ label: $t('Verlauf ansehen'), value: 'history', icon: 'chart' }] : []),
         { label: $t('Übung entfernen'), value: 'remove', icon: 'trash', danger: true },
       ],
     });
+    if (v === 'busy') return busy(item);
     if (v === 'swap') return swap(item);
     if (v === 'note') editExerciseNote(ex);
     if (v === 'history') { save.flush(); navigate(`#/uebung/${ex.id}`); }
@@ -936,12 +998,16 @@ export function render(root, params, { isBack = false } = {}) {
     sh.body.querySelector('[data-ok]').addEventListener('click', () => sh.close());
   }
 
+  // Uebungen, wie sie geplant waren: Ersatz fuer ein besetztes Geraet zaehlt als die geplante Uebung
+  const plannedItems = () => s.items
+    .filter((it) => !it.splitFrom || !itemById(it.splitFrom))
+    .map((it) => (it.insteadOf ? { ...it, exerciseId: it.insteadOf.id, target: it.insteadOf.target } : it));
   function templateChanged(tpl) {
-    return tpl.items.map((x) => x.exerciseId).join('|') !== s.items.map((x) => x.exerciseId).join('|');
+    return tpl.items.map((x) => x.exerciseId).join('|') !== plannedItems().map((x) => x.exerciseId).join('|');
   }
   function applyToTemplate(tpl) {
     const pool = tpl.items.map((x) => ({ ...x }));
-    const items = s.items.map((it) => {
+    const items = plannedItems().map((it) => {
       const k = pool.findIndex((p) => p.exerciseId === it.exerciseId);
       if (k >= 0) return pool.splice(k, 1)[0];
       const t = it.target || {};
