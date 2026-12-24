@@ -9,21 +9,13 @@ import { topbar } from '../components/header.js';
 import { actionSheet, confirmSheet } from '../components/sheet.js';
 import { openDaysSheet } from '../components/plan-parts.js';
 import { undoBar } from '../components/undo.js';
-import { startWorkout, groupInfo, sessionWarmup } from '../lib/workout.js';
+import { startWorkout, groupInfo, sessionWarmup, targetText } from '../lib/workout.js';
 import { lastPerformance, setLabel } from '../lib/stats.js';
 import { planDays } from '../lib/plan.js';
 import { on, esc, uid, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { goBack } from '../router.js';
 import { templateFacts } from './templates.js';
-
-/** Vorgabe einer Uebung: „3 × 8–10 Wdh.“ oder „3 Sätze“ */
-function targetText(it) {
-  const n = it.sets || 0;
-  const lo = it.repsMin, hi = it.repsMax;
-  if (lo == null) return `${n} ${n === 1 ? $t('Satz##Anzahl') : $t('Sätze##Anzahl')}`;
-  return $t`${n} × ${hi != null && hi !== lo ? `${lo}–${hi}` : lo} Wdh.`;
-}
 
 /** Bester Arbeitssatz vom letzten Mal (schwerster, sonst der erste) */
 function lastBest(ex) {

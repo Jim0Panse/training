@@ -216,6 +216,14 @@ export function templateGroups(list = db.state.templates) {
   return groups.sort((a, b) => (a.kind ? 0 : 1) - (b.kind ? 0 : 1));
 }
 
+/** Vorgabe einer Uebung in der Vorlage: „3 × 8–10 Wdh.“ oder „3 Sätze“ */
+export function targetText(it) {
+  const n = it.sets || 0;
+  const lo = it.repsMin, hi = it.repsMax;
+  if (lo == null) return `${n} ${n === 1 ? $t('Satz##Anzahl') : $t('Sätze##Anzahl')}`;
+  return $t`${n} × ${hi != null && hi !== lo ? `${lo}–${hi}` : lo} Wdh.`;
+}
+
 // ---------- Supersaetze ----------
 /** Pro Eintrag: null oder { letter, pos, size, first, last } (nur zusammenhaengende Gruppen ab 2) */
 export function groupInfo(items) {

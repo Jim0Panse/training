@@ -5,6 +5,7 @@
 import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { newSet } from '../lib/workout.js';
+import { alternating } from '../lib/setup.js';
 import { uid } from '../lib/dom.js';
 import { dateKey, addDays, startOfDay, startOfWeek } from '../lib/format.js';
 
@@ -31,8 +32,7 @@ export const devCounts = () => ({
 export async function generateTestData({ weeks = 12 } = {}) {
   const now = new Date();
   const first = startOfWeek(addDays(now, -7 * weeks));
-  const order = ['upper-a', 'lower-a', 'upper-b', 'lower-b'].map((id) => db.template(id)).filter(Boolean);
-  const tpls = order.length ? order : db.state.templates;
+  const tpls = alternating();
   if (!tpls.length) throw new Error($t('Keine Vorlagen vorhanden'));
 
   const kgOf = new Map(); // aktuelles Arbeitsgewicht je Uebung

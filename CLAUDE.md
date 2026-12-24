@@ -109,10 +109,15 @@ The app is in German and English. German stands in the code and is the key; `js/
 ### Seed data and migrations
 
 - `js/data/` holds static data: muscles with weekly set targets, mobility routines and the sloth's quotes.
-- It also holds the seed: built-in exercises, and the user's training plan as templates.
+- It also holds the seed: built-in exercises, and the starter plans (`data/plans.js`) as templates.
+- **Starter plans:** `buildPlan()` in `data/plans.js` builds templates from the survey answers. Days per week pick the split, the main goal (`settings.goals[0]`) picks sets, reps and focus, experience and equipment (`settings.level`, `settings.gear`) pick the exercise for each movement.
+  - `seed()` writes the default plan; `applyStarter()` in `lib/setup.js` replaces it at the end of the first survey. Repeating the survey never touches existing templates: `addStarter()` only adds, and only if the user says so.
+  - The user's own training plan is no longer in the code. It lives in their app and in their backups, and no migration may touch templates.
+  - Template IDs start with `start-` (`isStarter()`), which also decides whether a template or session name is translated. A new name or warm-up text needs an entry in `SEED_TEXTS`. Starter plans never contain weights.
+  - After a change, run `(await import('/js/dev/plan-check.js')).checkPlans()` in the browser. It rates all 180 combinations with the weekly plan's rules, in memory only; `errors` must stay empty.
 - The seed is written on first start and never overwritten. If existing installs need a change, add a migration in `db.js`:
   - `upgradeData()` for things like renamed muscle IDs (via `upgradeExerciseMuscles` in `data/muscles.js`).
-  - `upgradePlan()`, gated by `SEED_VERSION`, for a new training plan.
+  - `upgradePlan()`, gated by `SEED_VERSION`, for new built-in exercises.
 - The user's own exercise table (a claude.ai Sheet, „SlothyCoach Übungsdatenbank“, 300 rows) is in the app completely since `SEED_8`. It was added in batches: each batch is a `SEED_n` list in `data/exercises.js`, listed in `SEED_ADDED` under its `SEED_VERSION`. Never add to a batch that has been committed; start a new one. Exercises the user deleted stay deleted, and one with the name of an own exercise is skipped. English names go into `aka`, which only the search uses. `OTHER_NAMES` in `data/exercise-names.js` adds what `aka` lacks, without a migration: every built-in exercise must be found by its German and its English name. `SAME_WORDS` there does the same for the user's own exercises, word by word.
 - Muscles the app has no group for count under a neighbour (rotator cuff: shoulder, shin: calves), with a note; list such exercises in `STAND_INS`, so the balance never suggests them.
 - Both migrations also run after a backup import (`replaceAll`).
@@ -132,7 +137,7 @@ The app is in German and English. German stands in the code and is the key; `js/
 - **Finishing a workout** goes through `closeSession()` in `lib/workout.js`. The arrow in the summary calls `reopenWorkout()`, which brings back the open sets from sessionStorage and counts the time since the end as a pause. `autoFinish()` ends a workout after 2 hours without any action (`activeAt`, last `doneAt`) at its last checked set; paused workouts and ones without a checked set stay open. `app.js` checks at start, on return to the app and every minute.
 - **Rolling numbers** (`lib/roll.js`): mark a value with `data-roll="key"` and redraw through `rollSwap(box, draw)`; changed digits roll like an odometer. `countUp()` counts the summary's figures up.
 - **First start**: `settings.onboarding` runs `'survey'` → `'tour'` → `null`. Only `seed()` of a new real database sets `'survey'`; existing installs, the Testbereich and an imported backup have `null`, so they never see it unasked. `app.js` reads it at start, and Einstellungen › „Hilfe“ starts both parts again.
-  - The survey (`views/onboarding.js`, route `#/einrichtung`) saves only at its end, and only the questions the user answered. „How often per week“ writes the weekly plan (`savePlanDays()` in `lib/setup.js`), because the streak is computed from it.
+  - The survey (`views/onboarding.js`, route `#/einrichtung`) saves only at its end, and only the questions the user answered. Goal, experience, equipment and days lead to a preview of the starter plan. „How often per week“ also sets the weekly plan, because the streak is computed from it: through `applyStarter()` on the first start, later through `savePlanDays()`.
   - The tour (`components/tour.js`) walks through `STOPS`: a route, the selector to highlight and the text. If you move or rename something it points at, check that stop. At some stops the user tries things: `task` is the prompt, `tap` a spot whose tap leads on, `use` a spot that really works, `live` watches whether it is done. `guard()` blocks every other tap, and „Weiter“ always works. The practice sets reuse the workout's classes and `stopwatchBar()`, but save nothing.
   - The first finished workout is celebrated once (`components/first-workout.js`, `settings.firstCheered`), before the summary animates.
   - Tour and celebration carry the class `guide`, which blocks the swipe-back. The Testbereich section „Erster Start“ (`STARTS` in `views/sandbox.js`) starts every part on its own.

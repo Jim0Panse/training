@@ -8,6 +8,7 @@
 
 import { isEn, $t } from './i18n.js';
 import { EXERCISES } from '../data/exercises.js';
+import { isStarter } from '../data/plans.js';
 import { EX_NAMES, EX_EFFECTS, SEED_TEXTS } from '../i18n/en-exercises.js';
 
 const SEED = new Map(EXERCISES.map((e) => [e.id, e]));
@@ -35,13 +36,15 @@ const MAP = {
     return out;
   },
   templates: (t, to) => ({
-    ...t, note: text(t.note, to), warmup: text(t.warmup, to),
+    ...t, ...(isStarter(t.id) ? { name: text(t.name, to) } : {}), note: text(t.note, to), warmup: text(t.warmup, to),
     items: (t.items || []).map((it) => ({ ...it, note: text(it.note, to) })),
   }),
   sessions(s, to) {
     const w = s.warmup;
     return {
-      ...s, name: text(s.name, to), ...('templateNote' in s ? { templateNote: text(s.templateNote, to) } : {}),
+      // Nur Namen von uns: „Freies Workout“ und die Startplaene. Ein eigenes Workout „Beine“ bleibt „Beine“
+      ...s, ...(!s.templateId || isStarter(s.templateId) ? { name: text(s.name, to) } : {}),
+      ...('templateNote' in s ? { templateNote: text(s.templateNote, to) } : {}),
       warmup: w && w.rows ? { ...w, title: text(w.title, to), note: text(w.note, to), rows: w.rows.map((r) => ({ ...r, name: text(r.name, to) })) } : w,
       items: (s.items || []).map((it) => ('note' in it ? { ...it, note: text(it.note, to) } : it)),
     };

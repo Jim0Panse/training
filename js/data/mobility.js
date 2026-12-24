@@ -1,4 +1,4 @@
-// Mobility-Routinen fuers Aufwaermen (aus dem Trainingsplan des Nutzers, Stand Dezember 2026).
+// Mobility-Routinen fuers Aufwaermen.
 // Vorlagen verweisen per Schluessel darauf (template.mobility); beim Workout-Start wird die Liste
 // in die Session kopiert und dort abgehakt (lib/workout.js -> sessionWarmup).
 
@@ -33,7 +33,19 @@ export const MOBILITY = {
       { name: $t('Gesäß dehnen') },
     ],
   },
+  full: {
+    name: $t('Ganzkörper-Mobility-Routine'),
+    note: '',
+    items: [
+      { name: $t('Armkreisen') },
+      { name: $t('Armschwingen') },
+      { name: $t('Rumpfrotation') },
+      { name: $t('Hüftkreisen') },
+      { name: $t('Beinschwingen') },
+      { name: $t('Hüftbeuger dehnen im Ausfallschritt') },
+    ],
+  },
 };
 
 /** Auswahl im Vorlagen-Editor: [Schluessel, Beschriftung] */
-export const MOBILITY_OPTIONS = [['', $t('Keine##Routine')], ['upper', $t('Upper')], ['lower', $t('Lower')]];
+export const MOBILITY_OPTIONS = [['', $t('Keine##Routine')], ['upper', $t('Upper')], ['lower', $t('Lower')], ['full', $t('Ganzkörper')]];

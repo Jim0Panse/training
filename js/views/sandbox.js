@@ -24,7 +24,7 @@ import { on, esc, uid, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
 import { startTour } from '../components/tour.js';
-import { savePlanDays } from '../lib/setup.js';
+import { savePlanDays, applyStarter } from '../lib/setup.js';
 import { markFresh } from './summary.js';
 
 export const SEASON_KEY = 'training-sandbox-season';
@@ -75,11 +75,6 @@ async function reset() {
   localStorage.removeItem(db.localKey('training-week-done')); // „Woche geschafft“ fuellt sich wieder
 }
 
-const ORDER = ['lower-a', 'upper-a', 'lower-b', 'upper-b'];
-const seeded = () => {
-  const list = ORDER.map((id) => db.template(id)).filter(Boolean);
-  return list.length ? list : db.state.templates;
-};
 /** Wochentage der Vorlagen festlegen: { id: [tage] }, alle anderen ohne */
 async function setPlanDays(map) {
   db.state.templates.forEach((t) => { t.days = map[t.id] || []; t.eventDays = []; });
@@ -90,8 +85,7 @@ const at = (day, h, m = 0) => { const d = new Date(day); d.setHours(h, m, 0, 0);
 async function presetBusy() {
   await reset();
   const { generateTestData } = await import('../dev/testdata.js');
-  const [la, ua, lb, ub] = ORDER;
-  await setPlanDays({ [la]: [0], [ua]: [2], [lb]: [4], [ub]: [5] });
+  await applyStarter({ goals: ['muskeln'], level: 'geuebt', gear: 'studio', days: [0, 2, 4, 5] }, true);
   await generateTestData({ weeks: 12 });
   // Badminton Di und Do, meistens hingegangen; dazu ein Turnier in elf Tagen
   const p = SPORT_PRESETS.find((x) => x.id === 'badminton') || SPORT_PRESETS[0];
@@ -122,7 +116,7 @@ async function presetLast(count) {
   await reset();
   const { makeSession } = await import('../dev/testdata.js');
   const now = new Date(), today = weekdayIdx(now), monday = startOfWeek(now);
-  const tpls = seeded();
+  const tpls = db.state.templates;
   // Diese Woche: bis zu drei Plantage bis heute, je ein anderes Workout
   const days = count === 1 ? [today] : [...new Set([today - 4, today - 2, today].filter((d) => d >= 0))];
   await setPlanDays(Object.fromEntries(days.map((d, i) => [tpls[i % tpls.length].id, [d]])));

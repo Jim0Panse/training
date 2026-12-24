@@ -4,7 +4,7 @@
 
 import { $t } from './lib/i18n.js';
 import { EXERCISES, SEED_ADDED, RENAMED, trackingAllowed } from './data/exercises.js';
-import { TEMPLATES } from './data/templates.js';
+import { buildPlan } from './data/plans.js';
 import { upgradeExerciseMuscles } from './data/muscles.js';
 import { DEFAULT_SPORT } from './data/sports.js';
 import { toLang, toStore } from './lib/i18n-data.js';
@@ -20,7 +20,7 @@ export const SANDBOX_DB = 'training-test';
 const DB_NAME = inSandbox ? SANDBOX_DB : 'training';
 const DB_VERSION = 1;
 const DATA_STORES = ['bodyweight', 'exercises', 'templates', 'sessions'];
-// 2: Trainingsplan Dezember 2026 (neue Uebungen, Vorlagen mit Aufwaermen + Mobility-Routine)
+// 2: neue Uebungen aus dem Trainingsplan Dezember 2026
 // 3: Stretching-Uebungen aus dem Aufwaermen (Vorlagen bleiben unberuehrt)
 // 4: Uebungen 1-30 aus der Uebungsdatenbank des Nutzers (SEED_4 in data/exercises.js)
 // 5: Uebungen 31-60 daraus (SEED_5)
@@ -51,7 +51,9 @@ export const DEFAULT_SETTINGS = {
   timerSound: 'tone',
   // Einrichtung (lib/setup.js): Stand der Umfrage und des Rundgangs, Ziele, Kachel Koerpergewicht auf Start
   onboarding: null, // 'survey' | 'tour' | null (fertig). Nur seed() beginnt mit 'survey', bestehende Daten nie
-  goals: [],
+  goals: [], // das erste ist das Hauptziel, danach richten sich Startplan und Pausenton
+  level: null, // Erfahrung: 'neu' | 'geuebt' (data/plans.js)
+  gear: null, // Ausstattung: 'studio' | 'kurzhanteln' | 'koerper'
   trackWeight: true,
   seedVersion: SEED_VERSION,
   createdAt: null,
@@ -126,7 +128,8 @@ async function seed(tx) {
   // Neu installiert auf einem Geraet aus den USA: Gewichte gleich in Pfund (die Umfrage fragt noch danach)
   const unit = !inSandbox && /^en-US/i.test(locale) ? 'lb' : DEFAULT_SETTINGS.unit;
   for (const ex of EXERCISES) tx.objectStore('exercises').put(clone(ex));
-  for (const t of TEMPLATES) tx.objectStore('templates').put(clone(t));
+  // Einfacher Startplan; die Umfrage tauscht ihn gegen den passenden aus (lib/setup.js, applyStarter)
+  for (const t of buildPlan()) tx.objectStore('templates').put(t);
   // Neu installiert: mit der Umfrage beginnen. Im Testbereich startet man sie dort von Hand
   tx.objectStore('settings').put({ ...DEFAULT_SETTINGS, unit, lang: langPref(), onboarding: inSandbox ? null : 'survey', createdAt: now }, 'app');
 }
@@ -196,41 +199,32 @@ async function upgradeData() {
  * Neue Seed-Daten (einmal je SEED_VERSION, auch nach dem Import eines aelteren Backups).
  * Ab 4: nur die Uebungen aus SEED_ADDED der neueren Versionen ergaenzen, ausser der Nutzer hat schon eine eigene mit demselben Namen.
  * Auf 3: nur die Stretching-Uebungen ergaenzen; Vorlagen und geloeschte Uebungen bleiben, wie sie sind.
- * Auf 2 (Trainingsplan Dezember 2026): fehlende vorgespeicherte Uebungen ergaenzen, unveraenderte Namen aus RENAMED anpassen und die
- * Plan-Vorlagen ersetzen. Gleiche IDs, damit „letztes Mal“ und Verlauf weiter passen; Name,
- * Reihenfolge und Kartennotiz des Nutzers bleiben. Eigene Vorlagen werden nicht angefasst.
+ * Auf 2: fehlende vorgespeicherte Uebungen ergaenzen und unveraenderte Namen aus RENAMED anpassen.
+ * Vorlagen fasst keine Migration an: Sie gehoeren dem Nutzer.
  */
 async function upgradePlan() {
   const from = state.settings.seedVersion || 1;
   if (from >= SEED_VERSION) return;
-  const plan = from < 2;
+  const first = from < 2;
   const known = new Set(state.exercises.map((e) => e.id));
   const names = new Set(state.exercises.map((e) => e.name.trim().toLowerCase()));
   const since = new Map(Object.entries(SEED_ADDED).flatMap(([v, list]) => list.map((e) => [e.id, Number(v)])));
   // Geloeschte Uebungen bleiben geloescht: ergaenzt wird nur, was erst nach dem Stand „from“ dazukam
   const added = EXERCISES.filter((e) => !known.has(e.id)
-    && (since.has(e.id) ? since.get(e.id) > from && !names.has(e.name.toLowerCase()) : plan || (from < 3 && e.category === 'stretching'))).map(clone);
-  const renamed = (plan ? RENAMED : []).map(([id, oldName, to]) => {
+    && (since.has(e.id) ? since.get(e.id) > from && !names.has(e.name.toLowerCase()) : first || (from < 3 && e.category === 'stretching'))).map(clone);
+  const renamed = (first ? RENAMED : []).map(([id, oldName, to]) => {
     const e = exIndex.get(id);
     return e && e.name === oldName ? { ...e, name: to } : null;
   }).filter(Boolean);
-  const tpls = (plan ? TEMPLATES : []).map((t) => {
-    const old = state.templates.find((x) => x.id === t.id);
-    return old ? { ...clone(t), name: old.name, order: old.order ?? t.order, cardNote: old.cardNote || '' } : clone(t);
-  });
   const settings = { ...state.settings, seedVersion: SEED_VERSION };
-  const tx = idb.transaction(['exercises', 'templates', 'settings'], 'readwrite');
+  const tx = idb.transaction(['exercises', 'settings'], 'readwrite');
   [...added, ...renamed].forEach((e) => tx.objectStore('exercises').put(e));
-  tpls.forEach((t) => tx.objectStore('templates').put(t));
   tx.objectStore('settings').put(settings, 'app');
   await done(tx);
   state.settings = settings;
   const ren = new Map(renamed.map((e) => [e.id, e]));
   state.exercises = [...state.exercises.map((e) => ren.get(e.id) || e), ...added];
   reindex();
-  const tById = new Map(tpls.map((t) => [t.id, t]));
-  const fresh = tpls.filter((t) => !state.templates.some((x) => x.id === t.id));
-  state.templates = [...state.templates.map((t) => tById.get(t.id) || t), ...fresh].sort(byOrder);
 }
 
 /**
@@ -327,6 +321,15 @@ export async function putTemplates(list) {
   state.templates.sort(byOrder);
   emit('templates');
 }
+/** Vorlagen `remove` (IDs) durch `add` ersetzen, in einem Rutsch */
+export async function swapTemplates(remove, add) {
+  const tx = idb.transaction('templates', 'readwrite');
+  remove.forEach((id) => tx.objectStore('templates').delete(id));
+  add.forEach((t) => tx.objectStore('templates').put(toStore('templates', t)));
+  await done(tx);
+  state.templates = [...state.templates.filter((t) => !remove.includes(t.id)), ...add].sort(byOrder);
+  emit('templates');
+}
 export async function deleteTemplate(id) {
   state.templates = state.templates.filter((t) => t.id !== id);
   await write('templates', (s) => s.delete(id));
@@ -344,6 +347,7 @@ export async function deleteSession(id) {
   await write('sessions', (s) => s.delete(id));
   emit('sessions');
 }
+
 
 // ---------- Backup / Loeschen ----------
 export function exportData() {
