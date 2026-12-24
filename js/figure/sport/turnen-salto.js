@@ -14,13 +14,13 @@ const f = haltungen([
   [0.96, { h: [1.03, -0.02, 0], w: 95, beuge: -8, kopf: [-8, 0, 0], ...beide(0.1, B, 0.02, 58), ...arme([0.22, 0.95, 0.35], [0.0, 1, 0.15]) }],
   [1.1, { ...luft([1.32, -0.06, 0], 0.08, 0.92, 0.0, 66), rolle: 16, w: 92, beuge: -2, kopf: [0, 0, 0] }],
   // Hocken: die Knie zur Brust, die Haende an die Schienbeine
-  [1.26, { ...luft([1.58, -0.12, 0], 0.09, 0.3, 0.12, 66), rolle: 96, w: 74, beuge: 32, kopf: [18, 0, 0], ...arme([0.3, -0.42, 0.85], [-0.15, -0.7, 0.65]) }],
-  [1.42, { ...luft([1.62, -0.2, 0], 0.09, 0.27, 0.11, 62), rolle: 212, w: 74, beuge: 36 }],
+  [1.23, { ...luft([1.58, -0.12, 0], 0.09, 0.3, 0.12, 66), rolle: 96, w: 74, beuge: 32, kopf: [18, 0, 0], ...arme([0.3, -0.42, 0.85], [-0.15, -0.7, 0.65]) }],
+  [1.38, { ...luft([1.62, -0.2, 0], 0.09, 0.27, 0.11, 62), rolle: 212, w: 74, beuge: 36 }],
   // Oeffnen, den Boden suchen
-  [1.6, { ...luft([1.4, -0.3, 0], 0.1, 0.78, 0.2, 40), rolle: 318, w: 82, beuge: 10, kopf: [-6, 0, 0], ...arme([0.35, -0.2, 0.95], [0.05, 0.0, 1]) }],
-  [1.76, { h: [0.94, -0.4, 0], w: 72, rolle: 360, beuge: 4, kopf: [-14, 0, 0], ...beide(0.12, B, -0.32, 16), ...arme([0.35, 0.1, 0.95], [0.05, 0.15, 1]) }],
+  [1.54, { ...luft([1.4, -0.3, 0], 0.1, 0.78, 0.2, 40), rolle: 318, w: 82, beuge: 10, kopf: [-6, 0, 0], ...arme([0.35, -0.2, 0.95], [0.05, 0.0, 1]) }],
+  [1.69, { h: [0.94, -0.4, 0], w: 72, rolle: 360, beuge: 4, kopf: [-14, 0, 0], ...beide(0.12, B, -0.32, 16), ...arme([0.35, 0.1, 0.95], [0.05, 0.15, 1]) }],
   // Landung
-  [1.98, { h: [0.66, -0.52, 0], w: 58, beuge: 8, kopf: [-26, 0, 0], ...beide(0.14, B, -0.32, 0), ...arme([0.4, 0.05, 0.95], [0.05, 0.1, 1]) }], [2.06, {}],
+  [1.91, { h: [0.66, -0.52, 0], w: 58, beuge: 8, kopf: [-26, 0, 0], ...beide(0.14, B, -0.32, 0), ...arme([0.4, 0.05, 0.95], [0.05, 0.1, 1]) }], [2.0, {}],
   [2.5, { h: [0.91, -0.3, 0], w: 91, beuge: -2, kopf: [-4, 0, 0], ...arme([0.35, 0.92, 0.25], [0.15, 1, 0.1]) }], [T, {}],
 ], { unten: () => [MATTE, MATTE] });
 const fuss = (t) => { const p = f.pose(t), l = (g, m) => [0.0, 0.16].map((z) => { const v = add(add(g.o, mul(g.Z, z)), mul(g.Y, -0.03)); return [m * v[0], v[1], v[2]]; }); return [l(p.fuss, 1), l(p.re.fuss, -1)]; };
@@ -33,7 +33,7 @@ export default bewegung({
     { id: 'ausholen', ab: 0.25, titel: 'Schwung holen', text: 'Setz dich kurz nach hinten, die Arme schwingen zurück. So lädst du Beine und Hüfte auf.', last: { quadrizeps: 0.8, gesaess: 0.8, beinbeuger: 0.55, waden: 0.35, unterer_ruecken: 0.6, schulter_hinten: 0.5, trizeps: 0.3 }, uebungen: ['kniebeuge', 'box-jumps', 'kettlebell-swings', 'rdl'] },
     { id: 'absprung', ab: 0.72, titel: 'Absprung', text: 'Spring gerade nach oben, nicht nach hinten. Beine und Arme strecken sich gemeinsam.', last: { quadrizeps: 1, gesaess: 1, waden: 1, beinbeuger: 0.5, schulter_vorne: 0.85, schulter_seite: 0.55, trapez: 0.65, unterer_ruecken: 0.65, bauch_oben: 0.4 }, uebungen: ['strecksprung', 'box-jumps', 'hexbar-jumps', 'squat-jumps', 'push-press-lh'] },
     { id: 'hocke', ab: 1.08, titel: 'Eng machen', text: 'Der Bauch zieht die Knie zur Brust. Je kleiner du dich machst, desto schneller drehst du.', last: { bauch_unten: 1, bauch_oben: 1, seitl_bauch: 0.6, quadrizeps: 0.45, bizeps: 0.5, latissimus: 0.5, unterarme: 0.35 }, uebungen: ['hocksprung', 'knieheben-haengend', 'beinheben-haengend', 'hollow-hold', 'reverse-crunches'] },
-    { id: 'oeffnen', ab: 1.48, titel: 'Öffnen', text: 'Streck dich, sobald du den Boden siehst. Das bremst die Drehung.', last: { gesaess: 0.7, quadrizeps: 0.6, unterer_ruecken: 0.7, bauch_oben: 0.55, bauch_unten: 0.55, beinbeuger: 0.45, schulter_vorne: 0.4, waden: 0.35 }, uebungen: ['superman', 'hyperextensions', 'hip-thrust', 'plank'] },
-    { id: 'landung', ab: 1.74, titel: 'Landung', text: 'Lande auf den ganzen Füßen und feder tief ab. Beine und Rücken fangen ein Vielfaches deines Gewichts ab.', last: { quadrizeps: 1, gesaess: 0.95, waden: 0.8, beinbeuger: 0.6, unterer_ruecken: 0.75, bauch_oben: 0.45, adduktoren: 0.4 }, uebungen: ['box-landung', 'drop-jumps', 'frontkniebeuge', 'wandsitz'] },
+    { id: 'oeffnen', ab: 1.44, titel: 'Öffnen', text: 'Streck dich, sobald du den Boden siehst. Das bremst die Drehung.', last: { gesaess: 0.7, quadrizeps: 0.6, unterer_ruecken: 0.7, bauch_oben: 0.55, bauch_unten: 0.55, beinbeuger: 0.45, schulter_vorne: 0.4, waden: 0.35 }, uebungen: ['superman', 'hyperextensions', 'hip-thrust', 'plank'] },
+    { id: 'landung', ab: 1.67, titel: 'Landung', text: 'Lande auf den ganzen Füßen und feder tief ab. Beine und Rücken fangen ein Vielfaches deines Gewichts ab.', last: { quadrizeps: 1, gesaess: 0.95, waden: 0.8, beinbeuger: 0.6, unterer_ruecken: 0.75, bauch_oben: 0.45, adduktoren: 0.4 }, uebungen: ['box-landung', 'drop-jumps', 'frontkniebeuge', 'wandsitz'] },
   ],
 });

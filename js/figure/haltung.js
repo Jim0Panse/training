@@ -1,6 +1,6 @@
 // Haltung der Figur aus wenigen Angaben: Huefte, Neigung des Rumpfs, Ziel der Fuesse und der Haende.
 // Fuer alle Uebungen, bei denen sich die Arme bewegen (js/figure/uebungen/). Ohne beinRe und armRe sind beide Seiten gespiegelt.
-import { add, sub, mul, dot, cross, norm, ortho, dirDeg, frame, frameYZ, toWorld, ik, smooth, spiegel, drehV, biege } from './mathe.js';
+import { add, sub, mul, dot, cross, norm, ortho, dirDeg, frame, frameYZ, toWorld, ik, weichStrecken, smooth, spiegel, drehV, biege } from './mathe.js';
 import { J, L } from './koerper.js';
 
 export const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
@@ -20,6 +20,7 @@ export const RUMPF = J.schulter[1] - J.huefte[1];
  *   fest: der Griff liegt genau in achse (Stange), sonst bleibt das Handgelenk gerade; genau: die Faust bleibt auch dann am Stiel, wenn der fast in Richtung des Unterarms zeigt
  *   quer: so liegt die Hand um den Griff (Richtung zum Unterarm hin), statt sie aus dem Unterarm zu errechnen
  *   gelenk: Ort des Handgelenks statt griff
+ *   drall: so weit ist die Hand gegen den Oberarm gedreht (Bogenmass, fortlaufend gezaehlt). Ohne Angabe klappt der Unterarm um, wenn sie ueber 180 Grad kommt
  *   knick: Handgelenk zur Handflaeche hin gebeugt (Grad), schulter: Versatz des Schultergelenks am Rumpf (heben, zurueckziehen)
  *   form: 'zange' statt der Faust
  * beinRe, armRe: eigene Haltung der rechten Seite, Orte gespiegelt angegeben (x positiv = rechts)
@@ -98,6 +99,8 @@ export function beine(hw, b) {
   };
 }
 
+/** So weit wandert das Schultergelenk mit dem Schulterblatt: ueber Kopf nach oben, beim Greifen nach vorn, beim Ausholen nach hinten. hoch, vor: Richtung des Oberarms */
+export const blatt = (hoch, vor) => { const h = smooth(-0.1, 1, hoch), v = smooth(0, 1, vor), r = smooth(0, 1, -vor); return [-0.014 * h - 0.014 * v, 0.045 * h, 0.03 * v - 0.02 * r]; };
 function arme(rumpf, hoch, a) {
   const l2 = J.ellbogen[1] - J.handgelenk[1], lh = J.handgelenk[1] - J.faust[1], flach = !!a.ort;
   const s0 = add(J.schulter, a.schulter || [0, 0, 0]);
@@ -105,12 +108,13 @@ function arme(rumpf, hoch, a) {
   for (let i = 0; i < 8; i++) {
     sw = toWorld(rumpf, s);
     W = flach ? a.ort : a.gelenk ? a.gelenk : add(a.griff, mul(yg || norm(sub(sw, a.griff)), lh));
+    if (a.blatt) { const d = sub(W, sw), l = Math.hypot(...d); W = add(sw, mul(d, weichStrecken(l, 0.49, 0.513) / l)); }
     m = ik(sw, W, L.oberarm, l2, a.pol);
     u = norm(sub(m.mid, m.end));
     if (!flach) { const alt = yg; zg = a.fest ? norm(a.achse) : ortho(a.achse, u); yg = a.quer ? ortho(a.quer, zg) : a.fest ? ortho(u, zg) : u; if (a.knick) yg = drehV(yg, zg, -a.knick); if (a.genau && alt && !a.quer) yg = i === 7 ? alt : norm(add(alt, yg)); }
     // Schulterblatt: ueber Kopf geht die Schulter mit nach oben
     const h = smooth(-0.1, 1, dot(norm(sub(m.mid, sw)), hoch));
-    s = add(s0, [-0.014 * h, 0.045 * h, 0]);
+    s = add(s0, a.blatt ? blatt(dot(norm(sub(m.mid, sw)), hoch), dot(norm(sub(m.mid, sw)), rumpf.Z)) : [-0.014 * h, 0.045 * h, 0]);
   }
   const arm = frameYZ(sub(sw, m.mid), mul(m.bend, -1), J.schulter, sw);
   let griff;
@@ -118,7 +122,7 @@ function arme(rumpf, hoch, a) {
   else griff = frame(cross(yg, zg), yg, zg, J.handgelenk, m.end);
   // Die Drehung der Hand verteilt sich: der Unterarm macht die Haelfte mit
   const z0 = cross(arm.X, u), z1 = ortho(griff.Z, u);
-  const hand = frameYZ(u, add(mul(z0, 0.5), mul(z1, 0.5)), J.ellbogen, m.mid);
+  const hand = frameYZ(u, a.drall === undefined ? add(mul(z0, 0.5), mul(z1, 0.5)) : drehV(z0, u, a.drall * 90 / Math.PI), J.ellbogen, m.mid);
   return { arm, hand, griff, flach, ...(a.form ? { form: a.form } : {}) };
 }
 

@@ -8,12 +8,12 @@ import { bodenlinien } from '../sprung.js';
 const T = 2.4, WEG = 7.2, GRAD = Math.PI / 180, STEIL = -13, KIPPT = 33, KURS = 24, M = hanglage(STEIL), O = M.slice(12, 15), A2 = 2 * Math.PI / T;
 const X0 = WEG * Math.tan(KURS * GRAD) / (2 * Math.PI) * 0.94; // so weit pendeln die Ski zur Seite, damit sie in Fahrtrichtung zeigen
 function stand(t) {
-  const s = Math.sin(A2 * t), c = Math.cos(A2 * t), l = Math.sign(s) * Math.abs(s) ** 0.85, A = KIPPT * l, psi = -KURS * c, tief = Math.abs(l), w = psi * GRAD, a = A * GRAD * 1.12;
+  const s = Math.sin(A2 * t), c = Math.cos(A2 * t), l = Math.sign(s) * Math.abs(s) ** 0.85, A = KIPPT * l, psi = -KURS * c, tief = Math.abs(l), piste = 0.006 * Math.sin(9 * A2 * t) * (0.4 + tief) + 0.004 * Math.sin(14 * A2 * t + 1), w = psi * GRAD, a = A * GRAD * 1.12;
   const D = [Math.sin(w), 0, Math.cos(w)], Q = [Math.cos(w), 0, -Math.sin(w)], N = add(mul([0, 1, 0], Math.cos(a)), mul(Q, Math.sin(a))), mitte = [-X0 * s, 0, 0.02];
   // Fuss auf der Kante; der innere Ski faehrt etwas weiter vorn. seite: 1 = links
   const fuss = (seite) => { const innen = seite * l, p = add(mitte, add(mul(Q, seite * (0.125 + 0.03 * tief)), mul(D, 0.07 * innen))); return { knoechel: add([p[0], 0.004, p[2]], add(mul(N, 0.075 + SKI), [0, 0.035 * tief, 0])), vorn: add(D, add(mul(N, 0.1), mul(Q, 0.35 * l))), sohle: N, spitze: D }; };
   const m = ({ knoechel: k, vorn, sohle, spitze }) => { const r = (v) => [-v[0], v[1], v[2]]; return { knoechel: r(k), vorn: r(vorn), sohle: r(sohle), spitze: r(spitze) }; };
-  const o = { huefte: [mitte[0] + 0.46 * l + 0.03 * s, 0.8 - 0.16 * tief + 0.02 * Math.abs(c), -0.13], rumpf: 60 + 4 * tief, wende: psi * 0.75, dreh: -psi * 0.45, kipp: A * 0.62, neige: -A * 0.42, beuge: 10 };
+  const o = { huefte: [mitte[0] + 0.46 * l + 0.03 * s, 0.8 - 0.16 * tief + 0.02 * Math.abs(c) + piste, -0.13], rumpf: 60 + 4 * tief, wende: psi * 0.75, dreh: -psi * 0.45, kipp: A * 0.62, neige: -A * 0.42, beuge: 10 };
   return { l, tief, o, li: fuss(1), re: m(fuss(-1)), psi, c };
 }
 const pose0 = (t) => {

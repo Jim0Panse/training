@@ -5,36 +5,38 @@ import { golfschlaeger, kleinerBall, tee, GOLF, GOLFBALL as R } from '../geraete
 
 const T = 3.1, TREFF = 1.72;
 const f = haltungen([
-  [0, { h: [0.85, -0.14, 0], w: 60, beuge: 8, kopf: [16, 0, 0], li: [0.24, B, 0, 0, 18], re: [0.24, B, 0, 0, 6], p: [0.0, 0.78, 0.3], d: [0.12, -0.76, 0.68], n: [1, 0, 0] }], [0.25, {}],
-  [0.58, { h: [0.85, -0.13, -0.03], wende: -14, dreh: -24, kopf: [16, 26, 0], p: [-0.3, 0.88, 0.32], d: [-0.9, -0.12, 0.4], n: [0.3, -0.1, 1] }],
-  [0.92, { wende: -28, dreh: -44, kopf: [16, 52, 0], li: [0.24, B, 0, 8, 10], p: [-0.42, 1.18, 0.18], d: [-0.35, 0.92, 0.05], n: [0.3, 0.2, 0.95] }],
+  [0, { h: [0.84, -0.14, 0], w: 57, beuge: 8, kopf: [16, 0, 0], li: [0.24, B, 0, 0, 18], re: [0.24, B, 0, 0, 6], p: [0.0, 0.76, 0.3], d: [0.12, -0.81, 0.62], n: [1, 0, 0], vr: [0.7, -1, -0.2] }], [0.25, {}],
+  [0.62, { h: [0.85, -0.13, -0.03], wende: -14, dreh: -24, kopf: [16, 26, 0], p: [-0.3, 0.88, 0.32], d: [-0.9, -0.12, 0.4], n: [0.3, -0.1, 1] }],
+  [0.98, { wende: -28, dreh: -44, kopf: [16, 52, 0], li: [0.24, B, 0, 8, 10], p: [-0.42, 1.18, 0.18], d: [-0.35, 0.92, 0.05], n: [0.3, 0.2, 0.95] }],
   // Oben: Schultern weit gedreht, die Huefte nur halb so weit
-  [1.28, { h: [0.85, -0.12, -0.05], w: 64, wende: -36, dreh: -52, kopf: [16, 66, 0], li: [0.24, B, 0, 16, 2], p: [-0.36, 1.46, 0.02], d: [0.9, 0.18, -0.4], n: [0.1, 0.75, 0.65] }],
+  [1.36, { h: [0.85, -0.12, -0.05], w: 64, wende: -40, dreh: -50, kopf: [16, 66, 0], li: [0.24, B, 0, 16, 2], p: [-0.36, 1.46, 0.02], d: [0.9, 0.18, -0.4], n: [0.1, 0.75, 0.65] }],
   // Die Huefte dreht schon vor, der Schlaeger bleibt noch zurueck
-  [1.46, { h: [0.83, -0.12, 0.04], wende: -10, dreh: -60, kopf: [16, 56, 0], li: [0.24, B, 0, 0, 18], re: [0.24, B, 0, 8, 6], p: [-0.38, 1.24, 0.1], d: [-0.1, 0.8, -0.6], n: [0.2, 0.5, 0.8] }],
-  [1.6, { h: [0.84, -0.12, 0.08], wende: 18, dreh: -44, neige: -4, kopf: [16, 28, 0], re: [0.24, B, 0, 22, 0], p: [-0.18, 0.88, 0.24], d: [-0.94, 0.28, 0.0], n: [0.25, 0.1, 1] }],
-  [1.66, { p: [-0.05, 0.8, 0.28], d: [-0.72, -0.6, 0.38], n: [0.7, -0.3, 0.7] }],
+  [1.53, { h: [0.83, -0.12, 0.04], wende: -20, dreh: -60, kopf: [16, 56, 0], li: [0.24, B, 0, 0, 18], re: [0.24, B, 0, 8, 6], p: [-0.38, 1.24, 0.1], d: [-0.1, 0.8, -0.6], n: [0.2, 0.5, 0.8] }],
+  [1.632, { h: [0.83, -0.12, 0.08], w: 59, wende: 20, dreh: -48, neige: -4, kopf: [16, 28, 0], re: [0.24, B, 0, 22, 0], p: [-0.18, 0.88, 0.24], d: [-0.94, 0.28, 0.0], n: [0.25, 0.1, 1] }],
+  [1.68, { p: [-0.05, 0.79, 0.28], d: [-0.72, -0.64, 0.36], n: [0.7, -0.3, 0.7] }],
   // Treffpunkt
-  [TREFF, { h: [0.86, -0.11, 0.1], wende: 34, dreh: -28, neige: -8, kopf: [16, -2, 0], re: [0.24, B, 0, 34, -8], p: [0.08, 0.8, 0.3], d: [0.06, -0.77, 0.66], n: [1, 0, 0] }],
-  [1.8, { p: [0.28, 0.88, 0.34], d: [0.78, -0.34, 0.5], n: [0.6, 0, -0.8], wende: 48, dreh: -14, kopf: [16, -16, 0] }],
-  [1.94, { h: [0.89, -0.09, 0.13], w: 70, wende: 62, dreh: 2, neige: -4, kopf: [10, -24, 0], re: [0.24, B, 0.0, 52, -26], p: [0.44, 1.2, 0.22], d: [0.55, 0.8, 0.1], n: [-0.3, 0.2, -0.95] }],
+  [TREFF, { h: [0.84, -0.11, 0.1], w: 58, wende: 44, dreh: -28, neige: -8, kopf: [16, -2, 0], re: [0.24, B, 0, 34, -8], p: [0.08, 0.775, 0.3], d: [0.06, -0.84, 0.57], n: [1, 0, 0] }],
+  [1.8, { w: 60, p: [0.25, 0.86, 0.32], d: [0.78, -0.34, 0.5], n: [0.6, 0, -0.8], wende: 48, dreh: -14, kopf: [16, -16, 0] }],
+  [1.94, { h: [0.89, -0.09, 0.13], w: 70, wende: 62, dreh: 2, neige: -4, kopf: [10, -24, 0], re: [0.24, B, 0.0, 52, -26], vr: [0.1, -1, 0.6], p: [0.44, 1.2, 0.22], d: [0.55, 0.8, 0.1], n: [-0.3, 0.2, -0.95] }],
   // Endstellung: Bauch zum Ziel, der Schlaeger liegt hinter dem Ruecken
-  [2.3, { h: [0.9, -0.06, 0.16], w: 90, wende: 84, dreh: 26, neige: 0, beuge: -4, kopf: [0, -18, 0], re: [0.2, B, 0.0, 74, -48], p: [0.22, 1.62, -0.12], d: [-0.62, 0.05, -0.78], n: [0.4, -0.8, -0.4] }],
+  [2.3, { h: [0.9, -0.06, 0.16], w: 90, wende: 84, dreh: 26, neige: 0, beuge: -4, kopf: [0, -18, 0], re: [0.2, B, 0.0, 74, -48], vr: [-0.3, -0.7, 1], p: [0.22, 1.62, -0.12], d: [-0.62, 0.05, -0.78], n: [0.4, -0.8, -0.4] }],
   [2.6, { p: [0.22, 1.6, -0.12], d: [-0.62, -0.25, -0.74] }], [T, {}],
-], { faust: [true, true], arme: (s, b) => amStiel(s.p, s.d, 0.088, { b, pl: b.v([0.5, -1, -0.3]), pr: b.re.v([0.7, -1, -0.2]) }) });
+], { faust: [true, true], arme: (s, b) => amStiel(s.p, s.d, 0.088, { b, pl: b.v([0.5, -1, -0.3]), pr: b.re.v(s.vr) }) });
 /** n sagt, wohin die Schlagflaeche zeigt: beim Ausholen dreht sie auf, im Treffpunkt genau zum Ziel */
 const schlaeger = (t) => { const g = inHand(f.pose(t), false); return stiel(g.o, g.y, f.bei(t).n); }, P = amGeraet(schlaeger(TREFF), [0.036, GOLF, 0.045]), BALL = [P[0], 0.032 + R, P[2]];
 const ball = (t) => { const d = Math.max(0, t - TREFF); return add(BALL, [26 * d, 6 * d, 0]); };
 
+f.blick((t) => (t < TREFF + 0.14 ? BALL : [8, 2.2, 0.5])); // der Blick bleibt am Ball, bis die Schultern den Kopf mitnehmen
+
 export default bewegung({
-  T, pose: f.pose, pruefe: f.pruefe, schnitt: true, name: 'Abschlag', ausruestung: 'Golfschläger und Ball',
+  T, pose: f.pose, treff: TREFF, pruefe: f.pruefe, schnitt: true, name: 'Abschlag', ausruestung: 'Golfschläger und Ball',
   geraet: (m) => tee(m, BALL, 0.034), teile: () => [golfschlaeger(), kleinerBall(R)], bewegt: (t) => [matrix(schlaeger(t)), bei(ball(t), t < TREFF + 0.12 ? 1 : 0.001)],
   spur: { dauer: 0.26, bahnen: (t) => { const s = schlaeger(t); return [[amGeraet(s, [0, GOLF * 0.72, 0]), amGeraet(s, [0.03, GOLF, 0])]]; }, kraft: (t) => (t > 1.36 && t < 2.3 ? 1 : 0) },
   ruhe: { hueft: 30, knie: 24, heb: 62, flach: false }, kamera: { az: 74, el: 7, ziel: [0, 1.08, 0.2], breite: 2.7, hoehe: 2.55, schwenk: 14 },
   phasen: [
     { id: 'ausholen', ab: 0.28, titel: 'Ausholen', text: 'Die Schultern drehen weit zurück, die Hüfte nur halb so weit. Der linke Arm bleibt lang.', last: { seitl_bauch: [0.6, 0.8], unterer_ruecken: 0.6, latissimus: [0.6, 0.3], schulter_hinten: [0.5, 0.4], trapez: 0.5, quadrizeps: [0.35, 0.6], gesaess: [0.3, 0.65], unterarme: 0.4 }, uebungen: ['kabelholzhacker', 'russian-twists', 'open-book', 'bws-strecken-rolle', 'reverse-butterfly'] },
-    { id: 'huefte', ab: 1.3, titel: 'Hüfte zuerst', text: 'Die Hüfte dreht zum Ziel, während der Schläger noch oben ist. Diese Dehnung im Rumpf macht den Schlag schnell.', last: { gesaess: [0.75, 1], quadrizeps: [0.8, 0.7], adduktoren: [0.7, 0.6], beinbeuger: 0.55, waden: [0.4, 0.75], seitl_bauch: [1, 0.85], bauch_oben: 0.55, unterer_ruecken: 0.6 }, uebungen: ['hip-thrust', 'medball-rotationswurf', 'kabelrotation', 'hip-abduction', 'rdl'] },
-    { id: 'treffer', ab: 1.55, titel: 'Treffmoment', text: 'Rumpf und Brust ziehen die Arme durch, die Unterarme halten die Schlagfläche gerade.', last: { seitl_bauch: [0.95, 1], brust: [0.5, 0.85], latissimus: [0.8, 0.45], unterarme: 1, trizeps: [0.45, 0.75], bauch_oben: 0.65, gesaess: [0.9, 0.7], quadrizeps: [0.85, 0.4], unterer_ruecken: 0.65, waden: [0.3, 0.7] }, uebungen: ['kabelholzhacker', 'handgelenkcurls', 'farmers-walk', 'kabel-flys', 'trizeps-pressdown'] },
+    { id: 'huefte', ab: 1.36, titel: 'Hüfte zuerst', text: 'Die Hüfte dreht zum Ziel, während der Schläger noch oben ist. Diese Dehnung im Rumpf macht den Schlag schnell.', last: { gesaess: [0.75, 1], quadrizeps: [0.8, 0.7], adduktoren: [0.7, 0.6], beinbeuger: 0.55, waden: [0.4, 0.75], seitl_bauch: [1, 0.85], bauch_oben: 0.55, unterer_ruecken: 0.6 }, uebungen: ['hip-thrust', 'medball-rotationswurf', 'kabelrotation', 'hip-abduction', 'rdl'] },
+    { id: 'treffer', ab: 1.6, titel: 'Treffmoment', text: 'Rumpf und Brust ziehen die Arme durch, die Unterarme halten die Schlagfläche gerade.', last: { seitl_bauch: [0.95, 1], brust: [0.5, 0.85], latissimus: [0.8, 0.45], unterarme: 1, trizeps: [0.45, 0.75], bauch_oben: 0.65, gesaess: [0.9, 0.7], quadrizeps: [0.85, 0.4], unterer_ruecken: 0.65, waden: [0.3, 0.7] }, uebungen: ['kabelholzhacker', 'handgelenkcurls', 'farmers-walk', 'kabel-flys', 'trizeps-pressdown'] },
     { id: 'ausschwung', ab: 1.86, titel: 'Ausschwung', text: 'Bremse den Schläger weich ab und dreh dich ganz zum Ziel. Du stehst sicher auf dem linken Bein.', last: { schulter_hinten: [0.65, 0.55], trapez: 0.55, seitl_bauch: 0.6, unterer_ruecken: 0.6, gesaess: [0.8, 0.3], quadrizeps: [0.65, 0.2], waden: [0.45, 0.35], latissimus: [0.3, 0.5] }, uebungen: ['face-pulls', 'pallof-press', 'rdl-einbeinig', 'hyperextensions', 'drehung-sitzend'] },
   ],
 });

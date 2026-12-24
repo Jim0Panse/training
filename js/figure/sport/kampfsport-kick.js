@@ -9,9 +9,12 @@ const wache = { h: [0.85, -0.04, 0], w: 84, wende: -34, dreh: 0, neige: 0, kipp:
 const f = haltungen([
   [0, wache], [0.28, { h: [0.83, -0.02, 0] }],
   // Standfuss dreht nach aussen, das Knie kommt hoch
-  [0.62, { h: [0.92, 0.02, 0.04], w: 92, wende: 6, dreh: -14, kipp: 12, kopf: [4, 8, 0], li: [0.1, B, 0.1, 34, 62], re: [0.34, 0.5, -0.16, 60, 30], kr: [0.7, 0.3, 0], ko: [0.72, 0.12, 0.7], ku: [0.5, -0.62, -0.55], kn: [0.5, 0.6, 0.6], v: 0.85, al: [[0.35, -0.7, 0.6], [-0.4, 0.85, 0.35], [-0.7, 0.2, -0.6]], ar: [[0.7, -0.65, 0.2], [0.1, 0.1, 0.9], [-0.6, 0.6, 0.3]] }],
+  [0.62, { h: [0.92, 0.02, 0.04], w: 92, wende: -8, dreh: -10, kipp: 12, kopf: [4, 8, 0], li: [0.1, B, 0.1, 34, 62], re: [0.34, 0.5, -0.16, 60, 30], kr: [0.7, 0.3, 0], ko: [0.72, 0.12, 0.7], ku: [0.5, -0.62, -0.55], kn: [0.5, 0.6, 0.6], v: 0.85, al: [[0.35, -0.7, 0.6], [-0.4, 0.85, 0.35], [-0.7, 0.2, -0.6]], ar: [[0.7, -0.65, 0.2], [0.1, 0.1, 0.9], [-0.6, 0.6, 0.3]] }],
+  // Das Knie zeigt schon zum Ziel, der Unterschenkel haengt noch zurueck
+  [0.765, { h: [0.95, 0.05, 0.05], w: 98, wende: 12, dreh: -22, kipp: 20, kopf: [4, -8, 3], li: [0.09, B, 0.08, 38, 86], ko: [0.5, 0.2, 0.86], ku: [0.62, 0.12, -0.72], kn: [0.55, 0.7, 0.2], v: 1 }],
+  [0.85, { ko: [0.36, 0.27, 0.9], ku: [0.72, 0.28, 0.2], kn: [0.56, 0.74, 0.0] }],
   // Treffer: Bein waagerecht, Huefte ganz durchgedreht
-  [TREFF, { h: [0.97, 0.06, 0.06], w: 102, wende: 62, dreh: -34, kipp: 26, beuge: 0, kopf: [2, -24, 6], li: [0.08, B, 0.06, 40, 104], ko: [0.22, 0.3, 0.92], ku: [0.05, 0.3, 0.95], kn: [0.55, 0.75, -0.2], v: 1, al: [[0.4, -0.6, 0.65], [-0.45, 0.85, 0.3], [-0.7, 0.2, -0.6]], ar: [[0.8, -0.5, -0.45], [0.55, -0.6, -0.3], [0.2, -0.2, 0.9]] }],
+  [TREFF, { h: [0.97, 0.06, 0.06], w: 102, wende: 64, dreh: -34, kipp: 26, beuge: 0, kopf: [2, -24, 6], li: [0.08, B, 0.06, 40, 104], ko: [0.22, 0.3, 0.92], ku: [0.05, 0.3, 0.95], kn: [0.55, 0.75, -0.2], v: 1, al: [[0.4, -0.6, 0.65], [-0.45, 0.85, 0.3], [-0.7, 0.2, -0.6]], ar: [[0.75, -0.55, -0.4], [0.6, -0.6, 0.35], [0.0, 0.3, 0.9]] }],
   [1.02, { wende: 66 }],
   // Zurueckschnappen
   [1.28, { h: [0.93, 0.02, 0.04], w: 94, wende: 20, dreh: -14, kipp: 14, kopf: [4, -4, 0], li: [0.1, B, 0.1, 26, 60], ko: [0.7, 0.05, 0.7], ku: [0.4, -0.75, -0.45], kn: [0.5, 0.6, 0.6], v: 0.85, ar: [[0.6, -0.75, 0.2], [0.0, 0.3, 0.9], [-0.6, 0.5, 0]] }],
@@ -22,8 +25,10 @@ const f = haltungen([
 const pendel = (t) => { const d = t - TREFF; return d <= 0 ? 0 : 9 * Math.exp(-1.7 * d) * Math.sin(3.0 * d) * smooth(0, 0.08, d) * (1 - smooth(1.0, 1.36, d)); };
 const spann = (t) => { const g = f.pose(t).re.unter, q = (y, z) => { const v = add(add(g.o, mul(g.Y, y - g.j[1])), mul(g.Z, z)); return [-v[0], v[1], v[2]]; }; return [q(0.3, 0.05), q(0.06, 0.06)]; };
 
+f.blick(() => [0.05, 1.3, 1.1]);
+
 export default bewegung({
-  T, pose: f.pose, name: 'Rundkick', ausruestung: 'Boxsack', teile: () => [boxsack()],
+  T, pose: f.pose, treff: TREFF, tritt: true, name: 'Rundkick', ausruestung: 'Boxsack', teile: () => [boxsack()],
   bewegt: (t) => { const w = pendel(t) * Math.PI / 180, c = Math.cos(w), s = Math.sin(w); return [[c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, AUF[0], AUF[1], AUF[2], 1]]; },
   spur: { dauer: 0.2, bahnen: (t) => [spann(t)], kraft: (t) => ruhig(t, [[0.5, 0], [0.66, 1], [1.02, 1], [1.2, 0]]) },
   ruhe: { hueft: 24, knie: 34, heb: 52, flach: false }, kamera: { az: 152, el: 7, ziel: [0, 1.12, 0.16], breite: 2.6, hoehe: 2.6 },

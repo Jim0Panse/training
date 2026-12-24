@@ -1,6 +1,6 @@
 // Spruenge: jede Uebung ist eine Reihe von Schluesselhaltungen, k ist die Zeit in Sekunden (wie beim Gewichtheben).
 // Wer sich fortbewegt, bleibt auf der Buehne: Boden, Linien und Huerden ziehen unter ihm vorbei.
-import { add, sub, mul, mix, dot, norm, len, smooth, dirDeg, schluessel, ruhig, ik } from './mathe.js';
+import { add, sub, mul, mix, dot, norm, len, smooth, dirDeg, schluessel, ruhig, ik, weichStrecken } from './mathe.js';
 import { Mesh } from './formen.js';
 import { J, L } from './koerper.js';
 import { figur, amKoerper, rumpfLage, ballen, kippe, X, Y, Z } from './haltung.js';
@@ -27,8 +27,8 @@ export function bein(hw, [x, y, z, w], { unten = 0, vorn = [0.12, 0, 1], aus = 0
     if (zu < 0.2 && mehr === 0) break;
     mehr = Math.max(0, frei * (mehr + zu)); f = setze(mehr);
   }
-  const d = sub(f.knoechel, hw), l = len(d);
-  if (l > LANG) { const v = mul(d, LANG / l - 1), um = (q) => ({ ...q, o: add(q.o, v) }); f = { knoechel: add(f.knoechel, v), fuss: um(f.fuss), zehen: um(f.zehen) }; }
+  const d = sub(f.knoechel, hw), l = len(d), kurz = weichStrecken(l, 0.822, LANG - 0.001);
+  if (l > kurz) { const v = mul(d, kurz / l - 1), um = (q) => ({ ...q, o: add(q.o, v) }); f = { knoechel: add(f.knoechel, v), fuss: um(f.fuss), zehen: um(f.zehen) }; }
   return { ...f, vorn };
 }
 /** Arm aus Winkeln: [Oberarm in der Seitenansicht (-90 = haengt, 0 = vorn, 90 = oben), Ellbogen gebeugt, Oberarm nach aussen, Unterarm nach aussen]. S: Schultergelenk, b: amKoerper() des Brustkorbs */

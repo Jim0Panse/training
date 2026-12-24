@@ -52,6 +52,8 @@ export const spiegel = (f) => { const s = (v) => [-v[0], v[1], v[2]]; return fra
 /** Vektor v um die Achse a drehen (Grad) */
 export const drehV = (v, a, g) => { const w = g * Math.PI / 180, c = Math.cos(w), s = Math.sin(w); return add(add(mul(v, c), mul(cross(a, v), s)), mul(a, dot(a, v) * (1 - c))); };
 
+/** Strecke, die sich der vollen Laenge m nur naehert, ab a immer langsamer: kurz vor dem Durchstrecken schnappt ein Gelenk sonst */
+export const weichStrecken = (d, a, m) => (d <= a ? d : a + (m - a) * (1 - Math.exp((a - d) / (m - a))));
 /** Zwei-Knochen-Kette: Gelenk in der Mitte zwischen a und c, ausgebeult Richtung pole */
 export function ik(a, c, l1, l2, pole) {
   const ac = sub(c, a), d = Math.min(len(ac), (l1 + l2) * 0.9995), dir = norm(ac);
@@ -93,17 +95,17 @@ export function stufen(t, p) {
   return mix(p[i][1], p[i + 1][1], smooth(p[i][0], p[i + 1][0], t));
 }
 /** Schluesselhaltungen: [[k, { ... }], ...], alle Zahlen darin laufen weich ineinander. Was fehlt, gilt aus der Haltung davor weiter */
-export function schluessel(liste) {
+export function schluessel(liste, weich = ruhig) {
   const ganz = (a, b) => (b && typeof b === 'object' && !Array.isArray(b) && a ? { ...a, ...b } : b), alle = [];
   for (const [k, h] of liste) { const v = alle.length ? alle[alle.length - 1][1] : {}; alle.push([k, { ...v, ...Object.fromEntries(Object.entries(h).map(([n, w]) => [n, ganz(v[n], w)])) }]); }
   const misch = (k, w) => {
     const a = w[0][1];
-    if (typeof a === 'number') return ruhig(k, w);
+    if (typeof a === 'number') return weich(k, w);
     if (Array.isArray(a)) return a.map((_, i) => misch(k, w.map(([q, v]) => [q, v[i]])));
     if (a && typeof a === 'object') return Object.fromEntries(Object.keys(a).map((n) => [n, misch(k, w.map(([q, v]) => [q, v[n]]))]));
     return a;
   };
-  return (k) => misch(k, alle);
+  return Object.assign((k) => misch(k, alle), { alle });
 }
 
 export function matMul(a, b) {

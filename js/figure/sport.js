@@ -3,11 +3,11 @@
 //
 // Anders als bei den Uebungen (sprung.js) stehen die Arme als Richtungen am Brustkorb: Oberarm o, Unterarm u und, mit
 // Schlaeger, dessen Richtung g. So bleibt der Arm auch bei gedrehtem Rumpf in den Grenzen der Gelenke.
-import { add, sub, mul, mix, dot, cross, norm, len, clamp, smooth, schluessel, ik, toWorld } from './mathe.js';
+import { add, sub, mul, mix, dot, cross, norm, len, clamp, smooth, schluessel, ik, weichStrecken, toWorld } from './mathe.js';
 import { Mesh } from './formen.js';
 import { J, L } from './koerper.js';
 import { KARTE } from './anatomie.js';
-import { figur, amKoerper, rumpfLage, ballen, beine, kippe, lage, Y } from './haltung.js';
+import { figur, amKoerper, rumpfLage, ballen, beine, kippe, lage, blatt, Y } from './haltung.js';
 import { mitRuhe } from './rumpf.js';
 
 export const BODEN = -0.03; // Fuss am Boden, wie in sprung.js
@@ -25,7 +25,7 @@ export const STAND = {
   li: [0.13, BODEN, 0, 0, 7], re: [0.13, BODEN, 0, 0, 7], kl: [0, 0, 0], kr: [0, 0, 0],
   al: [[0.2, -1, 0.05], [0.1, -1, 0.3]], ar: [[0.2, -1, 0.05], [0.1, -1, 0.3]], rolle: 0,
 };
-const REICHT = 0.605; // so weit reicht die Faust von der Schulter
+const REICHT = 0.532; // so weit reicht die Faust von der Schulter
 const DAUMEN = [-0.3, 0.3, 1], RUECKEN = [1, 0.1, 0];
 
 /** Bein zum Fuss. Der Fuss darf nach aussen gedreht sein; in der Luft haengt er locker */
@@ -38,22 +38,22 @@ export function bein(hw, [x, y, z, w, aus = 7], k = [0, 0, 0], { unten = 0, star
     if (zu < 0.2 && mehr === 0) break;
     mehr = Math.max(0, frei * (mehr + zu)); f = setze(mehr);
   }
-  const d = sub(f.knoechel, hw), l = len(d);
-  if (l > LANG) { const v = mul(d, LANG / l - 1), um = (q) => ({ ...q, o: add(q.o, v) }); f = { knoechel: add(f.knoechel, v), fuss: um(f.fuss), zehen: um(f.zehen) }; }
+  const d = sub(f.knoechel, hw), l = len(d), kurz = weichStrecken(l, 0.822, LANG - 0.001);
+  if (l > kurz) { const v = mul(d, kurz / l - 1), um = (q) => ({ ...q, o: add(q.o, v) }); f = { knoechel: add(f.knoechel, v), fuss: um(f.fuss), zehen: um(f.zehen) }; }
   return { ...f, vorn };
 }
 
 /** Schultergelenk, wenn der Oberarm in die Richtung o (am Brustkorb) zeigt: ueber Kopf geht es mit nach oben */
-const schulter = (o) => { const h = smooth(-0.1, 1, norm(o)[1]); return add(J.schulter, [-0.014 * h, 0.045 * h, 0]); };
+const schulter = (o) => add(J.schulter, blatt(norm(o)[1], norm(o)[2]));
 /** Arm aus Richtungen am Brustkorb b (amKoerper). faust: haelt etwas, sonst die offene Hand. schraeg: so weit (Grad) liegt der Griff schraeg in der Hand */
 export function arm(b, [o, u, g], { faust = false, schraeg = 0 } = {}) {
   g = g || (faust ? DAUMEN : RUECKEN);
   const O = norm(b.v(norm(o))), U = norm(b.v(norm(u))), S = b.p(schulter(o)), E = add(S, mul(O, L.oberarm)), W = add(E, mul(U, 0.23));
   const pol = add(mul(sub(E, mul(add(S, W), 0.5)), 8), b.v([0.12, -0.25, -0.3]));
-  if (!faust) return { ort: W, oben: b.v(g), finger: U, pol };
+  if (!faust) return { ort: W, oben: b.v(g), finger: U, pol, blatt: true, form: 'locker' };
   const G = norm(b.v(norm(g))), quer = norm(sub(G, mul(U, dot(G, U)))), c = Math.cos(schraeg * GRAD), s = Math.sin(schraeg * GRAD);
   // Der Schlaeger zeigt nach G, die Faust steht um schraeg steiler zum Unterarm: so bleibt das Handgelenk fast gerade
-  return { gelenk: W, achse: norm(add(mul(G, c), mul(norm(sub(quer, mul(G, dot(quer, G)))), s))), pol, fest: true };
+  return { gelenk: W, achse: norm(add(mul(G, c), mul(norm(sub(quer, mul(G, dot(quer, G)))), s))), pol, fest: true, blatt: true };
 }
 /** Ort und Richtungen eines Geraets in der Faust. p: Haltung (rechts: pose.re), gerichtet wie der Schlaeger in geraete.js: y = Stiel, z = Schlagflaeche */
 export function inHand(p, re, schraeg = 0) {
@@ -78,7 +78,7 @@ export const mischArm = (a, b, v) => (v <= 0 ? a : v >= 1 ? b : { ...a, ...Objec
 /** Offene Hand an einem Ball. B: Mitte, r: Radius, n: von der Hand zum Ball, f: Richtung der Finger, pol: Ellbogen. re: Angaben in der Welt, Ergebnis gespiegelt wie bei armRe */
 export function amBall(B, r, n, f, pol, re) {
   const N = norm(n), F = norm(sub(f, mul(N, dot(f, N)))), o = add(B, sub(mul(N, -(r + 0.02)), mul(F, 0.085))), s = re ? spiegelx : (v) => v;
-  return { ort: s(o), oben: s(mul(N, -1)), finger: s(F), pol: s(mul(pol, 6)) };
+  return { ort: s(o), oben: s(mul(N, -1)), finger: s(F), pol: s(mul(pol, 6)), blatt: true, form: 'locker' };
 }
 /** Ball in der offenen Hand: vor der Handflaeche */
 export function inFlacher(p, re, r) { const g = re ? p.re.griff : p.griff, o = add(g.o, add(mul(g.Y, -0.1), mul(g.X, -(r + 0.018)))); return re ? spiegelx(o) : o; }
@@ -86,9 +86,10 @@ export function inFlacher(p, re, r) { const g = re ? p.re.griff : p.griff, o = a
 export function amStiel(p, d, weg, { oben = 'l', pl = [0.6, -1, -0.2], pr = [0.6, -1, -0.2], b: brust } = {}) {
   const D = norm(d);
   // Mit dem Brustkorb b rueckt der Stiel so weit heran, dass beide Arme ihn erreichen
-  if (brust) for (let i = 0, S = [brust.p(J.schulter), spiegelx(brust.re.p(J.schulter))]; i < 6; i++) for (const [n, s] of [[oben === 'l' ? 0 : 1, 0], [oben === 'l' ? 1 : 0, weg]]) { const v = sub(S[n], add(p, mul(D, s))), l = len(v); if (l > REICHT) p = add(p, mul(v, 1 - REICHT / l)); }
+  const vorn = brust && brust.v([0, 0, 1]), hoch = brust && brust.v([0, 1, 0]), schulterZu = (b, z) => { const d = norm(sub(z, b.p(J.schulter))); return b.p(add(J.schulter, blatt(dot(d, hoch), dot(d, vorn)))); };
+  if (brust) for (let i = 0, S = [schulterZu(brust, p), spiegelx(schulterZu({ p: brust.re.p }, spiegelx(p)))]; i < 14; i++) for (const [n, s] of [[oben === 'l' ? 0 : 1, 0], [oben === 'l' ? 1 : 0, weg]]) { const v = sub(S[n], add(p, mul(D, s))), l = len(v); if (l > REICHT) p = add(p, mul(v, 1 - REICHT / l)); }
   const a = p, b = add(p, mul(D, weg)), [L_, R_] = oben === 'l' ? [a, b] : [b, a];
-  return { arm: { griff: L_, achse: D, pol: mul(pl, 4), fest: true, genau: true }, armRe: { griff: spiegelx(R_), achse: spiegelx(D), pol: mul(pr, 4), fest: true, genau: true } };
+  return { arm: { griff: L_, achse: D, pol: mul(pl, 4), fest: true, genau: true, blatt: true }, armRe: { griff: spiegelx(R_), achse: spiegelx(D), pol: mul(pr, 4), fest: true, genau: true, blatt: true } };
 }
 /** Lage eines Stiels in der Welt: y zeigt von p weg, z (Schlagflaeche) moeglichst nach vorn */
 export function stiel(p, d, vorn = [0, 0, 1]) { const y = norm(d), z = norm(sub(vorn, mul(y, dot(vorn, y)))); return { o: p, y, z, x: cross(y, z) }; }
@@ -125,49 +126,182 @@ function ruhigerGriff(los, zeiten, feld) {
 /** Beide Haende an einem Stiel (genau): zeigt er kurz in Richtung des Unterarms, wuerde die Hand um ihn herumspringen. Die Drehung wird ueber die
  *  Nachbarn geglaettet; Augenblicke, in denen der Unterarm klar quer zum Stiel steht, zaehlen mehr. holen(t): { z: Stiel, y: Hand, u: Unterarm } */
 function ruhigeHand(holen, T) {
-  const n = Math.ceil(T / DT), l = Array.from({ length: n + 1 }, (_, i) => holen(Math.min(T, i * DT))), r = mitlauf((t) => l[Math.round(t / DT)]?.z || l[n].z, T), B = 24;
+  const n = Math.ceil(T / DT), l = Array.from({ length: n + 1 }, (_, i) => holen(Math.min(T, i * DT))), r = mitlauf((t) => l[Math.round(t / DT)]?.z || l[n].z, T), B = 52;
   let alt = 0;
   const w = l.map((a, i) => (alt = nah(winkel(a.y, a.z, r(i * DT, a.z)), alt))), g = l.map((a) => Math.max(0.002, 1 - dot(a.u, a.z) ** 2) ** 2);
-  const s = w.map((_, i) => { let a = 0, b = 0; for (let j = Math.max(0, i - B); j <= Math.min(n, i + B); j++) { const k = g[j] * Math.exp(-(((j - i) / 11) ** 2)); a += k * w[j]; b += k; } return a / b; });
+  const s = w.map((_, i) => { let a = 0, b = 0; for (let j = Math.max(0, i - B); j <= Math.min(n, i + B); j++) { const k = g[j] * Math.exp(-(((j - i) / 22) ** 2)); a += k * w[j]; b += k; } return a / b; });
   return (t, z) => { const i = Math.max(0, Math.min(n - 1, Math.floor(t / DT))), d = mix(s[i], s[i + 1], Math.max(0, Math.min(1, t / DT - i))), q = r(t, z); return add(mul(q, Math.cos(d)), mul(cross(z, q), Math.sin(d))); };
 }
+/** Drehung der Hand gegen den Oberarm, ueber die Zeit fortlaufend gezaehlt und geglaettet: der Unterarm macht davon die Haelfte mit */
+function drall(holen, T) {
+  const n = Math.ceil(T / DT); let alt = 0;
+  const w = Array.from({ length: n + 1 }, (_, i) => { const s = holen(Math.min(T, i * DT)), u = s.hand.Y; return (alt = nah(winkel(s.griff.Z, u, cross(s.arm.X, u)), alt)); }), m = 2 * Math.PI * Math.round(w.reduce((a, b) => a + b, 0) / w.length / (2 * Math.PI));
+  const g = w.map((_, i) => { let a = 0, b = 0; for (let j = Math.max(0, i - 15); j <= Math.min(n, i + 15); j++) { const k = Math.exp(-(((j - i) / 7) ** 2)); a += k * w[j]; b += k; } return a / b - m; });
+  return (t) => { const i = Math.max(0, Math.min(n - 1, Math.floor(t / DT))); return mix(g[i], g[i + 1], clamp(t / DT - i)); };
+}
 
-/** Schluesselhaltungen -> { bei(t), pose(t) }. arme(s, b, t): eigene Angaben fuer figur(), z. B. beide Haende an einem Schlaeger */
-export function haltungen(liste, { faust = [false, false], schraeg = [0, 0], arme, starr, unten = () => [0, 0] } = {}) {
+// ---------- Vom Bild zur Bewegung ----------
+// Schluesselhaltungen allein sehen nach Animation aus: alles startet und stoppt im selben Augenblick. Ein Koerper bewegt sich anders, und das
+// rechnet fluss() fuer jede Bewegung nach: Die Kraft laeuft von der Mitte nach aussen (Becken, Rumpf, Oberarm, Unterarm), in der Luft gibt es nur
+// die Schwerkraft, ein belasteter Fuss rutscht nicht, und niemand steht je ganz still. Pruefen mit js/dev/motion-check.js.
+const VOR = { wende: 0.05, kipp: 0.035, w: 0.03, dreh: 0.028, neige: 0.022, beuge: 0.018 }, OBERARM = 0.014; // so viele Sekunden eilt das voraus
+const WEICH = { h: 0.02, w: 0.024, wende: 0.024, kipp: 0.026, dreh: 0.022, neige: 0.022, beuge: 0.026, kopf: 0.03, li: 0.01, re: 0.01 }, G = 9.81;
+/** Wie ruhig(), nur ohne an jeder Zwischenhaltung langsamer zu werden */
+function fliessend(k, p) {
+  let i = 0; while (i < p.length - 2 && k > p[i + 1][0]) i++;
+  const s = (j) => (p[j + 1][1] - p[j][1]) / (p[j + 1][0] - p[j][0]);
+  const m = (j) => { if (j === 0 || j === p.length - 1) return 0; const a = s(j - 1), b = s(j); if (a * b <= 0) return 0; const l = p[j][0] - p[j - 1][0], r = p[j + 1][0] - p[j][0], c = (a * r + b * l) / (l + r); return Math.sign(c) * Math.min(Math.abs(c), 2.6 * Math.min(Math.abs(a), Math.abs(b))); };
+  const [x0, v0] = p[i], [x1, v1] = p[i + 1], h = x1 - x0, t = clamp((k - x0) / h), q = t * t, c = q * t;
+  return (2 * c - 3 * q + 1) * v0 + (c - 2 * q + t) * h * m(i) + (3 * q - 2 * c) * v1 + (c - q) * h * m(i + 1);
+}
+/** Wie schluessel(), aber was in einer Haltung fehlt, laeuft einfach weiter, statt dort kurz stehen zu bleiben. Eine leere Haltung haelt alles an, und die Fuesse stehen, bis sie wieder genannt werden */
+function spuren(liste) {
+  const { alle } = schluessel(liste), n = liste.length - 1, zeiten = {}, f = Object.keys(alle[0][1]).map((k) => {
+    const l = alle.filter((_, i) => !i || i === n || k === 'li' || k === 're' || k in liste[i][1] || !Object.keys(liste[i][1]).length); zeiten[k] = l.map(([t]) => t);
+    return [k, schluessel(l.map(([t, h]) => [t, { [k]: h[k] }]), fliessend)];
+  });
+  return Object.assign((t) => Object.fromEntries(f.map(([k, g]) => [k, g(t)[k]])), { alle, zeiten });
+}
+/** Orte der Gelenke in der Welt */
+export function gelenke(p) {
+  const seite = (q, m) => { const f = (v) => (m ? spiegelx(v) : v); return {
+    huefte: f(q.ober.o), knie: f(toWorld(q.ober, J.knie)), knoechel: f(toWorld(q.unter, J.knoechel)), ballen: f(toWorld(q.fuss, J.zehen)), ferse: f(toWorld(q.fuss, [J.knoechel[0], 0.01, -0.045])),
+    schulter: f(toWorld(q.arm, J.schulter)), ellbogen: f(toWorld(q.arm, J.ellbogen)), handgelenk: f(toWorld(q.hand, J.handgelenk)), hand: f(toWorld(q.griff, J.faust)) }; };
+  return { l: seite(p, false), r: seite(p.re || p, true), kopf: toWorld(p.kopf, [0, 1.62, 0.02]), hals: toWorld(p.rumpf, J.hals), becken: toWorld(p.gesaess, [0, 0.95, 0]) };
+}
+/** Schwerpunkt aus den Gewichtsanteilen der Koerperteile (nach Winter) */
+export function schwerpunkt(p) {
+  const g = gelenke(p), o = [0, 0, 0]; let m = 0;
+  const dazu = (a, b, u, w) => { for (let i = 0; i < 3; i++) o[i] += w * (a[i] + (b[i] - a[i]) * u); m += w; };
+  dazu(g.kopf, g.kopf, 0, 0.081); dazu(g.becken, g.hals, 0.55, 0.355); dazu(g.becken, g.becken, 0, 0.142);
+  for (const s of [g.l, g.r]) { dazu(s.schulter, s.ellbogen, 0.436, 0.028); dazu(s.ellbogen, s.hand, 0.55, 0.022); dazu(s.huefte, s.knie, 0.433, 0.1); dazu(s.knie, s.knoechel, 0.433, 0.0465); dazu(s.knoechel, s.ballen, 0.5, 0.0145); }
+  return mul(o, 1 / m);
+}
+/** Alle Zahlen der Haltungen als Tabelle im Abstand DT.
+ *  gleitet: die Fuesse duerfen rutschen und haengen nicht am Boden (Schlittschuh, Wand), mit: Orte in der Welt, die im Flug mitfliegen,
+ *  folge: eigene Vorlaufzeiten, leben: wie stark Atmen und Ausgleichen zu sehen sind */
+function fluss(roh, alle, T, { gleitet = false, mit = [], folge = {}, leben = 1, unten }, haltung) {
+  const n = Math.ceil(T / DT), eins = roh(0), wege = [];
+  const geh = (v, w) => { if (typeof v === 'number') wege.push(w); else if (v && typeof v === 'object') for (const k of Object.keys(v)) geh(v[k], [...w, k]); }; geh(eins, []);
+  const spur = wege.map(() => new Float64Array(n + 1)), nr = Object.fromEntries(wege.map((w, i) => [w.join('.'), i])), hol = (v, w) => { for (const k of w) v = v[k]; return v; };
+  const ende = alle[alle.length - 1][1], kreis = wege.every((w) => Math.abs(hol(eins, w) - hol(ende, w)) < 1e-6);
+  for (let i = 0; i <= n; i++) { const s = roh(Math.min(T, i * DT)); wege.forEach((w, j) => { spur[j][i] = hol(s, w); }); }
+  const an = (i) => (kreis ? ((i % n) + n) % n : Math.max(0, Math.min(n, i))), lies = (a, x) => { const i = Math.floor(x); return mix(a[an(i)], a[an(i + 1)], x - i); };
+  const glatt = (a, sigma, vor = 0) => { const r = Math.ceil(2.6 * sigma / DT), k = Array.from({ length: 2 * r + 1 }, (_, i) => Math.exp(-0.5 * (((i - r) * DT) / sigma) ** 2)), s = k.reduce((x, y) => x + y, 0); return a.map((_, i) => { let v = 0; for (let j = -r; j <= r; j++) v += k[j + r] * lies(a, i + j + vor / DT); return v / s; }); };
+
+  // Ein Schritt am Boden hebt den Fuss
+  if (!gleitet) for (const f of ['li', 're']) alle.slice(1).forEach(([b, z], i) => {
+    const [a, v] = alle[i], u = unten(a)[f === 'li' ? 0 : 1], d = Math.hypot(z[f][0] - v[f][0], z[f][2] - v[f][2]);
+    if (d < 0.07 || v[f][1] > u + 0.002 || z[f][1] > u + 0.002) return;
+    for (let t = Math.ceil(a / DT); t * DT < b; t++) { const q = (t * DT - a) / (b - a), s = Math.sin(Math.PI * q); spur[nr[`${f}.1`]][t] += (0.06 + Math.min(0.14, 0.13 * d)) * s ** 1.3; spur[nr[`${f}.3`]][t] += Math.min(45, 60 * d) * s * (1 - q); }
+  });
+  wege.forEach(([a, b], j) => { const arm = a === 'al' || a === 'ar'; spur[j] = glatt(spur[j], WEICH[a] || 0.012, folge[a] ?? (arm && b === '0' ? OBERARM : VOR[a] || 0)); });
+
+  // Atmen, das Gleichgewicht suchen, locker bleiben: kleine Schwingungen, die sich nie im selben Takt wiederholen
+  const welle = (i, hz, ph) => Math.sin(2 * Math.PI * Math.max(1, Math.round(hz * T)) * i / n + ph), WIEGT = { 'h.1': [0.007, 0.5, 0.4], 'h.2': [0.009, 0.35, 1.9], 'h.0': [0.004, 0.45, 3], w: [0.7, 0.45, 2.2], neige: [0.7, 0.6, 5.1], dreh: [1.1, 0.4, 0.9], beuge: [0.9, 0.5, 4.0] };
+  wege.forEach((w, j) => {
+    const q = w.join('.'), g = WIEGT[q] || (/^a[lr]\.[01]/.test(q) ? [0.02, 0.4 + 0.13 * (j % 3), j * 2.4] : /^kopf/.test(q) ? [1.2, 0.35 + 0.1 * (j % 2), j * 1.7] : null);
+    if (g && leben) spur[j].forEach((_, i) => { spur[j][i] += leben * g[0] * (0.7 * welle(i, g[1], g[2]) + 0.3 * welle(i, g[1] * 2.3, g[2] * 1.7)); });
+  });
+
+  // Ein belasteter Fuss bleibt, wo er ist. Der Weg des Schwungbeins passt sich an Anfang und Ende an
+  const am = [0, 1].map(() => new Uint8Array(n + 1)), sprung = []; // am: Fuss steht
+  if (!gleitet) ['li', 're'].forEach((f, seite) => {
+    const y = spur[nr[`${f}.1`]], steht = [];
+    for (let i = 0; i <= n; i++) if (y[i] <= unten(i * DT)[seite] + 0.002) { const a = i; while (i < n && y[i + 1] <= unten((i + 1) * DT)[seite] + 0.002) i++; steht.push([a, i]); am[seite].fill(1, a, i + 1); }
+    for (const x of ['0', '2']) {
+      const s = spur[nr[`${f}.${x}`]], fest = steht.map(([a, b]) => { const k = alle.filter(([t]) => t >= a * DT - 1e-6 && t <= b * DT + 1e-6).map(([, h]) => h[f][x]); return k.length ? k.reduce((p, q) => p + q, 0) / k.length : s[Math.round((a + b) / 2)]; });
+      if (kreis && steht.length > 1 && steht[0][0] === 0 && steht[steht.length - 1][1] === n) fest[0] = fest[fest.length - 1] = (fest[0] + fest[fest.length - 1]) / 2;
+      const neu = s.slice();
+      steht.forEach(([a, b], k) => { for (let i = a; i <= b; i++) neu[i] = fest[k]; });
+      for (let k = 0; k <= steht.length; k++) {
+        const a = k ? steht[k - 1][1] : 0, b = k < steht.length ? steht[k][0] : n, da = k ? fest[k - 1] - s[a] : k < steht.length ? fest[k] - s[b] : 0, db = k < steht.length ? fest[k] - s[b] : da;
+        for (let i = k ? a + 1 : a; i < (k < steht.length ? b : b + 1); i++) {
+          neu[i] = s[i] + mix(da, db, smooth(a, b, i));
+          // Kurz vor dem Aufsetzen und nach dem Abheben ist der Fuss ueber dem Boden schon fast still
+          if (k < steht.length) neu[i] = mix(fest[k], neu[i], smooth(0, 0.07 / DT, b - i));
+          if (k) neu[i] = mix(fest[k - 1], neu[i], smooth(0, 0.035 / DT, i - a));
+        }
+      }
+      spur[nr[`${f}.${x}`]] = glatt(neu, 0.008);
+    }
+  });
+
+  if (!gleitet) for (let i = 0; i <= n; i++) if (!am[0][i] && !am[1][i]) { const a = i; while (i < n && !am[0][i] && !am[1][i]) i++; if (a && i < n && (i - a) * DT > 0.09) sprung.push([a - 1, i]); }
+
+  const los = (t) => {
+    const x = Math.max(0, Math.min(T, t)) / DT, i = Math.min(n - 1, Math.floor(x)), r = x - i; let j = 0;
+    const bau = (v) => { if (typeof v === 'number') { const a = spur[j++]; return a[i] + (a[i + 1] - a[i]) * r; } if (Array.isArray(v)) return v.map(bau); if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, w]) => [k, bau(w)])); return v; };
+    return bau(eins);
+  };
+  // Im Flug: der Schwerpunkt fliegt auf einer Wurfbahn, die Glieder bewegen sich um ihn herum
+  const S = (i) => schwerpunkt(haltung(los(Math.max(0, i) * DT), Math.max(0, i) * DT));
+  for (const [a, b] of sprung) {
+    const D = (b - a) * DT, A = S(a), E = S(b), v0 = (E[1] - A[1]) / D + G * D / 2, vorher = (A[1] - S(a - 3)[1]) / (3 * DT), nachher = (S(b + 3)[1] - E[1]) / (3 * DT);
+    const weg = []; for (let i = a; i <= b; i++) { const u = (i - a) / (b - a), t = (i - a) * DT, s = S(i); weg.push([mix(A[0], E[0], u) - s[0], A[1] + v0 * t - G * t * t / 2 - s[1], mix(A[2], E[2], u) - s[2]]); }
+    const plus = (k, i, v) => { if (nr[k] !== undefined) spur[nr[k]][i] += v; };
+    weg.forEach(([x, y, z], q) => {
+      const i = a + q, frei = smooth(0, 0.05, Math.min(q, b - a - q) * DT);
+      plus('h.0', i, y); plus('h.1', i, z); plus('h.2', i, x);
+      for (const [f, m] of [['li', 1], ['re', -1]]) { plus(`${f}.0`, i, m * x * frei); plus(`${f}.1`, i, y > 0 ? y * frei : y * smooth(0, 0.12, spur[nr[`${f}.1`]][i])); plus(`${f}.2`, i, z * frei); }
+      for (const k of mit) { plus(`${k}.0`, i, x); plus(`${k}.1`, i, y); plus(`${k}.2`, i, z); }
+    });
+    // Absprung und Landung nehmen genau dieses Tempo auf: tiefer aus den Knien, weicher hinein
+    const stoss = (i0, r, dv) => { const N = Math.round(0.2 / DT); for (let k = 1; k <= N; k++) { const i = i0 + r * k, u = k / N; if (i < 0 || i > n) break; plus('h.0', i, r * Math.max(-3.2, Math.min(3.2, dv)) * 0.2 * u * (1 - u) ** 2 * 1.1); } };
+    stoss(a, -1, v0 - vorher); stoss(b, 1, v0 - G * D - nachher);
+  }
+  return los;
+}
+/** Kopf dem Blick nach. ziel(t): Ort in der Welt oder null. Die Augen eilen voraus, der Kopf kommt weich nach und dreht nicht weiter, als der Hals es kann */
+function blickfolge(ziel, pose, bei, T) {
+  const D = 0.015, n = Math.ceil(T / D), roh = Array.from({ length: n + 1 }, (_, i) => {
+    const t = Math.min(T, i * D), k = bei(t).kopf, z = ziel(t); if (!z) return k;
+    const f = pose(t).rumpf, d = sub(z, toWorld(f, [0, 1.62, 0.05])), v = norm([dot(d, f.X), dot(d, f.Y), dot(d, f.Z)]);
+    return [clamp(-Math.asin(clamp(v[1], -1, 1)) / GRAD * 0.88, -48, 40), clamp(Math.atan2(v[0], v[2]) / GRAD * 0.92, -74, 74), k[2]];
+  }), r = 9, weich = roh.map((_, i) => { const s = [0, 0, 0]; let g = 0; for (let j = -r; j <= r; j++) { const w = Math.exp(-0.5 * (j * D / 0.05) ** 2), q = roh[Math.max(0, Math.min(n, i + j))]; g += w; for (let k = 0; k < 3; k++) s[k] += w * q[k]; } return s.map((x) => x / g); });
+  return (t) => { const x = Math.max(0, Math.min(T, t)) / D, i = Math.min(n - 1, Math.floor(x)); return weich[i].map((v, k) => mix(v, weich[i + 1][k], x - i)); };
+}
+
+/** Schluesselhaltungen -> { bei(t), pose(t), blick(ziel) }. arme(s, b, t): eigene Angaben fuer figur(), z. B. beide Haende an einem Schlaeger */
+export function haltungen(liste, { faust = [false, false], schraeg = [0, 0], arme, starr, unten = () => [0, 0], ...natur } = {}) {
   const drei = (a, f) => (a[2] ? a : [a[0], a[1], f ? DAUMEN : RUECKEN]), voll = (h) => ({ ...h, ...(h.al ? { al: drei(h.al, faust[0]) } : {}), ...(h.ar ? { ar: drei(h.ar, faust[1]) } : {}) });
-  const roh = typeof liste === 'function' ? liste : schluessel([[liste[0][0], voll({ ...STAND, ...liste[0][1] })], ...liste.slice(1).map(([t, h]) => [t, voll(h)])]);
-  const zeiten = Array.isArray(liste) ? liste.map(([t]) => t) : null, griffe = ['al', 'ar'].map((f, i) => (zeiten && faust[i] && !arme ? ruhigerGriff(roh, zeiten, f) : null));
-  const los = (t) => { const s = roh(t); return griffe[0] || griffe[1] ? { ...s, ...(griffe[0] ? { al: [s.al[0], s.al[1], griffe[0](t)] } : {}), ...(griffe[1] ? { ar: [s.ar[0], s.ar[1], griffe[1](t)] } : {}) } : s; };
-  let haende = null;
+  const roh = typeof liste === 'function' ? liste : spuren([[liste[0][0], voll({ ...STAND, ...liste[0][1] })], ...liste.slice(1).map(([t, h]) => [t, voll(h)])]);
+  const zeiten = Array.isArray(liste) ? liste.map(([t]) => t) : null, griffe = ['al', 'ar'].map((f, i) => (zeiten && faust[i] && !arme ? ruhigerGriff(roh, roh.zeiten[f], f) : null));
+  const mitGriff = (t) => { const s = roh(t); return griffe[0] || griffe[1] ? { ...s, ...(griffe[0] ? { al: [s.al[0], s.al[1], griffe[0](t)] } : {}), ...(griffe[1] ? { ar: [s.ar[0], s.ar[1], griffe[1](t)] } : {}) } : s; };
+  // Die Tabelle entsteht beim ersten Bild. Solange sie rechnet, bekommt haltung() ihre Zahlen von dort
+  let tafel = null, haende = null, ziel = null, kopf = null;
+  const los = (t) => { if (!zeiten) return mitGriff(t); if (!tafel) tafel = fluss(mitGriff, roh.alle, zeiten[zeiten.length - 1], { ...natur, unten }, (s, t) => haltung(t, [], s)); return tafel(t); };
   const pose = (t) => {
-    if (!arme || !zeiten) return haltung(t);
+    if (ziel && !kopf) { const z = ziel; ziel = null; kopf = blickfolge(z, pose, los, zeiten[zeiten.length - 1]); }
+    if (!zeiten) return haltung(t);
     if (!haende) {
-      const p = arme(roh(0), amKoerper(rumpfLage({ huefte: [0, 1, 0], rumpf: 90 }).rumpf), 0, amKoerper(rumpfLage({ huefte: [0, 1, 0], rumpf: 90 }).becken)), T = zeiten[zeiten.length - 1];
+      const p = !arme ? {} : arme(roh(0), amKoerper(rumpfLage({ huefte: [0, 1, 0], rumpf: 90 }).rumpf), 0, amKoerper(rumpfLage({ huefte: [0, 1, 0], rumpf: 90 }).becken)), T = zeiten[zeiten.length - 1];
       const holen = (q) => (t) => { const s = q(haltung(t)); return { z: s.griff.Z, y: s.griff.Y, u: s.hand.Y }; };
       haende = [p.arm?.genau ? ruhigeHand(holen((p) => p), T) : null, p.armRe?.genau ? ruhigeHand(holen((p) => p.re), T) : null];
+      haende.push(...[(p) => p, (p) => p.re].map((q, i) => drall((t) => q(haltung(t, haende)), T)));
     }
     return haltung(t, haende);
   };
-  const haltung = (t, [hl, hr] = []) => {
-    const s = los(t), o = { ...s, huefte: [s.h[2] || 0, s.h[0], s.h[1]], rumpf: s.w }, l = rumpfLage(o), b = amKoerper(l.rumpf), hw = amKoerper(l.becken), [ul, ur] = unten(t);
-    const p = figur({
-      ...o, einseitig: false, kopf: { nick: s.kopf[0], dreh: s.kopf[1], neige: s.kopf[2] },
+  const haltung = (t, [hl, hr, dl, dr] = [], s = los(t)) => {
+    const k = kopf ? kopf(t) : s.kopf, o = { ...s, huefte: [s.h[2] || 0, s.h[0], s.h[1]], rumpf: s.w }, l = rumpfLage(o), b = amKoerper(l.rumpf), hw = amKoerper(l.becken), [ul, ur] = unten(t);
+    const p = figur(mitHand({
+      ...o, einseitig: false, kopf: { nick: k[0], dreh: k[1], neige: k[2] },
       bein: bein(hw.p(J.huefte), s.li, s.kl, { starr, unten: ul }), beinRe: bein(hw.re.p(J.huefte), s.re, s.kr, { starr, unten: ur }),
       arm: arm(b, s.al, { faust: faust[0], schraeg: schraeg[0] }), armRe: arm(b.re, s.ar, { faust: faust[1], schraeg: schraeg[1] }),
-      ...(arme ? mitHand(arme(s, b, t, hw), t, hl, hr) : {}),
-    });
+      ...(arme ? arme(s, b, t, hw) : {}),
+    }, t, hl, hr, dl, dr));
     if (!s.rolle) return p;
     const w = -s.rolle * GRAD, c = Math.cos(w), n = Math.sin(w), H = o.huefte, d = (v) => [v[0], v[1] * c - v[2] * n, v[1] * n + v[2] * c];
     return kippe(p, [[1, 0, 0], d([0, 1, 0]), d([0, 0, 1])], sub(H, d(H)));
   };
-  const mitHand = (a, t, hl, hr) => ({ ...a, ...(hl ? { arm: { ...a.arm, quer: hl(t, norm(a.arm.achse)) } } : {}), ...(hr ? { armRe: { ...a.armRe, quer: hr(t, norm(a.armRe.achse)) } } : {}) });
+  const mitHand = (a, t, hl, hr, dl, dr) => { const eine = (q, h, d) => ({ ...q, ...(h ? { quer: h(t, norm(q.achse)) } : {}), ...(d ? { drall: d(t) } : {}) }); return { ...a, arm: eine(a.arm, hl, dl), armRe: eine(a.armRe, hr, dr) }; };
   // Wie weit die Haende von dem Ort weg sind, an dem sie zugreifen sollen (fuer figure-sheet.js)
   const pruefe = (t) => {
     if (!arme) return 0;
     const s = los(t), o = { ...s, huefte: [s.h[2] || 0, s.h[0], s.h[1]], rumpf: s.w }, l = rumpfLage(o), a = arme(s, amKoerper(l.rumpf), t, amKoerper(l.becken)), p = pose(t);
     return Math.max(...[[a.arm, p.griff], [a.armRe, p.re.griff]].map(([w, g]) => (!w ? 0 : w.griff ? len(sub(toWorld(g, J.faust), w.griff)) : w.ort ? len(sub(g.o, w.ort)) : 0)));
   };
-  return { bei: los, pose, pruefe };
+  return { bei: los, pose, pruefe, blick: (f) => { ziel = f; kopf = null; } };
 }
 
 /** Belastung je Muskel ueber die Zeit: [links 19, rechts 19], an den Grenzen der Phasen gehen die Werte ineinander ueber */
@@ -189,10 +323,10 @@ function belastung(phasen, T, schnitt) {
  * phasen: [{ id, ab, titel, text, last: { Muskel: Staerke 0 bis 1 oder [links, rechts] }, uebungen: [IDs, die genau das trainieren] }]
  * tempo: so schnell laeuft die Bewegung im ersten Durchgang (1 = echt), zeitlupe: im zweiten
  */
-export function bewegung({ T, pose, pruefe, bewegt = () => [], geraet, teile = () => [], phasen, kamera, ruhe, spur, wasser, schnitt, tempo = 1, zeitlupe = 0.28, name, ausruestung, id }) {
-  const B = belastung(phasen, T, schnitt);
+export function bewegung({ T, pose, pruefe, bewegt = () => [], geraet, teile = () => [], phasen, kamera, ruhe, spur, wasser, schnitt, tempo = 1, zeitlupe = 0.28, name, ausruestung, id, treff, tritt: bein }) {
+  const B = belastung(phasen, T, schnitt), stand = mitRuhe(pose, { hueft: 28, knie: 34, heb: 70, ...ruhe }), locker = (p) => { for (const q of [p, p.re]) if (q && q.flach) q.form = 'locker'; return p; };
   return {
-    id, pruefe, NAME: name, GERAET: ausruestung, DAUER: T, TEMPO: tempo, ZEITLUPE: zeitlupe, ZIELE: 'karte', PHASEN: phasen, SCHNITT: !!schnitt, WASSER: wasser, SPUR: spur, ...mitRuhe(pose, { hueft: 28, knie: 34, heb: 70, ...ruhe }),
+    id, pruefe, TREFF: treff, SCHLAGBEIN: bein, NAME: name, GERAET: ausruestung, DAUER: T, TEMPO: tempo, ZEITLUPE: zeitlupe, ZIELE: 'karte', PHASEN: phasen, SCHNITT: !!schnitt, WASSER: wasser, SPUR: spur, REST: stand.REST, pose: (t) => (t < 0 ? locker(stand.pose(t)) : pose(t)),
     ablauf: (t) => { t = ((t % T) + T) % T; return { t, k: t, act: [0, 0, 0], kurz: [0, 0, 0], last: B.last(t), phase: B.phase(t), anteil: t / T, ...(schnitt && t > T - 0.08 ? { weg: true } : {}) }; },
     phasenLast: (i) => { const p = phasen[i], v = B.last(p.ab + ((i < phasen.length - 1 ? phasen[i + 1].ab : T) - p.ab) / 2); return v; },
     bewegt: (t) => bewegt(Math.max(0, t)), geraet: () => { const m = new Mesh(); if (geraet) geraet(m); return { fest: m.done(), teile: teile().map((q) => q.done()) }; },

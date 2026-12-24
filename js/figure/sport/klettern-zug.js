@@ -20,8 +20,10 @@ const f = haltungen([
   [2.15, { h: [1.36, -0.12, -0.02], w: 92, dreh: 2, wende: 2, beuge: 4, neige: 0, kopf: [-20, -6, 0], li: [0.3, 1.0, ZW - 1.0 * Math.sin(W) - 0.27, 22, 40], re: [FR[0], 0.62, ZW - 0.62 * Math.sin(W) - 0.27, 22, 36], kl: [0.6, 0.2, 0], kr: [0.5, 0.1, 0] }],
   [2.7, { h: [1.42, -0.1, -0.02], w: 92 }], [T, {}],
 ], {
-  faust: [true, true], arme: (s, b) => ({ arm: { griff: L, achse: [-1, 0, 0], pol: b.v([0.9, -1, -0.5]) }, armRe: { griff: s.r, achse: [-1, 0, 0], pol: b.re.v([0.9, -1, -0.5]) } }),
+  gleitet: true, faust: [true, true], arme: (s, b) => ({ arm: { griff: L, achse: [-1, 0, 0], pol: b.v([0.9, -1, -0.5]) }, armRe: { griff: s.r, achse: [-1, 0, 0], pol: b.re.v([0.9, -1, -0.5]) } }),
 });
+
+f.blick((t) => (t < 1.7 ? R1 : [0, 2.6, ZW]));
 
 export default bewegung({
   T, pose: f.pose, pruefe: f.pruefe, schnitt: true, name: 'Dynamischer Zug', ausruestung: 'Kletterwand',

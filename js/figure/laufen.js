@@ -60,7 +60,8 @@ export const atmen = (T, n) => ({ T, luft: Array.from({ length: 2 * n + 1 }, (_,
 const joggen = { a: JOGGEN, D: () => 0.4, ...atmen(4.8, 2) };
 export const laufen = () => lauf(joggen);
 /** Ein Doppelschritt im Sprint, fuer die zerlegte Bewegung (js/figure/sport/). Der linke Fuss setzt bei 0 auf */
-export const sprintzyklus = (D) => lauf({ a: SPRINT, D: () => D, ...atmen(2 * D, 1) });
+const SCHNELLSCHRITT = laufschritt({ W: 1.5, st: 0.42, vorn: 0.18, h: 0.905, w: 81, heb: 0.52, knie: 0.47, arm: [-32, -150], auf: 0.034, dreh: 10 });
+export const sprintzyklus = (D) => lauf({ a: SCHNELLSCHRITT, D: () => D, ...atmen(2 * D, 1) });
 export const laufbandLaufen = () => lauf({ ...joggen, band: true });
 export const gehen = () => lauf({ a: GEHEN, D: () => 0.62, ...atmen(7.44, 2), last: [[0, 0.65], [7.44, 0.65]] });
 export const bergauf = () => lauf({ a: BERG, D: () => 0.62, ...atmen(7.44, 3), band: true, steigung: 7, PLATZ: [0, 1] });
