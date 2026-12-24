@@ -5,6 +5,7 @@
 // Beim ersten Erscheinen zeichnet sich ein Diagramm: die Linie laeuft von links nach rechts, Balken wachsen
 // von unten (drawIn, einmal pro Seitenaufruf, nicht beim Zurueckkehren).
 
+import { $t } from '../lib/i18n.js';
 import { esc, clamp } from '../lib/dom.js';
 import { fmtNum, fmtDM, fmtMonthShort, fmtDateShort, addDays, startOfDay } from '../lib/format.js';
 import { pageVisit } from '../router.js';
@@ -182,7 +183,7 @@ function yAxis(ticks, fmt) {
  *      tipDate(date), label (fuer Screenreader), empty
  */
 export function lineChart(host, cfg) {
-  const o = { height: 190, yFormat: (v) => fmtNum(v, 1), valueFormat: null, unit: '', zeroBased: false, snap: 0, empty: 'Noch keine Daten', label: 'Diagramm', ...cfg };
+  const o = { height: 190, yFormat: (v) => fmtNum(v, 1), valueFormat: null, unit: '', zeroBased: false, snap: 0, empty: $t('Noch keine Daten'), label: $t('Diagramm'), ...cfg };
   const anim = wantsDrawIn(host, cfg.animate);
   host.classList.add('chart', 'no-sheet-drag');
   let geo = null;
@@ -299,7 +300,7 @@ export function lineChart(host, cfg) {
  *      band [von, bis] (dezenter Zielbereich), bandLabel, labelHl, empty, label
  */
 export function barChart(host, cfg) {
-  const o = { height: 170, yFormat: (v) => fmtNum(v, 0), valueFormat: null, unit: '', band: null, bandLabel: '', labelHl: true, empty: 'Noch keine Daten', label: 'Balkendiagramm', ...cfg };
+  const o = { height: 170, yFormat: (v) => fmtNum(v, 0), valueFormat: null, unit: '', band: null, bandLabel: '', labelHl: true, empty: $t('Noch keine Daten'), label: $t('Balkendiagramm'), ...cfg };
   const anim = wantsDrawIn(host, cfg.animate);
   host.classList.add('chart', 'no-sheet-drag');
   let geo = null;

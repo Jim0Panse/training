@@ -6,11 +6,13 @@
 // exerciseFigure(id) -> { node, destroy } oder null. node bleibt beim Neuzeichnen der Seite dasselbe Element,
 // darum laeuft die Bewegung weiter und es entsteht nur ein WebGL-Kontext.
 
+import { $t } from '../lib/i18n.js';
 import { el, esc } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { bodySex } from './body-map.js';
 import * as db from '../db.js';
 import { isDark } from '../lib/theme.js';
+import { isEn } from '../lib/i18n.js';
 import { accent, toRGB, toHex, mix, DEFAULT_ACCENT } from '../lib/skin.js';
 
 const MODULES = {}; // Uebung (oder Weg) -> Datei in js/figure/, ohne .js
@@ -56,10 +58,10 @@ for (const id of [
 const laden = async (id) => { const m = await import(`../figure/${MODULES[id]}.js`); return m.default || m; };
 // Uebungen, die viele auf verschiedene Weise machen: je Weg eine Animation aus MODULES, der Nutzer waehlt oben
 const VARIANTEN = {
-  'calf-raise': [['wadenheben-stehend', 'Stehend'], ['wadenheben-presse', 'Beinpresse']],
-  'wrist-stretch': [['handgelenk-beuger', 'Beuger'], ['handgelenk-strecker', 'Strecker'], ['handgelenk-kreisen', 'Kreisen']],
-  'ankle-circles': [['fuss-kreisen', 'Kreisen'], ['fuss-sohle', 'Fußsohle']],
-  'schlitten-ziehen': [['schlitten-rueckwaerts', 'Rückwärts'], ['schlitten-seil', 'Mit Seil']],
+  'calf-raise': [['wadenheben-stehend', $t('Stehend')], ['wadenheben-presse', $t('Beinpresse')]],
+  'wrist-stretch': [['handgelenk-beuger', $t('Beuger')], ['handgelenk-strecker', $t('Strecker')], ['handgelenk-kreisen', $t('Kreisen')]],
+  'ankle-circles': [['fuss-kreisen', $t('Kreisen')], ['fuss-sohle', $t('Fußsohle')]],
+  'schlitten-ziehen': [['schlitten-rueckwaerts', $t('Rückwärts')], ['schlitten-seil', $t('Mit Seil')]],
 };
 
 // haupt/neben: arbeitender Muskel, ruhe: derselbe fast entspannt. geraet: Rahmen, Stahl, Polster, Platte, Gewicht, Gummi, Nabe
@@ -88,6 +90,7 @@ function mesh(id, art) {
   return cache[key];
 }
 
+const ART = { Hauptmuskel: $t('Hauptmuskel'), Nebenmuskel: $t('Nebenmuskel'), Gelenk: $t('Gelenk') };
 let howto = false; // Erklaerung hinter dem i, bleibt offen, solange die App laeuft
 const NS = 'http://www.w3.org/2000/svg';
 
@@ -96,7 +99,7 @@ export function exerciseFigure(id) {
   const wege = VARIANTEN[id], node = el('<div class="exfig-ways"></div>');
   let weg = (db.state.settings.figureWay || {})[id], bild;
   if (!wege.some(([w]) => w === weg)) weg = wege[0][0];
-  const seg = el(`<div class="seg" role="tablist" aria-label="So machst du die Übung">${wege.map(([w, name]) => `<button type="button" role="tab" data-way="${w}">${esc(name)}</button>`).join('')}</div>`);
+  const seg = el(`<div class="seg" role="tablist" aria-label="${$t('So machst du die Übung')}">${wege.map(([w, name]) => `<button type="button" role="tab" data-way="${w}">${esc(name)}</button>`).join('')}</div>`);
   const zeige = () => {
     for (const b of seg.querySelectorAll('[data-way]')) { b.classList.toggle('on', b.dataset.way === weg); b.setAttribute('aria-selected', b.dataset.way === weg); }
     const neu = figure(weg);
@@ -114,16 +117,29 @@ export function exerciseFigure(id) {
   return { node, destroy: () => bild.destroy() };
 }
 
+/** Texte einer Animation in der Sprache der App. art bleibt deutsch, daran haengt, ob ein Muskel beschriftet wird. */
+async function uebersetzt(U) {
+  if (!isEn) return U;
+  const { FIGURE_EN } = await import('../i18n/en-figure.js');
+  const t = (x) => FIGURE_EN[x] || x, je = (o, f) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, f(v)]));
+  return {
+    ...U, GERAET: t(U.GERAET),
+    PHASEN: je(U.PHASEN, (p) => je(p, t)),
+    ERKLAERUNG: je(U.ERKLAERUNG, (l) => l.map(t)),
+    MUSKELN: U.MUSKELN.map((m) => ({ ...m, name: t(m.name) })),
+  };
+}
+
 function figure(id) {
   const node = el(`<section class="card exfig">
-      <div class="exfig-stage"><canvas tabindex="0" role="img" aria-label="Animation der Übung. Ziehen dreht die Ansicht."></canvas>
+      <div class="exfig-stage"><canvas tabindex="0" role="img" aria-label="${$t('Animation der Übung. Ziehen dreht die Ansicht.')}"></canvas>
         <svg class="exfig-lines" aria-hidden="true"></svg>
         <div class="exfig-breath"><i aria-hidden="true"></i><span></span></div>
-        <div class="exfig-wait">Figur wird aufgebaut</div>
-        <button type="button" class="exfig-play" aria-label="Anhalten"></button></div>
-      <div class="exfig-seek" role="slider" tabindex="0" aria-label="Vor- und zurückspulen" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+        <div class="exfig-wait">${$t('Figur wird aufgebaut')}</div>
+        <button type="button" class="exfig-play" aria-label="${$t('Anhalten')}"></button></div>
+      <div class="exfig-seek" role="slider" tabindex="0" aria-label="${$t('Vor- und zurückspulen')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
       <div class="exfig-head"><strong></strong>
-        <button class="info-btn" type="button" data-exfig-info aria-controls="exfig-howto" aria-label="So führst du die Übung aus">${icon('info')}</button></div>
+        <button class="info-btn" type="button" data-exfig-info aria-controls="exfig-howto" aria-label="${$t('So führst du die Übung aus')}">${icon('info')}</button></div>
       <p class="exfig-text"></p>
       <div class="info-fold" id="exfig-howto"><div class="info-fold-in"><div class="exfig-howto"></div></div></div>
       <ul class="exfig-muscles"></ul>
@@ -136,7 +152,7 @@ function figure(id) {
   const s = { t: reduced ? 1.9 : 0, run: !reduced, seen: false, dirty: true, turn: 0, tilt: null, time: 0, phase: '', dead: false };
   let U, stageGL, daten, labels = [], raf = 0, last = 0;
 
-  const showPlay = () => { play.innerHTML = icon(s.run ? 'pause' : 'play'); play.setAttribute('aria-label', s.run ? 'Anhalten' : 'Abspielen'); };
+  const showPlay = () => { play.innerHTML = icon(s.run ? 'pause' : 'play'); play.setAttribute('aria-label', s.run ? $t('Anhalten') : $t('Abspielen')); };
   const showInfo = () => { info.classList.toggle('on', howto); info.setAttribute('aria-expanded', howto); fold.classList.toggle('open', howto); fold.inert = !howto; };
   showPlay();
   showInfo();
@@ -210,10 +226,10 @@ function figure(id) {
     try {
       const art = bodySex(), { waehle } = await import('../figure/koerper.js');
       waehle(art); // Mann oder Frau, wie bei den Muskelfiguren
-      U = await laden(id);
+      U = await uebersetzt(await laden(id));
       const E = U.ERKLAERUNG;
-      $('.exfig-howto').innerHTML = `<h3>Ausführung</h3><ol>${E.ausfuehrung.map((x) => `<li>${esc(x)}</li>`).join('')}</ol><h3>Darauf achten</h3><ul>${E.achten.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
-      $('.exfig-muscles').innerHTML = U.MUSKELN.map((m) => `<li class="${m.art === 'Nebenmuskel' ? 'sec' : ''}" aria-label="${esc(m.name)}, ${esc(m.art)}">${esc(m.name)}</li>`).join('');
+      $('.exfig-howto').innerHTML = `<h3>${$t('Ausführung')}</h3><ol>${E.ausfuehrung.map((x) => `<li>${esc(x)}</li>`).join('')}</ol><h3>${$t('Darauf achten')}</h3><ul>${E.achten.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
+      $('.exfig-muscles').innerHTML = U.MUSKELN.map((m) => `<li class="${m.art === 'Nebenmuskel' ? 'sec' : ''}" aria-label="${esc(m.name)}, ${ART[m.art] || esc(m.art)}">${esc(m.name)}</li>`).join('');
       $('.exfig-gear').textContent = U.GERAET;
       showPhase(U.ablauf(s.t).phase);
       const [{ Buehne }, { FAULTIER }, koerper] = await Promise.all([import('../figure/render.js'), import('../figure/faultier.js'), mesh(id, art)]);
@@ -231,7 +247,7 @@ function figure(id) {
       raf = requestAnimationFrame(loop);
     } catch (e) {
       console.error(e);
-      $('.exfig-wait').textContent = 'Die Animation lässt sich hier nicht anzeigen.';
+      $('.exfig-wait').textContent = $t('Die Animation lässt sich hier nicht anzeigen.');
       play.hidden = true;
     }
   })();

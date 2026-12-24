@@ -16,6 +16,7 @@
 //   use: diese Stelle laesst sich wirklich bedienen
 //   live(ctx): bei der Ankunft; ruft ctx.done(Lob), wenn die Aufgabe geschafft ist, und gibt das Aufraeumen zurueck
 
+import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { sloth } from './sloth.js';
 import { closeAllSheets } from './sheet.js';
@@ -38,12 +39,12 @@ const LAST = { get kg() { return weightUnit() === 'lb' ? 135 * LB_KG : 60; }, re
 const more = () => fmtKg(LAST.kg + stepKg());
 const setRow = (n) => `<div class="set-row${n === 1 ? ' next' : ''}" data-n="${n}"><div class="set-main">
     <span class="set-no">${n}</span><span class="set-prev">${fmtKg(LAST.kg)} × ${LAST.reps}</span>
-    <input class="set-in" data-f="kg" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="${fmtKg(LAST.kg)}" aria-label="${wu()}, Satz ${n}">
-    <input class="set-in" data-f="reps" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" placeholder="${LAST.reps}" aria-label="Wiederholungen, Satz ${n}">
-    <button class="set-check" type="button" data-check aria-label="Satz ${n} abhaken" aria-pressed="false">${icon('check')}<span class="pr-badge">${icon('trophy')}</span></button>
+    <input class="set-in" data-f="kg" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="${fmtKg(LAST.kg)}" aria-label="${$t`${wu()}, Satz ${n}`}">
+    <input class="set-in" data-f="reps" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" placeholder="${LAST.reps}" aria-label="${$t`Wiederholungen, Satz ${n}`}">
+    <button class="set-check" type="button" data-check aria-label="${$t`Satz ${n} abhaken`}" aria-pressed="false">${icon('check')}<span class="pr-badge">${icon('trophy')}</span></button>
   </div></div>`;
 const setsHTML = () => `<div class="tour-sets">
-    <div class="set-head"><span>Satz</span><span>Vorher</span><span>${wu()}</span><span>Wdh.</span><span></span></div>
+    <div class="set-head"><span>${$t('Satz##Spalte')}</span><span>${$t('Vorher')}</span><span>${wu()}</span><span>${$t('Wdh.##Spalte')}</span><span></span></div>
     <div class="sets">${setRow(1)}${setRow(2)}</div>
     <div class="sw-host"></div>
   </div>`;
@@ -66,9 +67,9 @@ function trySets({ box, task, done }) {
       r.classList.toggle('pr', isDone(r) && better(r));
     });
     if (!open) {
-      done(rows.some((r) => r.classList.contains('pr')) ? 'Rekord! Der Pokal zeigt dir, dass du besser warst als je zuvor. Unten läuft schon deine Pause.' : 'Beide Sätze sind geschafft. Unten läuft schon deine Pause.');
-    } else if (open === rows[1]) task(`Stark! Jetzt schaffst du mehr: Trag ${more()} ${wu()} ein und hak den Satz ab.`);
-    else task('Tippe beim ersten Satz auf den Haken.');
+      done(rows.some((r) => r.classList.contains('pr')) ? $t('Rekord! Der Pokal zeigt dir, dass du besser warst als je zuvor. Unten läuft schon deine Pause.') : $t('Beide Sätze sind geschafft. Unten läuft schon deine Pause.'));
+    } else if (open === rows[1]) task($t`Stark! Jetzt schaffst du mehr: Trag ${more()} ${wu()} ein und hak den Satz ab.`);
+    else task($t('Tippe beim ersten Satz auf den Haken.'));
   };
   const offs = [
     on(box, 'click', '[data-check]', (e, b) => {
@@ -91,11 +92,11 @@ function trySets({ box, task, done }) {
 }
 
 /** Umschalter auf der Muskelkarte: einmal zur anderen Ansicht wechseln. Danach steht wieder die alte da. */
-const otherMode = () => (getBodyMode() === 'recovery' ? 'Woche' : 'Erholung');
+const otherMode = () => (getBodyMode() === 'recovery' ? $t('Woche') : $t('Erholung'));
 function tryBody({ target, done }) {
   const before = getBodyMode();
   const onClick = () => setTimeout(() => {
-    if (getBodyMode() !== before) done(before === 'week' ? 'Genau. So siehst du vor dem Training, was wieder bereit ist.' : 'Genau. So siehst du, was du diese Woche trainiert hast.');
+    if (getBodyMode() !== before) done(before === 'week' ? $t('Genau. So siehst du vor dem Training, was wieder bereit ist.') : $t('Genau. So siehst du, was du diese Woche trainiert hast.'));
   });
   target?.addEventListener('click', onClick);
   return () => { target?.removeEventListener('click', onClick); setBodyMode(before); };
@@ -116,7 +117,7 @@ function trySearch({ target }) {
 function tryTurn({ target, done }) {
   let x = null;
   const down = (e) => { if (e.target.closest('canvas')) x = e.clientX; };
-  const move = (e) => { if (x != null && Math.abs(e.clientX - x) > 40) { x = null; done('Schön gedreht. So siehst du jede Bewegung von allen Seiten.'); } };
+  const move = (e) => { if (x != null && Math.abs(e.clientX - x) > 40) { x = null; done($t('Schön gedreht. So siehst du jede Bewegung von allen Seiten.')); } };
   const up = () => { x = null; };
   target?.addEventListener('pointerdown', down);
   window.addEventListener('pointermove', move);
@@ -125,31 +126,31 @@ function tryTurn({ target, done }) {
 }
 
 const STOPS = [
-  { page: '#/start', title: 'Komm mit, ich zeig dir alles', text: 'Der Rundgang dauert etwa drei Minuten. Manches probierst du gleich selbst aus.' },
-  { page: '#/start', at: '#home-goal .dg-card', title: 'Deine Serie',
-    text: () => (hasPlan() ? 'Jedes geplante Workout füllt den Bogen. Ist er am Sonntag voll, wächst die Flamme um eine Woche.' : 'Gib deinen Workouts im Wochenplan feste Tage. Dann zählt die Flamme, wie viele Wochen in Folge du ihn schaffst.') },
-  { page: '#/start', at: '#home-tiles', title: 'Die Woche auf einen Blick',
-    text: () => (tracksWeight() ? 'Links trägst du dein Körpergewicht ein. Ein Tipp auf die Kachel zeigt Verlauf und Zielgewicht. Rechts steht, was du diese Woche geschafft hast.' : 'Hier steht, wie viele Workouts du diese Woche geschafft und wie viel du bewegt hast.') },
+  { page: '#/start', title: $t('Komm mit, ich zeig dir alles'), text: $t('Der Rundgang dauert etwa drei Minuten. Manches probierst du gleich selbst aus.') },
+  { page: '#/start', at: '#home-goal .dg-card', title: $t('Deine Serie'),
+    text: () => (hasPlan() ? $t('Jedes geplante Workout füllt den Bogen. Ist er am Sonntag voll, wächst die Flamme um eine Woche.') : $t('Gib deinen Workouts im Wochenplan feste Tage. Dann zählt die Flamme, wie viele Wochen in Folge du ihn schaffst.')) },
+  { page: '#/start', at: '#home-tiles', title: $t('Die Woche auf einen Blick'),
+    text: () => (tracksWeight() ? $t('Links trägst du dein Körpergewicht ein. Ein Tipp auf die Kachel zeigt Verlauf und Zielgewicht. Rechts steht, was du diese Woche geschafft hast.') : $t('Hier steht, wie viele Workouts du diese Woche geschafft und wie viel du bewegt hast.')) },
   { page: '#/start', at: '.sport-card', when: () => !!sport(), title: () => sport().name,
-    text: 'Hier hältst du dein Training mit einem Tipp fest. Es zählt dann bei der Erholung deiner Muskeln mit.' },
-  { page: '#/start', at: '#body-card', title: 'Deine Muskeln', text: '„Woche“ zeigt, was du trainiert hast. „Erholung“ zeigt, was wieder bereit ist.',
-    task: () => `Tippe oben auf „${otherMode()}“.`, use: '#body-card [data-bodymode]', live: tryBody },
-  { page: '#/start', at: '.tab-play', fixed: true, title: 'Hier startet jedes Workout', text: 'Mit diesem Knopf geht es los, egal in welchem Menü du gerade bist.',
-    task: 'Tippe auf den Knopf.', tap: '.tab-play' },
-  { page: '#/workout-auswahl', at: '.tpl-pick', title: 'Such dir ein Workout aus', text: 'Über die drei Punkte passt du es an, mit dem Plus oben baust du ein eigenes.',
-    task: 'Tippe auf die Karte. Wir üben nur, gespeichert wird nichts.', tap: '.tpl-pick' },
-  { page: '#/workout-auswahl', title: 'So läuft ein Workout', html: setsHTML, text: 'Grau stehen die Werte vom letzten Mal. Lässt du ein Feld leer, gelten sie wieder.',
-    task: 'Tippe beim ersten Satz auf den Haken.', live: trySets },
-  { page: '#/wochenplan', at: '.plan-week', title: 'Dein Wochenplan', text: 'Tippe auf einen Tag, um Workouts hinzuzufügen oder zu verschieben. Du kommst über die Serie auf Start hierher.' },
-  { page: '#/verlauf', at: '#cal', title: 'Verlauf', text: 'Jedes Workout landet hier im Kalender und darunter in der Liste. Du kannst es öffnen, nachbessern und als Bild teilen.' },
-  { page: '#/statistik', at: '#view .grid-2', title: 'Statistik', text: 'Sieh nach, wie du dich über Wochen und Monate steigerst. Weiter unten zeigt die Muskelbalance, welche Muskeln zu kurz kommen.' },
-  { page: '#/uebungen', at: '.search', title: 'Alle Übungen', text: () => `${db.state.exercises.length} Übungen warten hier. Fehlt eine, legst du sie mit dem Plus an.`, low: true,
-    task: 'Such eine Übung, zum Beispiel „Bank“, und tippe sie an.', use: '.search', tap: '#ex-list a[href^="#/uebung/"]', live: trySearch,
+    text: $t('Hier hältst du dein Training mit einem Tipp fest. Es zählt dann bei der Erholung deiner Muskeln mit.') },
+  { page: '#/start', at: '#body-card', title: $t('Deine Muskeln'), text: $t('„Woche“ zeigt, was du trainiert hast. „Erholung“ zeigt, was wieder bereit ist.'),
+    task: () => $t`Tippe oben auf „${otherMode()}“.`, use: '#body-card [data-bodymode]', live: tryBody },
+  { page: '#/start', at: '.tab-play', fixed: true, title: $t('Hier startet jedes Workout'), text: $t('Mit diesem Knopf geht es los, egal in welchem Menü du gerade bist.'),
+    task: $t('Tippe auf den Knopf.'), tap: '.tab-play' },
+  { page: '#/workout-auswahl', at: '.tpl-pick', title: $t('Such dir ein Workout aus'), text: $t('Über die drei Punkte passt du es an, mit dem Plus oben baust du ein eigenes.'),
+    task: $t('Tippe auf die Karte. Wir üben nur, gespeichert wird nichts.'), tap: '.tpl-pick' },
+  { page: '#/workout-auswahl', title: $t('So läuft ein Workout'), html: setsHTML, text: $t('Grau stehen die Werte vom letzten Mal. Lässt du ein Feld leer, gelten sie wieder.'),
+    task: $t('Tippe beim ersten Satz auf den Haken.'), live: trySets },
+  { page: '#/wochenplan', at: '.plan-week', title: $t('Dein Wochenplan'), text: $t('Tippe auf einen Tag, um Workouts hinzuzufügen oder zu verschieben. Du kommst über die Serie auf Start hierher.') },
+  { page: '#/verlauf', at: '#cal', title: $t('Verlauf'), text: $t('Jedes Workout landet hier im Kalender und darunter in der Liste. Du kannst es öffnen, nachbessern und als Bild teilen.') },
+  { page: '#/statistik', at: '#view .grid-2', title: $t('Statistik'), text: $t('Sieh nach, wie du dich über Wochen und Monate steigerst. Weiter unten zeigt die Muskelbalance, welche Muskeln zu kurz kommen.') },
+  { page: '#/uebungen', at: '.search', title: $t('Alle Übungen'), text: () => $t`${db.state.exercises.length} Übungen warten hier. Fehlt eine, legst du sie mit dem Plus an.`, low: true,
+    task: $t('Such eine Übung, zum Beispiel „Bank“, und tippe sie an.'), use: '.search', tap: '#ex-list a[href^="#/uebung/"]', live: trySearch,
     tapped: (a) => { const id = decodeURIComponent(a.getAttribute('href').split('/')[2]); if (exerciseFigure(id)) figure = id; } },
-  { page: () => `#/uebung/${figure}`, at: '.exfig-stage', when: () => !!db.exercise(FIGURE), title: 'So geht die Übung', text: 'Die Figur macht dir jede Übung vor, mit Atmung und Tipps.',
-    task: 'Dreh die Figur mit dem Finger.', use: '.exfig-stage canvas', live: tryTurn },
-  { page: '#/einstellungen', at: '[data-export]', title: 'Sichere deine Daten', text: 'Alles liegt nur auf diesem Gerät. Exportiere hier ab und zu ein Backup. Auch Farben, Hauptsport und Einheit änderst du in den Einstellungen.' },
-  { page: '#/start', last: true, title: 'Jetzt bist du dran', text: 'Mehr musst du nicht wissen. Tippst du mich irgendwo an, habe ich immer einen Spruch für dich.' },
+  { page: () => `#/uebung/${figure}`, at: '.exfig-stage', when: () => !!db.exercise(FIGURE), title: $t('So geht die Übung'), text: $t('Die Figur macht dir jede Übung vor, mit Atmung und Tipps.'),
+    task: $t('Dreh die Figur mit dem Finger.'), use: '.exfig-stage canvas', live: tryTurn },
+  { page: '#/einstellungen', at: '[data-export]', title: $t('Sichere deine Daten'), text: $t('Alles liegt nur auf diesem Gerät. Exportiere hier ab und zu ein Backup. Auch Farben, Hauptsport und Einheit änderst du in den Einstellungen.') },
+  { page: '#/start', last: true, title: $t('Jetzt bist du dran'), text: $t('Mehr musst du nicht wissen. Tippst du mich irgendwo an, habe ich immer einen Spruch für dich.') },
 ];
 
 const GAP = 12;    // Abstand zwischen heller Stelle, Faultier und Karte
@@ -265,7 +266,7 @@ export function startTour() {
     if (my !== run || !open) return;
     target = node;
     const first = n === 0, last = !!stop.last;
-    const startLabel = hadWorkouts ? 'Fertig' : 'Erstes Workout starten';
+    const startLabel = hadWorkouts ? $t('Fertig') : $t('Erstes Workout starten');
     wrap.querySelector('.tour-sit').innerHTML = first || last ? sloth('lift', { quotes: 'motivate' }) : sloth('sit');
     wrap.classList.toggle('big', first || last);
     inner.innerHTML = `
@@ -274,12 +275,12 @@ export function startTour() {
       <p>${esc(val(stop.text))}</p>
       ${stop.task ? `<div class="tour-task" role="status"><span class="ob-tick"></span><span class="tt-text">${esc(val(stop.task))}</span></div>` : ''}
       ${last ? `<div class="stack-sm"><button class="btn" type="button" data-t="${hadWorkouts ? 'end' : 'workout'}">${hadWorkouts ? '' : icon('play')}${startLabel}</button>
-          ${hadWorkouts ? '' : '<button class="btn btn-text" type="button" data-t="end">Erst mal umschauen</button>'}</div>`
+          ${hadWorkouts ? '' : '<button class="btn btn-text" type="button" data-t="end">' + $t('Erst mal umschauen') + '</button>'}</div>`
         : `<div class="tour-foot">
-          <span class="tour-n" aria-label="Schritt ${n + 1} von ${stops.length}">${n + 1}/${stops.length}</span>
-          ${first ? '<button class="btn btn-secondary btn-sm" type="button" data-t="end">Überspringen</button>' : `<button class="icon-btn" type="button" data-t="prev" aria-label="Zurück">${icon('chevronLeft')}</button>`}
-          <button class="btn btn-sm${stop.task ? ' btn-secondary' : ''}" type="button" data-t="next">${first ? 'Los geht’s' : 'Weiter'}</button></div>
-          ${first ? '' : `<button class="icon-btn plain sm tour-x" type="button" data-t="end" aria-label="Rundgang beenden">${icon('close')}</button>`}`}`;
+          <span class="tour-n" aria-label="${$t`Schritt ${n + 1} von ${stops.length}`}">${n + 1}/${stops.length}</span>
+          ${first ? '<button class="btn btn-secondary btn-sm" type="button" data-t="end">' + $t('Überspringen') + '</button>' : `<button class="icon-btn" type="button" data-t="prev" aria-label="${$t('Zurück')}">${icon('chevronLeft')}</button>`}
+          <button class="btn btn-sm${stop.task ? ' btn-secondary' : ''}" type="button" data-t="next">${first ? $t('Los geht’s') : $t('Weiter')}</button></div>
+          ${first ? '' : `<button class="icon-btn plain sm tour-x" type="button" data-t="end" aria-label="${$t('Rundgang beenden')}">${icon('close')}</button>`}`}`;
     if (s.use || s.tap) {
       wrap.classList.add('live');
       behind.forEach((b) => { b.inert = false; });

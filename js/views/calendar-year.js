@@ -1,12 +1,13 @@
 // Kalender, ganzes Jahr: 12 Monate als Punkte-Kalender (aus dem Verlauf angetippt), darueber die
 // Summen des Jahres. Wischen oder Pfeile -> anderes Jahr. Tipp auf einen Trainingstag -> Workout.
 
+import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { topbar } from '../components/header.js';
 import { actionSheet } from '../components/sheet.js';
 import { sessionsByDay, calendarData, monthHTML, legendHTML } from '../components/calendar.js';
 import { sport, doneEntries } from '../lib/sport.js';
-import { fmtDateShort, fmtTime, fromKey } from '../lib/format.js';
+import { fmtDateShort, fmtTimeOf, fmtNum, fromKey } from '../lib/format.js';
 import { on, esc } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
@@ -39,9 +40,9 @@ export function render(root, params) {
 
   const navHTML = () => {
     const minY = firstYear();
-    return `<button class="icon-btn plain" type="button" data-year="-1" ${year > minY ? '' : 'disabled'} aria-label="Jahr davor">${icon('chevronLeft')}</button>
-      <div class="label"><strong>${year}</strong><span>${year === nowY ? 'Dieses Jahr' : nowY - year === 1 ? 'Letztes Jahr' : `vor ${nowY - year} Jahren`}</span></div>
-      <button class="icon-btn plain" type="button" data-year="1" ${year < nowY ? '' : 'disabled'} aria-label="Jahr danach">${icon('chevronRight')}</button>`;
+    return `<button class="icon-btn plain" type="button" data-year="-1" ${year > minY ? '' : 'disabled'} aria-label="${$t('Jahr davor')}">${icon('chevronLeft')}</button>
+      <div class="label"><strong>${year}</strong><span>${year === nowY ? $t('Dieses Jahr') : nowY - year === 1 ? $t('Letztes Jahr') : $t`vor ${nowY - year} Jahren`}</span></div>
+      <button class="icon-btn plain" type="button" data-year="1" ${year < nowY ? '' : 'disabled'} aria-label="${$t('Jahr danach')}">${icon('chevronRight')}</button>`;
   };
 
   const bodyHTML = () => {
@@ -50,10 +51,10 @@ export function render(root, params) {
     const sp = sport();
     const months = Array.from({ length: 12 }, (_, i) => new Date(year, i, 1));
     return `<div class="stat-row">
-        <div class="card stat-mini"><div class="v">${s.workouts}</div><div class="l">${s.workouts === 1 ? 'Workout' : 'Workouts'}</div></div>
-        <div class="card stat-mini"><div class="v">${s.days}</div><div class="l">aktive Tage</div></div>
-        ${sp || s.played ? `<div class="card stat-mini"><div class="v">${s.played}</div><div class="l">${esc(sp ? sp.name : 'Sport')}</div></div>`
-          : `<div class="card stat-mini"><div class="v">${s.days ? (s.workouts / Math.max(1, weeksIn(year))).toLocaleString('de-DE', { maximumFractionDigits: 1 }) : '–'}</div><div class="l">pro Woche</div></div>`}
+        <div class="card stat-mini"><div class="v">${s.workouts}</div><div class="l">${s.workouts === 1 ? $t('Workout##Anzahl') : $t('Workouts##Anzahl')}</div></div>
+        <div class="card stat-mini"><div class="v">${s.days}</div><div class="l">${$t('aktive Tage')}</div></div>
+        ${sp || s.played ? `<div class="card stat-mini"><div class="v">${s.played}</div><div class="l">${esc(sp ? sp.name : $t('Sport'))}</div></div>`
+          : `<div class="card stat-mini"><div class="v">${s.days ? fmtNum(s.workouts / Math.max(1, weeksIn(year)), 1) : '–'}</div><div class="l">${$t('pro Woche')}</div></div>`}
       </div>
       <section class="card cal-card year-card mt-12">
         <div class="cal-months year-months">${months.map((m) => monthHTML(m, data, { yearInTitle: true })).join('')}</div>
@@ -62,7 +63,7 @@ export function render(root, params) {
   };
 
   const draw = () => {
-    root.innerHTML = `${topbar({ title: 'Kalender', back: '#/verlauf' })}
+    root.innerHTML = `${topbar({ title: $t('Kalender'), back: '#/verlauf' })}
       <div class="week-nav year-nav">${navHTML()}</div>
       <div class="year-body" id="year-body">${bodyHTML()}</div>`;
   };
@@ -89,7 +90,7 @@ export function render(root, params) {
       if (list.length === 1) { navigate('#/verlauf/' + list[0].id); return; }
       const id = await actionSheet({
         title: fmtDateShort(fromKey(b.dataset.day)),
-        actions: list.map((s) => ({ label: `${s.name} ${fmtTime(new Date(s.startedAt))} Uhr`, value: s.id, icon: 'dumbbell' })),
+        actions: list.map((s) => ({ label: `${s.name} ${fmtTimeOf(new Date(s.startedAt))}`, value: s.id, icon: 'dumbbell' })),
       });
       if (id) navigate('#/verlauf/' + id);
     }),

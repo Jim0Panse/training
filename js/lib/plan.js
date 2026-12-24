@@ -20,12 +20,14 @@
 // (lib/muscle-load.js): Der Durchlauf laeuft im Kreis, und fuer jede Einheit wird geschaut, welche Muskeln
 // von den Einheiten davor noch ermuedet sind. Fuer Wochen mit Spiel oder Turnier prueft analyzeWeek() nur das.
 
+import { $t } from './i18n.js';
 import * as db from '../db.js';
 import { MUSCLE } from '../data/muscles.js';
 import { muscleSets, sessionMuscleSets, fatigueAfter, TIRED } from './muscle-load.js';
 import { newTally, tallyLoad, tallyWorkout, evaluateTally, volumeNote } from './balance.js';
 import { sport, sportInBalance, unitMuscleSets, slotMin, toMin, weekdayIdx, entryOn, sportEvents, eventsOn, eventSlot, eventEnd } from './sport.js';
 import { templateMinutes } from './estimate.js';
+import { listText } from './i18n.js';
 import { startOfWeek, addDays, dateKey } from './format.js';
 
 const DAY = 1440, WEEK = 7 * DAY;  // Minuten
@@ -441,8 +443,8 @@ export const isOver = (m) => m.tight || m.status === 'high';
 /** Farbe eines Muskels in Figur und Liste des Plans */
 export const planStatus = (m) => (isOver(m) ? 'high' : m.status);
 
-const N = ['', 'Ein Muskel', 'Zwei Muskeln', 'Drei Muskeln'];
-const count = (n) => N[n] || `${n} Muskeln`;
+const N = ['', $t('Ein Muskel'), $t('Zwei Muskeln'), $t('Drei Muskeln')];
+const count = (n) => N[n] || $t`${n} Muskeln`;
 
 /** Kurzurteil: { level: 'ok' | 'mild' | 'strong', title } */
 function verdictOf(res) {
@@ -451,16 +453,16 @@ function verdictOf(res) {
   const over = res.muscles.filter(isOver).length;
   const tired = res.muscles.some((m) => m.tight);
   const strong = low > 3 || over > 3;
-  if (low && over) return { level: strong ? 'strong' : 'mild', title: 'Teils vernachlässigt, teils überlastet' };
-  if (low) return { level: strong ? 'strong' : 'mild', title: low === 1 ? 'Ein Muskel kommt zu kurz' : `${count(low)} kommen zu kurz` };
-  if (tired) return { level: strong ? 'strong' : 'mild', title: 'Etwas wenig Erholung' };
-  if (over) return { level: 'mild', title: 'Stellenweise sehr viel Umfang' };
-  if (!mid) return { level: 'ok', title: 'Gut ausgewogen' };
-  return { level: 'ok', title: mid <= 6 ? 'Fast ausgewogen' : 'Solide Basis, noch Luft nach oben' };
+  if (low && over) return { level: strong ? 'strong' : 'mild', title: $t('Teils vernachlässigt, teils überlastet') };
+  if (low) return { level: strong ? 'strong' : 'mild', title: low === 1 ? $t('Ein Muskel kommt zu kurz') : $t`${count(low)} kommen zu kurz` };
+  if (tired) return { level: strong ? 'strong' : 'mild', title: $t('Etwas wenig Erholung') };
+  if (over) return { level: 'mild', title: $t('Stellenweise sehr viel Umfang') };
+  if (!mid) return { level: 'ok', title: $t('Gut ausgewogen') };
+  return { level: 'ok', title: mid <= 6 ? $t('Fast ausgewogen') : $t('Solide Basis, noch Luft nach oben') };
 }
 
 /** Muskelnamen aufzaehlen: „Brust, Trizeps und Waden“; ab mehr als max „… und 2 weitere“ */
 export function nameList(names, max = 4) {
-  const n = names.length > max ? [...names.slice(0, max - 1), `${names.length - max + 1} weitere`] : names;
-  return n.length < 2 ? n.join('') : `${n.slice(0, -1).join(', ')} und ${n[n.length - 1]}`;
+  const n = names.length > max ? [...names.slice(0, max - 1), $t`${names.length - max + 1} weitere##Liste`] : names;
+  return listText(n);
 }

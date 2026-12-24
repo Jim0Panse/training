@@ -3,6 +3,7 @@
 // Hauptuebung, letzte Einheiten. Saetze hier nur aus Kraftuebungen (vergleichbar mit dem Richtwert),
 // Sprung-/Explosivsaetze werden daneben genannt.
 
+import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { topbar } from '../components/header.js';
 import { barChart, lineChart } from '../components/chart.js';
@@ -26,8 +27,8 @@ function bestValue(ex, rec) {
   if (!rec) return '–';
   switch (ex.tracking) {
     case 'gewicht_wdh': return rec.weight != null ? fmtKg(rec.weight) : '–';
-    case 'zusatzgewicht_wdh': return rec.weight != null ? `+${fmtKg(rec.weight)}` : (rec.reps != null ? `${fmtInt(rec.reps)} Wdh.` : '–');
-    case 'wdh': return rec.reps != null ? `${fmtInt(rec.reps)} Wdh.` : '–';
+    case 'zusatzgewicht_wdh': return rec.weight != null ? `+${fmtKg(rec.weight)}` : (rec.reps != null ? $t`${fmtInt(rec.reps)} Wdh.` : '–');
+    case 'wdh': return rec.reps != null ? $t`${fmtInt(rec.reps)} Wdh.` : '–';
     case 'zeit': return rec.seconds != null ? fmtSec(rec.seconds) : '–';
     case 'distanz_zeit': return rec.km != null ? `${fmtNum(rec.km, 2)} km` : '–';
     default: return '–';
@@ -52,7 +53,7 @@ export function render(root, { id }) {
   root.classList.add('has-topbar');
   const m = MUSCLE[id];
   if (!m) {
-    root.innerHTML = `${topbar({ title: 'Muskel', back: '#/muskeln' })}<div class="empty"><strong>Muskel nicht gefunden</strong></div>`;
+    root.innerHTML = `${topbar({ title: $t('Muskel'), back: '#/muskeln' })}<div class="empty"><strong>${$t('Muskel nicht gefunden')}</strong></div>`;
     return;
   }
   let bars = null, line = null, showInfo = false, showMore = false;
@@ -73,11 +74,11 @@ export function render(root, { id }) {
       .filter((ex) => ex.primary.includes(id) || ex.secondary.includes(id))
       .map((ex) => {
         const series = exerciseSeries(ex.id);
-        return { ex, role: ex.primary.includes(id) ? 'Haupt' : 'Neben', series, rec: series.length ? exerciseRecords(ex.id) : null, trend: series.length ? exerciseTrend(ex, now) : null };
+        return { ex, role: ex.primary.includes(id) ? $t('Haupt') : $t('Neben'), series, rec: series.length ? exerciseRecords(ex.id) : null, trend: series.length ? exerciseTrend(ex, now) : null };
       })
       .filter((r) => !r.ex.archived || r.series.length)
-      .sort((a, b) => (b.series.length > 0) - (a.series.length > 0) || (a.role === 'Haupt' ? -1 : 0) - (b.role === 'Haupt' ? -1 : 0)
-        || b.series.length - a.series.length || a.ex.name.localeCompare(b.ex.name, 'de'));
+      .sort((a, b) => (b.series.length > 0) - (a.series.length > 0) || (a.role === $t('Haupt') ? -1 : 0) - (b.role === $t('Haupt') ? -1 : 0)
+        || b.series.length - a.series.length || a.ex.name.localeCompare(b.ex.name));
     const trained = rows.filter((r) => r.series.length);
     const untrained = rows.filter((r) => !r.series.length);
 
@@ -85,10 +86,10 @@ export function render(root, { id }) {
     const since = addDays(startOfWeek(now), -7 * 11).getTime();
     const candidates = trained.filter((r) => isWeighted(r.ex) && (isPlyo(r.ex) || r.series.some((x) => x.e1rm != null)));
     const recentCount = (r) => r.series.filter((x) => x.date.getTime() >= since).length;
-    const auto = [...candidates].sort((a, b) => (a.role === 'Haupt' ? -1 : 0) - (b.role === 'Haupt' ? -1 : 0) || recentCount(b) - recentCount(a) || b.series.length - a.series.length)[0];
+    const auto = [...candidates].sort((a, b) => (a.role === $t('Haupt') ? -1 : 0) - (b.role === $t('Haupt') ? -1 : 0) || recentCount(b) - recentCount(a) || b.series.length - a.series.length)[0];
     let pick = candidates.find((r) => r.ex.id === chosen.get(id)) || auto;
     const lineKey = pick && isPlyo(pick.ex) ? 'maxKg' : 'e1rm';
-    const lineName = lineKey === 'e1rm' ? 'e1RM' : 'Höchstes Gewicht';
+    const lineName = lineKey === 'e1rm' ? 'e1RM' : $t('Höchstes Gewicht');
 
     // Letzte Einheiten (neueste zuerst)
     const recent = [];
@@ -107,12 +108,12 @@ export function render(root, { id }) {
 
     const statusCls = rec.status === 'none' ? 'fresh' : rec.status;
     const recSub = rec.status === 'tired' || rec.status === 'almost'
-      ? `erholt in ca. ${fmtHours(rec.recoveredInH)}`
-      : rec.recent ? 'bereit für das nächste Training' : 'keine Belastung in 7 Tagen';
+      ? $t`erholt in ca. ${fmtHours(rec.recoveredInH)}`
+      : rec.recent ? $t('bereit für das nächste Training') : $t('keine Belastung in 7 Tagen');
     const views = m.views;
 
     const tableRow = (r) => `<button class="mt-row" type="button" data-ex="${esc(r.ex.id)}">
-        <span class="mt-name"><span>${esc(r.ex.name)}</span><small>${r.role}${r.series.length ? `\u2003${r.series.length} ${r.series.length === 1 ? 'Einheit' : 'Einheiten'}` : ''}</small></span>
+        <span class="mt-name"><span>${esc(r.ex.name)}</span><small>${r.role}${r.series.length ? `\u2003${r.series.length} ${r.series.length === 1 ? $t('Einheit##Anzahl') : $t('Einheiten##Anzahl')}` : ''}</small></span>
         <span class="mt-num">${esc(bestValue(r.ex, r.rec))}</span>
         <span class="mt-num">${r.rec && r.rec.e1rm != null ? esc(fmtW(r.rec.e1rm, 1)) : '–'}</span>
         <span class="mt-num">${r.trend != null ? `<span class="trend ${r.trend.value >= 0 ? 'up' : 'down'}">${icon(r.trend.value >= 0 ? 'arrowUp' : 'arrowDown')}${esc(r.trend.text.replace(/^[+−]/, '').replace(' ', ' '))}</span>` : '–'}</span>
@@ -123,69 +124,69 @@ export function render(root, { id }) {
       <header class="detail-head md-head">
         <div class="grow">
           <h1 class="title-lg">${esc(m.name)}</h1>
-          <p class="subtitle">${m.recoveryH} h Basis-Erholung\u2003${views.length === 2 ? 'vorne + hinten' : views[0] === 'front' ? 'vorne' : 'hinten'}</p>
+          <p class="subtitle">${$t`${m.recoveryH} h Basis-Erholung\u2003${views.length === 2 ? $t('vorne + hinten') : views[0] === 'front' ? $t('vorne') : $t('hinten')}`}</p>
         </div>
         <div class="md-fig">${bodyMapHTML({ classes: { [id]: 'pri' }, cls: 'mini', views: [views[0]], labels: false })}</div>
       </header>
 
       <div class="grid-2">
         <div class="card stat-tile">
-          <div class="card-sub">Diese Woche</div>
-          <div class="big-md">${esc(fmtNum(week, 1))}<span class="unit">${week === 1 ? 'Satz' : 'Sätze'}</span></div>
-          <div class="tile-sub">KW ${isoWeek(now).week}\u2003Ziel ${T.from}–${T.to}${plyoWeek > 0 ? `<br>zzgl. ${esc(fmtNum(plyoWeek, 1))} explosiv` : ''}${sportWeek > 0 ? `<br>zzgl. ${esc(fmtNum(sportWeek, 1))} ${esc(sp.name)}` : ''}</div>
+          <div class="card-sub">${$t('Diese Woche')}</div>
+          <div class="big-md">${esc(fmtNum(week, 1))}<span class="unit">${week === 1 ? $t('Satz##Anzahl') : $t('Sätze##Anzahl')}</span></div>
+          <div class="tile-sub">${$t`KW ${isoWeek(now).week}\u2003Ziel ${T.from}–${T.to}${plyoWeek > 0 ? `<br>${$t`zzgl. ${esc(fmtNum(plyoWeek, 1))} explosiv`}` : ''}${sportWeek > 0 ? `<br>${$t`zzgl. ${esc(fmtNum(sportWeek, 1))} ${esc(sp.name)}`}` : ''}`}</div>
         </div>
         <div class="card stat-tile">
-          <div class="card-sub md-rec-label">Erholung <button class="icon-btn plain sm md-info" type="button" data-info aria-label="Wie wird das berechnet?">${icon('info')}</button></div>
+          <div class="card-sub md-rec-label">${$t('Erholung')} <button class="icon-btn plain sm md-info" type="button" data-info aria-label="${$t('Wie wird das berechnet?')}">${icon('info')}</button></div>
           <div class="md-status ${statusCls}"><i></i>${esc(RECOVERY_LABEL[rec.status])}</div>
           <div class="tile-sub">${esc(recSub)}</div>
         </div>
       </div>
-      ${showInfo ? `<div class="info-note mt-12">${icon('info')}<span>Richtwert auf Basis von Trainingsvolumen und typischer Erholungszeit der Muskelgruppe – dein Körpergefühl geht vor.</span></div>` : ''}
+      ${showInfo ? `<div class="info-note mt-12">${icon('info')}<span>${$t('Richtwert auf Basis von Trainingsvolumen und typischer Erholungszeit der Muskelgruppe – dein Körpergefühl geht vor.')}</span></div>` : ''}
 
-      <h2 class="section-title">Sätze pro Woche</h2>
+      <h2 class="section-title">${$t('Sätze pro Woche##Titel')}</h2>
       <section class="card">
-        <div class="card-sub">Effektive Sätze der letzten 12 Wochen</div>
+        <div class="card-sub">${$t('Effektive Sätze der letzten 12 Wochen')}</div>
         <div id="md-bars" class="mt-12"></div>
-        <p class="chart-foot">Nur Kraftübungen\u2003Hauptmuskel zählt 1 Satz, Nebenmuskel 0,5\u2003grauer Bereich: Ziel ${T.from}–${T.to} Sätze</p>
+        <p class="chart-foot">${$t`Nur Kraftübungen\u2003Hauptmuskel zählt 1 Satz, Nebenmuskel 0,5\u2003grauer Bereich: Ziel ${T.from}–${T.to} Sätze`}</p>
       </section>
 
-      <h2 class="section-title">Übungen <span class="count">${trained.length || ''}</span></h2>
+      <h2 class="section-title">${$t('Übungen')} <span class="count">${trained.length || ''}</span></h2>
       ${rows.length ? `
         <div class="card mtable">
-          <div class="mt-head"><span>Übung</span><span>Bestes</span><span>e1RM</span><span>4 Wo.</span></div>
+          <div class="mt-head"><span>${$t('Übung')}</span><span>${$t('Bestes')}</span><span>e1RM</span><span>${$t('4 Wo.')}</span></div>
           ${trained.map(tableRow).join('')}
-          ${trained.length ? '' : '<div class="mt-empty">Noch keine dieser Übungen trainiert.</div>'}
+          ${trained.length ? '' : '<div class="mt-empty">' + $t('Noch keine dieser Übungen trainiert.') + '</div>'}
           ${untrained.length ? (showMore
             ? untrained.map(tableRow).join('')
-            : `<button class="mt-more" type="button" data-more>${icon('chevronDown')}${untrained.length} weitere ${untrained.length === 1 ? 'Übung' : 'Übungen'} ohne Training</button>`) : ''}
+            : `<button class="mt-more" type="button" data-more>${icon('chevronDown')}${untrained.length === 1 ? $t('1 weitere Übung ohne Training') : $t`${untrained.length} weitere Übungen ohne Training`}</button>`) : ''}
         </div>
-        <p class="chart-foot">Gewichte in ${wu()}\u2003e1RM = geschätztes Maximalgewicht\u20034 Wo. = Trend der letzten 4 Wochen (e1RM, bei Plyometrie Gewicht)</p>` : '<div class="card empty small">Keine Übung trainiert diesen Muskel.</div>'}
+        <p class="chart-foot">${$t`Gewichte in ${wu()}\u2003e1RM = geschätztes Maximalgewicht\u20034 Wo. = Trend der letzten 4 Wochen (e1RM, bei Plyometrie Gewicht)`}</p>` : '<div class="card empty small">' + $t('Keine Übung trainiert diesen Muskel.') + '</div>'}
 
       ${candidates.length ? `
-        <h2 class="section-title">Kraftverlauf</h2>
+        <h2 class="section-title">${$t('Kraftverlauf')}</h2>
         <section class="card">
           ${candidates.length > 1 ? `<div class="chips-scroll md-pick">${candidates.map((r) => `<button class="chip ${r === pick ? 'on' : ''}" type="button" data-pick="${esc(r.ex.id)}">${esc(r.ex.name)}</button>`).join('')}</div>` : ''}
           <div class="card-sub ${candidates.length > 1 ? 'mt-8' : ''}">${lineName}\u2003${esc(pick.ex.name)}</div>
           <div id="md-line" class="mt-12"></div>
         </section>` : ''}
 
-      <h2 class="section-title">Letzte Einheiten</h2>
+      <h2 class="section-title">${$t('Letzte Einheiten')}</h2>
       ${recent.length ? `<div class="card mtable last-table">
-          <div class="mt-head"><span>Datum</span><span>Übung</span><span>Sätze</span><span>Bester Satz</span></div>
+          <div class="mt-head"><span>${$t('Datum')}</span><span>${$t('Übung')}</span><span>${$t('Sätze##Spalte')}</span><span>${$t('Bester Satz')}</span></div>
           ${recent.map((r) => `<button class="mt-row" type="button" data-session="${esc(r.s.id)}">
             <span class="mt-num left">${esc(fmtDM(new Date(r.s.startedAt)))}</span>
             <span class="mt-name"><span>${esc(r.ex.name)}</span></span>
             <span class="mt-num">${r.n}</span>
             <span class="mt-num">${esc(r.best ? setLabel(r.best, r.ex) : '–')}</span>
           </button>`).join('')}
-        </div>` : '<div class="card empty small">Noch keine Einheiten für diesen Muskel.</div>'}`;
+        </div>` : '<div class="card empty small">' + $t('Noch keine Einheiten für diesen Muskel.') + '</div>'}`;
 
     // Balken: effektive Saetze pro Woche
     const ws = weeklySeries(id, 12, now, STRENGTH);
     bars = barChart(root.querySelector('#md-bars'), {
       bars: ws.map((w, i) => ({
         label: String(isoWeek(w.week).week),
-        tip: `KW ${isoWeek(w.week).week}\u2003${fmtDayMonthShort(w.week)} – ${fmtDayMonthShort(addDays(w.week, 6))}`,
+        tip: $t`KW ${isoWeek(w.week).week}\u2003${fmtDayMonthShort(w.week)} – ${fmtDayMonthShort(addDays(w.week, 6))}`,
         value: w.sets,
         hl: i === ws.length - 1,
       })),
@@ -193,8 +194,8 @@ export function render(root, { id }) {
       height: 180,
       yFormat: (v) => fmtNum(v, 0),
       valueFormat: (v) => fmtNum(v, 1),
-      unit: 'Sätze',
-      label: `Effektive Sätze pro Woche für ${m.name}`,
+      unit: $t('Sätze##Einheit'),
+      label: $t`Effektive Sätze pro Woche für ${m.name}`,
     });
 
     // Linie: e1RM bzw. Gewicht der gewaehlten Uebung
@@ -203,14 +204,14 @@ export function render(root, { id }) {
       line = lineChart(lh, {
         series: [{
           label: pick.ex.name,
-          points: pick.series.filter((x) => x[lineKey] != null).map((x) => ({ x: x.date, y: Math.round(toW(x[lineKey]) * 10) / 10, note: `Bester Satz ${setLabel(x.bestSet, pick.ex)}` })),
+          points: pick.series.filter((x) => x[lineKey] != null).map((x) => ({ x: x.date, y: Math.round(toW(x[lineKey]) * 10) / 10, note: $t`Bester Satz ${setLabel(x.bestSet, pick.ex)}` })),
         }],
         height: 170,
         unit: wu(),
         yFormat: (v, dec) => fmtNum(v, dec ?? 1, dec ?? 0),
         valueFormat: (v) => fmtNum(v, 1),
         tipDate: dateLabel,
-        label: `${lineName} im Verlauf: ${pick.ex.name}`,
+        label: $t`${lineName} im Verlauf: ${pick.ex.name}`,
       });
     }
   };

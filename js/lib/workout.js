@@ -1,5 +1,6 @@
 // Workout starten, Bausteine fuer Sessions, Aufwaermen, Supersatz-Gruppen (A1/A2 …).
 
+import { $t } from './i18n.js';
 import * as db from '../db.js';
 import { uid } from './dom.js';
 import { navigate } from '../router.js';
@@ -54,7 +55,7 @@ export function newSession(template = null) {
   return {
     id: uid(),
     templateId: template ? template.id : null,
-    name: template ? template.name : 'Freies Workout',
+    name: template ? template.name : $t('Freies Workout'),
     status: 'active',
     startedAt: new Date().toISOString(),
     endedAt: null,
@@ -167,7 +168,7 @@ export async function autoFinish(now = Date.now()) {
 
 /** Symbol und Anfang der Hinweisleiste auf Start, im Verlauf und in der Workout-Auswahl */
 export const runningIcon = (s) => (s.pausedAt ? 'pause' : 'timer');
-export const runningText = (s) => (s.pausedAt ? 'Workout pausiert' : 'Workout läuft');
+export const runningText = (s) => (s.pausedAt ? $t('Workout pausiert') : $t('Workout läuft'));
 
 /** Letztes abgeschlossenes Workout einer Vorlage */
 export function lastSessionOfTemplate(templateId) {
@@ -181,7 +182,7 @@ export function lastSessionOfTemplate(templateId) {
 // ---------- Ober- / Unterkoerper ----------
 const LOWER = new Set(['quadrizeps', 'beinbeuger', 'adduktoren', 'waden', 'gesaess']);
 const UPPER = new Set(['brust', 'schulter_vorne', 'schulter_seite', 'schulter_hinten', 'bizeps', 'trizeps', 'unterarme', 'trapez', 'latissimus']);
-export const KIND_LABEL = { upper: 'Oberkörper', lower: 'Unterkörper', full: 'Ganzkörper' };
+export const KIND_LABEL = { upper: $t('Oberkörper'), lower: $t('Unterkörper'), full: $t('Ganzkörper') };
 
 /** Art eines Workouts aus den Hauptmuskeln seiner Uebungen, gewichtet mit der Satzzahl.
  *  Bauch und unterer Ruecken zaehlen nicht mit. -> 'upper' | 'lower' | 'full' | null */

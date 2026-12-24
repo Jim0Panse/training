@@ -2,36 +2,38 @@
 // Vorlagen verweisen per Schluessel darauf (template.mobility); beim Workout-Start wird die Liste
 // in die Session kopiert und dort abgehakt (lib/workout.js -> sessionWarmup).
 
+import { $t } from '../lib/i18n.js';
+
 export const MOBILITY = {
   upper: {
-    name: 'Upper-Mobility-Routine',
+    name: $t('Upper-Mobility-Routine'),
     note: '',
     items: [
-      { name: 'Schultermobilisation mit Band' },
-      { name: 'Armkreisen' },
-      { name: 'Armschwingen' },
-      { name: 'Rumpfrotation' },
-      { name: 'Hüftkreisen' },
-      { name: 'Handgelenke dehnen und kreisen' },
-      { name: 'Brust und Schulter an der Wand dehnen', optional: true },
+      { name: $t('Schultermobilisation mit Band') },
+      { name: $t('Armkreisen') },
+      { name: $t('Armschwingen') },
+      { name: $t('Rumpfrotation') },
+      { name: $t('Hüftkreisen') },
+      { name: $t('Handgelenke dehnen und kreisen') },
+      { name: $t('Brust und Schulter an der Wand dehnen'), optional: true },
     ],
   },
   lower: {
-    name: 'Lower-Mobility-Routine',
-    note: 'ohne Schuhe',
+    name: $t('Lower-Mobility-Routine'),
+    note: $t('ohne Schuhe'),
     items: [
-      { name: 'Rumpfrotation (kurz)' },
-      { name: 'Wade an der Wand dehnen' },
-      { name: 'Beinschwingen' },
-      { name: 'Füße dehnen und kreisen' },
-      { name: 'Oberschenkel vorne dehnen' },
-      { name: 'Vorbeuge im Stand – Hände zu den Füßen' },
-      { name: 'Hüfte öffnen im Schneidersitz' },
-      { name: 'Hüftbeuger dehnen im Ausfallschritt' },
-      { name: 'Gesäß dehnen' },
+      { name: $t('Rumpfrotation (kurz)') },
+      { name: $t('Wade an der Wand dehnen') },
+      { name: $t('Beinschwingen') },
+      { name: $t('Füße dehnen und kreisen') },
+      { name: $t('Oberschenkel vorne dehnen') },
+      { name: $t('Vorbeuge im Stand – Hände zu den Füßen') },
+      { name: $t('Hüfte öffnen im Schneidersitz') },
+      { name: $t('Hüftbeuger dehnen im Ausfallschritt') },
+      { name: $t('Gesäß dehnen') },
     ],
   },
 };
 
 /** Auswahl im Vorlagen-Editor: [Schluessel, Beschriftung] */
-export const MOBILITY_OPTIONS = [['', 'Keine'], ['upper', 'Upper'], ['lower', 'Lower']];
+export const MOBILITY_OPTIONS = [['', $t('Keine##Routine')], ['upper', $t('Upper')], ['lower', $t('Lower')]];

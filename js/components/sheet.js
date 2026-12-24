@@ -1,5 +1,6 @@
 // Bottom-Sheets: fahren von unten hoch, schliessen per Wischen nach unten oder Tipp daneben.
 
+import { $t } from '../lib/i18n.js';
 import { el, esc } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 
@@ -179,7 +180,7 @@ function enableDrag(sheet, bodyEl, close, stopRise, backdrop) {
  * Bestaetigung: resolves true/false. cancel: null -> nur ein Knopf (Hinweis).
  * tone: 'good' -> gruener Knopf. alt: { label, value, icon } -> weiterer Knopf darunter, resolves value
  */
-export function confirmSheet({ title, message = '', confirm = 'OK', cancel = 'Abbrechen', danger = false, tone = '', alt = null }) {
+export function confirmSheet({ title, message = '', confirm = 'OK', cancel = $t('Abbrechen'), danger = false, tone = '', alt = null }) {
   return new Promise((resolve) => {
     const s = openSheet({
       body: `<div class="confirm">
@@ -207,7 +208,7 @@ export function actionSheet({ title = '', actions }) {
         <div class="list action-list">
           ${actions.map((a, i) => `<button class="row ${a.danger ? 'danger' : ''}" data-i="${i}">${a.icon ? icon(a.icon) : ''}<span>${esc(a.label)}</span></button>`).join('')}
         </div>
-        <button class="btn btn-secondary mt-12" data-i="-1">Abbrechen</button>`,
+        <button class="btn btn-secondary mt-12" data-i="-1">${$t('Abbrechen')}</button>`,
       onClose: (r) => resolve(r === undefined ? null : r),
     });
     s.body.addEventListener('click', (e) => {

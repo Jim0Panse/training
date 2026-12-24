@@ -2,6 +2,7 @@
 // und ziehen zum Sortieren, wie im laufenden Workout: lib/hold-sort.js),
 // pro Uebung Saetze, Wdh. von–bis, Notiz; Supersatz zwischen zwei Uebungen verbinden/loesen.
 
+import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { actionSheet, confirmSheet } from '../components/sheet.js';
 import { pickExercises } from '../components/exercise-picker.js';
@@ -60,8 +61,8 @@ export function render(root, params, { isBack } = {}) {
   const isNew = params.id === 'neu';
   const existing = isNew ? null : db.template(params.id);
   if (!isNew && !existing) {
-    root.innerHTML = `<header class="topbar"><button class="icon-btn" data-back="#/workout-auswahl" aria-label="Zurück">${icon('chevronLeft')}</button><h1 class="topbar-title">Workout</h1><span></span></header>
-      <div class="empty"><strong>Workout nicht gefunden</strong></div>`;
+    root.innerHTML = `<header class="topbar"><button class="icon-btn" data-back="#/workout-auswahl" aria-label="${$t('Zurück')}">${icon('chevronLeft')}</button><h1 class="topbar-title">${$t('Workout')}</h1><span></span></header>
+      <div class="empty"><strong>${$t('Workout nicht gefunden')}</strong></div>`;
     return;
   }
   if (!(isBack && draft && draft.key === params.id)) {
@@ -87,29 +88,29 @@ export function render(root, params, { isBack } = {}) {
       <div class="card tpl-card">
         <div class="tpl-top">
           <div class="grow">
-            <div class="tpl-name">${g ? `<span class="ss-badge">${g.letter}${g.pos}</span>` : ''}${esc(ex ? ex.name : 'Unbekannte Übung')}</div>
-            ${ex && ex.archived ? '<div class="row-sub">Archiviert</div>' : ''}
+            <div class="tpl-name">${g ? `<span class="ss-badge">${g.letter}${g.pos}</span>` : ''}${esc(ex ? ex.name : $t('Unbekannte Übung'))}</div>
+            ${ex && ex.archived ? '<div class="row-sub">' + $t('Archiviert') + '</div>' : ''}
           </div>
-          <button class="icon-btn plain sm" type="button" data-more="${i}" aria-label="Optionen">${icon('more')}</button>
+          <button class="icon-btn plain sm" type="button" data-more="${i}" aria-label="${$t('Optionen')}">${icon('more')}</button>
           <span class="ex-grip" aria-hidden="true">${icon('grip')}</span>
         </div>
         <div class="tpl-fields">
-          <div class="tpl-field"><span class="field-label">Sätze</span>
+          <div class="tpl-field"><span class="field-label">${$t('Sätze##Spalte')}</span>
             <div class="stepper">
-              <button type="button" data-step="-1" data-i="${i}" aria-label="Ein Satz weniger">${icon('minus')}</button>
+              <button type="button" data-step="-1" data-i="${i}" aria-label="${$t('Ein Satz weniger')}">${icon('minus')}</button>
               <output data-sets="${i}">${it.sets}</output>
-              <button type="button" data-step="1" data-i="${i}" aria-label="Ein Satz mehr">${icon('plus')}</button>
+              <button type="button" data-step="1" data-i="${i}" aria-label="${$t('Ein Satz mehr')}">${icon('plus')}</button>
             </div></div>
-          ${reps ? `<div class="tpl-field"><span class="field-label">Wdh. von – bis</span>
+          ${reps ? `<div class="tpl-field"><span class="field-label">${$t('Wdh. von – bis')}</span>
             <div class="reps-range">
-              <input class="input input-sm" data-reps="repsMin" data-i="${i}" type="text" inputmode="numeric" pattern="[0-9]*" value="${it.repsMin ?? ''}" placeholder="–" aria-label="Wiederholungen von">
+              <input class="input input-sm" data-reps="repsMin" data-i="${i}" type="text" inputmode="numeric" pattern="[0-9]*" value="${it.repsMin ?? ''}" placeholder="–" aria-label="${$t('Wiederholungen von')}">
               <span>–</span>
-              <input class="input input-sm" data-reps="repsMax" data-i="${i}" type="text" inputmode="numeric" pattern="[0-9]*" value="${it.repsMax ?? ''}" placeholder="–" aria-label="Wiederholungen bis">
+              <input class="input input-sm" data-reps="repsMax" data-i="${i}" type="text" inputmode="numeric" pattern="[0-9]*" value="${it.repsMax ?? ''}" placeholder="–" aria-label="${$t('Wiederholungen bis')}">
             </div></div>` : ''}
         </div>
-        <input class="input input-sm tpl-note" data-note="${i}" type="text" value="${esc(it.note)}" placeholder="Notiz (optional)" aria-label="Notiz" enterkeyhint="done">
+        <input class="input input-sm tpl-note" data-note="${i}" type="text" value="${esc(it.note)}" placeholder="${$t('Notiz (optional)')}" aria-label="${$t('Notiz')}" enterkeyhint="done">
       </div>
-      ${i < t.items.length - 1 ? `<div class="link-zone"><button type="button" class="ss-link ${linked ? 'on' : ''}" data-link="${i}">${icon(linked ? 'unlink' : 'link')}${linked ? 'Supersatz lösen' : 'Supersatz'}</button></div>` : ''}
+      ${i < t.items.length - 1 ? `<div class="link-zone"><button type="button" class="ss-link ${linked ? 'on' : ''}" data-link="${i}">${icon(linked ? 'unlink' : 'link')}${linked ? $t('Supersatz lösen') : $t('Supersatz')}</button></div>` : ''}
     </div>`;
   };
 
@@ -119,44 +120,44 @@ export function render(root, params, { isBack } = {}) {
     const itemsErr = D.showErrors && !t.items.length;
     root.innerHTML = `
       <header class="topbar">
-        <button class="icon-btn" data-cancel aria-label="Abbrechen">${icon('chevronLeft')}</button>
-        <h1 class="topbar-title">${isNew ? 'Neues Workout' : 'Workout bearbeiten'}</h1><span></span>
+        <button class="icon-btn" data-cancel aria-label="${$t('Abbrechen')}">${icon('chevronLeft')}</button>
+        <h1 class="topbar-title">${isNew ? $t('Neues Workout') : $t('Workout bearbeiten')}</h1><span></span>
       </header>
       <div class="stack">
         <label class="field">
-          <span class="field-label">Name</span>
-          <input class="input ${nameErr ? 'invalid' : ''}" name="name" type="text" autocomplete="off" enterkeyhint="done" maxlength="60" value="${esc(t.name)}" placeholder="z. B. Oberkörper A">
-          ${nameErr ? '<span class="field-error">Bitte gib einen Namen ein.</span>' : ''}
+          <span class="field-label">${$t('Name')}</span>
+          <input class="input ${nameErr ? 'invalid' : ''}" name="name" type="text" autocomplete="off" enterkeyhint="done" maxlength="60" value="${esc(t.name)}" placeholder="${$t('z. B. Oberkörper A')}">
+          ${nameErr ? '<span class="field-error">' + $t('Bitte gib einen Namen ein.') + '</span>' : ''}
         </label>
         <label class="field">
-          <span class="field-label">Notiz auf der Auswahlkarte (optional)</span>
-          <input class="input" name="cardNote" type="text" autocomplete="off" enterkeyhint="done" maxlength="80" value="${esc(t.cardNote)}" placeholder="z. B. Fokus: Beinpresse steigern">
+          <span class="field-label">${$t('Notiz auf der Auswahlkarte (optional)')}</span>
+          <input class="input" name="cardNote" type="text" autocomplete="off" enterkeyhint="done" maxlength="80" value="${esc(t.cardNote)}" placeholder="${$t('z. B. Fokus: Beinpresse steigern')}">
         </label>
         <div class="field">
-          <span class="field-label">Feste Wochentage (optional)</span>
+          <span class="field-label">${$t('Feste Wochentage (optional)')}</span>
           ${dayChipsHTML(t.days, 'tday')}
           ${busyText(t.id) ? `<span class="field-hint">${esc(busyText(t.id))}</span>` : ''}
         </div>
         <label class="field">
-          <span class="field-label">Aufwärmen (optional)</span>
-          <input class="input" name="warmup" type="text" autocomplete="off" enterkeyhint="done" maxlength="160" value="${esc(t.warmup)}" placeholder="z. B. 3–5 min Crosstrainer">
+          <span class="field-label">${$t('Aufwärmen (optional)')}</span>
+          <input class="input" name="warmup" type="text" autocomplete="off" enterkeyhint="done" maxlength="160" value="${esc(t.warmup)}" placeholder="${$t('z. B. 3–5 min Crosstrainer')}">
         </label>
         <div class="field">
-          <span class="field-label">Mobility-Routine</span>
-          <div class="seg" role="group" aria-label="Mobility-Routine">${MOBILITY_OPTIONS.map(([k, l]) => `<button type="button" class="${t.mobility === k ? 'on' : ''}" data-mob="${k}">${l}</button>`).join('')}</div>
+          <span class="field-label">${$t('Mobility-Routine')}</span>
+          <div class="seg" role="group" aria-label="${$t('Mobility-Routine')}">${MOBILITY_OPTIONS.map(([k, l]) => `<button type="button" class="${t.mobility === k ? 'on' : ''}" data-mob="${k}">${l}</button>`).join('')}</div>
           ${MOBILITY[t.mobility] ? `<span class="field-hint">${MOBILITY[t.mobility].items.map((m) => esc(m.name)).join('\u2003')}</span>` : ''}
         </div>
         <label class="field">
-          <span class="field-label">Hinweis beim Training (optional)</span>
-          <textarea class="input" name="note" rows="2" placeholder="z. B. Heute Technik vor Gewicht">${esc(t.note || '')}</textarea>
+          <span class="field-label">${$t('Hinweis beim Training (optional)')}</span>
+          <textarea class="input" name="note" rows="2" placeholder="${$t('z. B. Heute Technik vor Gewicht')}">${esc(t.note || '')}</textarea>
         </label>
       </div>
-      <h2 class="section-title">Übungen <span class="count">${t.items.length || ''}</span></h2>
-      ${t.items.length ? `<div class="tpl-list" id="tpl-list">${t.items.map((it, i) => itemHTML(it, i, info)).join('')}</div>` : `<div class="card empty ${itemsErr ? 'invalid' : ''}"><strong>Noch keine Übungen</strong>Füge Übungen hinzu; gedrückt halten und ziehen sortiert sie.</div>`}
-      <button class="btn btn-card mt-12" data-add>${icon('plus')}Übung hinzufügen</button>
-      ${t.items.length > 1 ? '<p class="small muted center mt-12">Übung gedrückt halten und ziehen zum Sortieren\u2003„Supersatz“ verbindet zwei Übungen</p>' : ''}
-      ${existing ? `<button class="btn btn-text danger mt-12" data-delete>${icon('trash')}Workout löschen</button>` : ''}
-      <div class="sticky-actions"><button class="btn" data-save>${icon('check')}Speichern</button></div>`;
+      <h2 class="section-title">${$t('Übungen')} <span class="count">${t.items.length || ''}</span></h2>
+      ${t.items.length ? `<div class="tpl-list" id="tpl-list">${t.items.map((it, i) => itemHTML(it, i, info)).join('')}</div>` : `<div class="card empty ${itemsErr ? 'invalid' : ''}"><strong>${$t('Noch keine Übungen')}</strong>${$t('Füge Übungen hinzu; gedrückt halten und ziehen sortiert sie.')}</div>`}
+      <button class="btn btn-card mt-12" data-add>${$t`${icon('plus')}Übung hinzufügen`}</button>
+      ${t.items.length > 1 ? '<p class="small muted center mt-12">' + $t('Übung gedrückt halten und ziehen zum Sortieren\u2003„Supersatz“ verbindet zwei Übungen') + '</p>' : ''}
+      ${existing ? `<button class="btn btn-text danger mt-12" data-delete>${$t`${icon('trash')}Workout löschen`}</button>` : ''}
+      <div class="sticky-actions"><button class="btn" data-save>${$t`${icon('check')}Speichern`}</button></div>`;
   };
 
   // Uebung irgendwo auf der Karte gedrueckt halten (ausser in den Feldern) -> Karten werden etwas kompakter
@@ -204,7 +205,7 @@ export function render(root, params, { isBack } = {}) {
 
   async function addExercises() {
     readTop();
-    const res = await pickExercises({ title: 'Übungen hinzufügen', multi: true });
+    const res = await pickExercises({ title: $t('Übungen hinzufügen'), multi: true });
     res.ids.forEach((id) => t.items.push(newItem(id)));
     if (res.create != null) {
       prefill.name = res.create;
@@ -227,12 +228,12 @@ export function render(root, params, { isBack } = {}) {
     const v = await actionSheet({
       title: ex ? ex.name : '',
       actions: [
-        { label: 'Übung tauschen', value: 'swap', icon: 'swap' },
-        { label: 'Entfernen', value: 'remove', icon: 'trash', danger: true },
+        { label: $t('Übung tauschen'), value: 'swap', icon: 'swap' },
+        { label: $t('Entfernen'), value: 'remove', icon: 'trash', danger: true },
       ],
     });
     if (v === 'swap') {
-      const res = await pickExercises({ title: 'Übung tauschen', multi: false });
+      const res = await pickExercises({ title: $t('Übung tauschen'), multi: false });
       if (res.ids[0]) {
         const fresh = newItem(res.ids[0]);
         t.items[i] = { ...it, exerciseId: res.ids[0], startKg: null, repsMin: it.repsMin ?? fresh.repsMin, repsMax: it.repsMax ?? fresh.repsMax };
@@ -246,7 +247,7 @@ export function render(root, params, { isBack } = {}) {
     if (v === 'remove') {
       const putBack = takeItem(() => t.items, i);
       draw();
-      undo = undoBar(`${ex ? ex.name : 'Übung'} entfernt`, () => { readTop(); putBack(); draw(); });
+      undo = undoBar($t`${ex ? ex.name : $t('Übung')} entfernt`, () => { readTop(); putBack(); draw(); });
     }
   }
 
@@ -256,7 +257,7 @@ export function render(root, params, { isBack } = {}) {
       D.showErrors = true;
       draw();
       if (!t.name.trim()) root.querySelector('input[name="name"]').focus();
-      else toast('Füge mindestens eine Übung hinzu');
+      else toast($t('Füge mindestens eine Übung hinzu'));
       return;
     }
     t.items.forEach((it) => {
@@ -282,7 +283,7 @@ export function render(root, params, { isBack } = {}) {
       if (renamed.length) await db.bulkPut({ sessions: renamed });
     }
     draft = null;
-    toast('Gespeichert');
+    toast($t('Gespeichert'));
     goBack('#/workout-auswahl');
   }
 
@@ -329,16 +330,16 @@ export function render(root, params, { isBack } = {}) {
     on(root, 'click', '[data-add]', () => addExercises()),
     on(root, 'click', '[data-save]', () => save()),
     on(root, 'click', '[data-delete]', async () => {
-      const ok = await confirmSheet({ title: `„${existing.name}“ löschen?`, message: 'Deine bisherigen Workouts bleiben im Verlauf erhalten.', confirm: 'Löschen', danger: true });
+      const ok = await confirmSheet({ title: $t`„${existing.name}“ löschen?`, message: $t('Deine bisherigen Workouts bleiben im Verlauf erhalten.'), confirm: $t('Löschen'), danger: true });
       if (!ok) return;
       const old = db.template(existing.id) || existing;
       await db.deleteTemplate(existing.id);
       draft = null;
       goBack('#/workout-auswahl');
-      undoBar(`„${old.name}“ gelöscht`, () => db.putTemplate(old));
+      undoBar($t`„${old.name}“ gelöscht`, () => db.putTemplate(old));
     }),
     on(root, 'click', '[data-cancel]', async () => {
-      if (isDirty() && !(await confirmSheet({ title: 'Änderungen verwerfen?', confirm: 'Verwerfen', cancel: 'Weiter bearbeiten', danger: true }))) return;
+      if (isDirty() && !(await confirmSheet({ title: $t('Änderungen verwerfen?'), confirm: $t('Verwerfen'), cancel: $t('Weiter bearbeiten'), danger: true }))) return;
       draft = null;
       goBack('#/workout-auswahl');
     }),

@@ -12,6 +12,7 @@
 // Darueber und darunter legen Instagram und WhatsApp ihre eigenen Knoepfe, und in Chats
 // zeigt die Vorschau nur die Mitte.
 
+import { $t } from './i18n.js';
 import * as db from '../db.js';
 import { slothArt, logoSVG } from '../components/sloth.js';
 import { figureArt } from '../components/body-map.js';
@@ -20,12 +21,13 @@ import { sessionVolume, sessionWorkSets, sessionDuration, sessionRecords, doneWo
 import { sessionMuscleSets } from './muscle-load.js';
 import { fmtVolume, fmtInt, fmtNum, fmtDayMonth, fmtWeekday, dateKey } from './format.js';
 import { esc } from './dom.js';
+import { listText } from './i18n.js';
 
 const W = 1080, H = 1920;
 
 const DESIGNS = [
-  { id: 'hantel', label: 'Hantel' },
-  { id: 'muskeln', label: 'Muskeln' },
+  { id: 'hantel', label: $t('Hantel') },
+  { id: 'muskeln', label: $t('Muskeln') },
 ];
 /** Designs, die zu diesem Workout passen: ohne trainierte Muskeln (nur Cardio) bleibt die Figur leer */
 export const shareDesigns = (d) => DESIGNS.filter((x) => x.id !== 'muskeln' || Object.keys(d.muscles).length);
@@ -80,11 +82,10 @@ export const shareFileName = (s) => `training-workout-${dateKey(new Date(s.start
 /** Bildbeschreibung fuer die Vorschau */
 export function shareAlt(d, design) {
   const list = (facts) => facts.map((f) => f.map(([t]) => t).join(' ')).join(', ');
-  if (design === 'muskeln') return `${muscleTitle(d)}: Körperfigur mit den trainierten Muskeln, ${list(muskelFacts(d))}`;
-  return `${d.name}: Faultier an der beladenen Hantel, ${list([bigText(d), ...hantelFacts(d)])}`;
+  if (design === 'muskeln') return $t`${muscleTitle(d)}: Körperfigur mit den trainierten Muskeln, ${list(muskelFacts(d))}`;
+  return $t`${d.name}: Faultier an der beladenen Hantel, ${list([bigText(d), ...hantelFacts(d)])}`;
 }
 
-const listText = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} und ${a[a.length - 1]}`);
 const dateText = (d) => `${fmtWeekday(d)}, ${fmtDayMonth(d)}`;
 const muscleTitle = (d) => listText(d.groups) || d.name;
 
@@ -136,12 +137,12 @@ function bigText(d) {
   return durationParts(d.ms);
 }
 // Die kleinen Angaben darunter: Dauer, Saetze und je nach Design Rekorde oder Gewicht
-const setsFact = (d) => [[fmtInt(d.sets), 'n'], [d.sets === 1 ? 'Satz' : 'Sätze', 'u']];
-const exFact = (d) => (d.plates.length ? [[[fmtInt(d.plates.length), 'n'], [d.plates.length === 1 ? 'Übung' : 'Übungen', 'u']]] : []);
+const setsFact = (d) => [[fmtInt(d.sets), 'n'], [d.sets === 1 ? $t('Satz##Anzahl') : $t('Sätze##Anzahl'), 'u']];
+const exFact = (d) => (d.plates.length ? [[[fmtInt(d.plates.length), 'n'], [d.plates.length === 1 ? $t('Übung##Anzahl') : $t('Übungen##Anzahl'), 'u']]] : []);
 const hantelFacts = (d) => [
   ...(d.volume > 0 || d.km > 0 ? [durationParts(d.ms)] : []), // sonst steht die Dauer schon gross da
   setsFact(d),
-  ...(d.records ? [[[fmtInt(d.records), 'n', GOLD], [d.records === 1 ? 'Rekord' : 'Rekorde', 'u', GOLD]]] : exFact(d)),
+  ...(d.records ? [[[fmtInt(d.records), 'n', GOLD], [d.records === 1 ? $t('Rekord##Anzahl') : $t('Rekorde##Anzahl'), 'u', GOLD]]] : exFact(d)),
 ];
 const muskelFacts = (d) => [durationParts(d.ms), setsFact(d), ...(d.volume > 0 ? [bigText(d)] : exFact(d))];
 function factsRow(y, facts, muted) {
@@ -202,8 +203,8 @@ function hantel(d) {
   const big = bigText(d);
   const bigSize = fit(big.map(([t]) => t).join(' '), 900, 230, 120);
   const line = d.volume > 0
-    ? `gestemmt, so viel wie ${fmtInt(Math.max(1, d.volume / SLOTH_KG))} Faultiere`
-    : 'durchgezogen';
+    ? $t`gestemmt, so viel wie ${fmtInt(Math.max(1, d.volume / SLOTH_KG))} Faultiere`
+    : $t('durchgezogen');
   return svg(
     `<linearGradient id="ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4692DC"/><stop offset="1" stop-color="#1F66B6"/></linearGradient>`,
     `<rect width="${W}" height="${H}" fill="url(#ground)"/>
@@ -256,7 +257,7 @@ export async function renderShareImage(d, design) {
   const img = new Image(W, H);
   await new Promise((resolve, reject) => {
     img.onload = resolve;
-    img.onerror = () => reject(new Error('Das Bild ließ sich nicht zeichnen.'));
+    img.onerror = () => reject(new Error($t('Das Bild ließ sich nicht zeichnen.')));
     img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(shareSVG(d, design))}`;
   });
   const canvas = document.createElement('canvas');
@@ -264,6 +265,6 @@ export async function renderShareImage(d, design) {
   canvas.height = H;
   canvas.getContext('2d').drawImage(img, 0, 0, W, H);
   return new Promise((resolve, reject) => {
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Das Bild ließ sich nicht speichern.'))), 'image/png');
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error($t('Das Bild ließ sich nicht speichern.')))), 'image/png');
   });
 }

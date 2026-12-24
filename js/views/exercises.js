@@ -4,6 +4,7 @@
 // ihnen Platz (.narrow), oben angekommen liegt unter der Reihe die Glasleiste (.docked). Gehalten wird
 // alles von position: sticky, also vom Scrollen selbst; hier kommen nur die Zustaende dazu.
 
+import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { openSheet } from '../components/sheet.js';
 import { MUSCLE_GROUPS } from '../data/muscles.js';
@@ -24,30 +25,30 @@ function filterSummary() {
   const parts = [];
   if (ui.group) parts.push(MUSCLE_GROUPS.find((g) => g.id === ui.group)?.name);
   if (ui.cat) parts.push(CATEGORIES[ui.cat]);
-  if (ui.archived) parts.push('mit archivierten');
+  if (ui.archived) parts.push($t('mit archivierten'));
   return parts.filter(Boolean).join(', ');
 }
 
 const rowHTML = (ex) => `<a class="row" href="#/uebung/${esc(ex.id)}">
     <span class="grow"><span class="row-title ellipsis">${esc(ex.name)}</span><span class="row-sub ellipsis">${esc(exerciseMeta(ex))}</span></span>
-    ${ex.archived ? '<span class="chip-sm">Archiviert</span>' : ''}${icon('chevronRight', 'chev')}
+    ${ex.archived ? '<span class="chip-sm">' + $t('Archiviert') + '</span>' : ''}${icon('chevronRight', 'chev')}
   </a>`;
 
 function filterBtnHTML() {
   const n = activeCount();
-  return `<button class="icon-btn filter-btn ${n ? 'on' : ''}" type="button" data-filter aria-label="Filter${n ? ` (${n} aktiv)` : ''}">${icon('sliders')}${n ? `<span class="badge">${n}</span>` : ''}</button>`;
+  return `<button class="icon-btn filter-btn ${n ? 'on' : ''}" type="button" data-filter aria-label="${$t('Filter')}${n ? $t` (${n} aktiv)` : ''}">${icon('sliders')}${n ? `<span class="badge">${n}</span>` : ''}</button>`;
 }
 
 function listHTML() {
   const list = filterExercises(ui);
   const n = activeCount();
-  const reset = n ? `<button class="link-btn inline" type="button" data-reset>Filter löschen</button>` : '';
+  const reset = n ? `<button class="link-btn inline" type="button" data-reset>${$t('Filter löschen')}</button>` : '';
   if (!list.length) {
-    return `<div class="empty"><strong>Keine Übung gefunden</strong>${ui.q ? 'Lege sie einfach neu an.' : 'Ändere die Filter oder lege eine neue Übung an.'}
+    return `<div class="empty"><strong>${$t('Keine Übung gefunden')}</strong>${ui.q ? $t('Lege sie einfach neu an.') : $t('Ändere die Filter oder lege eine neue Übung an.')}
       ${n && !ui.q ? `<div class="mt-8">${reset}</div>` : ''}
-      <button class="btn btn-card mt-16" data-new>${icon('plus')}${ui.q ? `„${esc(ui.q)}“ anlegen` : 'Neue Übung'}</button></div>`;
+      <button class="btn btn-card mt-16" data-new>${icon('plus')}${ui.q ? $t`„${esc(ui.q)}“ anlegen` : $t('Neue Übung')}</button></div>`;
   }
-  const count = `<p class="list-count">${list.length} ${list.length === 1 ? 'Übung' : 'Übungen'}${n ? `\u2003${esc(filterSummary())}${reset}` : ''}</p>`;
+  const count = `<p class="list-count">${list.length} ${list.length === 1 ? $t('Übung##Anzahl') : $t('Übungen##Anzahl')}${n ? `\u2003${esc(filterSummary())}${reset}` : ''}</p>`;
   if (ui.q) return `${count}<div class="list">${list.map(rowHTML).join('')}</div>`;
   const groups = new Map();
   list.forEach((ex) => {
@@ -63,20 +64,20 @@ function openFilters(onChange) {
   const body = () => {
     const archivedCount = db.state.exercises.filter((e) => e.archived).length;
     return `
-      <div class="field-label">Muskelgruppe</div>
+      <div class="field-label">${$t('Muskelgruppe')}</div>
       <div class="chips mt-8">${MUSCLE_GROUPS.map((g) => `<button class="chip ${ui.group === g.id ? 'on' : ''}" type="button" data-group="${g.id}" aria-pressed="${ui.group === g.id}">${esc(g.name)}</button>`).join('')}</div>
-      <div class="field-label mt-16">Kategorie</div>
+      <div class="field-label mt-16">${$t('Kategorie')}</div>
       <div class="chips mt-8">${Object.entries(CATEGORIES).map(([id, name]) => `<button class="chip ${ui.cat === id ? 'on' : ''}" type="button" data-cat="${id}" aria-pressed="${ui.cat === id}">${esc(name)}</button>`).join('')}</div>
       ${archivedCount ? `<div class="set-line">
-        <label class="grow" for="f-archived"><span class="row-title">Archivierte anzeigen</span><span class="row-sub">${archivedCount} ${archivedCount === 1 ? 'Übung' : 'Übungen'}</span></label>
+        <label class="grow" for="f-archived"><span class="row-title">${$t('Archivierte anzeigen')}</span><span class="row-sub">${archivedCount} ${archivedCount === 1 ? $t('Übung##Anzahl') : $t('Übungen##Anzahl')}</span></label>
         <label class="switch"><input type="checkbox" id="f-archived" ${ui.archived ? 'checked' : ''}><span></span></label>
       </div>` : ''}
       <div class="btn-row mt-24">
-        <button class="btn btn-secondary" type="button" data-f-reset ${activeCount() ? '' : 'disabled'}>Zurücksetzen</button>
-        <button class="btn" type="button" data-f-done>Fertig</button>
+        <button class="btn btn-secondary" type="button" data-f-reset ${activeCount() ? '' : 'disabled'}>${$t('Zurücksetzen')}</button>
+        <button class="btn" type="button" data-f-done>${$t('Fertig')}</button>
       </div>`;
   };
-  const s = openSheet({ title: 'Filter', body: body() });
+  const s = openSheet({ title: $t('Filter'), body: body() });
   const changed = () => { s.body.innerHTML = body(); onChange(); };
   s.body.addEventListener('click', (e) => {
     const g = e.target.closest('[data-group]');
@@ -95,13 +96,13 @@ export function render(root) {
   if (!db.state.exercises.some((e) => e.archived)) ui.archived = false;
   root.classList.add('xd-view');
   root.innerHTML = `
-    <div class="xd-acts"><span class="contents" id="ex-filter">${filterBtnHTML()}</span><a class="icon-btn" href="#/neue-uebung" aria-label="Neue Übung">${icon('plus')}</a></div>
+    <div class="xd-acts"><span class="contents" id="ex-filter">${filterBtnHTML()}</span><a class="icon-btn" href="#/neue-uebung" aria-label="${$t('Neue Übung')}">${icon('plus')}</a></div>
     <header class="xd-head">
       <div class="xd-glass" aria-hidden="true"></div>
-      <h1 class="title-xl xd-title">Übungen</h1>
+      <h1 class="title-xl xd-title">${$t('Übungen')}</h1>
       <label class="search">${icon('search')}
-        <input class="input" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Übung suchen" value="${esc(ui.q)}" aria-label="Übung suchen">
-        <button class="search-clear ${ui.q ? '' : 'hidden'}" type="button" aria-label="Suche leeren">${icon('close')}</button>
+        <input class="input" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${$t('Übung suchen')}" value="${esc(ui.q)}" aria-label="${$t('Übung suchen')}">
+        <button class="search-clear ${ui.q ? '' : 'hidden'}" type="button" aria-label="${$t('Suche leeren')}">${icon('close')}</button>
       </label>
     </header>
     <div id="ex-list">${listHTML()}</div>`;

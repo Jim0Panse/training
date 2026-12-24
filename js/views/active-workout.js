@@ -19,6 +19,7 @@
 // „Beenden“ fragt nur nach, solange Saetze offen sind, und bietet dann auch „Pausieren“ an: Die Uhr steht,
 // bis man das Workout wieder oeffnet. Einen Knopf „Weiter trainieren“ gibt es nicht: Wegwischen oder daneben tippen.
 
+import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { openSheet, confirmSheet, actionSheet } from '../components/sheet.js';
 import { undoBar } from '../components/undo.js';
@@ -39,11 +40,11 @@ import { prefill } from './exercise-edit.js';
 
 // Spalten je Erfassungsart: [Feld, Beschriftung]
 export const COLS = {
-  gewicht_wdh: [['kg', 'kg'], ['reps', 'Wdh.']],
-  zusatzgewicht_wdh: [['kg', '+kg'], ['reps', 'Wdh.']],
-  wdh: [[null, ''], ['reps', 'Wdh.']],
-  zeit: [[null, ''], ['seconds', 'Sek.']],
-  distanz_zeit: [['km', 'km'], ['min', 'Min.']],
+  gewicht_wdh: [['kg', 'kg'], ['reps', $t('Wdh.##Spalte')]],
+  zusatzgewicht_wdh: [['kg', '+kg'], ['reps', $t('Wdh.##Spalte')]],
+  wdh: [[null, ''], ['reps', $t('Wdh.##Spalte')]],
+  zeit: [[null, ''], ['seconds', $t('Sek.')]],
+  distanz_zeit: [['km', 'km'], ['min', $t('Min.')]],
 };
 export const REQUIRED = {
   gewicht_wdh: ['kg', 'reps'],
@@ -52,7 +53,7 @@ export const REQUIRED = {
   zeit: ['seconds'],
   distanz_zeit: [],
 };
-const STUB = { id: '', name: 'Gelöschte Übung', tracking: 'gewicht_wdh', note: '', primary: [], secondary: [] };
+const STUB = { id: '', name: $t('Gelöschte Übung'), tracking: 'gewicht_wdh', note: '', primary: [], secondary: [] };
 const isWarm = (x) => x.type === 'warmup';
 const hasValue = (x) => x && (x.kg != null || x.reps != null || x.seconds != null || x.km != null);
 
@@ -201,9 +202,9 @@ export function render(root, params, { isBack = false } = {}) {
   const s = db.activeSession();
   if (!s) {
     root.classList.add('has-topbar');
-    root.innerHTML = `<header class="topbar"><button class="icon-btn" data-back="#/start" aria-label="Zurück">${icon('chevronLeft')}</button><h1 class="topbar-title">Workout</h1><span></span></header>
-      <div class="card empty mt-12"><strong>Kein laufendes Workout</strong>Starte ein Workout aus deinen Vorlagen oder frei.
-        <a class="btn mt-16" href="#/workout-auswahl">${icon('play')}Workout starten</a></div>`;
+    root.innerHTML = `<header class="topbar"><button class="icon-btn" data-back="#/start" aria-label="${$t('Zurück')}">${icon('chevronLeft')}</button><h1 class="topbar-title">${$t('Workout')}</h1><span></span></header>
+      <div class="card empty mt-12"><strong>${$t('Kein laufendes Workout')}</strong>${$t('Starte ein Workout aus deinen Vorlagen oder frei.')}
+        <a class="btn mt-16" href="#/workout-auswahl">${$t`${icon('play')}Workout starten`}</a></div>`;
     return;
   }
   root.classList.add('wk-view');
@@ -258,7 +259,7 @@ export function render(root, params, { isBack = false } = {}) {
     s.items.forEach((it) => it.sets.forEach((x) => { if (x.done) any = true; else if (isOpen(it, x)) { open += 1; last = x; } }));
     return any && open === 1 ? last : null;
   }
-  const finalTag = () => `<span class="last-tag">${icon('flame')}Letzter Satz</span>`;
+  const finalTag = () => `<span class="last-tag">${$t`${icon('flame')}Letzter Satz`}</span>`;
 
   /**
    * Der Satz, der als Naechstes dran ist: der erste offene nach dem zuletzt abgehakten, erst im selben
@@ -293,7 +294,7 @@ export function render(root, params, { isBack = false } = {}) {
 
   const setHeader = (tracking) => {
     const cols = COLS[tracking] || COLS.gewicht_wdh;
-    return `<div class="set-head"><span>Satz</span><span>Vorher</span>${cols.map(([f, l]) => `<span>${f ? colLabel(l) : ''}</span>`).join('')}<button class="set-all" type="button" data-check-all aria-label="Alle Sätze abhaken">${icon('check')}</button></div>`;
+    return `<div class="set-head"><span>${$t('Satz##Spalte')}</span><span>${$t('Vorher')}</span>${cols.map(([f, l]) => `<span>${f ? colLabel(l) : ''}</span>`).join('')}<button class="set-all" type="button" data-check-all aria-label="${$t('Alle Sätze abhaken')}">${icon('check')}</button></div>`;
   };
 
   /** Spalte „Vorher“: derselbe Satz (gleicher Index derselben Satzart) beim letzten Mal */
@@ -309,7 +310,7 @@ export function render(root, params, { isBack = false } = {}) {
   function rowHTML(item, idx, ex, badge) {
     const set = item.sets[idx];
     const warm = isWarm(set);
-    const no = warm ? 'A' : String(item.sets.slice(0, idx + 1).filter((x) => !isWarm(x)).length);
+    const no = warm ? $t('A##Aufwärmsatz') : String(item.sets.slice(0, idx + 1).filter((x) => !isWarm(x)).length);
     const ph = placeholderFor(item, idx, ctx.last.get(item.id));
     const cols = COLS[ex.tracking] || COLS.gewicht_wdh;
     const inputs = cols.filter(([f]) => f).length;
@@ -323,12 +324,12 @@ export function render(root, params, { isBack = false } = {}) {
         value="${esc(fieldText(fieldValue(set, f), f))}" placeholder="${esc(phv || colLabel(label))}" aria-label="${esc(colLabel(label))}">`;
     };
     return `<div class="set-row ${set.done ? 'done' : ''} ${warm ? 'warm' : ''} ${ctx.prs.has(set) ? 'pr' : ''} ${ctx.next === set ? 'next' : ''} ${ctx.final === set ? 'final' : ''}" ${ctx.next === set ? 'aria-current="step" ' : ''}data-item="${item.id}" data-idx="${idx}">
-      <button class="set-del" type="button" data-del tabindex="-1">${icon('trash')}Löschen</button>
+      <button class="set-del" type="button" data-del tabindex="-1">${$t`${icon('trash')}Löschen`}</button>
       <div class="set-main">
-        <button class="set-no" type="button" data-type aria-label="Satz-Optionen: Satzart wechseln oder löschen">${badge ? `<small>${badge}</small>` : ''}${no}</button>
+        <button class="set-no" type="button" data-type aria-label="${$t('Satz-Optionen: Satzart wechseln oder löschen')}">${badge ? `<small>${badge}</small>` : ''}${no}</button>
         <span class="set-prev">${ctx.final === set ? finalTag() : ''}${esc(prevText(item, idx, ex))}</span>
         ${cols.map(cell).join('')}
-        <button class="set-check" type="button" data-check aria-label="Satz abhaken">${icon('check')}<span class="pr-badge" title="Rekord">${icon('trophy')}</span></button>
+        <button class="set-check" type="button" data-check aria-label="${$t('Satz abhaken')}">${icon('check')}<span class="pr-badge" title="${$t('Rekord')}">${icon('trophy')}</span></button>
       </div>
     </div>`;
   }
@@ -344,12 +345,12 @@ export function render(root, params, { isBack = false } = {}) {
           <h3 class="ex-name">${badge ? `<span class="ss-badge">${badge}</span>` : ''}${esc(ex.name)}</h3>
         </div>
         ${badge ? '' : foldBtnHTML()}
-        <button class="icon-btn plain sm" type="button" data-ex-menu aria-label="Optionen für ${esc(ex.name)}">${icon('more')}</button>
+        <button class="icon-btn plain sm" type="button" data-ex-menu aria-label="${$t`Optionen für ${esc(ex.name)}`}">${icon('more')}</button>
         ${badge ? '' : `<span class="ex-grip" aria-hidden="true">${icon('grip')}</span>`}
       </div>
       <p class="ex-sum" data-item="${item.id}">${sumHTML(item)}</p>
-      ${ex.id && ex.note ? `<button class="ex-note" type="button" data-ex-note aria-label="Notiz ändern: ${esc(ex.note)}">${icon('note')}<span>${esc(ex.note)}</span></button>` : ''}
-      ${hint ? `<button class="chip chip-accent prog-chip ${applied ? 'applied' : ''}" type="button" data-prog="${hint.kg}">${icon(applied ? 'check' : 'arrowUp')}${esc(fmtKg(hint.kg))} ${wu()} ${applied ? 'eingetragen' : 'versuchen'}</button>` : ''}
+      ${ex.id && ex.note ? `<button class="ex-note" type="button" data-ex-note aria-label="${$t`Notiz ändern: ${esc(ex.note)}`}">${icon('note')}<span>${esc(ex.note)}</span></button>` : ''}
+      ${hint ? `<button class="chip chip-accent prog-chip ${applied ? 'applied' : ''}" type="button" data-prog="${hint.kg}">${icon(applied ? 'check' : 'arrowUp')}${applied ? $t`${esc(fmtKg(hint.kg))} ${wu()} eingetragen` : $t`${esc(fmtKg(hint.kg))} ${wu()} versuchen`}</button>` : ''}
       <div class="warm-slot" data-item="${item.id}">${warmHintHTML(item)}</div>
     </div>`;
   }
@@ -358,7 +359,7 @@ export function render(root, params, { isBack = false } = {}) {
   function warmHintHTML(item) {
     const kg = warmAdjust(item, ctx.last.get(item.id));
     if (kg == null) return '';
-    return `<button class="chip warm-chip" type="button" data-warm-adj="${kg}">${icon('flame')}<span>Mehr Gewicht – aufwärmen mit ${esc(fmtKg(kg))} ${wu()}?</span></button>`;
+    return `<button class="chip warm-chip" type="button" data-warm-adj="${kg}">${icon('flame')}<span>${$t`Mehr Gewicht – aufwärmen mit ${esc(fmtKg(kg))} ${wu()}?`}</span></button>`;
   }
   function refreshWarmHint(item) {
     const slot = root.querySelector(`.warm-slot[data-item="${item.id}"]`);
@@ -372,8 +373,8 @@ export function render(root, params, { isBack = false } = {}) {
     const ids = items.map((it) => it.id).join(',');
     const warm = items.some((it) => WARM_CATS.includes(exOf(it).category));
     return `<div class="add-row">
-      ${warm ? `<button class="add-set add-warm" type="button" data-add-warm="${ids}">${icon('plus')}Aufwärmsatz</button>` : ''}
-      <button class="add-set" type="button" data-add-set="${ids}">${icon('plus')}${items.length > 1 ? 'Satz für alle' : 'Satz'}</button>
+      ${warm ? `<button class="add-set add-warm" type="button" data-add-warm="${ids}">${$t`${icon('plus')}Aufwärmsatz`}</button>` : ''}
+      <button class="add-set" type="button" data-add-set="${ids}">${icon('plus')}${items.length > 1 ? $t('Satz für alle') : $t('Satz##Spalte')}</button>
     </div>`;
   }
 
@@ -381,7 +382,7 @@ export function render(root, params, { isBack = false } = {}) {
   // Fertig = alle Arbeitssaetze abgehakt (offene Aufwaermsaetze fallen beim Beenden ohnehin weg)
   const itemDone = (it) => it.sets.some((x) => !isWarm(x)) && it.sets.every((x) => isWarm(x) || x.done);
   const blockDone = (block) => block.every(itemDone);
-  const foldBtnHTML = () => `<button class="icon-btn plain sm ex-fold-btn" type="button" data-fold-toggle aria-label="Einklappen">${icon('chevronUp')}</button>`;
+  const foldBtnHTML = () => `<button class="icon-btn plain sm ex-fold-btn" type="button" data-fold-toggle aria-label="${$t('Einklappen')}">${icon('chevronUp')}</button>`;
   function sumHTML(it) {
     const ex = exOf(it);
     const work = it.sets.filter((x) => !isWarm(x) && x.done);
@@ -488,7 +489,7 @@ export function render(root, params, { isBack = false } = {}) {
     const tr = exOf(block[0]).tracking;
     const same = block.every((it) => exOf(it).tracking === tr);
     return `<section class="card ex-card ss-card ${foldClass(block)}" data-block="${block[0].id}">
-      <div class="ss-title">${icon('link')}Supersatz ${letter}\u2003abwechselnd${foldBtnHTML()}<span class="ex-grip" aria-hidden="true">${icon('grip')}</span></div>
+      <div class="ss-title">${$t`${icon('link')}Supersatz ${letter}\u2003abwechselnd${foldBtnHTML()}`}<span class="ex-grip" aria-hidden="true">${icon('grip')}</span></div>
       ${block.map((it, k) => exHead(it, exOf(it), `${letter}${k + 1}`)).join('<div class="ss-sep"></div>')}
       ${same && rows.length ? setHeader(tr) : ''}
       <div class="sets">${rows.join('')}</div>
@@ -510,7 +511,7 @@ export function render(root, params, { isBack = false } = {}) {
   // Cardio-Hinweis + Mobility-Routine aus der Vorlage zum Abhaken; klappt zu, sobald alles erledigt ist
   const wuReq = (w) => w.rows.filter((r) => !r.optional);
   const wuDone = (w) => wuReq(w).every((r) => r.done);
-  const wuSub = (w) => (wuDone(w) ? 'Erledigt' : `${wuReq(w).filter((r) => r.done).length} von ${wuReq(w).length}`);
+  const wuSub = (w) => (wuDone(w) ? $t('Erledigt') : $t`${wuReq(w).filter((r) => r.done).length} von ${wuReq(w).length}`);
   let wuTimer = null;
   // Alles Noetige erledigt: kurz zeigen, dann zuklappen
   function closeWarmupSoon() {
@@ -524,20 +525,20 @@ export function render(root, params, { isBack = false } = {}) {
     const all = wuDone(w);
     const firstMob = w.rows.findIndex((r) => r.kind === 'mobility');
     const rows = w.rows.map((r, i) => `
-      ${i === 0 && r.kind === 'cardio' ? '<div class="wu-label">Cardio</div>' : ''}
-      ${i === firstMob ? `<div class="wu-label"><span>${esc(w.title || 'Mobility')}</span>${w.note ? `<span class="wu-tag">${esc(w.note)}</span>` : ''}</div>` : ''}
+      ${i === 0 && r.kind === 'cardio' ? '<div class="wu-label">' + $t('Cardio') + '</div>' : ''}
+      ${i === firstMob ? `<div class="wu-label"><span>${esc(w.title || $t('Mobility'))}</span>${w.note ? `<span class="wu-tag">${esc(w.note)}</span>` : ''}</div>` : ''}
       <button class="wu-row ${r.done ? 'done' : ''}" type="button" data-wu-row="${i}" aria-pressed="${r.done ? 'true' : 'false'}">
         <span class="wu-check">${icon('check')}</span>
         <span class="wu-name">${esc(r.name)}</span>
-        ${r.optional ? '<span class="wu-tag">optional</span>' : ''}
+        ${r.optional ? '<span class="wu-tag">' + $t('optional') + '</span>' : ''}
       </button>`).join('');
     return `<section class="card wu-card ${w.open ? 'open' : ''} ${all ? 'complete' : ''}">
       <button class="wu-head" type="button" data-wu-toggle aria-expanded="${w.open ? 'true' : 'false'}">
         <span class="icon-disc sm wu-disc">${icon(all ? 'check' : 'flame')}</span>
-        <span class="wu-text grow"><span class="wu-title">Aufwärmen</span><span class="wu-sub">${wuSub(w)}</span></span>
+        <span class="wu-text grow"><span class="wu-title">${$t('Aufwärmen')}</span><span class="wu-sub">${wuSub(w)}</span></span>
         <span class="wu-chev">${icon('chevronDown')}</span>
       </button>
-      <button class="wu-all" type="button" data-wu-all>Alle abhaken</button>
+      <button class="wu-all" type="button" data-wu-all>${$t('Alle abhaken')}</button>
       <div class="wu-body"><div class="wu-inner"><div class="wu-list">${rows}</div></div></div>
     </section>`;
   }
@@ -562,7 +563,7 @@ export function render(root, params, { isBack = false } = {}) {
     const m = remainingMinutes(s);
     if (!(m > 0)) return '';
     const r = Math.max(1, Math.round(m));
-    return r < 60 ? `noch ${r} min` : `noch ${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')} h`;
+    return r < 60 ? $t`noch ${r} min` : $t`noch ${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')} h`;
   }
   // Restzeit rollt wie ein Zaehlwerk auf den neuen Wert (lib/roll.js)
   function updateLeft() {
@@ -613,20 +614,20 @@ export function render(root, params, { isBack = false } = {}) {
     root.innerHTML = `
       <div class="wk-scroll"><div class="wk-inner">
       <header class="wk-head">
-        <button class="icon-btn" data-back="#/start" aria-label="Zur Startseite – das Workout läuft weiter">${icon('chevronLeft')}</button>
-        <div class="wk-pill"><span class="wk-clock" role="timer" aria-label="Dauer">${icon('timer')}<span id="wk-clock">${elapsed()}</span></span><span class="wk-left" id="wk-left" aria-label="Voraussichtliche Restdauer">${leftText()}</span></div>
-        <button class="wk-finish" type="button" data-finish><svg class="wk-ring" aria-hidden="true"><path class="wk-ring-track"/><path class="wk-ring-prog"/></svg>Beenden</button>
+        <button class="icon-btn" data-back="#/start" aria-label="${$t('Zur Startseite – das Workout läuft weiter')}">${icon('chevronLeft')}</button>
+        <div class="wk-pill"><span class="wk-clock" role="timer" aria-label="${$t('Dauer')}">${icon('timer')}<span id="wk-clock">${elapsed()}</span></span><span class="wk-left" id="wk-left" aria-label="${$t('Voraussichtliche Restdauer')}">${leftText()}</span></div>
+        <button class="wk-finish" type="button" data-finish><svg class="wk-ring" aria-hidden="true"><path class="wk-ring-track"/><path class="wk-ring-prog"/></svg>${$t('Beenden')}</button>
       </header>
-      <div class="wk-title"><h1 class="wk-name">${esc(s.name)}</h1><a class="wk-lib" href="#/workouts" aria-label="Deine Workouts ansehen">${icon('layers')}<span>Workouts</span></a></div>
+      <div class="wk-title"><h1 class="wk-name">${esc(s.name)}</h1><a class="wk-lib" href="#/workouts" aria-label="${$t('Deine Workouts ansehen')}">${icon('layers')}<span>${$t('Workouts')}</span></a></div>
       ${warmupHTML()}
       ${s.templateNote ? `<div class="info-note mb-12">${icon('info')}<span>${esc(s.templateNote)}</span></div>` : ''}
       ${s.items.length
         ? `<div class="stack">${blocks().map(blockHTML).join('')}</div>`
-        : '<div class="card empty"><strong>Freies Workout</strong>Füge deine erste Übung hinzu.</div>'}
-      <button class="btn btn-card mt-12" type="button" data-add-ex>${icon('plus')}Übung hinzufügen</button>
+        : '<div class="card empty"><strong>' + $t('Freies Workout') + '</strong>' + $t('Füge deine erste Übung hinzu.') + '</div>'}
+      <button class="btn btn-card mt-12" type="button" data-add-ex>${$t`${icon('plus')}Übung hinzufügen`}</button>
       <label class="field mt-24">
-        <span class="field-label">Notiz zum Workout</span>
-        <textarea class="input" data-session-note rows="2" placeholder="Wie lief’s? (optional)">${esc(s.note || '')}</textarea>
+        <span class="field-label">${$t('Notiz zum Workout')}</span>
+        <textarea class="input" data-session-note rows="2" placeholder="${$t('Wie lief’s? (optional)')}">${esc(s.note || '')}</textarea>
       </label>
       </div></div>
       <div class="sw-dock" id="sw-dock">
@@ -717,7 +718,7 @@ export function render(root, params, { isBack = false } = {}) {
       swiper.forget();
       save();
       draw();
-      offerUndo(isWarm(set) ? 'Aufwärmsatz gelöscht' : `Satz ${nr} gelöscht`,
+      offerUndo(isWarm(set) ? $t('Aufwärmsatz gelöscht') : $t`Satz ${nr} gelöscht`,
         () => item.sets.splice(Math.min(k, item.sets.length), 0, set),
         () => growSets([[item, set]]));
     });
@@ -751,7 +752,7 @@ export function render(root, params, { isBack = false } = {}) {
         refreshRow(item, idx);
         const inp = root.querySelector(`.set-row[data-item="${item.id}"][data-idx="${idx}"] .set-in[data-f="${missing === 'seconds' && ex.tracking === 'distanz_zeit' ? 'min' : missing}"]`);
         if (inp) inp.focus();
-        toast(missing === 'kg' ? 'Bitte Gewicht eintragen' : missing === 'reps' ? 'Bitte Wiederholungen eintragen' : 'Bitte Wert eintragen');
+        toast(missing === 'kg' ? $t('Bitte Gewicht eintragen') : missing === 'reps' ? $t('Bitte Wiederholungen eintragen') : $t('Bitte Wert eintragen'));
         return false;
       }
       set.done = true;
@@ -809,7 +810,7 @@ export function render(root, params, { isBack = false } = {}) {
 
   async function addExercises() {
     save.flush();
-    const res = await pickExercises({ title: 'Übung hinzufügen', multi: true });
+    const res = await pickExercises({ title: $t('Übung hinzufügen'), multi: true });
     res.ids.forEach((id) => s.items.push(itemFor(id)));
     if (res.create != null) {
       prefill.name = res.create;
@@ -839,10 +840,10 @@ export function render(root, params, { isBack = false } = {}) {
     item.target = { ...(item.target || {}), startKg: null };
   }
   async function swap(item) {
-    const res = await pickExercises({ title: 'Übung tauschen', multi: false });
+    const res = await pickExercises({ title: $t('Übung tauschen'), multi: false });
     if (!res.ids[0] && res.create == null) return;
     if (item.sets.some((x) => x.done)) {
-      const ok = await confirmSheet({ title: 'Übung tauschen?', message: 'Abgehakte Sätze dieser Übung werden zurückgesetzt.', confirm: 'Tauschen', danger: true });
+      const ok = await confirmSheet({ title: $t('Übung tauschen?'), message: $t('Abgehakte Sätze dieser Übung werden zurückgesetzt.'), confirm: $t('Tauschen'), danger: true });
       if (!ok) return;
     }
     if (res.create != null) {
@@ -862,10 +863,10 @@ export function render(root, params, { isBack = false } = {}) {
     const warm = isWarm(set);
     const nr = item.sets.filter((x) => !isWarm(x)).indexOf(set) + 1;
     const v = await actionSheet({
-      title: `${exOf(item).name}\u2003${warm ? 'Aufwärmsatz' : `Satz ${nr}`}`,
+      title: `${exOf(item).name}\u2003${warm ? $t('Aufwärmsatz') : $t`Satz ${nr}`}`,
       actions: [
-        warm ? { label: 'Zum Arbeitssatz machen', value: 'work', icon: 'swap' } : { label: 'Zum Aufwärmsatz machen', value: 'warmup', icon: 'swap' },
-        { label: 'Satz löschen', value: 'del', icon: 'trash', danger: true },
+        warm ? { label: $t('Zum Arbeitssatz machen'), value: 'work', icon: 'swap' } : { label: $t('Zum Aufwärmsatz machen'), value: 'warmup', icon: 'swap' },
+        { label: $t('Satz löschen'), value: 'del', icon: 'trash', danger: true },
       ],
     });
     const k = item.sets.indexOf(set);
@@ -875,7 +876,7 @@ export function render(root, params, { isBack = false } = {}) {
     swiper.forget();
     save();
     draw();
-    toast(v === 'warmup' ? 'Aufwärmsatz – zählt nicht für die Statistik' : 'Arbeitssatz');
+    toast(v === 'warmup' ? $t('Aufwärmsatz – zählt nicht für die Statistik') : $t('Arbeitssatz'));
   }
 
   async function itemMenu(item) {
@@ -884,10 +885,10 @@ export function render(root, params, { isBack = false } = {}) {
     const v = await actionSheet({
       title: ex.name,
       actions: [
-        { label: 'Übung tauschen', value: 'swap', icon: 'swap' },
-        ...(ex.id && !ex.note ? [{ label: 'Notiz hinzufügen', value: 'note', icon: 'note' }] : []),
-        ...(ex.id ? [{ label: 'Verlauf ansehen', value: 'history', icon: 'chart' }] : []),
-        { label: 'Übung entfernen', value: 'remove', icon: 'trash', danger: true },
+        { label: $t('Übung tauschen'), value: 'swap', icon: 'swap' },
+        ...(ex.id && !ex.note ? [{ label: $t('Notiz hinzufügen'), value: 'note', icon: 'note' }] : []),
+        ...(ex.id ? [{ label: $t('Verlauf ansehen'), value: 'history', icon: 'chart' }] : []),
+        { label: $t('Übung entfernen'), value: 'remove', icon: 'trash', danger: true },
       ],
     });
     if (v === 'swap') return swap(item);
@@ -895,14 +896,14 @@ export function render(root, params, { isBack = false } = {}) {
     if (v === 'history') { save.flush(); navigate(`#/uebung/${ex.id}`); }
     if (v === 'remove') {
       if (item.sets.some((x) => x.done)) {
-        const ok = await confirmSheet({ title: 'Übung entfernen?', message: 'Abgehakte Sätze dieser Übung gehen verloren.', confirm: 'Entfernen', danger: true });
+        const ok = await confirmSheet({ title: $t('Übung entfernen?'), message: $t('Abgehakte Sätze dieser Übung gehen verloren.'), confirm: $t('Entfernen'), danger: true });
         if (!ok) return;
       }
       const putBack = takeItem(() => s.items, s.items.indexOf(item));
       swiper.forget();
       save();
       draw();
-      offerUndo(`${ex.name} entfernt`, putBack);
+      offerUndo($t`${ex.name} entfernt`, putBack);
     }
   }
 
@@ -911,10 +912,10 @@ export function render(root, params, { isBack = false } = {}) {
   function editExerciseNote(ex) {
     let ta = null;
     const sh = openSheet({
-      title: 'Notiz zur Übung',
+      title: $t('Notiz zur Übung'),
       body: `<p class="small muted mb-12">${esc(ex.name)}</p>
-        <textarea class="input" rows="4" maxlength="300" placeholder="z. B. Sitz Stufe 4, Griff eng">${esc(ex.note || '')}</textarea>
-        <button class="btn mt-12" data-ok>${icon('check')}Fertig</button>`,
+        <textarea class="input" rows="4" maxlength="300" placeholder="${$t('z. B. Sitz Stufe 4, Griff eng')}">${esc(ex.note || '')}</textarea>
+        <button class="btn mt-12" data-ok>${$t`${icon('check')}Fertig`}</button>`,
       onClose: async () => {
         const note = ta.value.trim();
         const cur = db.exercise(ex.id);
@@ -922,7 +923,7 @@ export function render(root, params, { isBack = false } = {}) {
         await db.putExercise({ ...cur, note });
         if (!finished && !gone) draw();
         if (!note && ex.note) {
-          undo = undoBar('Notiz entfernt', async () => {
+          undo = undoBar($t('Notiz entfernt'), async () => {
             await db.putExercise({ ...db.exercise(ex.id), note: ex.note });
             if (!finished && !gone) draw();
           });
@@ -958,23 +959,23 @@ export function render(root, params, { isBack = false } = {}) {
     finished = true; // die Ansicht speichert ab hier nichts mehr, sonst liefe eine spaete Eingabe in die Pause
     await pauseWorkout(s);
     goBack('#/start', { shrink: true });
-    toast('Workout pausiert');
+    toast($t('Workout pausiert'));
   }
 
   async function finish() {
     if (finished) return; // zweiter Tipp, waehrend schon gespeichert wird
     save.flush();
-    const alt = { label: 'Pausieren', value: 'pause', icon: 'pause' };
+    const alt = { label: $t('Pausieren'), value: 'pause', icon: 'pause' };
     const doneCount = s.items.reduce((n, it) => n + it.sets.filter((x) => x.done).length, 0);
     if (!doneCount) {
-      const ok = await confirmSheet({ title: 'Workout verwerfen?', message: 'Du hast noch keinen Satz abgehakt. Das Workout wird nicht gespeichert.', confirm: 'Verwerfen', cancel: null, danger: true, alt });
+      const ok = await confirmSheet({ title: $t('Workout verwerfen?'), message: $t('Du hast noch keinen Satz abgehakt. Das Workout wird nicht gespeichert.'), confirm: $t('Verwerfen'), cancel: null, danger: true, alt });
       if (ok === 'pause') return pause();
       if (!ok) return;
       finished = true;
       await db.deleteSession(s.id);
       navigate('#/start', { replace: true });
-      undoBar('Workout verworfen', async () => {
-        if (db.activeSession()) { toast('Es läuft schon ein anderes Workout'); return false; }
+      undoBar($t('Workout verworfen'), async () => {
+        if (db.activeSession()) { toast($t('Es läuft schon ein anderes Workout')); return false; }
         await db.putSession(s);
         return true;
       });
@@ -984,18 +985,18 @@ export function render(root, params, { isBack = false } = {}) {
     const open = s.items.reduce((n, it) => n + it.sets.filter((x) => !x.done && !isWarm(x)).length, 0);
     // Alles abgehakt: ohne Nachfrage fertig
     const ok = !open || await confirmSheet({
-      title: 'Workout beenden?',
-      message: `${open} ${open === 1 ? 'offener Satz wird' : 'offene Sätze werden'} verworfen.`,
-      confirm: 'Beenden', cancel: null, tone: 'good', alt, // Abbrechen: wegwischen oder daneben tippen
+      title: $t('Workout beenden?'),
+      message: open === 1 ? $t('1 offener Satz wird verworfen.') : $t`${open} offene Sätze werden verworfen.`,
+      confirm: $t('Beenden'), cancel: null, tone: 'good', alt, // Abbrechen: wegwischen oder daneben tippen
     });
     if (ok === 'pause') return pause();
     if (!ok) return;
     const tpl = s.templateId ? db.template(s.templateId) : null;
     if (tpl && templateChanged(tpl)) {
       const take = await confirmSheet({
-        title: 'Änderungen in Vorlage übernehmen?',
-        message: `Du hast Übungen hinzugefügt, entfernt, getauscht oder umsortiert. Soll „${tpl.name}“ künftig so aussehen?`,
-        confirm: 'Übernehmen', cancel: 'Nur dieses Mal',
+        title: $t('Änderungen in Vorlage übernehmen?'),
+        message: $t`Du hast Übungen hinzugefügt, entfernt, getauscht oder umsortiert. Soll „${tpl.name}“ künftig so aussehen?`,
+        confirm: $t('Übernehmen##Vorlage'), cancel: $t('Nur dieses Mal'),
       });
       if (take) await db.putTemplate(applyToTemplate(tpl));
     }
@@ -1190,7 +1191,7 @@ export function render(root, params, { isBack = false } = {}) {
       save();
       draw();
       growSets(added);
-      toast('Aufwärmsatz – zählt nicht für die Statistik');
+      toast($t('Aufwärmsatz – zählt nicht für die Statistik'));
     }),
     on(root, 'click', '[data-prog]', (e, b) => {
       const item = itemById(b.closest('[data-item]').dataset.item);
@@ -1206,7 +1207,7 @@ export function render(root, params, { isBack = false } = {}) {
       item.sets.forEach((x) => { if (!x.done && isWarm(x)) x.kg = kg; });
       save();
       draw();
-      toast(`Aufwärmsatz: ${fmtKg(kg)} ${wu()}`);
+      toast($t`Aufwärmsatz: ${fmtKg(kg)} ${wu()}`);
     }),
     on(root, 'click', '[data-ex-menu]', (e, b) => { const it = itemById(b.closest('[data-item]').dataset.item); if (it) itemMenu(it); }),
     on(root, 'click', '[data-ex-note]', (e, b) => { const it = itemById(b.closest('[data-item]').dataset.item); if (it && db.exercise(it.exerciseId)) editExerciseNote(db.exercise(it.exerciseId)); }),

@@ -1,7 +1,7 @@
 {
   "name": "SlothyCoach",
   "short_name": "SlothyCoach",
-  "description": "Private Trainings-App – alle Daten bleiben auf diesem Gerät.",
+  "description": "Privates Trainingstagebuch: alle Daten bleiben auf diesem Gerät. Private workout tracker: all data stays on this device.",
   "lang": "de",
   "start_url": "./",
   "scope": "./",

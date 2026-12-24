@@ -3,6 +3,7 @@
 // eintragen geht ueber das Blatt aus components/pause-sheet.js; geloescht wird hier mit Rueckgaengig.
 // Wie gezaehlt wird, steht in lib/streak.js.
 
+import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { topbar } from '../components/header.js';
 import { flameHTML, streakHint, weekDotsHTML } from '../components/dot-gauge.js';
@@ -13,22 +14,22 @@ import { dateKey, fromKey, isoWeek, fmtDateShort } from '../lib/format.js';
 import { on, esc } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 
-const weeks = (n) => `${n} ${n === 1 ? 'Woche' : 'Wochen'}`;
+const weeks = (n) => `${n} ${n === 1 ? $t('Woche##Anzahl') : $t('Wochen##Anzahl')}`;
 const range = (p) => (p.from === p.to ? fmtDateShort(fromKey(p.from)) : `${fmtDateShort(fromKey(p.from))} – ${fmtDateShort(fromKey(p.to))}`);
 
 /** Die letzten 12 Wochen: Punkt gefuellt = geschafft, Ring = verpasst, grau = pausiert, diese Woche umrandet */
 function historyHTML(h) {
   const cells = h.weeks.map((w) => {
     const state = w.neutral ? 'pause' : w.ok ? 'ok' : w.current ? 'open' : 'miss';
-    const text = { pause: 'pausiert', ok: 'geschafft', open: `läuft, ${w.done} von ${w.target}`, miss: `verpasst, ${w.done} von ${w.target}` }[state];
+    const text = { pause: $t('pausiert'), ok: $t('geschafft##Woche'), open: $t`läuft, ${w.done} von ${w.target}`, miss: $t`verpasst, ${w.done} von ${w.target}` }[state];
     return `<li class="sh-w ${state} ${w.current ? 'current' : ''}">
         <i class="sh-dot" aria-hidden="true">${state === 'ok' ? icon('check') : ''}</i>
         <span class="sh-kw" aria-hidden="true">${isoWeek(w.start).week}</span>
-        <span class="sr-only">KW ${isoWeek(w.start).week}: ${text}</span>
+        <span class="sr-only">${$t`KW ${isoWeek(w.start).week}: ${text}`}</span>
       </li>`;
   }).join('');
   return `<ul class="sh-weeks">${cells}</ul>
-    <div class="sw-legend"><span><i class="sh-key ok"></i>geschafft</span><span><i class="sh-key miss"></i>verpasst</span><span><i class="sh-key pause"></i>pausiert</span></div>`;
+    <div class="sw-legend"><span><i class="sh-key ok"></i>${$t('geschafft##Woche')}</span><span><i class="sh-key miss"></i>${$t('verpasst')}</span><span><i class="sh-key pause"></i>${$t('pausiert')}</span></div>`;
 }
 
 function pausesHTML() {
@@ -38,12 +39,12 @@ function pausesHTML() {
   const past = list.filter((p) => p.to < today).slice(-5).reverse();
   const row = (p) => `<div class="row">
       <span class="pbox ${p.why === 'krank' ? 'warn' : 'sport'}" aria-hidden="true">${icon(p.why === 'krank' ? 'warn' : 'sun')}</span>
-      <span class="grow"><span class="row-title">${esc(PAUSE_WHY[p.why] || 'Pause')}${p.from <= today && today <= p.to ? '\u2003<span class="chip-sm chip-accent">läuft</span>' : ''}</span><span class="row-sub">${esc(range(p))}</span></span>
-      <button class="icon-btn plain sm" type="button" data-del="${esc(p.id)}" aria-label="Pause ${esc(range(p))} löschen">${icon('trash')}</button>
+      <span class="grow"><span class="row-title">${esc(PAUSE_WHY[p.why] || $t('Pause##Serie'))}${p.from <= today && today <= p.to ? '\u2003<span class="chip-sm chip-accent">' + $t('läuft') + '</span>' : ''}</span><span class="row-sub">${esc(range(p))}</span></span>
+      <button class="icon-btn plain sm" type="button" data-del="${esc(p.id)}" aria-label="${$t`Pause ${esc(range(p))} löschen`}">${icon('trash')}</button>
     </div>`;
   return `<div class="list">${open.map(row).join('')}
-      <button class="row add-row" type="button" data-add>${icon('plus')}<span class="grow">Pause eintragen</span></button></div>
-    ${past.length ? `<p class="sk-label">Vergangene Pausen</p><div class="list">${past.map(row).join('')}</div>` : ''}`;
+      <button class="row add-row" type="button" data-add>${icon('plus')}<span class="grow">${$t('Pause eintragen')}</span></button></div>
+    ${past.length ? `<p class="sk-label">${$t('Vergangene Pausen')}</p><div class="list">${past.map(row).join('')}</div>` : ''}`;
 }
 
 export function render(root) {
@@ -52,26 +53,26 @@ export function render(root) {
     const st = streak();
     const h = streakHistory();
     root.innerHTML = `
-      ${topbar({ title: 'Serie', back: '#/start' })}
+      ${topbar({ title: $t('Serie'), back: '#/start' })}
       <section class="card sh-hero ${st.pause ? 'is-paused' : ''}">
         ${flameHTML(st.count, { paused: !!st.pause, size: 'lg' })}
-        <div class="sh-title">${st.count === 1 ? 'Woche' : 'Wochen'} in Folge</div>
-        <div class="sh-best">Längste Serie: <strong>${weeks(Math.max(h.best, st.count))}</strong></div>
+        <div class="sh-title">${st.count === 1 ? $t('Woche in Folge') : $t('Wochen in Folge')}</div>
+        <div class="sh-best">${$t('Längste Serie:')} <strong>${weeks(Math.max(h.best, st.count))}</strong></div>
       </section>
 
-      <h2 class="section-title">Diese Woche</h2>
+      <h2 class="section-title">${$t('Diese Woche')}</h2>
       <section class="card sh-card">
         <p class="sh-hint">${streakHint(st)}</p>
-        ${st.on ? weekDotsHTML() : `<a class="sw-link" href="#/wochenplan" data-zoom="wochenplan">Wochenplan öffnen${icon('chevronRight')}</a>`}
+        ${st.on ? weekDotsHTML() : `<a class="sw-link" href="#/wochenplan" data-zoom="wochenplan">${$t`Wochenplan öffnen${icon('chevronRight')}`}</a>`}
       </section>
 
-      ${st.on ? `<h2 class="section-title">Letzte 12 Wochen</h2>
+      ${st.on ? `<h2 class="section-title">${$t('Letzte 12 Wochen')}</h2>
       <section class="card sh-card">${historyHTML(h)}</section>` : ''}
 
-      <h2 class="section-title">Pausen</h2>
+      <h2 class="section-title">${$t('Pausen')}</h2>
       ${pausesHTML()}
-      <p class="field-hint mt-8">Im Urlaub oder krank? Trag eine Pause ein. Workouts aus dem Plan, die in die Pause fallen, zählen nicht. Ist eine ganze Woche pausiert, wächst die Serie nicht, reißt aber auch nicht ab.</p>
-      <p class="field-hint mt-8">So zählt die Serie: Eine Woche ist geschafft, wenn du jedes Workout gemacht hast, das dein Wochenplan für sie vorsieht. An welchem Tag, ist egal. Die laufende Woche kann die Serie nur verlängern.</p>`;
+      <p class="field-hint mt-8">${$t('Im Urlaub oder krank? Trag eine Pause ein. Workouts aus dem Plan, die in die Pause fallen, zählen nicht. Ist eine ganze Woche pausiert, wächst die Serie nicht, reißt aber auch nicht ab.')}</p>
+      <p class="field-hint mt-8">${$t('So zählt die Serie: Eine Woche ist geschafft, wenn du jedes Workout gemacht hast, das dein Wochenplan für sie vorsieht. An welchem Tag, ist egal. Die laufende Woche kann die Serie nur verlängern.')}</p>`;
   };
   draw();
   const offs = [
@@ -80,7 +81,7 @@ export function render(root) {
     on(root, 'click', '[data-del]', async (e, b) => {
       const p = pauses().find((x) => x.id === b.dataset.del);
       const restore = await deletePause(b.dataset.del);
-      undoBar(`Pause ${p ? range(p) : ''} gelöscht`, restore);
+      undoBar($t`Pause ${p ? range(p) : ''} gelöscht`, restore);
     }),
   ];
   return () => offs.forEach((f) => f());

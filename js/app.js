@@ -11,6 +11,7 @@ import { initPress } from './components/press.js';
 import { initSwitch } from './components/switch.js';
 import { bodySex, swapFigures } from './components/body-map.js';
 import { applyTheme, watchSystemTheme } from './lib/theme.js';
+import { $t, lang } from './lib/i18n.js';
 import { accent, setAccent } from './lib/skin.js';
 import { setupState } from './lib/setup.js';
 import { startTour } from './components/tour.js';
@@ -78,14 +79,22 @@ defineRoutes([
   { pattern: '/uebung/:id/bearbeiten', view: exerciseEdit, tabbar: false },
 ]);
 
+/** Was fest in index.html steht, in der Sprache der App */
+function translatePage() {
+  document.documentElement.lang = lang;
+  document.getElementById('tabbar').setAttribute('aria-label', $t('Hauptnavigation'));
+  document.querySelector('.rotate-lock p').textContent = $t('Bitte dreh dein iPhone hochkant.');
+}
+
 async function main() {
+  translatePage();
   watchSystemTheme();
   try {
     await db.init();
   } catch (e) {
     console.error(e);
     document.getElementById('view').innerHTML =
-      '<div class="placeholder"><strong>Speicher nicht verfügbar</strong><br>Die App braucht IndexedDB. Im privaten Safari-Modus funktioniert sie nicht.</div>';
+      '<div class="placeholder"><strong>' + $t('Speicher nicht verfügbar') + '</strong><br>' + $t('Die App braucht IndexedDB. Im privaten Safari-Modus funktioniert sie nicht.') + '</div>';
     return;
   }
   applyTheme(db.state.settings.theme);
@@ -192,8 +201,8 @@ function registerServiceWorker() {
 function showUpdateBar(onReload) {
   if (document.querySelector('.update-bar')) return;
   const bar = el(`<button class="banner update-bar">${icon('download')}
-    <span class="grow">Update verfügbar<span class="banner-sub">Dein laufendes Workout bleibt gespeichert.</span></span>
-    <span class="banner-action">Neu laden</span></button>`);
+    <span class="grow">${$t('Update verfügbar')}<span class="banner-sub">${$t('Dein laufendes Workout bleibt gespeichert.')}</span></span>
+    <span class="banner-action">${$t('Neu laden')}</span></button>`);
   bar.addEventListener('click', onReload);
   document.body.append(bar);
 }

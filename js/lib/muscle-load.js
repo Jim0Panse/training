@@ -1,5 +1,6 @@
 // Wochen-Saetze und Erholung pro Muskel – immer live aus den Sessions berechnet.
 
+import { $t } from './i18n.js';
 import * as db from '../db.js';
 import { MUSCLES } from '../data/muscles.js';
 import { startOfWeek, addDays } from './format.js';
@@ -120,7 +121,7 @@ export function recovery(now = new Date()) {
   return result;
 }
 
-export const RECOVERY_LABEL = { tired: 'Ermüdet', almost: 'Fast erholt', fresh: 'Erholt', none: 'Erholt' };
+export const RECOVERY_LABEL = { tired: $t('Ermüdet'), almost: $t('Fast erholt'), fresh: $t('Erholt'), none: $t('Erholt') };
 
 export function recoveryClasses(rec) {
   const c = {};

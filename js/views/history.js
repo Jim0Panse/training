@@ -1,6 +1,7 @@
 // Verlauf: Punkte-Kalender (3 Monate nebeneinander, wischen -> fruehere Monate; antippen -> ganzes
 // Jahr) und Liste aller Workouts (neueste oben). Tipp -> Workout-Detail.
 
+import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { pageHead } from '../components/header.js';
 import { actionSheet } from '../components/sheet.js';
@@ -8,12 +9,12 @@ import { sloth } from '../components/sloth.js';
 import { sessionsByDay, calendarData, monthHTML, legendHTML } from '../components/calendar.js';
 import { sessionVolume, sessionWorkSets, sessionDuration } from '../lib/stats.js';
 import { runningIcon, runningText } from '../lib/workout.js';
-import { fmtDuration, fmtVolume, fmtMonthShort, fmtMonthYear, fmtDateShort, fmtTime, fmtClock, fromKey, addMonths, startOfMonth } from '../lib/format.js';
+import { fmtDuration, fmtVolume, fmtMonthShort, fmtMonthYear, fmtDateShort, fmtTimeOf, fmtClock, fromKey, addMonths, startOfMonth } from '../lib/format.js';
 import { on, esc } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
 
-const WEEKDAY = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+const WEEKDAY = [$t('So##Tag'), $t('Mo##Tag'), $t('Di##Tag'), $t('Mi##Tag'), $t('Do##Tag'), $t('Fr##Tag'), $t('Sa##Tag')];
 let offset = 0; // Monate zurueck – bleibt beim Zurueckkehren aus dem Detail erhalten
 
 function calendarHTML() {
@@ -25,11 +26,11 @@ function calendarHTML() {
   const canBack = first ? startOfMonth(new Date(first.startedAt)) < months[0] : false;
   const range = `${fmtMonthShort(months[0])} – ${fmtMonthShort(months[2])} ${months[2].getFullYear()}`;
   // Die ganze Karte ist ein Link aufs Jahr (unter den Knoepfen); Tage und Pfeile bleiben eigene Knoepfe
-  return `<a class="stretch-link" href="#/kalender/${months[2].getFullYear()}" aria-label="Ganzes Jahr ${months[2].getFullYear()} ansehen"></a>
+  return `<a class="stretch-link" href="#/kalender/${months[2].getFullYear()}" aria-label="${$t`Ganzes Jahr ${months[2].getFullYear()} ansehen`}"></a>
     <div class="cal-head">
-      <button class="icon-btn plain sm" type="button" data-cal="1" ${canBack ? '' : 'disabled'} aria-label="Frühere Monate">${icon('chevronLeft')}</button>
+      <button class="icon-btn plain sm" type="button" data-cal="1" ${canBack ? '' : 'disabled'} aria-label="${$t('Frühere Monate')}">${icon('chevronLeft')}</button>
       <span class="cal-range">${esc(range)}${icon('chevronRight')}</span>
-      <button class="icon-btn plain sm" type="button" data-cal="-1" ${offset > 0 ? '' : 'disabled'} aria-label="Spätere Monate">${icon('chevronRight')}</button>
+      <button class="icon-btn plain sm" type="button" data-cal="-1" ${offset > 0 ? '' : 'disabled'} aria-label="${$t('Spätere Monate')}">${icon('chevronRight')}</button>
     </div>
     <div class="cal-months">${months.map((m) => monthHTML(m, data)).join('')}</div>
     ${legendHTML(data)}`;
@@ -43,15 +44,15 @@ function rowHTML(s) {
     <span class="hist-date"><strong>${d.getDate()}</strong><small>${WEEKDAY[d.getDay()]}</small></span>
     <span class="grow"><span class="row-title">${esc(s.name)}</span>
       <span class="row-sub">${esc(fmtDuration(sessionDuration(s)))}</span></span>
-    <span class="row-value"><strong>${vol > 0 ? esc(fmtVolume(vol)) : '–'}</strong><small>${sets} ${sets === 1 ? 'Satz' : 'Sätze'}</small></span>${icon('chevronRight', 'chev')}
+    <span class="row-value"><strong>${vol > 0 ? esc(fmtVolume(vol)) : '–'}</strong><small>${sets} ${sets === 1 ? $t('Satz##Anzahl') : $t('Sätze##Anzahl')}</small></span>${icon('chevronRight', 'chev')}
   </a>`;
 }
 
 function listHTML() {
   const done = [...db.doneSessions()].reverse();
   if (!done.length) {
-    return `<div class="card empty mt-12">${sloth('sleep', { cls: 'sloth-empty' })}<strong>Noch keine Workouts</strong>Abgeschlossene Workouts erscheinen hier mit Dauer, Sätzen und Volumen.
-      <a class="btn mt-16" href="#/workout-auswahl">${icon('play')}Workout starten</a></div>`;
+    return `<div class="card empty mt-12">${sloth('sleep', { cls: 'sloth-empty' })}<strong>${$t('Noch keine Workouts')}</strong>${$t('Abgeschlossene Workouts erscheinen hier mit Dauer, Sätzen und Volumen.')}
+      <a class="btn mt-16" href="#/workout-auswahl">${$t`${icon('play')}Workout starten`}</a></div>`;
   }
   let out = '', cur = '', rows = [];
   const flush = () => {
@@ -75,8 +76,8 @@ export function render(root) {
     // Kleines Faultier oben rechts auf dem Kalender. Nicht bei laufendem Workout (es saesse auf dem
     // Banner) und nicht ohne Workouts (dann schlaeft es schon in der leeren Liste darunter).
     root.innerHTML = `
-      ${pageHead({ title: 'Verlauf', subtitle: done.length ? `${done.length} ${done.length === 1 ? 'Workout' : 'Workouts'} insgesamt` : '' })}
-      ${active ? `<a class="banner mb-12" href="#/workout" data-zoom="workout">${icon(runningIcon(active))}<span class="grow">${runningText(active)}\u2003<span class="num" id="hist-clock">${fmtClock(sessionDuration(active))}</span><span class="banner-sub">${esc(active.name)}</span></span><span class="banner-action">Fortsetzen</span></a>` : ''}
+      ${pageHead({ title: $t('Verlauf'), subtitle: done.length ? $t`${done.length} ${done.length === 1 ? $t('Workout##Anzahl') : $t('Workouts##Anzahl')} insgesamt` : '' })}
+      ${active ? `<a class="banner mb-12" href="#/workout" data-zoom="workout">${icon(runningIcon(active))}<span class="grow">${runningText(active)}\u2003<span class="num" id="hist-clock">${fmtClock(sessionDuration(active))}</span><span class="banner-sub">${esc(active.name)}</span></span><span class="banner-action">${$t('Fortsetzen')}</span></a>` : ''}
       <div class="cal-wrap">
         <section class="card cal-card" id="cal" data-zoom="kalender">${calendarHTML()}</section>
         ${done.length && !active ? sloth('sit', { cls: 'sloth-cal' }) : ''}
@@ -130,7 +131,7 @@ export function render(root) {
       if (list.length === 1) { navigate('#/verlauf/' + list[0].id); return; }
       const id = await actionSheet({
         title: fmtDateShort(fromKey(b.dataset.day)),
-        actions: list.map((s) => ({ label: `${s.name}\u2003${fmtTime(new Date(s.startedAt))} Uhr`, value: s.id, icon: 'dumbbell' })),
+        actions: list.map((s) => ({ label: `${s.name}\u2003${fmtTimeOf(new Date(s.startedAt))}`, value: s.id, icon: 'dumbbell' })),
       });
       if (id) navigate('#/verlauf/' + id);
     }),

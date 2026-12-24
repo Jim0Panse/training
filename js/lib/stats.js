@@ -1,5 +1,6 @@
 // Volumen, Rekorde, e1RM, „Letztes Mal“, Steigerungshinweis – immer live aus den Sessions.
 
+import { $t } from './i18n.js';
 import * as db from '../db.js';
 import { doneWorkSets } from './muscle-load.js';
 import { dateKey, startOfDay, addDays, fmtKg, fmtNum, fmtPct, fmtSigned, toW, wu, stepKg, roundKg } from './format.js';
@@ -101,12 +102,12 @@ export function setLabel(set, ex) {
   if (isPlyo(ex) && isWeighted(ex)) {
     // Saetze aus der Zeit, als die Uebung noch Zeit oder Distanz erfasste
     if (set.reps == null && (set.seconds || set.km)) return setLabel(set, { tracking: set.km ? 'distanz_zeit' : 'zeit' });
-    if (!set.kg) return `${set.reps ?? '–'} Wdh.`;
+    if (!set.kg) return $t`${set.reps ?? '–'} Wdh.`;
   }
   switch (ex.tracking) {
     case 'gewicht_wdh': return `${set.kg != null ? fmtKg(set.kg) : '–'} × ${set.reps ?? '–'}`;
-    case 'zusatzgewicht_wdh': return set.kg ? `+${fmtKg(set.kg)} × ${set.reps ?? '–'}` : `${set.reps ?? '–'} Wdh.`;
-    case 'wdh': return `${set.reps ?? '–'} Wdh.`;
+    case 'zusatzgewicht_wdh': return set.kg ? `+${fmtKg(set.kg)} × ${set.reps ?? '–'}` : $t`${set.reps ?? '–'} Wdh.`;
+    case 'wdh': return $t`${set.reps ?? '–'} Wdh.`;
     case 'zeit': return fmtSec(set.seconds);
     case 'distanz_zeit': return `${set.km != null ? fmtNum(set.km, 2) + ' km' : '–'}${set.seconds ? '\u2003' + fmtSec(set.seconds) : ''}`;
     default: return '';
@@ -120,12 +121,12 @@ export function fmtSec(sec) {
 
 // ---------- Rekorde ----------
 export const RECORD_LABEL = {
-  weight: 'Höchstes Gewicht',
-  e1rm: 'Bestes e1RM',
-  reps: 'Meiste Wdh.',
-  volume: 'Höchstes Satz-Volumen',
-  seconds: 'Längste Zeit',
-  km: 'Längste Distanz',
+  weight: $t('Höchstes Gewicht'),
+  e1rm: $t('Bestes e1RM'),
+  reps: $t('Meiste Wdh.'),
+  volume: $t('Höchstes Satz-Volumen'),
+  seconds: $t('Längste Zeit'),
+  km: $t('Längste Distanz'),
 };
 
 function emptyBest() {

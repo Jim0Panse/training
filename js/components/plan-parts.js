@@ -2,6 +2,7 @@
 // Plan fuer Turnierwochen), Blatt „Wochentage“ einer Vorlage, Hinweise zu wenig
 // Erholung und „nur eine Empfehlung“ (Wochenplan und Muskelbalance).
 
+import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { openSheet } from './sheet.js';
 import { openEventSheet } from './event-sheet.js';
@@ -9,7 +10,8 @@ import { planDays, workoutsOn, sportUnitsOn, isAlt, setAlt, hasEventPlan, weekPl
 import { sport, sportIcon, eventsOn, eventTitle, eventKind, eventWords, sportEvents, eventEnd, WEEKDAYS, WEEKDAYS_SHORT } from '../lib/sport.js';
 import { templateKind, KIND_LABEL } from '../lib/workout.js';
 import { templateMinutes, fmtEstimate } from '../lib/estimate.js';
-import { addDays, dateKey, fromKey, dayDiff, startOfWeek, isoWeek, fmtNum, fmtDayMonth, fmtDateShort } from '../lib/format.js';
+import { listText } from '../lib/i18n.js';
+import { addDays, dateKey, fromKey, dayDiff, startOfWeek, isoWeek, fmtNum, fmtDayMonth, fmtDateShort, fmtDM, fmtSpan } from '../lib/format.js';
 import { esc, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
@@ -27,14 +29,14 @@ const kindText = (t) => [KIND_LABEL[templateKind(t)], fmtEstimate(templateMinute
 function itemHTML(kind, title, sub, done = false, on = null) {
   return `<span class="plan-item">${boxHTML(kind, done)}
       <span class="grow"><span class="row-title">${esc(title)}</span>${sub ? `<span class="row-sub">${sub}</span>` : ''}</span>
-      ${done ? `<span class="plan-ok">${on == null ? '' : `${WEEKDAYS_SHORT[on]} `}erledigt</span>` : ''}</span>`;
+      ${done ? `<span class="plan-ok">${on == null ? $t('erledigt') : $t`${WEEKDAYS_SHORT[on]} erledigt`}</span>` : ''}</span>`;
 }
 
 /** Ein Workout im Plan; s.t: das Workout, das dran ist (fehlt es, steht der ganze Wechsel da) */
 export function slotHTML(s) {
-  if (!s.t) return itemHTML('gym', slotName(s.ts), s.alt ? 'im Wechsel' : bits(kindText(s.ts[0])));
+  if (!s.t) return itemHTML('gym', slotName(s.ts), s.alt ? $t('im Wechsel') : bits(kindText(s.ts[0])));
   const others = s.ts.filter((t) => t !== s.t);
-  const sub = others.length ? bits([fmtEstimate(templateMinutes(s.t)), `im Wechsel mit ${others.length > 2 ? `${others.length} anderen` : others.map((t) => t.name).join(' und ')}`]) : bits(kindText(s.t));
+  const sub = others.length ? bits([fmtEstimate(templateMinutes(s.t)), $t`im Wechsel mit ${others.length > 2 ? $t`${others.length} anderen` : listText(others.map((t) => t.name))}`]) : bits(kindText(s.t));
   return itemHTML('gym', s.t.name, sub, s.done, s.on === s.day ? null : s.on); // an einem anderen Tag gemacht: „Mo erledigt“
 }
 
@@ -42,18 +44,18 @@ export function slotHTML(s) {
 export function unitHTML({ s, done, skipped }) {
   const name = (s.name || '').trim();
   const what = !name ? '' : s.event ? (name === eventKind(s.event) ? '' : eventKind(s.event)) : sport().name;
-  return itemHTML(unitKind(s), name || sport().name, bits([`${s.start}–${s.end} Uhr`, what, (s.place || '').trim(), skipped ? 'nicht dabei' : '']), done);
+  return itemHTML(unitKind(s), name || sport().name, bits([fmtSpan(s.start, s.end), what, (s.place || '').trim(), skipped ? $t('nicht dabei') : '']), done);
 }
 
 /** Zeile eines Tages; date: Tag im Monat (fehlt im Plan fuer Turnierwochen) */
 export const dayRowHTML = (i, items, { date = null, today = false } = {}) => `<button class="row plan-day ${today ? 'today' : ''}" type="button" data-day="${i}">
       <span class="plan-date ${date ? '' : 'solo'}"><small>${WEEKDAYS_SHORT[i]}</small>${date ? `<strong>${date.getDate()}</strong>` : ''}</span>
-      <span class="plan-items">${items.join('') || '<span class="plan-free">Frei</span>'}</span>
+      <span class="plan-items">${items.join('') || '<span class="plan-free">' + $t('Frei##Tag') + '</span>'}</span>
       ${icon('chevronRight', 'chev')}
     </button>`;
 
 // ---------- Blatt eines Tages ----------
-const weekLabel = (start) => { const n = dayDiff(startOfWeek(new Date()), start); return n === 0 ? 'Diese Woche' : n === 7 ? 'Nächste Woche' : `KW ${isoWeek(start).week}`; };
+const weekLabel = (start, inSentence = false) => { const n = dayDiff(startOfWeek(new Date()), start); return n === 0 ? $t('Diese Woche') : n === 7 ? (inSentence ? $t('nächste Woche##klein') : $t('Nächste Woche')) : $t`KW ${isoWeek(start).week}`; };
 
 /** Wer ist bei einem Wechsel dran? „Diese Woche: Lower B, nächste Woche: Lower A.“ */
 function turnText(day, date) {
@@ -62,10 +64,10 @@ function turnText(day, date) {
     const a = weekPlan(date), b = weekPlan(addDays(date, 7));
     [a, b].forEach((w, i) => {
       const s = w.days[day].slots[0];
-      if (s && s.alt && w.mode === a.mode) parts.push(`${i ? weekLabel(w.start).replace('Nächste', 'nächste') : weekLabel(w.start)}: ${s.t.name}`);
+      if (s && s.alt && w.mode === a.mode) parts.push(`${weekLabel(w.start, i > 0)}: ${s.t.name}`);
     });
   }
-  return `${parts.length ? `${parts.join(', ')}. ` : ''}Dran ist immer das, was du am längsten nicht gemacht hast.`;
+  return `${parts.length ? `${parts.join(', ')}. ` : ''}${$t('Dran ist immer das, was du am längsten nicht gemacht hast.')}`;
 }
 
 /**
@@ -83,28 +85,28 @@ export function openDaySheet(day, { mode = 'normal', date = null, onEvent = null
       const other = planDays(t, mode).filter((d) => d !== day).map((d) => WEEKDAYS_SHORT[d]);
       return `<button class="row pick-row" type="button" data-pick="${esc(t.id)}" aria-pressed="${isOn}">
           <span class="pick-dot ${isOn ? 'on' : ''}">${isOn ? icon('check') : ''}</span>
-          <span class="grow"><span class="row-title">${esc(t.name)}</span><span class="row-sub">${bits([...kindText(t), other.length ? `${isOn ? 'auch' : 'am'} ${other.join(', ')}` : ''])}</span></span>
+          <span class="grow"><span class="row-title">${esc(t.name)}</span><span class="row-sub">${bits([...kindText(t), other.length ? (isOn ? $t`auch ${other.join(', ')}` : $t`am ${other.join(', ')}##Tage`) : ''])}</span></span>
         </button>`;
     }).join('');
     const seg = (v, label) => `<button type="button" data-alt="${v ? 1 : 0}" class="${alt === v ? 'on' : ''}" role="tab" aria-selected="${alt === v}">${label}</button>`;
     const evs = date ? eventsOn(dateKey(date)) : [];
     const units = sp && date ? [
       ...evs.map((e) => `<button class="row" type="button" data-event="${esc(e.id)}">${boxHTML('event', false)}
-          <span class="grow"><span class="row-title">${esc(eventTitle(e))}</span><span class="row-sub">${bits([`${e.start}–${e.end} Uhr`, (e.place || '').trim()])}</span></span>${icon('chevronRight', 'chev')}</button>`),
+          <span class="grow"><span class="row-title">${esc(eventTitle(e))}</span><span class="row-sub">${bits([fmtSpan(e.start, e.end), (e.place || '').trim()])}</span></span>${icon('chevronRight', 'chev')}</button>`),
       ...sportUnitsOn(day).map((u) => `<button class="row" type="button" data-unit="${esc(u.id)}">${boxHTML('sport', false)}
-          <span class="grow"><span class="row-title">${esc((u.name || '').trim() || sp.name)}</span><span class="row-sub">${bits([`${u.start}–${u.end} Uhr`, evs.length ? `entfällt am ${date.getDate()}.${date.getMonth() + 1}.` : (u.place || '').trim()])}</span></span>${icon('chevronRight', 'chev')}</button>`),
+          <span class="grow"><span class="row-title">${esc((u.name || '').trim() || sp.name)}</span><span class="row-sub">${bits([fmtSpan(u.start, u.end), evs.length ? $t`entfällt am ${fmtDM(date)}` : (u.place || '').trim()])}</span></span>${icon('chevronRight', 'chev')}</button>`),
     ].join('') : '';
     const y = s.body.scrollTop;
     s.body.innerHTML = `
-      <p class="sk-label">${mode === 'event' ? `Workouts in jeder ${esc(eventWords().week)}` : 'Workouts jede Woche'}</p>
-      <div class="list">${rows || `<button class="row add-row" type="button" data-new>${icon('plus')}<span class="grow">Neues Workout anlegen</span></button>`}</div>
+      <p class="sk-label">${mode === 'event' ? $t`Workouts in jeder ${esc(eventWords().week)}` : $t('Workouts jede Woche')}</p>
+      <div class="list">${rows || `<button class="row add-row" type="button" data-new>${icon('plus')}<span class="grow">${$t('Neues Workout anlegen')}</span></button>`}</div>
       ${on.length > 1 ? `<div class="plan-alt">
-        <div class="seg" role="tablist" aria-label="Mehrere Workouts an einem Tag">${seg(true, 'Im Wechsel')}${seg(false, on.length === 2 ? 'Beide' : 'Alle')}</div>
-        <p class="field-hint mt-8">${alt ? esc(turnText(day, date)) : `An diesem Tag ${on.length === 2 ? 'stehen beide Workouts' : `stehen alle ${on.length} Workouts`} an.`}</p></div>` : ''}
+        <div class="seg" role="tablist" aria-label="${$t('Mehrere Workouts an einem Tag')}">${seg(true, $t('Im Wechsel'))}${seg(false, on.length === 2 ? $t('Beide') : $t('Alle##Workouts'))}</div>
+        <p class="field-hint mt-8">${alt ? esc(turnText(day, date)) : on.length === 2 ? $t('An diesem Tag stehen beide Workouts an.') : $t`An diesem Tag stehen alle ${on.length} Workouts an.`}</p></div>` : ''}
       ${sp && date ? `<p class="sk-label">${esc(sp.name)}</p>
-        <div class="list">${units}<button class="row add-row" type="button" data-unit-add>${icon('plus')}<span class="grow">Trainingszeit hinzufügen</span></button>
+        <div class="list">${units}<button class="row add-row" type="button" data-unit-add>${icon('plus')}<span class="grow">${$t('Trainingszeit hinzufügen')}</span></button>
           <button class="row add-row" type="button" data-event-add>${icon('trophy')}<span class="grow">${esc(eventWords().add)}</span></button></div>` : ''}
-      <button class="btn mt-16" type="button" data-ok>Fertig</button>`;
+      <button class="btn mt-16" type="button" data-ok>${$t('Fertig')}</button>`;
     s.body.scrollTop = y;
   };
   const off = db.subscribe(draw);
@@ -130,9 +132,9 @@ export function busyText(exceptId = null) {
   const sp = sport();
   const parts = WEEKDAYS_SHORT.map((l, i) => {
     const names = [...workoutsOn(i).filter((t) => t.id !== exceptId).map((t) => t.name), ...(sportUnitsOn(i).length ? [sp.name] : [])];
-    return names.length ? `${l}\u00a0${names.join(' und ')}` : '';
+    return names.length ? `${l}\u00a0${listText(names)}` : '';
   }).filter(Boolean);
-  return parts.length ? `Schon im Plan: ${parts.join(', ')}. Teilen sich zwei Workouts einen Tag, wechseln sie sich Woche für Woche ab.` : '';
+  return parts.length ? $t`Schon im Plan: ${parts.join(', ')}. Teilen sich zwei Workouts einen Tag, wechseln sie sich Woche für Woche ab.` : '';
 }
 
 /** Feste Wochentage eines Workouts waehlen; jeder Tipp gilt sofort */
@@ -140,11 +142,11 @@ export function openDaysSheet(id) {
   const t = db.template(id);
   if (!t) return;
   const s = openSheet({
-    title: 'Wochentage',
-    body: `<p class="row-sub">An welchen Tagen machst du „${esc(t.name)}“?</p>
+    title: $t('Wochentage'),
+    body: `<p class="row-sub">${$t`An welchen Tagen machst du „${esc(t.name)}“?`}</p>
       <div class="mt-12" id="dy-chips">${dayChipsHTML(planDays(t), 'dy')}</div>
       <p class="field-hint mt-12">${esc(busyText(id))}</p>
-      <button class="btn mt-16" type="button" data-dy-ok>Fertig</button>`,
+      <button class="btn mt-16" type="button" data-dy-ok>${$t('Fertig')}</button>`,
   });
   s.body.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-dy]');
@@ -159,9 +161,9 @@ export function openDaysSheet(id) {
 
 // ---------- Bewertung ----------
 /** Deutlich machen: Die Rechnung ist nur eine Empfehlung */
-export const adviceHTML = () => `<div class="info-note plan-advice">${icon('info')}<span><strong>Die Wochenplananalyse ist nur eine Empfehlung: Dein Körpergefühl geht vor.</strong></span></div>`;
+export const adviceHTML = () => `<div class="info-note plan-advice">${icon('info')}<span><strong>${$t('Die Wochenplananalyse ist nur eine Empfehlung: Dein Körpergefühl geht vor.')}</strong></span></div>`;
 
-const early = (h) => (h <= 36 ? `ca. ${h} h zu früh` : `ca. ${fmtNum(h / 24, 1)} Tage zu früh`);
+const early = (h) => (h <= 36 ? $t`ca. ${h} h zu früh` : $t`ca. ${fmtNum(h / 24, 1)} Tage zu früh`);
 
 function conflictHTML(c) {
   const before = c.from.map(({ e }) => `${e.name} (${WEEKDAYS_SHORT[e.day]})`);
@@ -169,8 +171,8 @@ function conflictHTML(c) {
       <div class="plan-c-head">${boxHTML(c.to.kind, false)}
         <span class="grow"><span class="plan-c-name">${esc(c.to.name)}</span><span class="plan-c-day">${WEEKDAYS[c.to.day]}</span></span>
         <span class="plan-c-early">${early(c.earlyH)}</span></div>
-      <p class="plan-c-t"><b>Noch müde:</b> ${esc(nameList(c.muscles.map((m) => m.name)))}</p>
-      <p class="plan-c-t"><b>Davor:</b> ${esc(nameList(before, 3))}</p>
+      <p class="plan-c-t"><b>${$t('Noch müde:')}</b> ${esc(nameList(c.muscles.map((m) => m.name)))}</p>
+      <p class="plan-c-t"><b>${$t('Davor:')}</b> ${esc(nameList(before, 3))}</p>
     </li>`;
 }
 
@@ -179,9 +181,9 @@ function moveHTML(mv) {
   const a = esc(slotName(mv.a.ts)), b = swap ? esc(slotName(mv.b.ts)) : '';
   return `<button class="bal-act plan-move" type="button" data-plan-move>
       <span class="bal-act-ic">${icon(swap ? 'swap' : 'calendar')}</span>
-      <span class="grow"><span class="bal-act-ex">${swap ? `${a} und ${b} tauschen` : `${a} auf ${WEEKDAYS[mv.to]} legen`}</span>
-        <span class="bal-act-tpl">${swap ? `${a} dann ${WEEKDAYS[mv.to]}, ${b} ${WEEKDAYS[mv.from]}` : `bisher ${WEEKDAYS[mv.from]}`}</span></span>
-      <span class="bal-act-sets plan-take">Übernehmen</span>
+      <span class="grow"><span class="bal-act-ex">${swap ? $t`${a} und ${b} tauschen` : $t`${a} auf ${WEEKDAYS[mv.to]} legen`}</span>
+        <span class="bal-act-tpl">${swap ? $t`${a} dann ${WEEKDAYS[mv.to]}, ${b} ${WEEKDAYS[mv.from]}` : $t`bisher ${WEEKDAYS[mv.from]}`}</span></span>
+      <span class="bal-act-sets plan-take">${$t('Übernehmen')}</span>
     </button>`;
 }
 
@@ -191,10 +193,10 @@ export function conflictsHTML(res, max = 3) {
   const more = res.conflicts.length - max;
   return `<section class="card plan-conf">
       <ul>${res.conflicts.slice(0, max).map(conflictHTML).join('')}</ul>
-      ${more > 0 ? `<p class="bal-sugg-foot">Dazu ${more === 1 ? 'eine weitere Einheit' : `${more} weitere Einheiten`} mit kurzer Erholung.</p>` : ''}
-      ${res.move ? `<p class="plan-c-lead">Das gibt deinen Muskeln mehr Zeit:</p>${moveHTML(res.move)}`
+      ${more > 0 ? `<p class="bal-sugg-foot">${more === 1 ? $t('Dazu eine weitere Einheit mit kurzer Erholung.') : $t`Dazu ${more} weitere Einheiten mit kurzer Erholung.`}</p>` : ''}
+      ${res.move ? `<p class="plan-c-lead">${$t('Das gibt deinen Muskeln mehr Zeit:')}</p>${moveHTML(res.move)}`
         : res.hint ? `<p class="bal-sugg-foot">${esc(res.hint)}</p>`
-        : '<p class="bal-sugg-foot">Mit deinen Terminen lässt sich das kaum entzerren. Mach an diesen Tagen etwas weniger, wenn du noch müde bist.</p>'}
+        : '<p class="bal-sugg-foot">' + $t('Mit deinen Terminen lässt sich das kaum entzerren. Mach an diesen Tagen etwas weniger, wenn du noch müde bist.') + '</p>'}
     </section>`;
 }
 
@@ -202,7 +204,7 @@ export function conflictsHTML(res, max = 3) {
 export async function takeMove(mv) {
   if (!mv) return;
   await applyMove(mv);
-  toast('Wochenplan angepasst');
+  toast($t('Wochenplan angepasst'));
 }
 
 // ---------- Spiele und Turniere ----------
@@ -213,11 +215,11 @@ export function eventsListHTML(now = new Date()) {
   const list = sportEvents().filter((e) => eventEnd(e) >= dateKey(now));
   const rows = list.map((e) => `<button class="row" type="button" data-event="${esc(e.id)}">${boxHTML('event', false)}
       <span class="grow"><span class="row-title">${esc(eventTitle(e))}</span><span class="row-sub">${bits([
-    `${fmtDateShort(fromKey(e.date))}${e.days > 1 ? ` bis ${fmtDateShort(fromKey(eventEnd(e)))}` : ''}`, `${e.start}–${e.end} Uhr`, (e.place || '').trim()])}</span></span>${icon('chevronRight', 'chev')}</button>`).join('');
+    e.days > 1 ? $t`${fmtDateShort(fromKey(e.date))} bis ${fmtDateShort(fromKey(eventEnd(e)))}` : fmtDateShort(fromKey(e.date)), fmtSpan(e.start, e.end), (e.place || '').trim()])}</span></span>${icon('chevronRight', 'chev')}</button>`).join('');
   const days = WEEKDAYS.filter((_, i) => workoutsOn(i, 'event').length);
   return `<div class="list">${rows}
       <button class="row add-row" type="button" data-event-add>${icon('plus')}<span class="grow">${esc(W.add)}</span></button>
-      <a class="row" href="#/wochenplan/turnier"><span class="grow"><span class="row-title">Plan für ${esc(W.weeks)}</span><span class="row-sub">${
-  !hasEventPlan() ? 'Noch nicht festgelegt' : days.length ? `Workouts am ${nameList(days, 7)}` : 'Ohne Workouts'}</span></span>${icon('chevronRight', 'chev')}</a>
+      <a class="row" href="#/wochenplan/turnier"><span class="grow"><span class="row-title">${$t`Plan für ${esc(W.weeks)}`}</span><span class="row-sub">${
+  !hasEventPlan() ? $t('Noch nicht festgelegt') : days.length ? $t`Workouts am ${nameList(days, 7)}` : $t('Ohne Workouts')}</span></span>${icon('chevronRight', 'chev')}</a>
     </div>`;
 }

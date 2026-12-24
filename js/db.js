@@ -2,10 +2,13 @@
 // Alle Daten werden beim Start einmal geladen (die Mengen sind klein) und bei jeder
 // Aenderung sofort in IndexedDB geschrieben. Statistiken werden immer live berechnet.
 
+import { $t } from './lib/i18n.js';
 import { EXERCISES, SEED_ADDED, RENAMED, trackingAllowed } from './data/exercises.js';
 import { TEMPLATES } from './data/templates.js';
 import { upgradeExerciseMuscles } from './data/muscles.js';
 import { DEFAULT_SPORT } from './data/sports.js';
+import { toLang, toStore } from './lib/i18n-data.js';
+import { langPref, setLangPref, locale } from './lib/i18n.js';
 
 // Testbereich (views/sandbox.js): eine eigene Datenbank mit Beispieldaten. Welche geoeffnet wird, entscheidet
 // beim Start ein Schalter in localStorage; die echten Daten bleiben im Testbereich unberuehrt.
@@ -28,6 +31,7 @@ export const SEED_VERSION = 8;
 
 export const DEFAULT_SETTINGS = {
   theme: 'system',
+  lang: 'system', // Sprache: 'system', 'de' oder 'en'. Es gilt localStorage (lib/i18n.js), hier faehrt sie im Backup mit
   unit: 'kg', // Anzeige und Eingabe aller Gewichte: 'kg' oder 'lb' (gespeichert wird immer in kg, lib/format.js)
   trendUnit: 'pct', // Steigerung der Kraftuebungen: 'pct' (Prozent) oder 'kg' (Gewichtseinheit)
   sex: 'm', // Koerperfigur: 'm' maennlich, 'w' weiblich (components/body-map.js)
@@ -66,7 +70,7 @@ const req = (r) => new Promise((resolve, reject) => { r.onsuccess = () => resolv
 const done = (tx) => new Promise((resolve, reject) => {
   tx.oncomplete = () => resolve();
   tx.onerror = () => reject(tx.error);
-  tx.onabort = () => reject(tx.error || new Error('Transaktion abgebrochen'));
+  tx.onabort = () => reject(tx.error || new Error($t('Transaktion abgebrochen')));
 });
 
 function openDB() {
@@ -90,7 +94,7 @@ function openDB() {
       resolve(db);
     };
     r.onerror = () => reject(r.error);
-    r.onblocked = () => reject(new Error('Datenbank ist blockiert'));
+    r.onblocked = () => reject(new Error($t('Datenbank ist blockiert')));
   });
 }
 
@@ -115,10 +119,12 @@ const clone = (o) => (typeof structuredClone === 'function' ? structuredClone(o)
 // ---------- Start & Seed ----------
 async function seed(tx) {
   const now = new Date().toISOString();
+  // Neu installiert auf einem Geraet aus den USA: Gewichte gleich in Pfund (die Umfrage fragt noch danach)
+  const unit = !inSandbox && /^en-US/i.test(locale) ? 'lb' : DEFAULT_SETTINGS.unit;
   for (const ex of EXERCISES) tx.objectStore('exercises').put(clone(ex));
   for (const t of TEMPLATES) tx.objectStore('templates').put(clone(t));
   // Neu installiert: mit der Umfrage beginnen. Im Testbereich startet man sie dort von Hand
-  tx.objectStore('settings').put({ ...DEFAULT_SETTINGS, onboarding: inSandbox ? null : 'survey', createdAt: now }, 'app');
+  tx.objectStore('settings').put({ ...DEFAULT_SETTINGS, unit, lang: langPref(), onboarding: inSandbox ? null : 'survey', createdAt: now }, 'app');
 }
 
 export async function init() {
@@ -138,6 +144,8 @@ export async function init() {
   await upgradeData();
   await upgradePlan();
   await moveTemplateNotes();
+  translateState();
+  if (state.settings.lang !== langPref()) await saveSettings({ lang: langPref() });
   if (firstRun && navigator.storage && navigator.storage.persist) {
     navigator.storage.persist().catch(() => {});
   }
@@ -152,6 +160,13 @@ async function loadAll() {
   reindex();
   state.templates = tp.sort(byOrder);
   state.sessions = se.sort(byStart);
+}
+
+/** Mitgelieferte Texte in der Sprache der App (lib/i18n-data.js). Erst nach den Migrationen, die arbeiten mit den deutschen. */
+function translateState() {
+  state.settings = toLang('settings', state.settings);
+  for (const k of ['exercises', 'templates', 'sessions']) state[k] = state[k].map((x) => toLang(k, x));
+  reindex();
 }
 
 /** Aeltere Datenstaende angleichen (z. B. „Bauch“ -> obere/untere Bauchmuskeln). Laeuft bei jedem Start, aendert nur Veraltetes. */
@@ -247,7 +262,7 @@ async function moveTemplateNotes() {
   reindex();
 }
 
-const byOrder = (a, b) => (a.order ?? 0) - (b.order ?? 0) || a.name.localeCompare(b.name, 'de');
+const byOrder = (a, b) => (a.order ?? 0) - (b.order ?? 0) || a.name.localeCompare(b.name);
 const byStart = (a, b) => (a.startedAt < b.startedAt ? -1 : a.startedAt > b.startedAt ? 1 : 0);
 function reindex() { exIndex.clear(); state.exercises.forEach((e) => exIndex.set(e.id, e)); }
 
@@ -263,7 +278,7 @@ export const hasUserData = () => state.sessions.some((s) => s.status === 'done')
 // ---------- Schreiben ----------
 export async function saveSettings(patch) {
   state.settings = { ...state.settings, ...patch };
-  await write('settings', (s) => s.put(state.settings, 'app'));
+  await write('settings', (s) => s.put(toStore('settings', state.settings), 'app'));
   emit('settings');
 }
 
@@ -284,7 +299,7 @@ export async function putExercise(ex) {
   const i = state.exercises.findIndex((e) => e.id === ex.id);
   if (i >= 0) state.exercises[i] = ex; else state.exercises.push(ex);
   reindex();
-  await write('exercises', (s) => s.put(ex));
+  await write('exercises', (s) => s.put(toStore('exercises', ex)));
   emit('exercises');
 }
 export async function deleteExercise(id) {
@@ -298,12 +313,12 @@ export async function putTemplate(t) {
   const i = state.templates.findIndex((x) => x.id === t.id);
   if (i >= 0) state.templates[i] = t; else state.templates.push(t);
   state.templates.sort(byOrder);
-  await write('templates', (s) => s.put(t));
+  await write('templates', (s) => s.put(toStore('templates', t)));
   emit('templates');
 }
 export async function putTemplates(list) {
   const tx = idb.transaction('templates', 'readwrite');
-  list.forEach((t) => tx.objectStore('templates').put(t));
+  list.forEach((t) => tx.objectStore('templates').put(toStore('templates', t)));
   await done(tx);
   state.templates.sort(byOrder);
   emit('templates');
@@ -317,7 +332,7 @@ export async function deleteTemplate(id) {
 export async function putSession(sess, { silent = false } = {}) {
   const i = state.sessions.findIndex((s) => s.id === sess.id);
   if (i >= 0) state.sessions[i] = sess; else { state.sessions.push(sess); state.sessions.sort(byStart); }
-  await write('sessions', (s) => s.put(sess));
+  await write('sessions', (s) => s.put(toStore('sessions', sess)));
   if (!silent) emit('sessions');
 }
 export async function deleteSession(id) {
@@ -332,15 +347,15 @@ export function exportData() {
     app: 'training',
     schema: 1,
     exportedAt: new Date().toISOString(),
-    settings: clone(state.settings),
+    settings: clone(toStore('settings', state.settings)),
     bodyweight: clone(state.bodyweight),
-    exercises: clone(state.exercises),
-    templates: clone(state.templates),
-    sessions: clone(state.sessions),
+    exercises: clone(state.exercises.map((x) => toStore('exercises', x))),
+    templates: clone(state.templates.map((x) => toStore('templates', x))),
+    sessions: clone(state.sessions.map((x) => toStore('sessions', x))),
   };
 }
 
-/** Ersetzt ALLE Daten (Backup-Import). */
+/** Ersetzt ALLE Daten (Backup-Import). -> true, wenn das Backup eine andere Sprache mitbringt und die App dafuer neu laden muss */
 export async function replaceAll(dump) {
   const tx = idb.transaction(['settings', ...DATA_STORES], 'readwrite');
   ['settings', ...DATA_STORES].forEach((s) => tx.objectStore(s).clear());
@@ -351,12 +366,15 @@ export async function replaceAll(dump) {
   dump.templates.forEach((x) => tx.objectStore('templates').put(x));
   dump.sessions.forEach((x) => tx.objectStore('sessions').put(x));
   await done(tx);
-  state.settings = { ...DEFAULT_SETTINGS, seedVersion: 1, ...(dump.settings || {}), onboarding: null };
+  state.settings = { ...DEFAULT_SETTINGS, lang: langPref(), seedVersion: 1, ...(dump.settings || {}), onboarding: null };
   await loadAll();
   await upgradeData(); // aeltere Backups
   await upgradePlan();
   await moveTemplateNotes();
+  translateState();
+  const other = setLangPref(state.settings.lang);
   emit('all');
+  return other;
 }
 
 /** Loescht alles und legt die vorgespeicherten Uebungen/Workouts neu an. */
@@ -367,16 +385,18 @@ export async function wipeAll() {
   await done(tx);
   state.settings = { ...DEFAULT_SETTINGS, ...(await req(idb.transaction('settings').objectStore('settings').get('app'))) };
   await loadAll();
+  translateState();
   emit('all');
 }
 
 /** Schreibt viele Datensaetze auf einmal (Testdaten). */
 export async function bulkPut({ sessions = [], bodyweight = [] }) {
   const tx = idb.transaction(['sessions', 'bodyweight'], 'readwrite');
-  sessions.forEach((x) => tx.objectStore('sessions').put(x));
+  sessions.forEach((x) => tx.objectStore('sessions').put(toStore('sessions', x)));
   bodyweight.forEach((x) => tx.objectStore('bodyweight').put(x));
   await done(tx);
   await loadAll();
+  translateState();
   emit('all');
 }
 
@@ -390,5 +410,6 @@ export async function bulkDelete({ sessions = [], bodyweight = [] }) {
   bodyweight.forEach((d) => tx.objectStore('bodyweight').delete(d));
   await done(tx);
   await loadAll();
+  translateState();
   emit('all');
 }

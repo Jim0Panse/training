@@ -3,6 +3,7 @@
 // mit Frage, sonst unten), Muskel-Mensch (Woche | Erholung). Gestartet wird ueber den Play-Knopf in der Tab-Leiste.
 // Kacheln mit data-zoom gehen in ihre Seite auf und schrumpfen beim Zurueck wieder hinein (router.js).
 
+import { $t } from '../lib/i18n.js';
 import { pageHead } from '../components/header.js';
 import { sloth } from '../components/sloth.js';
 import { bodyCardInner, getBodyMode, setBodyMode } from '../components/body-card.js';
@@ -26,9 +27,9 @@ import { fmtDayMonthShort, fmtKg, fmtW, wu, fmtVolume, fmtClock, dateKey, startO
 /** Begruessung oben links nach Tageszeit: 4–11 Uhr Morgen, 11–17 Uhr Mittag, sonst Abend */
 export function greeting(d = new Date()) {
   const h = d.getHours();
-  if (h >= 4 && h < 11) return 'Guten Morgen';
-  if (h >= 11 && h < 17) return 'Guten Mittag';
-  return 'Guten Abend';
+  if (h >= 4 && h < 11) return $t('Guten Morgen');
+  if (h >= 11 && h < 17) return $t('Guten Mittag');
+  return $t('Guten Abend');
 }
 const headSub = (d) => fmtDayMonthShort(d); // kurz („12. Dez.“), damit es neben die Begruessung passt
 
@@ -52,14 +53,14 @@ function bannersHTML() {
     out += `<a class="banner" href="#/workout" data-zoom="workout">${icon(runningIcon(a))}
       <span class="grow">${runningText(a)}\u2003<span class="num" id="run-clock">${fmtClock(sessionDuration(a))}</span>
         <span class="banner-sub">${esc(a.name)}</span></span>
-      <span class="banner-action">Fortsetzen</span></a>`;
+      <span class="banner-action">${$t('Fortsetzen')}</span></a>`;
   }
   if (backupDue()) {
     const d = daysSinceBackup();
     out += `<div class="banner banner-soft backup-banner" id="backup-banner">
       <span class="icon-disc sm">${icon('download')}</span>
-      <button class="grow" type="button" data-backup>${d == null ? 'Noch keine Sicherung' : `Letzte Sicherung vor ${d} Tagen`}<span class="banner-sub">Jetzt sichern</span></button>
-      <button class="icon-btn plain sm" type="button" data-snooze aria-label="Erinnerung für 7 Tage ausblenden">${icon('close')}</button>
+      <button class="grow" type="button" data-backup>${d == null ? $t('Noch keine Sicherung') : $t`Letzte Sicherung vor ${d} Tagen`}<span class="banner-sub">${$t('Jetzt sichern')}</span></button>
+      <button class="icon-btn plain sm" type="button" data-snooze aria-label="${$t('Erinnerung für 7 Tage ausblenden')}">${icon('close')}</button>
     </div>`;
   }
   return out;
@@ -98,14 +99,14 @@ function tilesHTML() {
     const tone = !g || r === 0 ? '' : (r < 0) === down ? 'good' : 'bad';
     const sign = r > 0 ? '+' : r < 0 ? '−' : '±';
     // Die Veraenderung steht klein neben der Zahl, damit die Kachel flacher wird
-    delta = `<span class="bw-delta ${tone}"><span class="bw-d-num"><span data-roll="bw-ch">${sign}${esc(fmtW(Math.abs(r), 1))}</span> ${wu()}</span><span>7 Tage</span></span>`;
+    delta = `<span class="bw-delta ${tone}"><span class="bw-d-num"><span data-roll="bw-ch">${sign}${esc(fmtW(Math.abs(r), 1))}</span> ${wu()}</span><span>${$t('7 Tage')}</span></span>`;
   }
-  if (!l || l.date !== dateKey(new Date())) enter = `<button class="bw-today" type="button" data-bw-today>${icon('plus')}Heute eintragen</button>`;
+  if (!l || l.date !== dateKey(new Date())) enter = `<button class="bw-today" type="button" data-bw-today>${$t`${icon('plus')}Heute eintragen`}</button>`;
 
   const w = weekSummary();
   // Unter der Zahl der Workouts nur das Volumen der Woche, etwas groesser (Zahl gross, Einheit klein)
   const vol = w.volume > 0 ? fmtVolume(w.volume).split(' ') : null;
-  const weekLine = !w.count ? '<div class="tile-line"><span>Noch kein Training</span></div>'
+  const weekLine = !w.count ? '<div class="tile-line"><span>' + $t('Noch kein Training') + '</span></div>'
     : vol ? `<div class="tile-vol"><span class="num">${esc(vol[0])}</span><span class="unit">${esc(vol[1])}</span></div>`
     : '';
 
@@ -121,8 +122,8 @@ function tilesHTML() {
   // Gewicht verfolgen ist abschaltbar (Einrichtung, Einstellungen): Dann fuellt „Diese Woche“ die ganze Breite
   const bw = !tracksWeight() ? '' : `
     <div class="card tile bw-tile${enter ? '' : ' entered'}">
-      <button class="stretch-link" type="button" data-bw aria-label="Körpergewicht öffnen"></button>
-      <span class="tile-head">${icon('scale')}<span>Körpergewicht</span></span>
+      <button class="stretch-link" type="button" data-bw aria-label="${$t('Körpergewicht öffnen')}"></button>
+      <span class="tile-head">${icon('scale')}<span>${$t('Körpergewicht')}</span></span>
       <span class="bw-row"><span class="big-md"><span data-roll="bw-kg">${l ? esc(fmtKg(l.kg)) : '–'}</span><span class="unit">${wu()}</span></span>${delta}</span>
       ${enter}
     </div>`;
@@ -130,8 +131,8 @@ function tilesHTML() {
     <div class="tile-wrap${bw ? '' : ' wide'}">
       <a class="card card-tap tile ${done ? 'week-done' : ''} ${fill}" href="#/statistik/woche" data-zoom="woche"${fill ? ' data-once="fill-anim"' : ''}>
         ${done ? '<span class="tile-fill" aria-hidden="true"></span>' : ''}
-        <span class="tile-head">${icon(done ? 'check' : 'calendar')}<span>Diese Woche</span>${done ? '<span class="sr-only">: Woche geschafft</span>' : ''}</span>
-        <span class="big-md"><span data-roll="wk-n">${w.count}</span><span class="unit">${w.count === 1 ? 'Workout' : 'Workouts'}</span></span>
+        <span class="tile-head">${icon(done ? 'check' : 'calendar')}<span>${$t('Diese Woche')}</span>${done ? '<span class="sr-only">' + $t(': Woche geschafft') + '</span>' : ''}</span>
+        <span class="big-md"><span data-roll="wk-n">${w.count}</span><span class="unit">${w.count === 1 ? $t('Workout##Anzahl') : $t('Workouts##Anzahl')}</span></span>
         ${weekLine}
         ${sportLine}
       </a>
@@ -149,7 +150,7 @@ export function render(root) {
       title: greeting(now),
       subtitle: headSub(now),
       cls: 'inline', // Datum neben der Begruessung: spart eine Zeile
-      actions: `<a class="icon-btn" href="#/einstellungen" aria-label="Einstellungen" data-zoom="einstellungen">${icon('gear')}</a>`,
+      actions: `<a class="icon-btn" href="#/einstellungen" aria-label="${$t('Einstellungen')}" data-zoom="einstellungen">${icon('gear')}</a>`,
     })}
     <div class="stack">
       <div class="contents" id="home-banners">${bannersHTML()}</div>
@@ -220,7 +221,7 @@ export function render(root) {
   let drag = null;
   const snooze = async () => {
     await db.saveSettings({ backupSnoozeUntil: addDays(new Date(), 7).toISOString() });
-    toast('Erinnerung für 7 Tage ausgeblendet');
+    toast($t('Erinnerung für 7 Tage ausgeblendet'));
   };
   const onDown = (e) => {
     const b = e.target.closest('#backup-banner');
@@ -279,7 +280,7 @@ export function render(root) {
     on(root, 'click', '[data-snooze]', snooze),
     on(root, 'click', '[data-backup]', async () => {
       const r = await exportBackup();
-      if (r.ok) toast(r.shared ? 'Backup erstellt' : `Backup gespeichert: ${r.name}`);
+      if (r.ok) toast(r.shared ? $t('Backup erstellt') : $t`Backup gespeichert: ${r.name}`);
     }),
     bindSportCard(root),
     db.subscribe(redraw),
@@ -301,5 +302,5 @@ function goalHTML() {
 }
 
 function newHTML(active) {
-  return active ? '' : `<a class="btn btn-text" href="#/vorlage/neu">${icon('plus')}Neues Workout</a>`;
+  return active ? '' : `<a class="btn btn-text" href="#/vorlage/neu">${$t`${icon('plus')}Neues Workout`}</a>`;
 }

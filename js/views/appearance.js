@@ -1,6 +1,7 @@
 // Einstellungen › Erscheinungsbild (#/erscheinungsbild): Hell, Dunkel oder wie das iPhone, dazu die Hauptfarbe.
 // Das Schema liegt in den Einstellungen (wandert mit dem Backup), die Hauptfarbe nur in localStorage (lib/skin.js).
 
+import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { topbar } from '../components/header.js';
 import { applyTheme } from '../lib/theme.js';
@@ -8,10 +9,10 @@ import { accent, setAccent, ACCENTS } from '../lib/skin.js';
 import { on, esc } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 
-export const THEMES = [['system', 'System'], ['light', 'Hell'], ['dark', 'Dunkel']];
+export const THEMES = [['system', $t('System')], ['light', $t('Hell')], ['dark', $t('Dunkel')]];
 
 /** Name der gewaehlten Farbe: „Orange“ oder „Eigene Farbe“ */
-export const accentName = (cur = accent()) => (ACCENTS.find(([c]) => c === cur) || [, 'Eigene Farbe'])[1];
+export const accentName = (cur = accent()) => (ACCENTS.find(([c]) => c === cur) || [, $t('Eigene Farbe')])[1];
 
 export function render(root) {
   root.classList.add('has-topbar');
@@ -19,13 +20,13 @@ export function render(root) {
   const draw = () => {
     const st = db.state.settings;
     root.innerHTML = `
-      ${topbar({ title: 'Erscheinungsbild', back: '#/einstellungen' })}
+      ${topbar({ title: $t('Erscheinungsbild'), back: '#/einstellungen' })}
 
-      <h2 class="section-title">Modus</h2>
-      <div class="seg" role="tablist" aria-label="Hell oder dunkel">
+      <h2 class="section-title">${$t('Modus')}</h2>
+      <div class="seg" role="tablist" aria-label="${$t('Hell oder dunkel')}">
         ${THEMES.map(([v, l]) => `<button type="button" data-theme-set="${v}" class="${st.theme === v ? 'on' : ''}" role="tab" aria-selected="${st.theme === v}">${l}</button>`).join('')}
       </div>
-      <p class="field-hint set-hint">„System“ folgt der Einstellung des iPhones.</p>
+      <p class="field-hint set-hint">${$t('„System“ folgt der Einstellung des iPhones.')}</p>
 
       ${accentHTML()}`;
   };
@@ -55,18 +56,18 @@ export function render(root) {
 function accentHTML() {
   const cur = accent();
   const preset = ACCENTS.some(([c]) => c === cur);
-  return `<h2 class="section-title">Hauptfarbe</h2>
+  return `<h2 class="section-title">${$t('Hauptfarbe')}</h2>
     <div class="card set-card">
-      <div class="accent-row" role="radiogroup" aria-label="Hauptfarbe">
+      <div class="accent-row" role="radiogroup" aria-label="${$t('Hauptfarbe')}">
         ${ACCENTS.map(([c, l]) => `<button type="button" class="accent-sw ${c === cur ? 'on' : ''}" data-accent="${c}" role="radio" aria-checked="${c === cur}" aria-label="${l}" style="--sw:${c}"></button>`).join('')}
-        <label class="accent-sw accent-free ${preset ? '' : 'on'}" style="--sw:${preset ? 'transparent' : cur}" aria-label="Eigene Farbe wählen">
+        <label class="accent-sw accent-free ${preset ? '' : 'on'}" style="--sw:${preset ? 'transparent' : cur}" aria-label="${$t('Eigene Farbe wählen')}">
           <input type="color" id="accent-custom" value="${cur.toLowerCase()}">${icon('plus')}</label>
       </div>
       <p class="field-hint mt-8" id="accent-hint">${accentHint(cur)}</p>
     </div>`;
 }
 
-const accentHint = (cur) => `${esc(accentName(cur))}. Färbt Fortschritt, Muskeln, Glut und alles Antippbare.`;
+const accentHint = (cur) => $t`${esc(accentName(cur))}. Färbt Fortschritt, Muskeln, Glut und alles Antippbare.`;
 
 /** Auswahl der Hauptfarbe auf den neuen Stand bringen, ohne das Eingabefeld zu ersetzen */
 function markAccent(root) {

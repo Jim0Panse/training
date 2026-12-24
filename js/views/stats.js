@@ -18,10 +18,11 @@ import {
 } from '../lib/format.js';
 import { on, esc } from '../lib/dom.js';
 import { rollSwap } from '../lib/roll.js';
+import { $t, isEn } from '../lib/i18n.js';
 import { icon } from '../lib/icons.js';
 
-const PERIODS = [['woche', 'Woche'], ['monat', 'Monat'], ['jahr', 'Jahr'], ['alle', 'Alle']];
-const WD_SHORT = ['So.', 'Mo.', 'Di.', 'Mi.', 'Do.', 'Fr.', 'Sa.'];
+const PERIODS = [['woche', $t('Woche')], ['monat', $t('Monat')], ['jahr', $t('Jahr')], ['alle', $t('Alle##Zeitraum')]];
+const WD_SHORT = [$t('So.'), $t('Mo.'), $t('Di.'), $t('Mi.'), $t('Do.'), $t('Fr.'), $t('Sa.')];
 const WEEK_MS = 7 * 864e5;
 const EX_LIMIT = 8;
 
@@ -70,22 +71,23 @@ function totals(from, to = null) {
 }
 
 function periodLabel(p, r, now) {
-  if (p === 'woche') return `KW ${isoWeek(now).week}\u2003${fmtDayMonthShort(r.from)} – ${fmtDayMonthShort(addDays(r.from, 6))}`;
+  if (p === 'woche') return $t`KW ${isoWeek(now).week}\u2003${fmtDayMonthShort(r.from)} – ${fmtDayMonthShort(addDays(r.from, 6))}`;
   if (p === 'monat') return fmtMonthYear(now);
   if (p === 'jahr') return String(now.getFullYear());
-  return r.first ? `seit ${fmtDayMonth(r.first)} ${r.first.getFullYear()}` : 'Noch keine Workouts';
+  return r.first ? $t`seit ${fmtDayMonth(r.first)} ${r.first.getFullYear()}` : $t('Noch keine Workouts');
 }
 
 function compareText(p, r, now) {
   if (p === 'woche') {
     const d = (now.getDay() + 6) % 7; // 0 = Montag
-    return `Vergleich mit der Vorwoche (${d ? `Mo.–${WD_SHORT[now.getDay()]}` : 'Mo.'})`;
+    return $t`Vergleich mit der Vorwoche (${d ? $t`Mo.–${WD_SHORT[now.getDay()]}` : $t('Mo.')})`;
   }
   if (p === 'monat') {
     const last = r.full ? new Date(r.prevFrom.getFullYear(), r.prevFrom.getMonth() + 1, 0).getDate() : now.getDate();
-    return `Vergleich mit ${last > 1 ? `1.–${last}.` : '1.'} ${fmtMonthLong(r.prevFrom)}`;
+    if (isEn) return $t`Vergleich mit ${last > 1 ? `${fmtDayMonthShort(r.prevFrom)} – ${fmtDayMonthShort(new Date(r.prevFrom.getFullYear(), r.prevFrom.getMonth(), last))}` : fmtDayMonthShort(r.prevFrom)}`;
+    return $t`Vergleich mit ${last > 1 ? `1.–${last}.` : '1.'} ${fmtMonthLong(r.prevFrom)}`;
   }
-  return `Vergleich mit 1. Jan. – ${fmtDayMonthShort(r.prevTo)} ${r.prevFrom.getFullYear()}`;
+  return $t`Vergleich mit ${fmtDayMonthShort(r.prevFrom)} – ${fmtDayMonthShort(r.prevTo)} ${r.prevFrom.getFullYear()}`;
 }
 
 // ---------- Kacheln ----------
@@ -102,8 +104,8 @@ function volumeHTML(kg) {
 
 function deltaHTML(cur, prev, fmt) {
   const d = cur - prev;
-  if (!d) return `<div class="st-sub">${icon('minus')}<span>gleich viel</span></div>`;
-  return `<div class="st-sub ${d > 0 ? 'up' : ''}">${icon(d > 0 ? 'arrowUp' : 'arrowDown')}<span>${esc(fmt(Math.abs(d)))} ${d > 0 ? 'mehr' : 'weniger'}</span></div>`;
+  if (!d) return `<div class="st-sub">${icon('minus')}<span>${$t('gleich viel')}</span></div>`;
+  return `<div class="st-sub ${d > 0 ? 'up' : ''}">${icon(d > 0 ? 'arrowUp' : 'arrowDown')}<span>${d > 0 ? $t`${esc(fmt(Math.abs(d)))} mehr` : $t`${esc(fmt(Math.abs(d)))} weniger`}</span></div>`;
 }
 const avgHTML = (text) => (text ? `<div class="st-sub"><span>${esc(text)}</span></div>` : '');
 
@@ -122,10 +124,10 @@ function tilesHTML(p, r, now) {
     const weeks = Math.max(1, (now - r.from) / WEEK_MS);
     const n = cur.count;
     subs = [
-      n ? avgHTML(`Ø ${fmtNum(n / weeks, 1)} pro Woche`) : '',
-      n ? avgHTML(`Ø ${fmtDuration((cur.min / n) * 60000)} pro Workout`) : '',
-      n && cur.volume ? avgHTML(`Ø ${fmtVolume(cur.volume / n)} pro Workout`) : '',
-      n ? avgHTML(`Ø ${fmtNum(cur.sets / n, 0)} pro Workout`) : '',
+      n ? avgHTML($t`Ø ${fmtNum(n / weeks, 1)} pro Woche`) : '',
+      n ? avgHTML($t`Ø ${fmtDuration((cur.min / n) * 60000)} pro Workout`) : '',
+      n && cur.volume ? avgHTML($t`Ø ${fmtVolume(cur.volume / n)} pro Workout`) : '',
+      n ? avgHTML($t`Ø ${fmtNum(cur.sets / n, 0)} pro Workout`) : '',
     ];
   } else if (r.first && r.first < r.from) {
     const prev = totals(r.prevFrom, r.prevTo);
@@ -137,10 +139,10 @@ function tilesHTML(p, r, now) {
     ];
   }
   return `<div class="grid-2">
-      ${tile('dumbbell', 'Workouts', `<span data-roll="st-n">${cur.count}</span>`, subs[0])}
-      ${tile('clock', 'Trainingszeit', timeHTML(cur.min), subs[1])}
-      ${tile('kettlebell', 'Volumen', volumeHTML(cur.volume), subs[2])}
-      ${tile('layers', 'Arbeitssätze', `<span data-roll="st-sets">${cur.sets}</span>`, subs[3])}
+      ${tile('dumbbell', $t('Workouts'), `<span data-roll="st-n">${cur.count}</span>`, subs[0])}
+      ${tile('clock', $t('Trainingszeit##Gesamt'), timeHTML(cur.min), subs[1])}
+      ${tile('kettlebell', $t('Volumen'), volumeHTML(cur.volume), subs[2])}
+      ${tile('layers', $t('Arbeitssätze'), `<span data-roll="st-sets">${cur.sets}</span>`, subs[3])}
     </div>
     ${p !== 'alle' && r.first && r.first < r.from ? `<p class="st-note">${esc(compareText(p, r, now))}</p>` : ''}`;
 }
@@ -148,7 +150,7 @@ function tilesHTML(p, r, now) {
 // ---------- Volumen-Balken ----------
 function chartData(p, now) {
   const done = db.doneSessions();
-  const note = (b) => `${b.count} ${b.count === 1 ? 'Workout' : 'Workouts'}\u2003${b.sets} ${b.sets === 1 ? 'Satz' : 'Sätze'}`;
+  const note = (b) => `${b.count} ${b.count === 1 ? $t('Workout##Anzahl') : $t('Workouts##Anzahl')}\u2003${b.sets} ${b.sets === 1 ? $t('Satz##Anzahl') : $t('Sätze##Anzahl')}`;
   if (p === 'woche' || p === 'monat') {
     const cur = startOfWeek(now);
     // Monat: bis zu 26 Wochen, aber keine leeren Wochen vor dem ersten Workout (mind. 12)
@@ -165,15 +167,15 @@ function chartData(p, now) {
     }
     const m0 = startOfMonth(now);
     return {
-      title: 'Volumen pro Woche',
-      sub: p === 'woche' ? 'Letzte 12 Wochen' : `Letzte ${n} Wochen\u2003${fmtMonthLong(now)} hervorgehoben`,
+      title: $t('Volumen pro Woche'),
+      sub: p === 'woche' ? $t('Letzte 12 Wochen') : $t`Letzte ${n} Wochen\u2003${fmtMonthLong(now)} hervorgehoben`,
       labelHl: p === 'woche',
       bars: buckets.map((b) => {
         const wk = isoWeek(b.start).week;
         const end = addDays(b.start, 6);
         return {
           label: String(wk),
-          tip: `KW ${wk}\u2003${fmtDayMonthShort(b.start)} – ${fmtDayMonthShort(end)}`,
+          tip: $t`KW ${wk}\u2003${fmtDayMonthShort(b.start)} – ${fmtDayMonthShort(end)}`,
           value: b.vol / 1000,
           hl: p === 'woche' ? b.start.getTime() === cur.getTime() : end >= m0,
           note: note(b),
@@ -200,8 +202,8 @@ function chartData(p, now) {
     months[i].vol += sessionVolume(s); months[i].count++; months[i].sets += sessionWorkSets(s);
   }
   return {
-    title: 'Volumen pro Monat',
-    sub: p === 'jahr' ? String(now.getFullYear()) : `Seit ${fmtMonthYear(start)}`,
+    title: $t('Volumen pro Monat'),
+    sub: p === 'jahr' ? String(now.getFullYear()) : $t`Seit ${fmtMonthYear(start)}`,
     labelHl: true,
     bars: months.map((b) => ({
       label: fmtMonthShort(b.start),
@@ -218,18 +220,18 @@ function balanceHTML(now) {
   const res = analyzeBalance({ weeks: 4, now, trends: false });
   const head = (sub) => `<div class="bal-head">
       <span class="icon-disc">${icon('balance')}</span>
-      <span class="grow"><span class="card-title">Muskelbalance</span><span class="card-sub">${esc(sub)}</span></span>
+      <span class="grow"><span class="card-title">${$t('Muskelbalance')}</span><span class="card-sub">${esc(sub)}</span></span>
       ${icon('chevronRight', 'chev')}
     </div>`;
   if (!res.enough) {
-    return `<a class="card card-tap bal-card" href="#/muskelbalance" data-zoom="balance">${head('Welche Muskeln kommen zu kurz?')}<p class="bal-wait">${esc(waitText(res))}</p></a>`;
+    return `<a class="card card-tap bal-card" href="#/muskelbalance" data-zoom="balance">${head($t('Welche Muskeln kommen zu kurz?'))}<p class="bal-wait">${esc(waitText(res))}</p></a>`;
   }
   const ms = res.muscles.slice().sort(byNeed);
   const finds = topFindings(res, 3);
   return `<a class="card card-tap bal-card" href="#/muskelbalance" data-zoom="balance">
-    ${head('Letzte 4 Wochen\u2003Ø Sätze pro Woche')}
+    ${head($t('Letzte 4 Wochen\u2003Ø Sätze pro Woche'))}
     ${stripHTML(ms)}
-    ${finds.length ? `<ul class="bal-find">${finds.map(findingHTML).join('')}</ul>` : '<p class="bal-wait">Gut verteilt – kein Muskel kommt zu kurz.</p>'}
+    ${finds.length ? `<ul class="bal-find">${finds.map(findingHTML).join('')}</ul>` : '<p class="bal-wait">' + $t('Gut verteilt – kein Muskel kommt zu kurz.') + '</p>'}
   </a>`;
 }
 
@@ -252,7 +254,7 @@ function exerciseRows(r) {
   return [...per.entries()]
     .map(([id, v]) => ({ ex: db.exercise(id), ...v }))
     .filter((x) => x.ex)
-    .sort((a, b) => b.sets - a.sets || a.ex.name.localeCompare(b.ex.name, 'de'));
+    .sort((a, b) => b.sets - a.sets || a.ex.name.localeCompare(b.ex.name));
 }
 
 /**
@@ -282,28 +284,28 @@ function exRow({ ex, sets, sessions }, from) {
   const trend = t == null ? '' : `<span class="trend ${t.value > 0 ? 'up' : 'down'}">${esc(t.text)}</span>`;
   return `<a class="row st-ex" href="#/uebung/${esc(ex.id)}">
     <span class="grow"><span class="row-title">${esc(ex.name)}</span>
-      <span class="row-sub">${sets}&nbsp;${sets === 1 ? 'Satz' : 'Sätze'}\u2003${sessions}&nbsp;${sessions === 1 ? 'Einheit' : 'Einheiten'}</span></span>
+      <span class="row-sub">${sets}&nbsp;${sets === 1 ? $t('Satz##Anzahl') : $t('Sätze##Anzahl')}\u2003${sessions}&nbsp;${sessions === 1 ? $t('Einheit##Anzahl') : $t('Einheiten##Anzahl')}</span></span>
     <span class="st-ex-r">${sparkline(values)}${trend}</span>${icon('chevronRight', 'chev')}
   </a>`;
 }
 
 function exercisesHTML(r) {
   const rows = exerciseRows(r);
-  const head = `<h2 class="section-title">Übungen <span class="count">${rows.length}</span></h2>`;
+  const head = `<h2 class="section-title">${$t('Übungen')} <span class="count">${rows.length}</span></h2>`;
   if (!rows.length) {
-    return `${head}<div class="card empty">${sloth('sleep', { cls: 'sloth-empty' })}<strong>Keine Workouts</strong>In diesem Zeitraum wurde noch nicht trainiert.</div>`;
+    return `${head}<div class="card empty">${sloth('sleep', { cls: 'sloth-empty' })}<strong>${$t('Keine Workouts')}</strong>${$t('In diesem Zeitraum wurde noch nicht trainiert.')}</div>`;
   }
   // „Alle anzeigen“ erst, wenn sich das Aufklappen lohnt (mehr als 2 versteckte Uebungen)
   const unit = db.state.settings.trendUnit === 'kg' ? 'kg' : 'pct';
   const shown = showAllEx || rows.length <= EX_LIMIT + 2 ? rows : rows.slice(0, EX_LIMIT);
   return `<div class="st-ex-head">${head}
-      <div class="seg sm" role="tablist" aria-label="Steigerung der Kraftübungen anzeigen in">
-        ${[['pct', '%', 'Prozent'], ['kg', wu(), wu()]].map(([k, l, name]) => `<button type="button" data-trend-unit="${k}" class="${k === unit ? 'on' : ''}" role="tab" aria-selected="${k === unit}" aria-label="${name}">${l}</button>`).join('')}
+      <div class="seg sm" role="tablist" aria-label="${$t('Steigerung der Kraftübungen anzeigen in')}">
+        ${[['pct', '%', $t('Prozent')], ['kg', wu(), wu()]].map(([k, l, name]) => `<button type="button" data-trend-unit="${k}" class="${k === unit ? 'on' : ''}" role="tab" aria-selected="${k === unit}" aria-label="${name}">${l}</button>`).join('')}
       </div></div>
     <div class="list">${shown.map((x) => exRow(x, r.from)).join('')}
-      ${rows.length > shown.length ? `<button class="row st-more" type="button" data-more-ex>Alle ${rows.length} Übungen anzeigen</button>` : ''}
+      ${rows.length > shown.length ? `<button class="row st-more" type="button" data-more-ex>${$t`Alle ${rows.length} Übungen anzeigen`}</button>` : ''}
     </div>
-    <p class="st-foot">Linie und Steigerung passen zum gewählten Zeitraum und beginnen bei der letzten Einheit davor. Kraftübungen: e1RM, Plyometrie: höchstes Gewicht, immer in ${wu()}.</p>`;
+    <p class="st-foot">${$t`Linie und Steigerung passen zum gewählten Zeitraum und beginnen bei der letzten Einheit davor. Kraftübungen: e1RM, Plyometrie: höchstes Gewicht, immer in ${wu()}.`}</p>`;
 }
 
 // ---------- Seite ----------
@@ -319,8 +321,8 @@ export function render(root, params = {}, { isBack } = {}) {
     if (chart) { chart.destroy(); chart = null; }
     // Kacheln: Beim Wechsel des Zeitraums rollen die Zahlen auf die neuen Werte (lib/roll.js)
     rollSwap(root, () => { root.innerHTML = `
-      ${pageHead({ title: 'Statistik' })}
-      <div class="seg" role="tablist" aria-label="Zeitraum">
+      ${pageHead({ title: $t('Statistik') })}
+      <div class="seg" role="tablist" aria-label="${$t('Zeitraum')}">
         ${PERIODS.map(([k, l]) => `<button type="button" data-period="${k}" class="${k === period ? 'on' : ''}" role="tab" aria-selected="${k === period}">${l}</button>`).join('')}
       </div>
       <p class="st-period">${esc(periodLabel(period, r, now))}</p>
@@ -344,7 +346,7 @@ export function render(root, params = {}, { isBack } = {}) {
       yFormat: (v, dec) => (v === 0 ? '0' : `${fmtNum(v, dec ?? 1, dec ?? 0)} ${big}`),
       valueFormat: (v) => fmtVolume(fromW(v) * 1000),
       hlFormat: (v) => (v >= 1 ? `${fmtNum(v, 1)} ${big}` : `${fmtInt(v * 1000)} ${wu()}`),
-      empty: 'Noch kein Volumen in diesem Zeitraum',
+      empty: $t('Noch kein Volumen in diesem Zeitraum'),
       label: cd.title,
       ...(grow === true ? { animate: true } : {}),
     });

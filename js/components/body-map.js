@@ -3,6 +3,7 @@
 // weiblich; welcher Koerper erscheint, bestimmt settings.sex (Einstellungen › Geschlecht). Alle Ansichten
 // zeichnen ihre Figuren hier, darum wechselt er ueberall zugleich.
 
+import { $t } from '../lib/i18n.js';
 import { MUSCLE, TARGETS } from '../data/muscles.js';
 import { MALE, FEMALE } from '../data/body-shapes.js';
 import { state } from '../db.js';
@@ -47,7 +48,7 @@ function prepare(shapes) {
   };
 }
 const BODIES = { m: prepare(MALE), w: prepare(FEMALE) };
-const LABEL = { front: 'Vorne', back: 'Hinten' };
+const LABEL = { front: $t('Vorne'), back: $t('Hinten') };
 /** Muskeln, die man in einer Ansicht ('front', 'back') sieht */
 export const musclesIn = (view) => new Set(BODIES[bodySex()][view].muscles.map((m) => m.id));
 /** Gewaehlter Koerper: 'm' (Vorgabe) oder 'w' */
@@ -92,7 +93,7 @@ export function figureSVG(view, classes = {}, { hit = false, sex = bodySex() } =
   ensureDefs();
   const { outline, [view]: v } = BODIES[sex];
   const paths = (m, cls = '') => m.paths.map((p) => `<path${cls ? ` class="${cls}"` : ''} d="${p}"/>`).join('');
-  return `<svg class="body-fig" data-view="${view}" viewBox="26 6 148 426" role="img" aria-label="Körper ${LABEL[view].toLowerCase()}">
+  return `<svg class="body-fig" data-view="${view}" viewBox="26 6 148 426" role="img" aria-label="${$t`Körper ${LABEL[view]}`}">
     <ellipse class="floor" cx="100" cy="428.6" rx="38" ry="3.4"/>
     <path class="silhouette" d="${outline}"/>
     ${hit ? `<g class="hits">${v.muscles.map((m) => `<g class="hit" data-muscle="${m.id}">${paths(m)}</g>`).join('')}</g>` : ''}
@@ -193,17 +194,17 @@ function scaleLegend(label, items) {
   </div>`;
 }
 export function legendWeek() {
-  return scaleLegend('Legende: Sätze pro Woche', [['', '0'], ['l1', '1–5'], ['l2', '6–10'], ['l3', '11–15'], ['l4', '16+']]);
+  return scaleLegend($t('Legende: Sätze pro Woche'), [['', '0'], ['l1', '1–5'], ['l2', '6–10'], ['l3', '11–15'], ['l4', '16+']]);
 }
 export function legendRecovery() {
-  return scaleLegend('Legende: Erholung', [['fresh', 'Erholt'], ['almost', 'Fast erholt'], ['tired', 'Ermüdet']]);
+  return scaleLegend($t('Legende: Erholung'), [['fresh', $t('Erholt')], ['almost', $t('Fast erholt')], ['tired', $t('Ermüdet')]]);
 }
 /** Mit den Saetzen pro Woche der grossen Muskeln (TARGETS.std). Im Plan heisst Rot auch: zu wenig Erholung */
 export function legendBalance() {
   const t = TARGETS.std;
-  return scaleLegend('Legende: Muskelbalance, Sätze pro Woche', [['b-low', 'Wenig', `0–${t.min - 1}`], ['b-mid', 'Solide', `${t.min}–${t.from - 1}`],
-    ['b-ok', 'Ziel', `${t.from}–${t.to}`], ['b-much', 'Viel', `${t.to + 1}–${t.over - 1}`], ['b-high', 'Überlastet', `${t.over}+`]]);
+  return scaleLegend($t('Legende: Muskelbalance, Sätze pro Woche'), [['b-low', $t('Wenig'), `0–${t.min - 1}`], ['b-mid', $t('Solide'), `${t.min}–${t.from - 1}`],
+    ['b-ok', $t('Ziel'), `${t.from}–${t.to}`], ['b-much', $t('Viel'), `${t.to + 1}–${t.over - 1}`], ['b-high', $t('Überlastet'), `${t.over}+`]]);
 }
 export function legendSelect() {
-  return `<div class="legend"><span class="pill"><i class="sw pri"></i>Hauptmuskel</span><span class="pill"><i class="sw sec"></i>Nebenmuskel</span></div>`;
+  return `<div class="legend"><span class="pill"><i class="sw pri"></i>${$t('Hauptmuskel')}</span><span class="pill"><i class="sw sec"></i>${$t('Nebenmuskel')}</span></div>`;
 }

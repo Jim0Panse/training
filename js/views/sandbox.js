@@ -12,6 +12,7 @@
 // (STARTS). „Nur Umfrage“ und „Nur Rundgang“ laufen mit den Testdaten, die gerade da sind.
 // Dazu die Jahreszeit des Faultiers (gilt nur hier). Verlassen loescht alle Testdaten und laedt die echten.
 
+import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { topbar } from '../components/header.js';
 import { sloth, SEASONS, setSeasonOverride } from '../components/sloth.js';
@@ -95,8 +96,8 @@ async function presetBusy() {
   // Badminton Di und Do, meistens hingegangen; dazu ein Turnier in elf Tagen
   const p = SPORT_PRESETS.find((x) => x.id === 'badminton') || SPORT_PRESETS[0];
   const schedule = [
-    { id: uid(), day: 1, start: '19:00', end: '21:00', name: 'Vereinstraining' },
-    { id: uid(), day: 3, start: '19:30', end: '21:30', name: 'Freies Spielen' },
+    { id: uid(), day: 1, start: '19:00', end: '21:00', name: $t('Vereinstraining') },
+    { id: uid(), day: 3, start: '19:30', end: '21:30', name: $t('Freies Spielen') },
   ];
   const now = new Date(), log = [];
   for (let d = addDays(startOfDay(now), -84); d < now; d = addDays(d, 1)) {
@@ -104,7 +105,7 @@ async function presetBusy() {
     if (!s || at(d, 21, 30) > now) continue;
     log.push({ id: uid(), date: dateKey(d), start: s.start, min: 120, status: Math.random() < 0.85 ? 'done' : 'skipped', slotId: s.id });
   }
-  const event = { id: uid(), kind: 'turnier', name: 'Bezirksrangliste', place: 'Sporthalle Nord', date: dateKey(addDays(startOfDay(now), 11)), days: 1, start: '09:00', end: '17:00', week: true };
+  const event = { id: uid(), kind: 'turnier', name: $t('Bezirksrangliste'), place: $t('Sporthalle Nord'), date: dateKey(addDays(startOfDay(now), 11)), days: 1, start: '09:00', end: '17:00', week: true };
   await db.saveSettings({ sport: { ...sportFromPreset(p), schedule }, sportLog: log, sportEvents: [event] });
 }
 
@@ -192,17 +193,17 @@ async function startCheer() {
 }
 
 const STARTS = [
-  { id: 'all', icon: 'phone', title: 'Kompletter erster Start', sub: 'Leere App, erst die Umfrage, dann der Rundgang', run: startAll },
-  { id: 'survey', icon: 'list', title: 'Nur Umfrage', sub: 'Mit den jetzigen Testdaten', run: startSurvey },
-  { id: 'tour', icon: 'play', title: 'Nur Rundgang', sub: 'Mit den jetzigen Testdaten', run: () => { startTour(); } },
-  { id: 'first', icon: 'dumbbell', title: 'Erstes Workout', sub: 'Läuft schon, nur noch ein Satz ist offen', run: async () => { await presetLast(1); navigate('#/workout'); } },
-  { id: 'cheer', icon: 'trophy', title: 'Feier des ersten Workouts', sub: 'Sofort ansehen, ohne ein Workout zu beenden', run: startCheer },
+  { id: 'all', icon: 'phone', title: $t('Kompletter erster Start'), sub: $t('Leere App, erst die Umfrage, dann der Rundgang'), run: startAll },
+  { id: 'survey', icon: 'list', title: $t('Nur Umfrage'), sub: $t('Mit den jetzigen Testdaten'), run: startSurvey },
+  { id: 'tour', icon: 'play', title: $t('Nur Rundgang'), sub: $t('Mit den jetzigen Testdaten'), run: () => { startTour(); } },
+  { id: 'first', icon: 'dumbbell', title: $t('Erstes Workout'), sub: $t('Läuft schon, nur noch ein Satz ist offen'), run: async () => { await presetLast(1); navigate('#/workout'); } },
+  { id: 'cheer', icon: 'trophy', title: $t('Feier des ersten Workouts'), sub: $t('Sofort ansehen, ohne ein Workout zu beenden'), run: startCheer },
 ];
 
 const PRESETS = [
-  { id: 'busy', icon: 'chart', title: 'Viel trainiert', sub: '12 Wochen Workouts, Gewicht und Badminton, ein Turnier in elf Tagen', run: presetBusy },
-  { id: 'last', icon: 'flame', title: 'Letztes Workout der Woche', sub: 'Das heutige Workout läuft, nur noch ein Satz ist offen', run: () => presetLast(milestone), milestone: true },
-  { id: 'fresh', icon: 'grid', title: 'Wie neu installiert', sub: 'Nur die vorgespeicherten Übungen und Workouts', run: presetFresh },
+  { id: 'busy', icon: 'chart', title: $t('Viel trainiert'), sub: $t('12 Wochen Workouts, Gewicht und Badminton, ein Turnier in elf Tagen'), run: presetBusy },
+  { id: 'last', icon: 'flame', title: $t('Letztes Workout der Woche'), sub: $t('Das heutige Workout läuft, nur noch ein Satz ist offen'), run: () => presetLast(milestone), milestone: true },
+  { id: 'fresh', icon: 'grid', title: $t('Wie neu installiert'), sub: $t('Nur die vorgespeicherten Übungen und Workouts'), run: presetFresh },
 ];
 
 
@@ -212,37 +213,37 @@ function insideHTML() {
   let season = '';
   try { season = localStorage.getItem(SEASON_KEY) || ''; } catch (e) { /* egal */ }
   return `
-    <p class="field-hint set-hint sb-lead">Du siehst Beispieldaten. Eine Voreinstellung ersetzt alle Testdaten.</p>
-    <h2 class="section-title">Voreinstellungen</h2>
+    <p class="field-hint set-hint sb-lead">${$t('Du siehst Beispieldaten. Eine Voreinstellung ersetzt alle Testdaten.')}</p>
+    <h2 class="section-title">${$t('Voreinstellungen')}</h2>
     <div class="list">
       ${PRESETS.map((p) => `<button class="row" type="button" data-preset="${p.id}"><span class="icon-disc sm">${icon(p.icon)}</span>
         <span class="grow"><span class="row-title">${esc(p.title)}</span><span class="row-sub">${esc(p.sub)}</span></span>${icon('chevronRight', 'chev')}</button>`).join('')}
     </div>
     <div class="card set-card mt-12">
-      <div class="set-label">Das heutige Workout wird das</div>
-      <div class="seg sm mt-8" role="tablist" aria-label="Meilenstein">
-        ${MILESTONES.map((m) => `<button type="button" data-ms="${m}" class="${m === milestone ? 'on' : ''}" role="tab" aria-selected="${m === milestone}">${m}.</button>`).join('')}
+      <div class="set-label">${$t('Das heutige Workout wird das')}</div>
+      <div class="seg sm mt-8" role="tablist" aria-label="${$t('Meilenstein')}">
+        ${MILESTONES.map((m) => `<button type="button" data-ms="${m}" class="${m === milestone ? 'on' : ''}" role="tab" aria-selected="${m === milestone}">${$t`${m}.##Nummer`}</button>`).join('')}
       </div>
-      <p class="field-hint mt-8">Gilt für „Letztes Workout der Woche“.</p>
+      <p class="field-hint mt-8">${$t('Gilt für „Letztes Workout der Woche“.')}</p>
     </div>
 
-    <h2 class="section-title">Erster Start</h2>
+    <h2 class="section-title">${$t('Erster Start')}</h2>
     <div class="list">
       ${STARTS.map((p) => `<button class="row" type="button" data-first-start="${p.id}"><span class="icon-disc sm">${icon(p.icon)}</span>
         <span class="grow"><span class="row-title">${esc(p.title)}</span><span class="row-sub">${esc(p.sub)}</span></span>${icon('chevronRight', 'chev')}</button>`).join('')}
     </div>
-    <p class="field-hint set-hint">„Kompletter erster Start“, „Erstes Workout“ und die Feier ersetzen die Testdaten.</p>
+    <p class="field-hint set-hint">${$t('„Kompletter erster Start“, „Erstes Workout“ und die Feier ersetzen die Testdaten.')}</p>
 
-    <h2 class="section-title">Faultier</h2>
+    <h2 class="section-title">${$t('Faultier')}</h2>
     <div class="card set-card">
-      <div class="sb-season" role="group" aria-label="Jahreszeit">
+      <div class="sb-season" role="group" aria-label="${$t('Jahreszeit')}">
         ${SEASONS.map(([k, l]) => `<button type="button" data-season="${k}" class="${k === season ? 'on' : ''}" aria-pressed="${k === season}">${esc(l)}</button>`).join('')}
       </div>
       <div class="sb-sloths">${sloth('sit')}${sloth('lift', { quotes: 'motivate' })}${sloth('sleep')}</div>
     </div>
 
-    <button class="btn btn-danger mt-24" type="button" data-leave>${icon('close')}Testbereich verlassen</button>
-    <p class="field-hint center mt-8">Löscht alle Testdaten und öffnet wieder deine eigenen.</p>`;
+    <button class="btn btn-danger mt-24" type="button" data-leave>${$t`${icon('close')}Testbereich verlassen`}</button>
+    <p class="field-hint center mt-8">${$t('Löscht alle Testdaten und öffnet wieder deine eigenen.')}</p>`;
 }
 
 export function render(root) {
@@ -250,7 +251,7 @@ export function render(root) {
   root.classList.add('has-topbar');
   let busy = false;
   const draw = () => {
-    root.innerHTML = `${topbar({ title: 'Testbereich', back: '#/einstellungen' })}<h2 class="section-title">Beispieldaten</h2>${insideHTML()}`;
+    root.innerHTML = `${topbar({ title: $t('Testbereich'), back: '#/einstellungen' })}<h2 class="section-title">${$t('Beispieldaten')}</h2>${insideHTML()}`;
   };
   draw();
 
@@ -263,11 +264,11 @@ export function render(root) {
       b.classList.add('busy');
       try {
         await p.run();
-        toast(`„${p.title}“ geladen`);
+        toast($t`„${p.title}“ geladen`);
         navigate('#/start');
       } catch (err) {
         console.error(err);
-        toast('Hat nicht geklappt');
+        toast($t('Hat nicht geklappt'));
       } finally { busy = false; b.classList.remove('busy'); }
     }),
     on(root, 'click', '[data-first-start]', async (e, b) => {
@@ -277,7 +278,7 @@ export function render(root) {
       b.classList.add('busy');
       try { await p.run(); } catch (err) {
         console.error(err);
-        toast('Hat nicht geklappt');
+        toast($t('Hat nicht geklappt'));
       } finally { busy = false; b.classList.remove('busy'); }
     }),
     on(root, 'click', '[data-ms]', (e, b) => {

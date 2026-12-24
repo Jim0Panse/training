@@ -12,6 +12,7 @@
 //   Seite: eine DOM-Kopie, die beim Verlassen der Seite entsteht.
 // - Interne Links <a href="#/…"> faengt der Router ab. Nie location.hash setzen.
 
+import { $t } from './lib/i18n.js';
 import { setActiveTab } from './components/tabbar.js';
 
 const routes = [];
@@ -399,7 +400,7 @@ async function draw({ keepScroll = false, isBack = false } = {}) {
     cleanup = await m.route.view.render(viewEl, m.params, { isBack });
   } catch (e) {
     console.error(e);
-    viewEl.innerHTML = `<div class="placeholder">Diese Ansicht konnte nicht geladen werden.<br><small>${String(e && e.message || e)}</small></div>`;
+    viewEl.innerHTML = `<div class="placeholder">${$t('Diese Ansicht konnte nicht geladen werden.')}<br><small>${String(e && e.message || e)}</small></div>`;
   }
   if (my !== token) { if (typeof cleanup === 'function') cleanup(); return; }
   current = { hash, cleanup: typeof cleanup === 'function' ? cleanup : null };

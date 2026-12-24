@@ -18,6 +18,8 @@
 // slothHead(el) -> Kopfmitte auf dem Bildschirm (fuer die Sprechblase)
 // logoSVG({ maskable }) -> App-Icon (Faultier mit Hantel), Vorlage fuer icons/logo.svg
 
+import { $t } from '../lib/i18n.js';
+
 
 const C = {
   fur: '#A27B59', furD: '#835F45', furL: '#C7A27D',
@@ -87,7 +89,7 @@ const ACC = {
         <path d="M${s * 5.4} 0.2 Q${s * 7.6} -1.4 ${s * 10.6} -1.2" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1" stroke-linecap="round"/>`).join('')}`,
   },
 };
-export const SEASONS = [['', 'Nach Datum'], ['xmas', 'Dezember'], ['newyear', 'Silvester'], ['easter', 'Ostern'], ['summer', 'Sommer'], ['none', 'Ohne']];
+export const SEASONS = [['', $t('Nach Datum')], ['xmas', $t('Dezember')], ['newyear', $t('Silvester')], ['easter', $t('Ostern')], ['summer', $t('Sommer')], ['none', $t('Ohne')]];
 let seasonOverride = '';
 /** Testbereich: Jahreszeit vorgeben ('' = nach Datum, 'none' = ohne) */
 export function setSeasonOverride(v) { seasonOverride = SEASONS.some(([k]) => k === v) ? v : ''; }
@@ -306,7 +308,7 @@ export function sloth(pose = 'hang', { cls = '', quotes = pose === 'lift' ? 'rew
   const art = p.draw();
   acc = '';
   return `<svg class="sloth sloth-${pose}${cls ? ` ${cls}` : ''}" viewBox="${p.box}" role="button" tabindex="0"
-    aria-label="Faultier – antippen für einen Spruch" data-sloth="${pose}" data-quotes="${quotes}">${art}</svg>`;
+    aria-label="${$t('Faultier – antippen für einen Spruch')}" data-sloth="${pose}" data-quotes="${quotes}">${art}</svg>`;
 }
 
 /** Nur die Zeichnung einer Haltung, ohne <svg> drumherum (App-Icon, Bild zum Teilen).

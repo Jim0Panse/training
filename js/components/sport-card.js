@@ -7,15 +7,16 @@
 // - sonst: naechster Termin und wann zuletzt, ohne Knoepfe                                  (unten)
 // Nachtragen geht auf der Seite „Hauptsport“. Die ganze Karte fuehrt dorthin (geht aus der Karte auf).
 
+import { $t } from '../lib/i18n.js';
 import { sport, sportLog, cardState, logSport, removeSportEntry, restoreSportEntry, dayLabel, entryStart, entryEnd, sportIcon, occText, slotOf, eventKind, nextText } from '../lib/sport.js';
-import { fmtRelDay, fmtTime, fromKey, dateKey } from '../lib/format.js';
+import { fmtRelDay, fmtTimeSpan, fromKey, dateKey } from '../lib/format.js';
 import { on, esc, toast } from '../lib/dom.js';
 import { undoBar } from './undo.js';
 import { icon } from '../lib/icons.js';
 
 const btn = (act, label, primary, o) => `<button class="btn btn-sm ${primary ? '' : 'btn-secondary'}" type="button" data-sport="${act}" data-date="${o.date}" data-start="${o.start}" data-min="${o.min}" data-slot="${esc(o.slot ? o.slot.id : '')}">${esc(label)}</button>`;
 /** „beim Training“, „beim Spiel“ oder „beim Turnier“ */
-const atWhat = (slot) => `beim ${slot && slot.event ? eventKind(slot.event) : 'Training'}`;
+const atWhat = (slot) => (slot && slot.event ? $t`beim ${eventKind(slot.event)}` : $t('beim Training'));
 const unitName = (o) => (o.slot && (o.slot.name || '').trim()) || '';
 const cap = (t) => t[0].toUpperCase() + t.slice(1);
 
@@ -34,39 +35,39 @@ export function sportCard(now = new Date()) {
         ${headHTML(sp)}
         <div class="sport-done">
           <span class="sport-check">${icon('check')}</span>
-          <span class="grow"><strong>Heute ${atWhat(slot)}</strong><small>${name.trim() ? `${esc(name.trim())}\u2003` : ''}${esc(fmtTime(entryStart(e)))}–${esc(fmtTime(entryEnd(e)))} Uhr\u2003zählt für die Erholung</small></span>
-          <button class="btn-text btn-sm" type="button" data-sport-undo="${esc(e.id)}">Rückgängig</button>
+          <span class="grow"><strong>${$t`Heute ${atWhat(slot)}`}</strong><small>${name.trim() ? `${esc(name.trim())}\u2003` : ''}${esc(fmtTimeSpan(entryStart(e), entryEnd(e)))}\u2003${$t('zählt für die Erholung')}</small></span>
+          <button class="btn-text btn-sm" type="button" data-sport-undo="${esc(e.id)}">${$t('Rückgängig')}</button>
         </div>
       </section>` };
     }
     case 'today': {
       const n = unitName(st.occ);
-      q = n ? `Heute: ${n}` : 'Heute ist Training';
+      q = n ? $t`Heute: ${n}` : $t('Heute ist Training');
       sub = occText(st.occ);
-      actions = btn('skip', 'Heute nicht', false, st.occ) + btn('go', 'Ich gehe hin', true, st.occ);
+      actions = btn('skip', $t('Heute nicht'), false, st.occ) + btn('go', $t('Ich gehe hin'), true, st.occ);
       break;
     }
     case 'ask': {
       const n = unitName(st.occ);
-      q = `Warst du ${atWhat(st.occ.slot)}?`;
+      q = $t`Warst du ${atWhat(st.occ.slot)}?`;
       sub = `${dayLabel(st.occ.startAt, now)}${n ? `\u2003${n}` : ''}\u2003${occText(st.occ)}`;
-      actions = btn('skip', 'Nein', false, st.occ) + btn('go', 'Ja, war da', true, st.occ);
+      actions = btn('skip', $t('Nein'), false, st.occ) + btn('go', $t('Ja, war da'), true, st.occ);
       break;
     }
     default: {
       const nx = st.next, l = st.last;
       top = false;
-      const last = l ? `zuletzt ${fmtRelDay(fromKey(l.date), now)}` : '';
+      const last = l ? $t`zuletzt ${fmtRelDay(fromKey(l.date), now)}` : '';
       if (nx) {
         const n = unitName(nx);
         q = `${cap(nextText(nx.slot.event))}: ${dayLabel(nx.startAt, now)}`;
         sub = [n, occText(nx), last].filter(Boolean).join('\u2003');
       } else if ((sp.schedule || []).length) {
-        q = 'Kein Training in den nächsten Tagen';
+        q = $t('Kein Training in den nächsten Tagen');
         sub = last ? last[0].toUpperCase() + last.slice(1) : '';
       } else {
-        q = 'Noch keine Trainingszeiten';
-        sub = 'Trag sie ein, dann fragt die Startseite an Trainingstagen, ob du da warst.';
+        q = $t('Noch keine Trainingszeiten');
+        sub = $t('Trag sie ein, dann fragt die Startseite an Trainingstagen, ob du da warst.');
       }
     }
   }
@@ -78,7 +79,7 @@ export function sportCard(now = new Date()) {
 }
 
 function headHTML(sp) {
-  return `<a class="stretch-link" href="#/sport" aria-label="${esc(sp.name)}: Hauptsport ansehen"></a>
+  return `<a class="stretch-link" href="#/sport" aria-label="${$t`${esc(sp.name)}: Hauptsport ansehen`}"></a>
   <div class="sport-head">
     <span class="icon-disc sport sm">${icon(sportIcon(sp))}</span>
     <span class="grow">${esc(sp.name)}</span>${icon('chevronRight', 'chev')}
@@ -96,16 +97,16 @@ export function bindSportCard(root) {
       const entry = { date: b.dataset.date, start: b.dataset.start, min: Number(b.dataset.min), slotId: b.dataset.slot || null };
       if (act === 'go') {
         await logSport(entry);
-        toast(entry.date === dateKey(now) && entryStart(entry) > now ? 'Eingetragen – viel Spaß!' : `${sp.name} eingetragen`);
+        toast(entry.date === dateKey(now) && entryStart(entry) > now ? $t('Eingetragen – viel Spaß!') : $t`${sp.name} eingetragen`);
       } else if (act === 'skip') {
         await logSport({ ...entry, status: 'skipped' });
-        toast('Okay, nicht eingetragen');
+        toast($t('Okay, nicht eingetragen'));
       }
     }),
     on(root, 'click', '[data-sport-undo]', async (e, b) => {
       const old = sportLog().find((x) => x.id === b.dataset.sportUndo);
       await removeSportEntry(b.dataset.sportUndo);
-      if (old) undoBar('Eintrag entfernt', () => restoreSportEntry(old));
+      if (old) undoBar($t('Eintrag entfernt'), () => restoreSportEntry(old));
     }),
   ];
   return () => offs.forEach((f) => f());

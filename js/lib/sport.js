@@ -24,14 +24,15 @@
 // Trainingsende; fuer die Wochen-Saetze nur, wenn countWeek an ist.
 // In der Muskelbalance (4 Wochen, 12 Wochen, Wochenplan) entscheidet countBalance (sportInBalance).
 
+import { $t } from './i18n.js';
 import * as db from '../db.js';
-import { dateKey, fromKey, addDays, startOfDay, dayDiff } from './format.js';
+import { dateKey, fromKey, addDays, startOfDay, dayDiff, fmtSpan } from './format.js';
 import { uid, clamp } from './dom.js';
 import { SPORT_PRESETS, sportFromPreset } from '../data/sports.js';
 
-export const WEEKDAYS = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
-export const WEEKDAYS_SHORT = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
-export const INTENSITY = [['locker', 'Locker'], ['mittel', 'Mittel'], ['intensiv', 'Intensiv']];
+export const WEEKDAYS = [$t('Montag'), $t('Dienstag'), $t('Mittwoch'), $t('Donnerstag'), $t('Freitag'), $t('Samstag'), $t('Sonntag')];
+export const WEEKDAYS_SHORT = [$t('Mo'), $t('Di'), $t('Mi'), $t('Do'), $t('Fr'), $t('Sa'), $t('So')];
+export const INTENSITY = [['locker', $t('Locker')], ['mittel', $t('Mittel')], ['intensiv', $t('Intensiv')]];
 const BASE = { locker: 2, mittel: 3, intensiv: 4 }; // gleichwertige Saetze fuer Hauptmuskeln bei 90 min
 export const DEFAULT_MIN = 90;
 const ASK_DAYS = 2; // so viele Tage zurueck fragt die Start-Karte nach einem verpassten Eintrag
@@ -92,9 +93,9 @@ export const intensityLabel = (v) => (INTENSITY.find(([k]) => k === v) || INTENS
 // Wie die grosse Art heisst, haengt vom Sport ab (data/sports.js, events): Turnier, Wettkampf oder Rennen.
 // Laeufer und Schwimmer kennen keine Spiele, dort gibt es nur die grosse Art.
 const BIG = {
-  turnier: { one: 'Turnier', many: 'Turniere', week: 'Turnierwoche', weeks: 'Turnierwochen' },
-  wettkampf: { one: 'Wettkampf', many: 'Wettkämpfe', week: 'Wettkampfwoche', weeks: 'Wettkampfwochen', m: true },
-  rennen: { one: 'Rennen', many: 'Rennen', week: 'Rennwoche', weeks: 'Rennwochen' },
+  turnier: { one: $t('Turnier'), many: $t('Turniere'), week: $t('Turnierwoche'), weeks: $t('Turnierwochen') },
+  wettkampf: { one: $t('Wettkampf'), many: $t('Wettkämpfe'), week: $t('Wettkampfwoche'), weeks: $t('Wettkampfwochen'), m: true },
+  rennen: { one: $t('Rennen'), many: $t('Rennen##Mehrzahl'), week: $t('Rennwoche'), weeks: $t('Rennwochen') },
 };
 /**
  * Bezeichnungen der Termine fuer den Sport: title (Abschnitt im Wochenplan), add (Knopf), kinds (Arten zur
@@ -106,19 +107,19 @@ export function eventWords(sp = sport()) {
   const term = (p && p.events) || null;
   const big = BIG[term] || BIG.turnier;
   const games = !term || term === 'spiel' || term === 'turnier'; // gibt es Spiele?
-  const title = term === 'spiel' ? 'Spiele' : term ? big.many : 'Spiele und Turniere';
-  const one = term === 'spiel' ? 'Spiel' : term ? big.one : 'Spiel oder Turnier';
+  const title = term === 'spiel' ? $t('Spiele') : term ? big.many : $t('Spiele und Turniere');
+  const one = term === 'spiel' ? $t('Spiel') : term ? big.one : $t('Spiel oder Turnier');
   return {
-    title, one, add: `${one} eintragen`, big: big.one, bigM: !!big.m, week: big.week, weeks: big.weeks,
+    title, one, add: $t`${one} eintragen`, big: big.one, bigM: !!big.m, week: big.week, weeks: big.weeks,
     kinds: games ? ['spiel', 'turnier'] : ['turnier'],
     first: term === 'spiel' ? 'spiel' : 'turnier',
   };
 }
-export const EVENT_KIND = { spiel: 'Spiel', turnier: 'Turnier' };
+export const EVENT_KIND = { spiel: $t('Spiel'), turnier: $t('Turnier') };
 /** „Spiel“ oder die grosse Art des Sports („Turnier“, „Wettkampf“, „Rennen“) */
 export const eventKind = (e) => (e && e.kind === 'spiel' ? EVENT_KIND.spiel : eventWords().big);
 /** „nächstes Training“, „nächstes Spiel“, „nächster Wettkampf“ (e: Termin oder null fuer ein Training) */
-export const nextText = (e) => (e && e.kind !== 'spiel' && eventWords().bigM ? `nächster ${eventKind(e)}` : `nächstes ${e ? eventKind(e) : 'Training'}`);
+export const nextText = (e) => (e && e.kind !== 'spiel' && eventWords().bigM ? $t`nächster ${eventKind(e)}` : $t`nächstes ${e ? eventKind(e) : $t('Training##Sport')}`);
 const savedEvents = () => (Array.isArray(db.state.settings.sportEvents) ? db.state.settings.sportEvents : []);
 /** Alle Termine, der frueheste zuerst; ohne Hauptsport keine (sie bleiben aber gespeichert) */
 export function sportEvents() {
@@ -249,7 +250,7 @@ export function occurrence(date, s) {
 /** Termin kurz: „19:00–21:00 Uhr  Halle Nord“ (Ort, wenn eingetragen; Geviert-Leerzeichen dazwischen) */
 export function occText(o) {
   const place = o.slot && (o.slot.place || '').trim();
-  return `${o.start}–${o.end} Uhr${place ? `\u2003${place}` : ''}`;
+  return `${fmtSpan(o.start, o.end)}${place ? `\u2003${place}` : ''}`;
 }
 /** Name einer Einheit, sonst der Wochentag */
 export const slotTitle = (s) => ((s && (s.name || '').trim()) || WEEKDAYS[s ? s.day : 0]);
@@ -450,8 +451,8 @@ export function nowStart(now = new Date(), minus = 0) {
 /** Tag eines Termins kurz: „Heute“, „Morgen“, „Gestern“ oder der Wochentag */
 export function dayLabel(date, now = new Date()) {
   const n = dayDiff(now, date);
-  if (n === 0) return 'Heute';
-  if (n === 1) return 'Morgen';
-  if (n === -1) return 'Gestern';
+  if (n === 0) return $t('Heute##Tag');
+  if (n === 1) return $t('Morgen##Tag');
+  if (n === -1) return $t('Gestern##Tag');
   return WEEKDAYS[weekdayIdx(date)];
 }

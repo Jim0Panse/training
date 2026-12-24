@@ -1,13 +1,14 @@
 // Uebungsauswahl als Bottom-Sheet: Suche + Muskelfilter, Mehrfach- oder Einzelauswahl.
 // pickExercises({ title, multi, confirmLabel }) -> Promise<{ ids: string[], create: string|null }>
 
+import { $t } from '../lib/i18n.js';
 import { openSheet } from './sheet.js';
 import { MUSCLE_GROUPS } from '../data/muscles.js';
 import { filterExercises, exerciseMeta } from '../lib/exercise-search.js';
 import { esc, on } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 
-export function pickExercises({ title = 'Übung hinzufügen', multi = true, confirmLabel = 'Hinzufügen' } = {}) {
+export function pickExercises({ title = $t('Übung hinzufügen'), multi = true, confirmLabel = $t('Hinzufügen') } = {}) {
   return new Promise((resolve) => {
     const ui = { q: '', group: null };
     const picked = [];
@@ -15,8 +16,8 @@ export function pickExercises({ title = 'Übung hinzufügen', multi = true, conf
 
     const rows = () => {
       const list = filterExercises(ui);
-      const create = `<button class="row pick-create" data-create>${icon('plus')}<span class="grow">${ui.q.trim() ? `„${esc(ui.q.trim())}“ als neue Übung anlegen` : 'Neue Übung anlegen'}</span></button>`;
-      if (!list.length) return `<div class="empty">Keine Übung gefunden.</div><div class="list">${create}</div>`;
+      const create = `<button class="row pick-create" data-create>${icon('plus')}<span class="grow">${ui.q.trim() ? $t`„${esc(ui.q.trim())}“ als neue Übung anlegen` : $t('Neue Übung anlegen')}</span></button>`;
+      if (!list.length) return `<div class="empty">${$t('Keine Übung gefunden.')}</div><div class="list">${create}</div>`;
       return `<div class="list">${list.map((ex) => {
         const n = picked.indexOf(ex.id);
         return `<button class="row pick-row ${n >= 0 ? 'sel' : ''}" data-pick="${esc(ex.id)}" aria-pressed="${n >= 0}">
@@ -25,7 +26,7 @@ export function pickExercises({ title = 'Übung hinzufügen', multi = true, conf
         </button>`;
       }).join('')}</div><div class="list mt-12">${create}</div>`;
     };
-    const chips = () => `<button class="chip ${!ui.group ? 'on' : ''}" data-group="">Alle</button>${MUSCLE_GROUPS.map((g) => `<button class="chip ${ui.group === g.id ? 'on' : ''}" data-group="${g.id}">${esc(g.name)}</button>`).join('')}`;
+    const chips = () => `<button class="chip ${!ui.group ? 'on' : ''}" data-group="">${$t('Alle##Muskeln')}</button>${MUSCLE_GROUPS.map((g) => `<button class="chip ${ui.group === g.id ? 'on' : ''}" data-group="${g.id}">${esc(g.name)}</button>`).join('')}`;
     const footer = () => `${icon('plus')}${esc(confirmLabel)}${picked.length ? ` (${picked.length})` : ''}`;
 
     const s = openSheet({
@@ -33,7 +34,7 @@ export function pickExercises({ title = 'Übung hinzufügen', multi = true, conf
       full: true,
       cls: 'picker-sheet',
       body: `<div class="picker-top">
-          <label class="search">${icon('search')}<input class="input" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Übung suchen" aria-label="Übung suchen"></label>
+          <label class="search">${icon('search')}<input class="input" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${$t('Übung suchen')}" aria-label="${$t('Übung suchen')}"></label>
           <div class="chips-scroll picker-chips">${chips()}</div>
         </div>
         <div class="picker-list">${rows()}</div>

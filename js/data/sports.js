@@ -4,17 +4,19 @@
 // events: wie Wettkaempfe in der Sportart heissen (lib/sport.js, eventWords): 'spiel' (Mannschaftssport:
 // Spiele, dazu ab und zu ein Turnier), 'turnier', 'wettkampf' oder 'rennen' (dann ohne Spiele).
 
+import { $t } from '../lib/i18n.js';
+
 export const SPORT_PRESETS = [
-  { id: 'badminton', name: 'Badminton', icon: 'sp_badminton', intensity: 'mittel', events: 'turnier',
+  { id: 'badminton', name: $t('Badminton'), icon: 'sp_badminton', intensity: 'mittel', events: 'turnier',
     primary: ['quadrizeps', 'gesaess', 'waden'],
     secondary: ['adduktoren', 'beinbeuger', 'schulter_vorne', 'schulter_seite', 'unterarme', 'seitl_bauch'] },
   { id: 'tennis', name: 'Tennis', icon: 'sp_tennis', intensity: 'mittel', events: 'turnier',
     primary: ['quadrizeps', 'waden', 'schulter_vorne'],
     secondary: ['gesaess', 'adduktoren', 'schulter_seite', 'unterarme', 'seitl_bauch'] },
-  { id: 'tischtennis', name: 'Tischtennis', icon: 'sp_tischtennis', intensity: 'locker', events: 'spiel',
+  { id: 'tischtennis', name: $t('Tischtennis'), icon: 'sp_tischtennis', intensity: 'locker', events: 'spiel',
     primary: ['quadrizeps', 'waden'],
     secondary: ['schulter_vorne', 'unterarme', 'seitl_bauch'] },
-  { id: 'fussball', name: 'Fußball', icon: 'sp_fussball', intensity: 'intensiv', events: 'spiel',
+  { id: 'fussball', name: $t('Fußball'), icon: 'sp_fussball', intensity: 'intensiv', events: 'spiel',
     primary: ['quadrizeps', 'beinbeuger', 'waden'],
     secondary: ['gesaess', 'adduktoren', 'seitl_bauch'] },
   { id: 'basketball', name: 'Basketball', icon: 'sp_basketball', intensity: 'intensiv', events: 'spiel',
@@ -26,19 +28,19 @@ export const SPORT_PRESETS = [
   { id: 'handball', name: 'Handball', icon: 'sp_handball', intensity: 'intensiv', events: 'spiel',
     primary: ['quadrizeps', 'waden', 'schulter_vorne'],
     secondary: ['gesaess', 'beinbeuger', 'brust', 'trizeps', 'seitl_bauch'] },
-  { id: 'laufen', name: 'Laufen', icon: 'sp_laufen', intensity: 'mittel', events: 'wettkampf',
+  { id: 'laufen', name: $t('Laufen'), icon: 'sp_laufen', intensity: 'mittel', events: 'wettkampf',
     primary: ['quadrizeps', 'beinbeuger', 'waden'],
     secondary: ['gesaess'] },
-  { id: 'radfahren', name: 'Radfahren', icon: 'sp_radfahren', intensity: 'mittel', events: 'rennen',
+  { id: 'radfahren', name: $t('Radfahren'), icon: 'sp_radfahren', intensity: 'mittel', events: 'rennen',
     primary: ['quadrizeps', 'gesaess'],
     secondary: ['waden', 'beinbeuger'] },
-  { id: 'schwimmen', name: 'Schwimmen', icon: 'sp_schwimmen', intensity: 'mittel', events: 'wettkampf',
+  { id: 'schwimmen', name: $t('Schwimmen'), icon: 'sp_schwimmen', intensity: 'mittel', events: 'wettkampf',
     primary: ['latissimus', 'schulter_vorne', 'schulter_seite'],
     secondary: ['trizeps', 'brust', 'trapez', 'bauch_oben'] },
-  { id: 'klettern', name: 'Klettern', icon: 'sp_klettern', intensity: 'intensiv', events: 'wettkampf',
+  { id: 'klettern', name: $t('Klettern'), icon: 'sp_klettern', intensity: 'intensiv', events: 'wettkampf',
     primary: ['unterarme', 'latissimus', 'bizeps'],
     secondary: ['trapez', 'schulter_hinten', 'bauch_oben', 'bauch_unten'] },
-  { id: 'kampfsport', name: 'Kampfsport', icon: 'sp_kampfsport', intensity: 'intensiv', events: 'turnier',
+  { id: 'kampfsport', name: $t('Kampfsport'), icon: 'sp_kampfsport', intensity: 'intensiv', events: 'turnier',
     primary: ['schulter_vorne', 'quadrizeps', 'seitl_bauch'],
     secondary: ['brust', 'trizeps', 'gesaess', 'waden', 'bauch_oben'] },
 ];

@@ -4,15 +4,16 @@
 // Nur eine neue Datenbank beginnt mit 'survey' (db.js, seed); bestehende Installationen haben das Feld nicht.
 // Dazu settings.goals (Ziele, Schluessel aus GOALS) und settings.trackWeight (Kachel Koerpergewicht auf Start).
 
+import { $t } from './i18n.js';
 import * as db from '../db.js';
 import { templateKind } from './workout.js';
 
 export const GOALS = [
-  { id: 'muskeln', name: 'Muskeln aufbauen', icon: 'dumbbell' },
-  { id: 'kraft', name: 'Stärker werden', icon: 'trendUp' },
-  { id: 'abnehmen', name: 'Abnehmen', icon: 'scale' },
-  { id: 'fit', name: 'Fit und gesund bleiben', icon: 'body' },
-  { id: 'sport', name: 'Besser im Sport werden', icon: 'trophy' },
+  { id: 'muskeln', name: $t('Muskeln aufbauen'), icon: 'dumbbell' },
+  { id: 'kraft', name: $t('Stärker werden'), icon: 'trendUp' },
+  { id: 'abnehmen', name: $t('Abnehmen'), icon: 'scale' },
+  { id: 'fit', name: $t('Fit und gesund bleiben'), icon: 'body' },
+  { id: 'sport', name: $t('Besser im Sport werden'), icon: 'trophy' },
 ];
 
 export const setupState = () => db.state.settings.onboarding || null;

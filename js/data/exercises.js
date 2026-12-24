@@ -2,17 +2,19 @@
 // nie wieder ueberschrieben (Nutzer-Aenderungen bleiben erhalten). Neue Eintraege erreichen bestehende
 // Installationen ueber SEED_VERSION in db.js (fehlende IDs werden ergaenzt, RENAMED umbenannt).
 
-export const CATEGORIES = { kraft: 'Kraft', plyometrie: 'Plyometrie', stretching: 'Stretching', cardio: 'Cardio' };
+import { $t } from '../lib/i18n.js';
+
+export const CATEGORIES = { kraft: $t('Kraft'), plyometrie: $t('Plyometrie'), stretching: $t('Stretching'), cardio: $t('Cardio') };
 export const EQUIPMENT = {
-  langhantel: 'Langhantel', kurzhantel: 'Kurzhantel', maschine: 'Maschine',
-  kabel: 'Kabel', koerpergewicht: 'Körpergewicht', sonstiges: 'Sonstiges',
+  langhantel: $t('Langhantel'), kurzhantel: $t('Kurzhantel'), maschine: $t('Maschine'),
+  kabel: $t('Kabel'), koerpergewicht: $t('Körpergewicht##Equipment'), sonstiges: $t('Sonstiges'),
 };
 export const TRACKING = {
-  gewicht_wdh: 'Gewicht + Wdh.',
-  zusatzgewicht_wdh: 'Zusatzgewicht + Wdh.',
-  wdh: 'Nur Wiederholungen',
-  zeit: 'Zeit',
-  distanz_zeit: 'Distanz + Zeit',
+  gewicht_wdh: $t('Gewicht + Wdh.'),
+  zusatzgewicht_wdh: $t('Zusatzgewicht + Wdh.'),
+  wdh: $t('Nur Wiederholungen'),
+  zeit: $t('Zeit'),
+  distanz_zeit: $t('Distanz + Zeit'),
 };
 export const DEFAULT_INCREMENT = { langhantel: 2.5, kurzhantel: 2, maschine: 2.5, kabel: 2.5, koerpergewicht: 2.5, sonstiges: 2.5 };
 

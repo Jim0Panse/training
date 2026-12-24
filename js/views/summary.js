@@ -7,6 +7,7 @@
 // Der Pfeil oben links oeffnet das Workout wieder (lib/workout.js, reopenWorkout), solange kein anderes laeuft.
 // „Teilen“ macht daraus ein Bild (components/share-sheet.js).
 
+import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { bodyMapHTML } from '../components/body-map.js';
 import { sloth } from '../components/sloth.js';
@@ -16,7 +17,7 @@ import { sessionVolume, sessionWorkSets, sessionDuration, sessionRecords, setLab
 import { sessionMuscleSets } from '../lib/muscle-load.js';
 import { canReopen, reopenWorkout, IDLE_MS } from '../lib/workout.js';
 import { countUp } from '../lib/roll.js';
-import { fmtDuration, fmtVolume, fmtInt, fmtKg, fmtW, fmtNum, wu, fmtPct, fmtDateShort, fmtTime, fmtDayMonthShort } from '../lib/format.js';
+import { fmtDuration, fmtVolume, fmtInt, fmtKg, fmtW, fmtNum, wu, fmtPct, PCT, fmtDateShort, fmtTimeOf, fmtDayMonthShort } from '../lib/format.js';
 import { esc, on, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
@@ -27,7 +28,7 @@ export function recordValue(r, ex) {
     case 'weight': return `${ex && ex.tracking === 'zusatzgewicht_wdh' ? '+' : ''}${fmtKg(r.value)} ${wu()}`;
     case 'e1rm': return `${fmtW(r.value, 1)} ${wu()}`;
     case 'volume': return `${fmtW(r.value, 0)} ${wu()}`;
-    case 'reps': return r.kg != null && r.kg > 0 ? `${fmtInt(r.value)} Wdh. bei ${fmtKg(r.kg)} ${wu()}` : `${fmtInt(r.value)} Wdh.`;
+    case 'reps': return r.kg != null && r.kg > 0 ? $t`${fmtInt(r.value)} Wdh. bei ${fmtKg(r.kg)} ${wu()}` : $t`${fmtInt(r.value)} Wdh.`;
     case 'seconds': return fmtSec(r.value);
     case 'km': return `${fmtNum(r.value, 2)} km`;
     default: return fmtNum(r.value, 1);
@@ -36,8 +37,8 @@ export function recordValue(r, ex) {
 export function recordPrev(r, ex) {
   if (r.prev == null) return '';
   const prev = { ...r, value: r.prev };
-  if (r.type === 'reps') return `vorher ${fmtInt(r.prev)} Wdh.`;
-  return `vorher ${recordValue(prev, ex)}`;
+  if (r.type === 'reps') return $t`vorher ${fmtInt(r.prev)} Wdh.`;
+  return $t`vorher ${recordValue(prev, ex)}`;
 }
 
 /** Einstufung fuer die Mini-Figur (Saetze in einer Einheit) */
@@ -72,8 +73,8 @@ export function render(root, { id }) {
   root.classList.add('has-topbar');
   const s = db.session(id);
   if (!s) {
-    root.innerHTML = `<header class="topbar"><span></span><h1 class="topbar-title">Zusammenfassung</h1><span></span></header>
-      <div class="empty"><strong>Workout nicht gefunden</strong></div><a class="btn mt-16" href="#/start">Zur Startseite</a>`;
+    root.innerHTML = `<header class="topbar"><span></span><h1 class="topbar-title">${$t('Zusammenfassung')}</h1><span></span></header>
+      <div class="empty"><strong>${$t('Workout nicht gefunden')}</strong></div><a class="btn mt-16" href="#/start">${$t('Zur Startseite')}</a>`;
     return;
   }
   const isFresh = fresh === s.id;
@@ -97,36 +98,36 @@ export function render(root, { id }) {
     if (prevVol > 0 && volume > 0) {
       const d = volume / prevVol - 1;
       const r = Math.round(d * 100);
-      volBadge = badge(r, r ? fmtPct(d).replace(/^[+−-]/, '') : '±0 %',
-        `${r === 0 ? 'Gleich viel Volumen' : `${Math.abs(r)} % ${r > 0 ? 'mehr' : 'weniger'} Volumen`} als beim letzten Mal (${when}: ${fmtVolume(prevVol)})`);
+      volBadge = badge(r, r ? fmtPct(d).replace(/^[+−-]/, '') : `±0${PCT}`,
+        r === 0 ? $t`Gleich viel Volumen wie beim letzten Mal (${when}: ${fmtVolume(prevVol)})` : r > 0 ? $t`${Math.abs(r)} % mehr Volumen als beim letzten Mal (${when}: ${fmtVolume(prevVol)})` : $t`${Math.abs(r)} % weniger Volumen als beim letzten Mal (${when}: ${fmtVolume(prevVol)})`);
     } else {
       const d = sets - sessionWorkSets(prev);
-      setBadge = badge(d, d ? String(Math.abs(d)) : '±0', `${d === 0 ? 'Gleich viele' : `${Math.abs(d)} ${d > 0 ? 'mehr' : 'weniger'}`} Arbeitssätze als beim letzten Mal (${when})`);
+      setBadge = badge(d, d ? String(Math.abs(d)) : '±0', d === 0 ? $t`Gleich viele Arbeitssätze wie beim letzten Mal (${when})` : d > 0 ? $t`${Math.abs(d)} mehr Arbeitssätze als beim letzten Mal (${when})` : $t`${Math.abs(d)} weniger Arbeitssätze als beim letzten Mal (${when})`);
     }
   }
 
   const milestone = milestoneOf(s);
   const reopen = canReopen(s);
-  const lastDone = s.autoEnded && s.endedAt ? fmtTime(new Date(s.endedAt)) : '';
+  const lastDone = s.autoEnded && s.endedAt ? fmtTimeOf(new Date(s.endedAt)) : '';
   root.innerHTML = `
     <header class="topbar">${reopen
-      ? `<button class="icon-btn" type="button" data-reopen aria-label="Zurück ins Workout – es läuft weiter">${icon('chevronLeft')}</button>`
-      : '<span></span>'}<h1 class="topbar-title">Zusammenfassung</h1><div class="topbar-right"></div></header>
-    ${s.autoEnded ? `<div class="info-note sum-auto mb-12">${icon('clock')}<span><strong>Vergessen zu beenden?</strong> Nach ${Math.round(IDLE_MS / 3600e3)} Stunden ohne Aktion hat das Workout beim letzten abgehakten Satz um ${esc(lastDone)} Uhr geendet.${reopen ? ' Mit dem Pfeil oben links geht es weiter.' : ''}</span></div>` : ''}
+      ? `<button class="icon-btn" type="button" data-reopen aria-label="${$t('Zurück ins Workout – es läuft weiter')}">${icon('chevronLeft')}</button>`
+      : '<span></span>'}<h1 class="topbar-title">${$t('Zusammenfassung')}</h1><div class="topbar-right"></div></header>
+    ${s.autoEnded ? `<div class="info-note sum-auto mb-12">${icon('clock')}<span><strong>${$t('Vergessen zu beenden?')}</strong> ${$t`Nach ${Math.round(IDLE_MS / 3600e3)} Stunden ohne Aktion hat das Workout beim letzten abgehakten Satz um ${esc(lastDone)} geendet.${reopen ? $t(' Mit dem Pfeil oben links geht es weiter.') : ''}`}</span></div>` : ''}
     <section class="sum-hero sum-in" style="--i:0">
       ${sloth('lift', { cls: 'sloth-hero' })}
-      <h2 class="title-lg">Workout beendet</h2>
-      <p class="subtitle">${esc(s.name)}\u2003${esc(fmtDateShort(start))}, ${esc(fmtTime(start))} Uhr</p>
+      <h2 class="title-lg">${$t('Workout beendet')}</h2>
+      <p class="subtitle">${esc(s.name)}\u2003${esc(fmtDateShort(start))}, ${esc(fmtTimeOf(start))}</p>
     </section>
-    ${milestone ? `<section class="card milestone sum-in" style="--i:1"><span class="ms-num" aria-hidden="true">${milestone}</span><strong>Dein ${milestone}. Workout</strong></section>` : ''}
-    ${isFirstWorkout(s) && sets ? `<button class="card milestone ms-first sum-in" style="--i:1" type="button" data-first><span class="ms-num" aria-hidden="true">1</span><span class="grow"><strong>Dein erstes Workout</strong><small>Was jetzt alles möglich ist</small></span>${icon('chevronRight', 'chev')}</button>` : ''}
+    ${milestone ? `<section class="card milestone sum-in" style="--i:1"><span class="ms-num" aria-hidden="true">${milestone}</span><strong>${$t`Dein ${milestone}. Workout`}</strong></section>` : ''}
+    ${isFirstWorkout(s) && sets ? `<button class="card milestone ms-first sum-in" style="--i:1" type="button" data-first><span class="ms-num" aria-hidden="true">1</span><span class="grow"><strong>${$t('Dein erstes Workout')}</strong><small>${$t('Was jetzt alles möglich ist')}</small></span>${icon('chevronRight', 'chev')}</button>` : ''}
     <div class="stat-row sum-in" style="--i:1">
-      <div class="card stat-mini"><div class="v" data-count="dur">${esc(fmtDuration(dur))}</div><div class="l">Dauer</div></div>
-      <div class="card stat-mini"><div class="v" data-count="sets">${sets}</div><div class="l">Arbeitssätze</div>${setBadge}</div>
-      <div class="card stat-mini"><div class="v" data-count="vol">${esc(fmtVolume(volume))}</div><div class="l">Volumen</div>${volBadge}</div>
+      <div class="card stat-mini"><div class="v" data-count="dur">${esc(fmtDuration(dur))}</div><div class="l">${$t('Dauer')}</div></div>
+      <div class="card stat-mini"><div class="v" data-count="sets">${sets}</div><div class="l">${$t('Arbeitssätze')}</div>${setBadge}</div>
+      <div class="card stat-mini"><div class="v" data-count="vol">${esc(fmtVolume(volume))}</div><div class="l">${$t('Volumen')}</div>${volBadge}</div>
     </div>
 
-    ${recs.length ? `<h2 class="section-title sum-in" style="--i:2">Neue Rekorde <span class="count">${recs.length}</span></h2>
+    ${recs.length ? `<h2 class="section-title sum-in" style="--i:2">${$t('Neue Rekorde')} <span class="count">${recs.length}</span></h2>
     <div class="list sum-in" style="--i:2">${recs.map((r, i) => {
       const ex = db.exercise(r.exerciseId);
       return `<div class="row rec-row" style="--r:${i}"><span class="icon-disc gold">${icon('trophy')}</span>
@@ -134,22 +135,22 @@ export function render(root, { id }) {
         <span class="row-value"><strong>${esc(recordValue(r, ex))}</strong><small>${esc(recordPrev(r, ex))}</small></span></div>`;
     }).join('')}</div>` : ''}
 
-    <h2 class="section-title sum-in" style="--i:3">Trainierte Muskeln</h2>
+    <h2 class="section-title sum-in" style="--i:3">${$t('Trainierte Muskeln')}</h2>
     <div class="card sum-in" style="--i:3">${bodyMapHTML({ classes, cls: 'small' })}</div>
 
-    <h2 class="section-title sum-in" style="--i:4">Übungen</h2>
+    <h2 class="section-title sum-in" style="--i:4">${$t('Übungen')}</h2>
     <div class="list sum-in" style="--i:4">${s.items.map((it) => {
       const ex = db.exercise(it.exerciseId);
       const done = it.sets.filter((x) => x.done);
       const work = doneWorkSets(it).length;
       return `<div class="row"><span class="grow"><span class="row-title">${esc(ex ? ex.name : '–')}</span>
-        <span class="row-sub sets-line">${done.map((x) => `${x.type === 'warmup' ? 'A: ' : ''}${esc(ex ? setLabel(x, ex) : '')}`).join('\u2003')}</span></span>
-        <span class="row-value">${work} ${work === 1 ? 'Satz' : 'Sätze'}</span></div>`;
+        <span class="row-sub sets-line">${done.map((x) => `${x.type === 'warmup' ? $t('A: ##Aufwärmsatz') : ''}${esc(ex ? setLabel(x, ex) : '')}`).join('\u2003')}</span></span>
+        <span class="row-value">${work} ${work === 1 ? $t('Satz##Anzahl') : $t('Sätze##Anzahl')}</span></div>`;
     }).join('')}</div>
     ${s.note ? `<div class="info-note mt-12">${icon('note')}<span>${esc(s.note)}</span></div>` : ''}
     <div class="sticky-actions btn-row">
-      ${sets ? `<button class="btn btn-card" type="button" data-share>${icon('share')}Teilen</button>` : ''}
-      <button class="btn" type="button" data-done>${icon('check')}Fertig</button>
+      ${sets ? `<button class="btn btn-card" type="button" data-share>${$t`${icon('share')}Teilen`}</button>` : ''}
+      <button class="btn" type="button" data-done>${$t`${icon('check')}Fertig`}</button>
     </div>`;
 
   // Frisch beendet: Abschnitte steigen nacheinander auf, Kennzahlen zaehlen hoch, danach blitzen die Rekorde
@@ -175,7 +176,7 @@ export function render(root, { id }) {
       if (reopening) return;
       reopening = true;
       if (await reopenWorkout(s)) navigate('#/workout', { replace: true, back: true });
-      else { reopening = false; toast('Es läuft schon ein anderes Workout'); }
+      else { reopening = false; toast($t('Es läuft schon ein anderes Workout')); }
     }),
   ];
   return () => {

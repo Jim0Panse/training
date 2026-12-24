@@ -6,15 +6,16 @@
 // (app.css, lens-stretch). Die Beruehrung auf dem aktiven Tab gehoert der Leiste: Das Zurueckwischen
 // vom Rand (router.js) beginnt dort nicht.
 
+import { $t } from '../lib/i18n.js';
 import { icon } from '../lib/icons.js';
 import * as db from '../db.js';
 import { navigate } from '../router.js';
 
 export const TABS = [
-  { id: 'start', label: 'Start', href: '#/start', icon: 'grid' },
-  { id: 'verlauf', label: 'Verlauf', href: '#/verlauf', icon: 'calendar' },
-  { id: 'statistik', label: 'Statistik', href: '#/statistik', icon: 'chart' },
-  { id: 'uebungen', label: 'Übungen', href: '#/uebungen', icon: 'dumbbell' },
+  { id: 'start', label: $t('Start##Tab'), href: '#/start', icon: 'grid' },
+  { id: 'verlauf', label: $t('Verlauf'), href: '#/verlauf', icon: 'calendar' },
+  { id: 'statistik', label: $t('Statistik'), href: '#/statistik', icon: 'chart' },
+  { id: 'uebungen', label: $t('Übungen'), href: '#/uebungen', icon: 'dumbbell' },
 ];
 
 const MIN_PRESS = 160; // so lange bleibt der Tab mindestens gross, auch bei einem schnellen Tipp
@@ -28,7 +29,7 @@ export function renderTabbar(nav) {
   // Test-Design „Glut“: runder Play-Knopf mittig am oberen Rand der Leiste, die dort rund ausgespart ist (CSS
   // blendet ihn sonst aus). Er liegt neben der Leiste, nicht in ihr: Sonst schnitte die Maske der Aussparung ihn
   // mit ab. Er fuehrt zur Auswahl, in der das heutige Workout oben steht; laeuft schon eines, direkt dorthin.
-  nav.insertAdjacentHTML('afterend', `<a class="tab-play" href="#/workout-auswahl" data-zoom="workout-auswahl" aria-label="Workout starten">${icon('play')}</a>`);
+  nav.insertAdjacentHTML('afterend', `<a class="tab-play" href="#/workout-auswahl" data-zoom="workout-auswahl" aria-label="${$t('Workout starten')}">${icon('play')}</a>`);
   nav.nextElementSibling.addEventListener('click', (e) => {
     if (!db.activeSession()) return;
     e.preventDefault(); e.stopPropagation();

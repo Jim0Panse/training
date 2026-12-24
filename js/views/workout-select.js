@@ -3,6 +3,7 @@
 // Nach Art gruppiert (Ober-/Unterkoerper, automatisch aus den Uebungen): kleine Ueberschrift ueber
 // jeder Gruppe, Rahmenfarbe der Karten in derselben Farbe. Auf der Karte darunter eine kurze Notiz.
 
+import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { topbar } from '../components/header.js';
 import { actionSheet, confirmSheet, openSheet } from '../components/sheet.js';
@@ -26,17 +27,17 @@ function card(t, kind, isToday) {
   // Angaben brechen nur zwischeneinander um, nie mitten in einer
   const pd = planDays(t);
   const days = pd.length === 1 ? WEEKDAYS[pd[0]] : pd.map((d) => WEEKDAYS_SHORT[d]).join(', ');
-  const sub = [days, est, last ? `zuletzt ${fmtRelDay(new Date(last.startedAt))}` : 'noch nie trainiert']
+  const sub = [days, est, last ? $t`zuletzt ${fmtRelDay(new Date(last.startedAt))}##Tag` : $t('noch nie trainiert')]
     .filter(Boolean).map((x) => `<span class="nowrap">${esc(x)}</span>`).join('\u2003');
   return `<div class="card card-tap tpl-pick ${kind ? `kind-${kind}` : ''}" data-start="${esc(t.id)}" data-zoom="tpl-${esc(t.id)}" role="button" tabindex="0">
     <div class="row-flex">
       <div class="grow">
         <div class="tpl-head">
-          <span class="card-title">${esc(t.name)}</span>${isToday ? '<span class="chip-sm chip-accent">Heute dran</span>' : ''}
+          <span class="card-title">${esc(t.name)}</span>${isToday ? '<span class="chip-sm chip-accent">' + $t('Heute dran') + '</span>' : ''}
         </div>
         <div class="card-sub">${sub}</div>
       </div>
-      <button class="icon-btn plain" data-menu="${esc(t.id)}" aria-label="Optionen für ${esc(t.name)}">${icon('more')}</button>
+      <button class="icon-btn plain" data-menu="${esc(t.id)}" aria-label="${$t`Optionen für ${esc(t.name)}`}">${icon('more')}</button>
     </div>
     ${t.cardNote ? `<p class="tpl-note">${esc(t.cardNote)}</p>` : ''}
   </div>`;
@@ -53,7 +54,7 @@ function groupsHTML() {
   // naechste geplante Workout („Als Nächstes“).
   const tp = todayPlan();
   const open = tp.open || (tp.next && tp.next.t) || null;
-  const head = tp.open ? 'Heute dran' : tp.next ? `Als Nächstes${tp.next.inDays === 1 ? ': morgen' : tp.next.inDays < 7 ? `: ${WEEKDAYS[weekdayIdx(tp.next.date)]}` : ''}` : '';
+  const head = tp.open ? $t('Heute dran') : !tp.next ? '' : tp.next.inDays === 1 ? $t('Als Nächstes: morgen') : tp.next.inDays < 7 ? $t`Als Nächstes: ${WEEKDAYS[weekdayIdx(tp.next.date)]}` : $t('Als Nächstes');
   const top = open ? groups.find((g) => g.list.includes(open)) : null;
   const rest = groups.map((g) => ({ ...g, list: g.list.filter((t) => t !== open) })).filter((g) => g.list.length);
   return (top ? `<section class="tpl-group tpl-today">
@@ -61,7 +62,7 @@ function groupsHTML() {
       <div class="stack">${card(open, top.kind, !!tp.open)}</div>
     </section>` : '')
     + rest.map((g) => `<section class="tpl-group">
-      ${named || top ? `<h2 class="kind-head ${g.kind ? `kind-${g.kind}` : ''}">${g.kind ? KIND_LABEL[g.kind] : top && !named ? 'Weitere Workouts' : 'Weitere'}</h2>` : ''}
+      ${named || top ? `<h2 class="kind-head ${g.kind ? `kind-${g.kind}` : ''}">${g.kind ? KIND_LABEL[g.kind] : top && !named ? $t('Weitere Workouts') : $t('Weitere')}</h2>` : ''}
       <div class="stack">${g.list.map((t) => card(t, g.kind, false)).join('')}</div>
     </section>`).join('');
 }
@@ -70,12 +71,12 @@ function groupsHTML() {
 function noteSheet(t) {
   return new Promise((resolve) => {
     const s = openSheet({
-      title: 'Notiz',
-      body: `<input class="input" id="card-note" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="z. B. Fokus: Beinpresse steigern" value="${esc(t.cardNote || '')}" aria-label="Notiz zu ${esc(t.name)}">
-        <p class="field-hint mt-8">Steht klein auf der Karte von „${esc(t.name)}“. Leer lassen zum Entfernen.</p>
+      title: $t('Notiz'),
+      body: `<input class="input" id="card-note" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="${$t('z. B. Fokus: Beinpresse steigern')}" value="${esc(t.cardNote || '')}" aria-label="${$t`Notiz zu ${esc(t.name)}`}">
+        <p class="field-hint mt-8">${$t`Steht klein auf der Karte von „${esc(t.name)}“. Leer lassen zum Entfernen.`}</p>
         <div class="btn-row mt-16">
-          <button class="btn btn-secondary" type="button" data-r="cancel">Abbrechen</button>
-          <button class="btn" type="button" data-r="save">Speichern</button>
+          <button class="btn btn-secondary" type="button" data-r="cancel">${$t('Abbrechen')}</button>
+          <button class="btn" type="button" data-r="save">${$t('Speichern')}</button>
         </div>`,
       onClose: (r) => resolve(typeof r === 'string' ? r : null),
     });
@@ -97,13 +98,13 @@ export function render(root) {
   const draw = () => {
     const active = db.activeSession();
     root.innerHTML = `
-      ${topbar({ title: 'Workout starten', back: '#/start', right: `<a class="icon-btn" href="#/vorlage/neu" aria-label="Neues Workout">${icon('plus')}</a>` })}
-      ${active ? `<button class="banner mb-12" data-resume>${icon(active.pausedAt ? 'pause' : 'play')}<span class="grow">${runningText(active)}\u2003<span class="num" data-clock>${fmtClock(sessionDuration(active))}</span><span class="banner-sub">${esc(active.name)}</span></span><span class="banner-action">Fortsetzen</span></button>` : ''}
+      ${topbar({ title: $t('Workout starten'), back: '#/start', right: `<a class="icon-btn" href="#/vorlage/neu" aria-label="${$t('Neues Workout')}">${icon('plus')}</a>` })}
+      ${active ? `<button class="banner mb-12" data-resume>${icon(active.pausedAt ? 'pause' : 'play')}<span class="grow">${runningText(active)}\u2003<span class="num" data-clock>${fmtClock(sessionDuration(active))}</span><span class="banner-sub">${esc(active.name)}</span></span><span class="banner-action">${$t('Fortsetzen')}</span></button>` : ''}
       ${db.state.templates.length
         ? groupsHTML()
-        : `<div class="card empty">${sloth('sleep', { cls: 'sloth-empty' })}<strong>Noch keine Workouts</strong>Lege mit + dein erstes Workout an oder starte frei.</div>`}
+        : `<div class="card empty">${sloth('sleep', { cls: 'sloth-empty' })}<strong>${$t('Noch keine Workouts')}</strong>${$t('Lege mit + dein erstes Workout an oder starte frei.')}</div>`}
       <div class="stack mt-16">
-        <button class="btn btn-secondary" data-free>${icon('bolt')}Freies Workout</button>
+        <button class="btn btn-secondary" data-free>${$t`${icon('bolt')}Freies Workout`}</button>
       </div>`;
     clearInterval(timer);
     if (active) {
@@ -122,7 +123,7 @@ export function render(root) {
     if (starting) return;
     const active = db.activeSession();
     if (active) {
-      const ok = await confirmSheet({ title: active.pausedAt ? 'Ein Workout ist noch pausiert' : 'Es läuft bereits ein Workout', message: `„${active.name}“ ist noch nicht beendet. Setze es fort oder beende es zuerst.`, confirm: 'Fortsetzen' });
+      const ok = await confirmSheet({ title: active.pausedAt ? $t('Ein Workout ist noch pausiert') : $t('Es läuft bereits ein Workout'), message: $t`„${active.name}“ ist noch nicht beendet. Setze es fort oder beende es zuerst.`, confirm: $t('Fortsetzen') });
       if (ok) toWorkout();
       return;
     }
@@ -137,20 +138,20 @@ export function render(root) {
     const v = await actionSheet({
       title: t.name,
       actions: [
-        { label: 'Ansehen', value: 'view', icon: 'list' },
-        { label: t.cardNote ? 'Notiz ändern' : 'Notiz hinzufügen', value: 'note', icon: 'note' },
-        { label: planDays(t).length ? 'Wochentage ändern' : 'Wochentage festlegen', value: 'days', icon: 'calendar' },
-        { label: 'Bearbeiten', value: 'edit', icon: 'pencil' },
-        { label: 'Duplizieren', value: 'dup', icon: 'layers' },
-        { label: 'Löschen', value: 'del', icon: 'trash', danger: true },
+        { label: $t('Ansehen'), value: 'view', icon: 'list' },
+        { label: t.cardNote ? $t('Notiz ändern') : $t('Notiz hinzufügen'), value: 'note', icon: 'note' },
+        { label: planDays(t).length ? $t('Wochentage ändern') : $t('Wochentage festlegen'), value: 'days', icon: 'calendar' },
+        { label: $t('Bearbeiten'), value: 'edit', icon: 'pencil' },
+        { label: $t('Duplizieren'), value: 'dup', icon: 'layers' },
+        { label: $t('Löschen'), value: 'del', icon: 'trash', danger: true },
       ],
     });
     if (v === 'note') {
       const txt = await noteSheet(t);
       if (txt != null && txt !== (t.cardNote || '')) {
         await db.putTemplate({ ...db.template(t.id), cardNote: txt });
-        if (txt) toast('Notiz gespeichert');
-        else undoBar('Notiz entfernt', () => { const now = db.template(t.id); return now ? db.putTemplate({ ...now, cardNote: t.cardNote }) : false; });
+        if (txt) toast($t('Notiz gespeichert'));
+        else undoBar($t('Notiz entfernt'), () => { const now = db.template(t.id); return now ? db.putTemplate({ ...now, cardNote: t.cardNote }) : false; });
       }
     }
     if (v === 'view') navigate(`#/workouts/${t.id}`);
@@ -158,16 +159,16 @@ export function render(root) {
     if (v === 'edit') navigate(`#/vorlage/${t.id}`);
     if (v === 'dup') {
       const order = Math.max(-1, ...db.state.templates.map((x) => x.order ?? 0)) + 1;
-      const copy = { ...JSON.parse(JSON.stringify(t)), id: uid(), name: `${t.name} (Kopie)`, builtIn: false, order, days: [], eventDays: [] };
+      const copy = { ...JSON.parse(JSON.stringify(t)), id: uid(), name: $t`${t.name} (Kopie)`, builtIn: false, order, days: [], eventDays: [] };
       await db.putTemplate(copy);
-      toast('Dupliziert');
+      toast($t('Dupliziert'));
     }
     if (v === 'del') {
-      const ok = await confirmSheet({ title: `„${t.name}“ löschen?`, message: 'Deine bisherigen Workouts bleiben im Verlauf erhalten.', confirm: 'Löschen', danger: true });
+      const ok = await confirmSheet({ title: $t`„${t.name}“ löschen?`, message: $t('Deine bisherigen Workouts bleiben im Verlauf erhalten.'), confirm: $t('Löschen'), danger: true });
       if (!ok) return;
       const old = db.template(t.id) || t;
       await db.deleteTemplate(t.id);
-      undoBar(`„${old.name}“ gelöscht`, () => db.putTemplate(old));
+      undoBar($t`„${old.name}“ gelöscht`, () => db.putTemplate(old));
     }
   }
 

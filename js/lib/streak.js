@@ -9,12 +9,13 @@
 // einer Woche nichts uebrig, zaehlt sie gar nicht: Die Serie waechst nicht, reisst aber auch nicht ab.
 // Die laufende Woche reisst die Serie nie, sie kann sie nur verlaengern.
 
+import { $t } from './i18n.js';
 import * as db from '../db.js';
 import { plannedSlots, hasPlan } from './plan.js';
 import { addDays, dateKey, startOfWeek, fromKey } from './format.js';
 
 const MAX_WEEKS = 520;
-export const PAUSE_WHY = { urlaub: 'Urlaub', krank: 'Krank' };
+export const PAUSE_WHY = { urlaub: $t('Urlaub'), krank: $t('Krank') };
 
 /** Alle Pausen, nach Beginn sortiert */
 export function pauses() {

@@ -20,19 +20,21 @@
 //   zwei Workouts – mehr als ~11 effektive Saetze pro Muskel und Training bringen kaum zusaetzlich
 //   (Remmert et al. 2025).
 
+import { $t } from './i18n.js';
 import * as db from '../db.js';
 import { MUSCLES, MUSCLE, muscleTarget } from '../data/muscles.js';
 import { muscleSets, doneWorkSets } from './muscle-load.js';
 import { exerciseSeries, exerciseUseCount, isWeighted } from './stats.js';
 import { templateKind } from './workout.js';
 import { doneEntries, entryMuscleSets, sportInBalance } from './sport.js';
+import { listText } from './i18n.js';
 import { startOfDay, addDays, dayDiff, dateKey, fromKey, fmtNum } from './format.js';
 import { clamp } from './dom.js';
 import { ADDED_IDS, STAND_INS } from '../data/exercises.js';
 
-export const STATUS_LABEL = { low: 'Wenig', mid: 'Solide', ok: 'Im Ziel', much: 'Viel', high: 'Überlastet' };
-export const STATUS_COUNT_LABEL = { low: 'wenig', mid: 'solide', ok: 'im Ziel', much: 'viel', high: 'überlastet' };
-export const PAIR_LABEL = { ok: 'Ausgeglichen', mild: 'Leicht unausgeglichen', strong: 'Unausgeglichen', none: 'Noch keine Sätze' };
+export const STATUS_LABEL = { low: $t('Wenig'), mid: $t('Solide'), ok: $t('Im Ziel'), much: $t('Viel'), high: $t('Überlastet') };
+export const STATUS_COUNT_LABEL = { low: $t('wenig'), mid: $t('solide'), ok: $t('im Ziel'), much: $t('viel'), high: $t('überlastet') };
+export const PAIR_LABEL = { ok: $t('Ausgeglichen'), mild: $t('Leicht unausgeglichen'), strong: $t('Unausgeglichen'), none: $t('Noch keine Sätze') };
 export const STATUS_KEYS = ['low', 'mid', 'ok', 'much', 'high'];
 const RANK = { low: 0, mid: 1, ok: 2, much: 3, high: 4 };
 
@@ -67,13 +69,13 @@ export function pattern(ex) {
 // fix: Verhaeltnis, auf das ein Vorschlag hinarbeitet. oneWay: nur ein Uebergewicht von a zaehlt
 // (mehr Zug als Druck ist in Ordnung, ebenso mehr hintere als vordere Schulter).
 const PAIRS = [
-  { id: 'pushpull', title: 'Drücken und Ziehen', a: 'Druck', b: 'Zug', ok: 1.1, mild: 1.5, fix: 1, oneWay: true,
-    hint: 'z. B. Rudern oder Face Pulls – oder entsprechend weniger Drücken' },
-  { id: 'shoulder', title: 'Schulter vorne und hinten', a: 'Vordere Schulter', b: 'Hintere Schulter', ma: 'schulter_vorne', mb: 'schulter_hinten', ok: 1.5, mild: 2, fix: 1.5, oneWay: true,
-    hint: 'z. B. Face Pulls oder Reverse Butterfly' },
-  { id: 'legs', title: 'Oberschenkel vorne und hinten', a: 'Quadrizeps', b: 'Beinbeuger', ma: 'quadrizeps', mb: 'beinbeuger', ok: 1.5, mild: 2, fix: 1.5,
-    hintA: 'z. B. Kniebeugen, Beinpresse oder Beinstrecker', hint: 'z. B. Beinbeuger-Curls oder Rumänisches Kreuzheben' },
-  { id: 'body', title: 'Ober- und Unterkörper', a: 'Oberkörper', b: 'Unterkörper', ok: 1.5, mild: 2, fix: 1.5 },
+  { id: 'pushpull', title: $t('Drücken und Ziehen'), a: $t('Druck'), b: $t('Zug'), ok: 1.1, mild: 1.5, fix: 1, oneWay: true,
+    hint: $t('z. B. Rudern oder Face Pulls – oder entsprechend weniger Drücken') },
+  { id: 'shoulder', title: $t('Schulter vorne und hinten'), a: $t('Vordere Schulter'), b: $t('Hintere Schulter'), ma: 'schulter_vorne', mb: 'schulter_hinten', ok: 1.5, mild: 2, fix: 1.5, oneWay: true,
+    hint: $t('z. B. Face Pulls oder Reverse Butterfly') },
+  { id: 'legs', title: $t('Oberschenkel vorne und hinten'), a: $t('Quadrizeps'), b: $t('Beinbeuger'), ma: 'quadrizeps', mb: 'beinbeuger', ok: 1.5, mild: 2, fix: 1.5,
+    hintA: $t('z. B. Kniebeugen, Beinpresse oder Beinstrecker'), hint: $t('z. B. Beinbeuger-Curls oder Rumänisches Kreuzheben') },
+  { id: 'body', title: $t('Ober- und Unterkörper'), a: $t('Oberkörper'), b: $t('Unterkörper'), ok: 1.5, mild: 2, fix: 1.5 },
 ];
 
 function evalPair(def, av, bv) {
@@ -94,7 +96,7 @@ function evalPair(def, av, bv) {
 
 /** Verhaeltnis als Text: „1,3 : 1“ bzw. „1 : 1,8“ */
 export function ratioText(p) {
-  if (!(p.av > 0) || !(p.bv > 0)) return p.av > 0 ? `nur ${p.a}` : p.bv > 0 ? `nur ${p.b}` : '–';
+  if (!(p.av > 0) || !(p.bv > 0)) return p.av > 0 ? $t`nur ${p.a}` : p.bv > 0 ? $t`nur ${p.b}` : '–';
   return p.av >= p.bv ? `${fmtNum(p.av / p.bv, 1)} : 1` : `1 : ${fmtNum(p.bv / p.av, 1)}`;
 }
 
@@ -142,7 +144,7 @@ function muscleTrends(exSets, now, weeks) {
 const tierRank = (m) => (m.tier === 'std' ? 0 : 1);
 /** Nach Handlungsbedarf: Status, dann grosse vor kleinen Muskeln, dann Anteil am Zielbereich */
 export const byNeed = (a, b) => RANK[a.status] - RANK[b.status] || tierRank(a) - tierRank(b)
-  || a.perWeek / a.target.from - b.perWeek / b.target.from || a.name.localeCompare(b.name, 'de');
+  || a.perWeek / a.target.from - b.perWeek / b.target.from || a.name.localeCompare(b.name);
 
 /** Passendste Uebung, um einen Muskel gezielt zu trainieren. Bei Gleichstand die Grundliste vor den vielen Varianten. */
 function bestExercise(muscleId, exSets, high) {
@@ -153,7 +155,7 @@ function bestExercise(muscleId, exSets, high) {
   return db.state.exercises
     .filter((e) => !e.archived && e.category === 'kraft' && e.primary.includes(muscleId) && !STAND_INS.has(e.id))
     .map((e) => ({ e, s: score(e) }))
-    .sort((a, b) => b.s - a.s || a.e.name.localeCompare(b.e.name, 'de'))[0]?.e || null;
+    .sort((a, b) => b.s - a.s || a.e.name.localeCompare(b.e.name))[0]?.e || null;
 }
 
 /**
@@ -174,7 +176,7 @@ function suggestFor(m, used, exSets, high) {
   };
   let pool = used.filter((x) => fits(x.t));
   if (!pool.length) pool = used.slice();
-  pool.sort((a, b) => (primaryItem(b.t) ? 1 : 0) - (primaryItem(a.t) ? 1 : 0) || b.f - a.f || a.t.name.localeCompare(b.t.name, 'de'));
+  pool.sort((a, b) => (primaryItem(b.t) ? 1 : 0) - (primaryItem(a.t) ? 1 : 0) || b.f - a.f || a.t.name.localeCompare(b.t.name));
   const pick = pool.slice(0, step >= 3 && pool.length > 1 ? 2 : 1);
   const best = bestExercise(m.id, exSets, high);
   const actions = [];
@@ -330,13 +332,13 @@ export function analyzeBalance({ weeks = 4, now = new Date(), trends = true } = 
 
 /** Warum es noch keine Auswertung gibt (fuer Karte und Detailseite) */
 export function waitText(res) {
-  if (!res.first) return 'Nach etwa 2 Wochen Training zeigt die Analyse, welche Muskeln zu kurz kommen.';
-  if (!res.sessions) return `In den letzten ${res.weeks} Wochen gab es kein Training.`;
+  if (!res.first) return $t('Nach etwa 2 Wochen Training zeigt die Analyse, welche Muskeln zu kurz kommen.');
+  if (!res.sessions) return $t`In den letzten ${res.weeks} Wochen gab es kein Training.`;
   const parts = [];
   const d = MIN_DAYS - res.days, n = MIN_SESSIONS - res.sessions;
-  if (d > 0) parts.push(`${d} ${d === 1 ? 'Tag' : 'Tage'}`);
-  if (n > 0) parts.push(`${n} ${n === 1 ? 'Workout' : 'Workouts'}`);
-  return `Noch ${parts.join(' und ')}, dann ist genug Training für eine verlässliche Auswertung da.`;
+  if (d > 0) parts.push(`${d} ${d === 1 ? $t('Tag##Anzahl') : $t('Tage##Anzahl')}`);
+  if (n > 0) parts.push(`${n} ${n === 1 ? $t('Workout##klein') : $t('Workouts##klein')}`);
+  return $t`Noch ${listText(parts)}, dann ist genug Training für eine verlässliche Auswertung da.`;
 }
 
 /**

@@ -9,6 +9,7 @@
 // Umriss = offen, freie Tage bleiben leer. Pausen
 // (Urlaub, krank) setzt das Blatt aus components/pause-sheet.js.
 
+import { $t } from '../lib/i18n.js';
 import { streak, pauseOn, pauses, PAUSE_WHY } from '../lib/streak.js';
 import { weekPlan } from '../lib/plan.js';
 import { sport, weekdayIdx, eventTitle, WEEKDAYS, WEEKDAYS_SHORT } from '../lib/sport.js';
@@ -71,8 +72,8 @@ function gaugeSVG(frac) {
     <g class="dg-off">${off}</g><g class="dg-glow" filter="url(#dg-glow)">${glow}</g>${on}</svg>`;
 }
 
-const workouts = (n) => `${n} ${n === 1 ? 'Workout' : 'Workouts'}`;
-const weeks = (n) => `${n} ${n === 1 ? 'Woche' : 'Wochen'}`;
+const workouts = (n) => `${n} ${n === 1 ? $t('Workout##klein') : $t('Workouts##klein')}`;
+const weeks = (n) => `${n} ${n === 1 ? $t('Woche##klein') : $t('Wochen##klein')}`;
 
 /** Wochenplan als Punkte: je Tag ein Punkt pro Einheit */
 export function weekDotsHTML(now = new Date()) {
@@ -87,27 +88,27 @@ export function weekDotsHTML(now = new Date()) {
       ...d.slots.map((s) => `<i class="sd gym ${s.done ? 'done' : ''}"></i>`),
       ...d.units.map((u) => (u.s.event && u.s.event.kind !== 'spiel' ? `<i class="sd-cup ${u.done ? 'done' : ''}">${icon('trophy')}</i>` : `<i class="sd sport ${u.done ? 'done' : ''}"></i>`)),
     ].join('');
-    const text = [...d.slots.map((s) => `${s.t.name}${s.done ? ', erledigt' : ''}`),
-      ...d.units.map((u) => `${u.s.event ? eventTitle(u.s.event) : (sp ? sp.name : 'Sport')}${u.done ? ', erledigt' : ''}`)].join(', ') || 'frei';
+    const text = [...d.slots.map((s) => `${s.t.name}${s.done ? $t(', erledigt') : ''}`),
+      ...d.units.map((u) => `${u.s.event ? eventTitle(u.s.event) : (sp ? sp.name : $t('Sport'))}${u.done ? $t(', erledigt') : ''}`)].join(', ') || $t('frei');
     return `<li class="sw-d ${i === today ? 'today' : ''} ${i < today ? 'past' : ''} ${paused ? 'paused' : ''}">
         <span class="sw-l" aria-hidden="true">${l}</span>
         <span class="sw-dots" aria-hidden="true">${dots}</span>
-        <span class="sr-only">${WEEKDAYS[i]}: ${esc(text)}${paused ? ', Pause' : ''}</span>
+        <span class="sr-only">${WEEKDAYS[i]}: ${esc(text)}${paused ? $t(', Pause##Serie') : ''}</span>
       </li>`;
   }).join('');
   return `<ul class="sw-week">${cells}</ul>
-    <div class="sw-legend"><span><i class="sd gym done"></i>Krafttraining</span>${sp ? `<span><i class="sd sport done"></i>${esc(sp.name)}</span>` : ''}</div>
-    <a class="sw-link" href="#/wochenplan" data-zoom="wochenplan">Wochenplan bearbeiten${icon('chevronRight')}</a>`;
+    <div class="sw-legend"><span><i class="sd gym done"></i>${$t('Krafttraining')}</span>${sp ? `<span><i class="sd sport done"></i>${esc(sp.name)}</span>` : ''}</div>
+    <a class="sw-link" href="#/wochenplan" data-zoom="wochenplan">${$t('Wochenplan bearbeiten')}${icon('chevronRight')}</a>`;
 }
 
 /** Satz zum Stand der Woche (HTML), fuer Kachel und Seite „Serie“; st aus streak() */
 export function streakHint(st) {
   const { week, count, pause } = st;
-  if (!st.on) return 'Gib deinen Workouts im Wochenplan feste Tage. Dann zählt hier, wie viele Wochen in Folge du ihn schaffst.';
-  if (pause) return `<strong>Pausiert bis ${esc(fmtDateShort(fromKey(pause.to)))}</strong> (${esc(PAUSE_WHY[pause.why] || 'Pause')}). Deine Serie wartet so lange.`;
-  if (week.ok) return `<strong>Woche geschafft.</strong> Deine Serie steht bei ${weeks(count)}.`;
-  if (week.neutral) return 'Diese Woche ist pausiert. Deine Serie bleibt stehen.';
-  return `<strong>Noch ${workouts(week.target - week.done)}</strong> diese Woche, dann wächst deine Serie auf ${weeks(count + 1)}.`;
+  if (!st.on) return $t('Gib deinen Workouts im Wochenplan feste Tage. Dann zählt hier, wie viele Wochen in Folge du ihn schaffst.');
+  if (pause) return `<strong>${$t`Pausiert bis ${esc(fmtDateShort(fromKey(pause.to)))}`}</strong> (${esc(PAUSE_WHY[pause.why] || $t('Pause##Serie'))}). ${$t('Deine Serie wartet so lange.')}`;
+  if (week.ok) return `<strong>${$t('Woche geschafft.')}</strong> ${$t`Deine Serie steht bei ${weeks(count)}.`}`;
+  if (week.neutral) return $t('Diese Woche ist pausiert. Deine Serie bleibt stehen.');
+  return `<strong>${$t`Noch ${workouts(week.target - week.done)}`}</strong>${$t` diese Woche, dann wächst deine Serie auf ${weeks(count + 1)}.`}`;
 }
 
 /** Kachel „Serie“ fuer Start */
@@ -118,17 +119,17 @@ export function streakCard(now = new Date()) {
   const frac = week.ok ? 1 : week.target ? week.done / week.target : 0;
   // Laeuft die Woche noch oder ist sie geschafft, genuegt in der Kachel „x von y Workouts“; den Satz dazu zeigt nur die Seite „Serie“
   const hint = st.on && !pause && !week.neutral ? '' : streakHint(st);
-  const label = `Serie: ${weeks(count)} in Folge. Diese Woche ${week.done} von ${workouts(week.target)}.`;
+  const label = $t`Serie: ${weeks(count)} in Folge. Diese Woche ${week.done} von ${workouts(week.target)}.`;
   const f = Math.max(0, Math.min(N, Math.round(N * frac)));
   return `<section class="card dg-card ${open ? 'plan-open' : ''} ${pause ? 'is-paused' : ''}" data-week="${dateKey(startOfWeek(now))}" data-f="${f}" data-count="${count}">
-    <a class="stretch-link" href="#/serie" data-zoom="serie" aria-label="${esc(label)} Serie öffnen"></a>
+    <a class="stretch-link" href="#/serie" data-zoom="serie" aria-label="${$t`${esc(label)} Serie öffnen`}"></a>
     <span class="dg-wrap">${gaugeSVG(frac)}
-      <span class="dg-num">${flameHTML(count, { paused: !!pause })}<span class="dg-of">${count === 1 ? 'Woche' : 'Wochen'} in Folge</span>${st.on ? `<span class="dg-prog">${week.done} von ${workouts(week.target)}</span>` : ''}</span>
+      <span class="dg-num">${flameHTML(count, { paused: !!pause })}<span class="dg-of">${$t`${count === 1 ? $t('Woche##klein') : $t('Wochen##klein')} in Folge`}</span>${st.on ? `<span class="dg-prog">${$t`${week.done} von ${workouts(week.target)}`}</span>` : ''}</span>
     </span>
     ${hint ? `<span class="dg-hint">${hint}</span>` : ''}
-    ${st.on ? `<button class="dg-toggle" type="button" data-plan-toggle aria-expanded="${open}">${open ? 'Wochenplan ausblenden' : 'Wochenplan anzeigen'}${icon('chevronDown')}</button>
+    ${st.on ? `<button class="dg-toggle" type="button" data-plan-toggle aria-expanded="${open}">${open ? $t('Wochenplan ausblenden') : $t('Wochenplan anzeigen')}${icon('chevronDown')}</button>
     <div class="dg-plan"><div class="dg-plan-in">${weekDotsHTML(now)}</div></div>`
-    : `<a class="dg-toggle" href="#/wochenplan" data-zoom="wochenplan">Wochenplan öffnen${icon('chevronRight')}</a>`}
+    : `<a class="dg-toggle" href="#/wochenplan" data-zoom="wochenplan">${$t('Wochenplan öffnen')}${icon('chevronRight')}</a>`}
   </section>`;
 }
 
@@ -139,7 +140,7 @@ export function togglePlan(btn) {
   setPlanOpen(on);
   card.classList.toggle('plan-open', on);
   btn.setAttribute('aria-expanded', String(on));
-  btn.firstChild.textContent = on ? 'Wochenplan ausblenden' : 'Wochenplan anzeigen';
+  btn.firstChild.textContent = on ? $t('Wochenplan ausblenden') : $t('Wochenplan anzeigen');
 }
 
 // ---------- Flamme mit der Zahl der Serie ----------

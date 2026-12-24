@@ -3,6 +3,7 @@
 // Das naechste Loeschen ersetzt sie: Zurueckholen laesst sich immer nur das letzte.
 // Stoert sie, wischt man sie nach unten weg; das Geloeschte bleibt dann geloescht.
 
+import { $t } from '../lib/i18n.js';
 import { el, esc, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 
@@ -73,7 +74,7 @@ export function undoBar(text, undo, { ms = SHOW_MS } = {}) {
   if (current) current.close();
   const bar = el(`<div class="undo-bar" role="status">
     <span class="undo-text">${esc(text)}</span>
-    <button class="undo-btn" type="button">${icon('undo')}Rückgängig</button>
+    <button class="undo-btn" type="button">${icon('undo')}${$t('Rückgängig')}</button>
   </div>`);
   document.body.append(bar);
   void bar.offsetWidth; // Ausgangslage festhalten, damit sie hereingleitet
@@ -99,10 +100,10 @@ export function undoBar(text, undo, { ms = SHOW_MS } = {}) {
     const a = document.activeElement; // offene Eingabe erst abschliessen, die Ansicht zeichnet gleich neu
     if (a && a.matches && a.matches('input, textarea')) a.blur();
     try {
-      if (await undo() !== false) toast('Wiederhergestellt');
+      if (await undo() !== false) toast($t('Wiederhergestellt'));
     } catch (err) {
       console.error(err);
-      toast('Wiederherstellen hat nicht geklappt');
+      toast($t('Wiederherstellen hat nicht geklappt'));
     }
   });
   current = api;

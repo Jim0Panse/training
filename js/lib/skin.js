@@ -6,12 +6,14 @@
 // <style id="accent-style"> im Kopf. Den fertigen CSS-Text merkt sich localStorage, damit boot.js ihn schon
 // vor dem ersten Zeichnen einsetzen kann.
 
+import { $t } from './i18n.js';
+
 const ACCENT_KEY = 'training-accent';
 const ACCENT_CSS_KEY = 'training-accent-css';
 export const DEFAULT_ACCENT = '#FF7A2E';
 export const ACCENTS = [
-  ['#FF7A2E', 'Orange'], ['#F5B82E', 'Gold'], ['#E5484D', 'Rot'], ['#E8559A', 'Pink'],
-  ['#8B6CEF', 'Violett'], ['#3A8DFF', 'Blau'], ['#14B8A6', 'Türkis'],
+  ['#FF7A2E', $t('Orange')], ['#F5B82E', $t('Gold')], ['#E5484D', $t('Rot')], ['#E8559A', $t('Pink')],
+  ['#8B6CEF', $t('Violett')], ['#3A8DFF', $t('Blau')], ['#14B8A6', $t('Türkis')],
 ];
 
 

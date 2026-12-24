@@ -2,6 +2,7 @@
 // sich ein Rahmen einmal um den Knopf auf; ist er voll, pulsiert der Knopf und das Startsignal
 // erklingt. Ohne Ton laeuft der Rahmen im Minutentakt. Startzeit liegt in der Session.
 
+import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { fmtStopwatch } from '../lib/format.js';
 import { flash } from '../lib/dom.js';
@@ -92,11 +93,11 @@ export function stopwatchBar(host, { session, save }) {
     b.classList.toggle('on', e != null);
     if (e == null) {
       b.removeAttribute('aria-label');
-      b.innerHTML = `${icon('timer')}<span class="sw-text grow"><span class="sw-title">Pause starten</span></span>`; // Takt und Ton stehen in den Einstellungen
+      b.innerHTML = `${icon('timer')}<span class="sw-text grow"><span class="sw-title">${$t('Pause starten')}</span></span>`; // Takt und Ton stehen in den Einstellungen
     } else {
-      b.setAttribute('aria-label', 'Pausen-Stoppuhr stoppen');
+      b.setAttribute('aria-label', $t('Pausen-Stoppuhr stoppen'));
       b.innerHTML = `<svg class="sw-frame" aria-hidden="true"><path class="sw-track"/><path class="sw-prog"/></svg>
-          ${icon('timer')}<span class="sw-label">Pause</span><span class="sw-time">${fmtStopwatch(e)}</span><span class="sw-stop">Stopp</span>`;
+          ${icon('timer')}<span class="sw-label">${$t('Pause##Satzpause')}</span><span class="sw-time">${fmtStopwatch(e)}</span><span class="sw-stop">${$t('Stopp')}</span>`;
     }
     per = 0;
     if (e != null) layoutFrame();

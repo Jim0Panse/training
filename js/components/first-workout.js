@@ -3,6 +3,7 @@
 // Werten aus der App, und der Weg zum naechsten Meilenstein. Dass sie gezeigt wurde, merkt sich
 // settings.firstCheered (ID des Workouts), damit sie nach „Zurueck ins Workout“ nicht noch einmal kommt.
 
+import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { sloth } from './sloth.js';
 import { sessionMuscleSets } from '../lib/muscle-load.js';
@@ -27,16 +28,16 @@ function unlocked(s) {
   const st = streak();
   const left = st.week.target - st.week.done;
   const list = [
-    ['repeat', 'Deine Werte sind gemerkt', `${s.templateId ? `Beim nächsten „${s.name}“` : 'Bei diesen Übungen'} stehen Gewicht und Wiederholungen von heute schon da.`],
-    ['trophy', 'Rekorde zählen ab jetzt', 'Jede Steigerung gegenüber heute bekommt einen Pokal.'],
+    ['repeat', $t('Deine Werte sind gemerkt'), s.templateId ? $t`Beim nächsten „${s.name}“ stehen Gewicht und Wiederholungen von heute schon da.` : $t('Bei diesen Übungen stehen Gewicht und Wiederholungen von heute schon da.')],
+    ['trophy', $t('Rekorde zählen ab jetzt'), $t('Jede Steigerung gegenüber heute bekommt einen Pokal.')],
   ];
-  if (muscles) list.push(['body', 'Deine Erholung läuft', `${muscles} ${muscles === 1 ? 'Muskel erholt' : 'Muskeln erholen'} sich gerade. Die Figur auf Start zeigt dir, wann sie wieder bereit sind.`]);
-  list.push(['flame', 'Deine Serie beginnt', !st.on ? 'Gib deinen Workouts im Wochenplan feste Tage, dann zählt sie deine geschafften Wochen.'
-    : st.week.ok ? 'Du hast alle Workouts dieser Woche geschafft. Die Flamme brennt!'
-      : left > 0 ? `Noch ${left} ${left === 1 ? 'Workout' : 'Workouts'} in dieser Woche, dann brennt die Flamme.`
-        : 'Schaffst du alle geplanten Workouts einer Woche, brennt die Flamme.']);
+  if (muscles) list.push(['body', $t('Deine Erholung läuft'), muscles === 1 ? $t('Ein Muskel erholt sich gerade. Die Figur auf Start zeigt dir, wann er wieder bereit ist.') : $t`${muscles} Muskeln erholen sich gerade. Die Figur auf Start zeigt dir, wann sie wieder bereit sind.`]);
+  list.push(['flame', $t('Deine Serie beginnt'), !st.on ? $t('Gib deinen Workouts im Wochenplan feste Tage, dann zählt sie deine geschafften Wochen.')
+    : st.week.ok ? $t('Du hast alle Workouts dieser Woche geschafft. Die Flamme brennt!')
+      : left > 0 ? $t`Noch ${left} ${left === 1 ? $t('Workout##klein') : $t('Workouts##klein')} in dieser Woche, dann brennt die Flamme.`
+        : $t('Schaffst du alle geplanten Workouts einer Woche, brennt die Flamme.')]);
   const bal = analyzeBalance({ weeks: 4, trends: false });
-  list.push(['chart', 'Verlauf und Statistik füllen sich', bal.enough ? 'Die Muskelbalance zeigt dir schon, welche Muskeln zu kurz kommen.' : `Als Nächstes kommt die Muskelbalance. ${waitText(bal)}`]);
+  list.push(['chart', $t('Verlauf und Statistik füllen sich'), bal.enough ? $t('Die Muskelbalance zeigt dir schon, welche Muskeln zu kurz kommen.') : $t`Als Nächstes kommt die Muskelbalance. ${waitText(bal)}`]);
   return list;
 }
 
@@ -57,18 +58,18 @@ export function cheerFirstWorkout(s) {
         <section class="fw-hero">
           <span class="fw-glow" aria-hidden="true"></span>
           ${sloth('lift', { cls: 'fw-sloth' })}
-          <h1 class="title-xl" id="fw-title" tabindex="-1">Dein erstes Workout!</h1>
-          <p class="fw-lead">${sets} ${sets === 1 ? 'Satz' : 'Sätze'}${vol > 0 ? ` und ${esc(fmtVolume(vol))} bewegt` : ' geschafft'}. Der schwerste Schritt ist gemacht.</p>
+          <h1 class="title-xl" id="fw-title" tabindex="-1">${$t('Dein erstes Workout!')}</h1>
+          <p class="fw-lead">${sets} ${sets === 1 ? $t('Satz') : $t('Sätze')} ${vol > 0 ? $t`und ${esc(fmtVolume(vol))} bewegt` : $t('geschafft##Sätze')}. ${$t('Der schwerste Schritt ist gemacht.')}</p>
         </section>
-        <h2 class="section-title">Das geht ab jetzt</h2>
+        <h2 class="section-title">${$t('Das geht ab jetzt')}</h2>
         <div class="list">${unlocked(s).map(([ic, t, x], i) => `<div class="row fw-row" style="--i:${i}"><span class="icon-disc sm">${icon(ic)}</span>
           <span class="grow"><span class="row-title">${esc(t)}</span><span class="row-sub">${esc(x)}</span></span></div>`).join('')}</div>
         <section class="card fw-next">
           <div class="fw-dots" aria-hidden="true">${Array.from({ length: NEXT }, (_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>
-          <p><strong>1 von ${NEXT}</strong> bis zu deinem ersten Meilenstein</p>
+          <p><strong>${$t`1 von ${NEXT}`}</strong> ${$t('bis zu deinem ersten Meilenstein')}</p>
         </section>
       </div>
-      <div class="fw-foot"><button class="btn" type="button" data-fw-close>Zur Zusammenfassung</button></div>
+      <div class="fw-foot"><button class="btn" type="button" data-fw-close>${$t('Zur Zusammenfassung')}</button></div>
       ${confettiHTML()}
     </div>`);
   const behind = document.getElementById('view');

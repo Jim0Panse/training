@@ -3,6 +3,7 @@
 // 10 min und die Explosivuebungen (Plyometrie) zusammen 10 min.
 // Was abgehakt ist, faellt weg; so sinkt die Restzeit mit jedem Haken.
 
+import { $t } from './i18n.js';
 import * as db from '../db.js';
 import { newSession } from './workout.js';
 
@@ -58,5 +59,5 @@ export const templateMinutes = (t) => remainingMinutes(newSession(t));
 export function fmtEstimate(min) {
   if (!(min > 0)) return '';
   const m = Math.max(1, Math.round(min));
-  return m < 60 ? `ca. ${m} min` : `ca. ${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')} h`;
+  return m < 60 ? $t`ca. ${m} min` : $t`ca. ${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')} h`;
 }

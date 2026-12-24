@@ -3,6 +3,7 @@
 // Die Vorschau ist schon das fertige PNG: So sieht man genau das, was verschickt wird, und das Teilen-Menue
 // kann direkt aus dem Tipp heraus aufgehen (iOS erlaubt davor keine Wartezeit).
 
+import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { openSheet } from './sheet.js';
 import { shareData, shareDesigns, shareAlt, shareFileName, renderShareImage } from '../lib/share-image.js';
@@ -22,14 +23,14 @@ export function openShareSheet(session) {
   const urls = [];
 
   const sheet = openSheet({
-    title: 'Workout teilen',
+    title: $t('Workout teilen'),
     cls: 'share-sheet',
     body: `
-      ${designs.length > 1 ? `<div class="seg" role="tablist" aria-label="Design">${designs.map((x, i) =>
+      ${designs.length > 1 ? `<div class="seg" role="tablist" aria-label="${$t('Design')}">${designs.map((x, i) =>
         `<button type="button" role="tab" aria-selected="${i === cur}" class="${i === cur ? 'on' : ''}" data-tab="${i}">${esc(x.label)}</button>`).join('')}</div>` : ''}
       <div class="share-track no-sheet-drag">${designs.map((x, i) =>
         `<div class="share-card share-${x.id}" data-card="${i}"><img alt="${esc(shareAlt(data, x.id))}" draggable="false" hidden></div>`).join('')}</div>
-      <button class="btn" type="button" data-share disabled>${icon(native ? 'share' : 'download')}${native ? 'Teilen' : 'Bild sichern'}</button>`,
+      <button class="btn" type="button" data-share disabled>${icon(native ? 'share' : 'download')}${native ? $t('Teilen') : $t('Bild sichern')}</button>`,
     onClose: () => { offs.forEach((f) => f()); urls.forEach((u) => URL.revokeObjectURL(u)); },
   });
   const track = sheet.body.querySelector('.share-track');
@@ -80,7 +81,7 @@ export function openShareSheet(session) {
       if (i === cur) btn.disabled = false;
     } catch (e) {
       console.error(e);
-      if (!sheet.closed) cards[i].insertAdjacentHTML('beforeend', '<p>Das Bild ließ sich nicht erstellen. Schließe das Blatt und versuche es noch einmal.</p>');
+      if (!sheet.closed) cards[i].insertAdjacentHTML('beforeend', '<p>' + $t('Das Bild ließ sich nicht erstellen. Schließe das Blatt und versuche es noch einmal.') + '</p>');
     }
   }
   (async () => {
@@ -95,7 +96,7 @@ export function openShareSheet(session) {
     if (!blob) return;
     const r = await shareFile(blob, name); // direkt aus dem Tipp heraus
     if (r.cancelled) return;
-    if (!r.shared) toast('Bild gesichert');
+    if (!r.shared) toast($t('Bild gesichert'));
     if (designs.length > 1 && db.state.settings.shareDesign !== design) await db.saveSettings({ shareDesign: design });
   }
 

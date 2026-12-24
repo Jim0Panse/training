@@ -2,9 +2,11 @@
 // und ob die Woche als Turnierwoche gilt (dann greift der Plan fuer Turnierwochen, lib/plan.js).
 // Die Woerter kommen vom Sport (eventWords): Fussball traegt zuerst ein Spiel ein, Laufen nur Wettkaempfe.
 
+import { $t } from '../lib/i18n.js';
 import { openSheet, confirmSheet } from './sheet.js';
 import { sport, sportEvents, saveEvent, removeEvent, eventTitle, eventKind, eventWords, weekdayIdx } from '../lib/sport.js';
 import { hasEventPlan, sportUnitsOn } from '../lib/plan.js';
+import { listText } from '../lib/i18n.js';
 import { dateKey, fromKey, addDays, fmtDateShort } from '../lib/format.js';
 import { esc, toast } from '../lib/dom.js';
 import { undoBar } from './undo.js';
@@ -30,19 +32,19 @@ export function openEventSheet({ id = null, date = null, onSaved = null } = {}) 
   const s = openSheet({
     title: old ? eventTitle(old) : eventKind(ev),
     body: `<div class="stack unit-form">
-      ${W.kinds.length > 1 ? seg('ev-kind', W.kinds.map((k) => [k, eventKind({ kind: k })]), 'Art') : ''}
-      ${txt('ev-name', 'Name', ev.name, 'z. B. Stadtmeisterschaft', 40)}
-      <label class="field"><span class="field-label">Datum</span><input class="input" type="date" id="ev-date" value="${esc(ev.date)}"></label>
-      <div class="field" id="ev-days"><span class="field-label">Dauer</span>${seg('ev-days', [[1, '1 Tag'], [2, '2 Tage'], [3, '3 Tage']], 'Dauer')}</div>
-      <div class="field"><span class="field-label">Uhrzeit</span>
-        <div class="slot-edit">${time('ev-start', ev.start, 'von')}<span class="dash">–</span>${time('ev-end', ev.end, 'bis')}</div></div>
-      ${txt('ev-place', 'Ort', ev.place, 'z. B. Sporthalle Nord', 60)}
+      ${W.kinds.length > 1 ? seg('ev-kind', W.kinds.map((k) => [k, eventKind({ kind: k })]), $t('Art')) : ''}
+      ${txt('ev-name', $t('Name'), ev.name, $t('z. B. Stadtmeisterschaft'), 40)}
+      <label class="field"><span class="field-label">${$t('Datum')}</span><input class="input" type="date" id="ev-date" value="${esc(ev.date)}"></label>
+      <div class="field" id="ev-days"><span class="field-label">${$t('Dauer')}</span>${seg('ev-days', [[1, $t('1 Tag')], [2, $t('2 Tage')], [3, $t('3 Tage')]], $t('Dauer'))}</div>
+      <div class="field"><span class="field-label">${$t('Uhrzeit')}</span>
+        <div class="slot-edit">${time('ev-start', ev.start, $t('von##Uhrzeit'))}<span class="dash">–</span>${time('ev-end', ev.end, $t('bis##Uhrzeit'))}</div></div>
+      ${txt('ev-place', $t('Ort'), ev.place, $t('z. B. Sporthalle Nord'), 60)}
       <div class="list"><div class="row">
         <label class="grow" for="ev-week"><span class="row-title">${esc(W.week)}</span><span class="row-sub" id="ev-week-sub"></span></label>
         <label class="switch"><input type="checkbox" id="ev-week" ${ev.week ? 'checked' : ''}><span></span></label></div></div>
       <p class="field-hint" id="ev-info"></p>
-      <button class="btn" type="button" data-ev-save>${icon('check')}${old ? 'Speichern' : 'Eintragen'}</button>
-      ${old ? `<button class="btn btn-text danger" type="button" data-ev-del>${icon('trash')}${eventKind(old)} löschen</button>` : ''}
+      <button class="btn" type="button" data-ev-save>${icon('check')}${old ? $t('Speichern') : $t('Eintragen##Termin')}</button>
+      ${old ? `<button class="btn btn-text danger" type="button" data-ev-del>${icon('trash')}${$t`${eventKind(old)} löschen`}</button>` : ''}
     </div>`,
   });
   const $ = (q) => s.body.querySelector(q);
@@ -57,14 +59,14 @@ export function openEventSheet({ id = null, date = null, onSaved = null } = {}) 
     mark('ev-kind', ev.kind);
     mark('ev-days', ev.days);
     $('#ev-days').hidden = ev.kind !== 'turnier';
-    $('#ev-week-sub').textContent = !$('#ev-week').checked ? 'Aus: Dein normaler Plan gilt.'
-      : hasEventPlan() ? `In dieser Woche gilt dein Plan für ${W.weeks}.` : `Im Wochenplan kannst du festlegen, was du in ${W.weeks} trainierst.`;
+    $('#ev-week-sub').textContent = !$('#ev-week').checked ? $t('Aus: Dein normaler Plan gilt.')
+      : hasEventPlan() ? $t`In dieser Woche gilt dein Plan für ${W.weeks}.` : $t`Im Wochenplan kannst du festlegen, was du in ${W.weeks} trainierst.`;
     let info = '';
     if (validDate()) {
       const n = ev.kind === 'turnier' ? ev.days : 1;
       const days = Array.from({ length: n }, (_, i) => addDays(fromKey($('#ev-date').value), i));
       const lost = days.filter((d) => sportUnitsOn(weekdayIdx(d)).length);
-      if (lost.length) info = `Deine ${lost.length === 1 ? 'feste Trainingszeit entfällt' : 'festen Trainingszeiten entfallen'} dafür am ${lost.map(fmtDateShort).join(' und ')}`;
+      if (lost.length) info = lost.length === 1 ? $t`Deine feste Trainingszeit entfällt dafür am ${fmtDateShort(lost[0])}` : $t`Deine festen Trainingszeiten entfallen dafür am ${listText(lost.map(fmtDateShort))}`;
     }
     $('#ev-info').textContent = info;
     $('#ev-info').hidden = !info;
@@ -90,21 +92,21 @@ export function openEventSheet({ id = null, date = null, onSaved = null } = {}) 
       const TIME = /^\d\d:\d\d$/;
       const start = $('#ev-start').value, end = $('#ev-end').value;
       if (!validDate() || !TIME.test(start) || !TIME.test(end)) {
-        $('#ev-info').textContent = 'Bitte Datum, Beginn und Ende angeben.';
+        $('#ev-info').textContent = $t('Bitte Datum, Beginn und Ende angeben.');
         $('#ev-info').hidden = false;
         return;
       }
       const clean = (q) => $(q).value.trim().replace(/\s+/g, ' ');
       const saved = await saveEvent({ ...ev, name: clean('#ev-name'), place: clean('#ev-place'), date: $('#ev-date').value, days: ev.kind === 'turnier' ? ev.days : 1, start, end, week: $('#ev-week').checked });
       s.close();
-      toast(`${eventKind(saved)} ${old ? 'gespeichert' : 'eingetragen'}`);
+      toast(old ? $t`${eventKind(saved)} gespeichert` : $t`${eventKind(saved)} eingetragen`);
       if (onSaved) onSaved(saved);
     } else if (t('[data-ev-del]')) {
-      const ok = await confirmSheet({ title: `${eventKind(old)} löschen?`, message: `${eventTitle(old)}, ${fmtDateShort(fromKey(old.date))}`, confirm: 'Löschen', danger: true });
+      const ok = await confirmSheet({ title: $t`${eventKind(old)} löschen?`, message: `${eventTitle(old)}, ${fmtDateShort(fromKey(old.date))}`, confirm: $t('Löschen'), danger: true });
       if (!ok) return;
       await removeEvent(old.id);
       s.close();
-      undoBar(`${eventKind(old)} gelöscht`, () => saveEvent(old));
+      undoBar($t`${eventKind(old)} gelöscht`, () => saveEvent(old));
     }
   });
   update();

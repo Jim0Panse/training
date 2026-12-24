@@ -1,6 +1,7 @@
 // Uebungs-Detail: Muskeln (Mini-Figur), Notiz, Rekorde, Verlauf (e1RM / Hoechstgewicht, Plyometrie nur Gewicht), alle Einheiten.
 // Archivieren und Loeschen stehen auf der Seite „Bearbeiten“ (exercise-edit.js).
 
+import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { topbar } from '../components/header.js';
 import { bodyMapHTML } from '../components/body-map.js';
@@ -36,28 +37,28 @@ function recordTiles(ex, rec, series) {
   const sl = (key) => (s[key] ? setLabel(s[key].set, ex) : '');
   const last = series.length ? series[series.length - 1].date : null;
   const extra = [
-    tile('Einheiten', fmtInt(series.length), '', last ? `zuletzt ${fmtRelDay(last)}` : ''),
+    tile($t('Einheiten'), fmtInt(series.length), '', last ? $t`zuletzt ${fmtRelDay(last)}##Kachel` : ''),
   ];
   switch (ex.tracking) {
     case 'gewicht_wdh':
     case 'zusatzgewicht_wdh': {
       const add = ex.tracking === 'zusatzgewicht_wdh';
       return [
-        tile(add && !isPlyo(ex) ? 'Höchstes Zusatzgewicht' : 'Höchstes Gewicht', rec.weight != null ? (add ? '+' : '') + fmtKg(rec.weight) : '–', wu(), rec.weight != null ? `${sl('weight')}\u2003${when('weight')}` : ''),
-        isPlyo(ex) ? '' : tile('Bestes e1RM', rec.e1rm != null ? fmtW(rec.e1rm, 1) : '–', wu(), rec.e1rm != null ? `aus ${sl('e1rm')}` : ''),
-        tile('Meiste Wdh.', rec.reps != null ? fmtInt(rec.reps) : '–', '', rec.reps != null ? `${sl('reps')}\u2003${when('reps')}` : ''),
-        tile('Bestes Satz-Volumen', rec.volume != null ? fmtW(rec.volume, 0) : '–', wu(), rec.volume != null ? sl('volume') : ''),
+        tile(add && !isPlyo(ex) ? $t('Höchstes Zusatzgewicht') : $t('Höchstes Gewicht'), rec.weight != null ? (add ? '+' : '') + fmtKg(rec.weight) : '–', wu(), rec.weight != null ? `${sl('weight')}\u2003${when('weight')}` : ''),
+        isPlyo(ex) ? '' : tile($t('Bestes e1RM'), rec.e1rm != null ? fmtW(rec.e1rm, 1) : '–', wu(), rec.e1rm != null ? $t`aus ${sl('e1rm')}` : ''),
+        tile($t('Meiste Wdh.'), rec.reps != null ? fmtInt(rec.reps) : '–', '', rec.reps != null ? `${sl('reps')}\u2003${when('reps')}` : ''),
+        tile($t('Bestes Satz-Volumen'), rec.volume != null ? fmtW(rec.volume, 0) : '–', wu(), rec.volume != null ? sl('volume') : ''),
         ...(isPlyo(ex) ? extra : []),
       ].join('');
     }
     case 'wdh':
-      return [tile('Meiste Wdh.', rec.reps != null ? fmtInt(rec.reps) : '–', '', when('reps')), ...extra].join('');
+      return [tile($t('Meiste Wdh.'), rec.reps != null ? fmtInt(rec.reps) : '–', '', when('reps')), ...extra].join('');
     case 'zeit':
-      return [tile('Längste Zeit', rec.seconds != null ? esc(fmtSec(rec.seconds)) : '–', '', when('seconds')), ...extra].join('');
+      return [tile($t('Längste Zeit'), rec.seconds != null ? esc(fmtSec(rec.seconds)) : '–', '', when('seconds')), ...extra].join('');
     case 'distanz_zeit':
       return [
-        tile('Längste Distanz', rec.km != null ? fmtNum(rec.km, 2) : '–', 'km', when('km')),
-        tile('Längste Zeit', rec.seconds != null ? esc(fmtSec(rec.seconds)) : '–', '', when('seconds')),
+        tile($t('Längste Distanz'), rec.km != null ? fmtNum(rec.km, 2) : '–', 'km', when('km')),
+        tile($t('Längste Zeit'), rec.seconds != null ? esc(fmtSec(rec.seconds)) : '–', '', when('seconds')),
       ].join('');
     default: return extra.join('');
   }
@@ -67,8 +68,8 @@ function recordTiles(ex, rec, series) {
 function chartSpec(ex, series) {
   if (isWeighted(ex) && isPlyo(ex)) {
     return {
-      pts: series.map((x) => ({ x: x.date, y: Math.round(toW(x.maxKg) * 10) / 10, note: `Bester Satz ${setLabel(x.bestSet, ex)}` })),
-      unit: wu(), weight: true, fmt: (v) => fmtNum(v, 1), label: 'Höchstes Gewicht',
+      pts: series.map((x) => ({ x: x.date, y: Math.round(toW(x.maxKg) * 10) / 10, note: $t`Bester Satz ${setLabel(x.bestSet, ex)}` })),
+      unit: wu(), weight: true, fmt: (v) => fmtNum(v, 1), label: $t('Höchstes Gewicht'),
     };
   }
   if (isWeighted(ex)) {
@@ -77,15 +78,15 @@ function chartSpec(ex, series) {
     const pts = series.filter((x) => (mode === 'e1rm' ? x.e1rm != null : x.maxKg != null)).map((x) => ({
       x: x.date,
       y: Math.round(toW(mode === 'e1rm' ? x.e1rm : x.maxKg) * 10) / 10,
-      note: mode === 'e1rm' ? `Bester Satz ${setLabel(x.bestSet, ex)}` : x.session.name,
+      note: mode === 'e1rm' ? $t`Bester Satz ${setLabel(x.bestSet, ex)}` : x.session.name,
     }));
-    return { mode, hasE, pts, unit: wu(), weight: true, fmt: (v) => fmtNum(v, 1), label: mode === 'e1rm' ? 'Geschätztes Maximalgewicht (e1RM)' : (ex.tracking === 'zusatzgewicht_wdh' ? 'Höchstes Zusatzgewicht' : 'Höchstgewicht') };
+    return { mode, hasE, pts, unit: wu(), weight: true, fmt: (v) => fmtNum(v, 1), label: mode === 'e1rm' ? $t('Geschätztes Maximalgewicht (e1RM)') : (ex.tracking === 'zusatzgewicht_wdh' ? $t('Höchstes Zusatzgewicht') : $t('Höchstgewicht')) };
   }
-  if (ex.tracking === 'wdh') return { pts: series.filter((x) => x.maxReps != null).map((x) => ({ x: x.date, y: x.maxReps })), unit: 'Wdh.', fmt: (v) => fmtInt(v), label: 'Meiste Wiederholungen' };
-  if (ex.tracking === 'zeit') return { pts: series.filter((x) => x.maxSec != null).map((x) => ({ x: x.date, y: x.maxSec })), unit: '', fmt: (v) => fmtSec(v), label: 'Längste Zeit' };
+  if (ex.tracking === 'wdh') return { pts: series.filter((x) => x.maxReps != null).map((x) => ({ x: x.date, y: x.maxReps })), unit: $t('Wdh.##Einheit'), fmt: (v) => fmtInt(v), label: $t('Meiste Wiederholungen') };
+  if (ex.tracking === 'zeit') return { pts: series.filter((x) => x.maxSec != null).map((x) => ({ x: x.date, y: x.maxSec })), unit: '', fmt: (v) => fmtSec(v), label: $t('Längste Zeit') };
   return {
     pts: series.map((x) => ({ x: x.date, y: Math.max(0, ...x.sets.map((st) => st.km || 0)) })).filter((p) => p.y > 0),
-    unit: 'km', fmt: (v) => fmtNum(v, 2), label: 'Längste Distanz',
+    unit: 'km', fmt: (v) => fmtNum(v, 2), label: $t('Längste Distanz'),
   };
 }
 
@@ -98,7 +99,7 @@ export function render(root, { id }) {
     if (chart) { chart.destroy(); chart = null; }
     const ex = db.exercise(id);
     if (!ex) {
-      root.innerHTML = `${topbar({ title: 'Übung', back: '#/uebungen' })}<div class="empty"><strong>Übung nicht gefunden</strong>Vielleicht wurde sie gelöscht.</div>`;
+      root.innerHTML = `${topbar({ title: $t('Übung'), back: '#/uebungen' })}<div class="empty"><strong>${$t('Übung nicht gefunden')}</strong>${$t('Vielleicht wurde sie gelöscht.')}</div>`;
       return;
     }
     const series = exerciseSeries(id);
@@ -110,65 +111,65 @@ export function render(root, { id }) {
     const names = (arr) => arr.map((m) => esc(muscleName(m))).join(', ');
 
     root.innerHTML = `
-      ${topbar({ title: '', back: '#/uebungen', right: `<a class="topbar-action" href="#/uebung/${esc(id)}/bearbeiten">${icon('pencil')}Bearbeiten</a>` })}
+      ${topbar({ title: '', back: '#/uebungen', right: `<a class="topbar-action" href="#/uebung/${esc(id)}/bearbeiten">${$t`${icon('pencil')}Bearbeiten`}</a>` })}
       <header class="detail-head">
         <h1 class="title-lg">${esc(ex.name)}</h1>
         <div class="chips mt-8">
           <span class="chip-sm">${esc(CATEGORIES[ex.category] || '')}</span>
           <span class="chip-sm">${esc(EQUIPMENT[ex.equipment] || '')}</span>
           <span class="chip-sm">${esc(TRACKING[ex.tracking] || '')}</span>
-          ${ex.archived ? '<span class="chip-sm chip-warn">Archiviert</span>' : ''}
+          ${ex.archived ? '<span class="chip-sm chip-warn">' + $t('Archiviert') + '</span>' : ''}
         </div>
       </header>
       ${figure ? '<div data-figure></div>' : ''}
 
       ${ex.effect ? `<section class="card ex-effect">
-        <div class="field-label">Wirkung</div><p class="mt-2">${esc(ex.effect)}</p>
-        ${WARMUP_NAMES.has(ex.aka) ? `<div class="field-label mt-12">Im Aufwärmen</div><p class="mt-2">${esc(ex.aka)}</p>` : ''}
+        <div class="field-label">${$t('Wirkung')}</div><p class="mt-2">${esc(ex.effect)}</p>
+        ${WARMUP_NAMES.has(ex.aka) ? `<div class="field-label mt-12">${$t('Im Aufwärmen')}</div><p class="mt-2">${esc(ex.aka)}</p>` : ''}
       </section>` : ''}
 
       <section class="card ex-muscles ${ex.effect ? 'mt-12' : ''}">
         <div class="ex-fig">${bodyMapHTML({ classes, cls: 'small', labels: false })}</div>
         <div class="ex-muscle-text">
-          <div class="field-label">Hauptmuskeln</div><div class="mt-2">${names(ex.primary) || '–'}</div>
-          <div class="field-label mt-12">Nebenmuskeln</div><div class="mt-2">${names(ex.secondary.filter((m) => !ex.primary.includes(m))) || '–'}</div>
+          <div class="field-label">${$t('Hauptmuskeln')}</div><div class="mt-2">${names(ex.primary) || '–'}</div>
+          <div class="field-label mt-12">${$t('Nebenmuskeln')}</div><div class="mt-2">${names(ex.secondary.filter((m) => !ex.primary.includes(m))) || '–'}</div>
         </div>
       </section>
       ${ex.note ? `<div class="info-note mt-12">${icon('note')}<span>${esc(ex.note)}</span></div>` : ''}
 
       ${series.length ? `
-        <h2 class="section-title">Rekorde</h2>
+        <h2 class="section-title">${$t('Rekorde')}</h2>
         <div class="grid-2">${recordTiles(ex, rec, series)}</div>
 
-        <h2 class="section-title">Verlauf</h2>
+        <h2 class="section-title">${$t('Verlauf')}</h2>
         <section class="card">
-          ${spec.mode ? `<div class="seg sm" role="tablist" aria-label="Graph">
+          ${spec.mode ? `<div class="seg sm" role="tablist" aria-label="${$t('Graph')}">
               <button data-mode="e1rm" class="${spec.mode === 'e1rm' ? 'on' : ''}" ${spec.hasE ? '' : 'disabled'}>e1RM</button>
-              <button data-mode="kg" class="${spec.mode === 'kg' ? 'on' : ''}">${ex.tracking === 'zusatzgewicht_wdh' ? 'Zusatzgewicht' : 'Höchstgewicht'}</button>
+              <button data-mode="kg" class="${spec.mode === 'kg' ? 'on' : ''}">${ex.tracking === 'zusatzgewicht_wdh' ? $t('Zusatzgewicht') : $t('Höchstgewicht')}</button>
             </div>` : ''}
           <div class="chart-head ${spec.mode ? 'mt-12' : ''}">
             <div class="card-sub">${esc(spec.label)}</div>
             <div class="big-md mt-4">${lastPt ? esc(spec.fmt(lastPt.y)) : '–'}${spec.unit ? `<span class="unit">${esc(spec.unit)}</span>` : ''}</div>
-            <div class="chart-meta">${lastPt ? `Letzte Einheit\u2003${esc(dateLabel(lastPt.x))}` : ''}
-              ${trend != null ? `<span class="trend ${trend.value >= 0 ? 'up' : 'down'}">${icon(trend.value >= 0 ? 'arrowUp' : 'arrowDown')}${esc(trend.text)} in 4 Wochen</span>` : ''}</div>
+            <div class="chart-meta">${lastPt ? $t`Letzte Einheit\u2003${esc(dateLabel(lastPt.x))}` : ''}
+              ${trend != null ? `<span class="trend ${trend.value >= 0 ? 'up' : 'down'}">${$t`${icon(trend.value >= 0 ? 'arrowUp' : 'arrowDown')}${esc(trend.text)} in 4 Wochen`}</span>` : ''}</div>
           </div>
           <div class="chart-host mt-12" id="ex-chart"></div>
-          ${spec.mode === 'e1rm' ? '<p class="chart-foot">e1RM = geschätztes Maximalgewicht für 1 Wiederholung (Epley), aus Sätzen mit 1–12 Wdh.</p>' : ''}
+          ${spec.mode === 'e1rm' ? '<p class="chart-foot">' + $t('e1RM = geschätztes Maximalgewicht für 1 Wiederholung (Epley), aus Sätzen mit 1–12 Wdh.') + '</p>' : ''}
         </section>
 
-        <h2 class="section-title">Alle Einheiten <span class="count">${series.length}</span></h2>
+        <h2 class="section-title">${$t('Alle Einheiten')} <span class="count">${series.length}</span></h2>
         <div class="list">${[...series].reverse().map((x) => {
           const right = isWeighted(ex) && !isPlyo(ex)
-            ? (x.e1rm != null ? `<span class="row-value"><strong>${esc(fmtNum(x.e1rm, 1))}</strong><small>e1RM</small></span>` : '')
-            : `<span class="row-value"><strong>${esc(setLabel(x.bestSet, ex))}</strong><small>Bester Satz</small></span>`;
+            ? (x.e1rm != null ? `<span class="row-value"><strong>${esc(fmtW(x.e1rm, 1))}</strong><small>e1RM</small></span>` : '')
+            : `<span class="row-value"><strong>${esc(setLabel(x.bestSet, ex))}</strong><small>${$t('Bester Satz')}</small></span>`;
           return `<a class="row" href="#/verlauf/${esc(x.session.id)}">
             <span class="grow"><span class="row-title">${esc(listDate(x.date))} <span class="row-tag">${esc(x.session.name)}</span></span>
               <span class="row-sub sets-line">${x.sets.map((st) => esc(setLabel(st, ex))).join('\u2003')}</span></span>
             ${right}${icon('chevronRight', 'chev')}</a>`;
         }).join('')}</div>
-      ` : `<div class="card empty mt-12">${sloth('sleep', { cls: 'sloth-empty' })}<strong>Noch nicht trainiert</strong>Sobald du Sätze dieser Übung im Workout abhakst, erscheinen hier Rekorde und Verlauf.</div>`}
+      ` : `<div class="card empty mt-12">${sloth('sleep', { cls: 'sloth-empty' })}<strong>${$t('Noch nicht trainiert')}</strong>${$t('Sobald du Sätze dieser Übung im Workout abhakst, erscheinen hier Rekorde und Verlauf.')}</div>`}
 
-      ${ex.archived ? `<button class="btn btn-text mt-24" data-restore>${icon('repeat')}Wiederherstellen</button>` : ''}`;
+      ${ex.archived ? `<button class="btn btn-text mt-24" data-restore>${$t`${icon('repeat')}Wiederherstellen`}</button>` : ''}`;
 
     const slot = root.querySelector('[data-figure]');
     if (slot) slot.replaceWith(figure.node);
@@ -178,7 +179,7 @@ export function render(root, { id }) {
       chart = lineChart(host, {
         series: [{ label: spec.label, points: spec.pts }],
         unit: spec.unit, yFormat: (v, dec) => (spec.weight && dec != null ? fmtNum(v, dec, dec) : spec.fmt(v)), valueFormat: spec.fmt, height: 180,
-        label: `${spec.label} über die Zeit`,
+        label: $t`${spec.label} über die Zeit`,
       });
     }
   };
@@ -189,7 +190,7 @@ export function render(root, { id }) {
     on(root, 'click', '[data-restore]', async () => {
       const ex = db.exercise(id);
       await db.putExercise({ ...ex, archived: false });
-      toast('Wiederhergestellt');
+      toast($t('Wiederhergestellt'));
     }),
     db.subscribe(() => { if (db.exercise(id)) draw(); }),
   ];

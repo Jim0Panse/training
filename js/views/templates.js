@@ -3,6 +3,7 @@
 // aus dem Wochenplan (Zeile unter der Woche) und aus dem laufenden Workout (Knopf neben dem Namen), so
 // lassen sich die anderen Workouts auch mitten im Training nachschlagen. „+“ legt ein neues an.
 
+import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { topbar } from '../components/header.js';
 import { sloth } from '../components/sloth.js';
@@ -21,7 +22,7 @@ export function templateFacts(t) {
   return [
     pd.length === 1 ? WEEKDAYS[pd[0]] : pd.map((d) => WEEKDAYS_SHORT[d]).join(', '),
     t.items.length ? fmtEstimate(templateMinutes(t)) : '',
-    last ? `zuletzt ${fmtRelDay(new Date(last.startedAt))}` : 'noch nie trainiert',
+    last ? $t`zuletzt ${fmtRelDay(new Date(last.startedAt))}##Tag` : $t('noch nie trainiert'),
   ].filter(Boolean).map((x) => `<span class="nowrap">${esc(x)}</span>`).join('\u2003');
 }
 
@@ -30,7 +31,7 @@ function card(t) {
   return `<a class="card card-tap tpl-lib" href="#/workouts/${esc(t.id)}" data-zoom="lib-${esc(t.id)}">
     <span class="tpl-lib-head"><span class="card-title">${esc(t.name)}</span>${icon('chevronRight', 'chev')}</span>
     <span class="card-sub">${templateFacts(t)}</span>
-    ${names.length ? `<span class="tpl-lib-ex">${names.map((n) => `<span>${esc(n)}</span>`).join('')}</span>` : '<span class="tpl-lib-ex muted">Noch keine Übungen</span>'}
+    ${names.length ? `<span class="tpl-lib-ex">${names.map((n) => `<span>${esc(n)}</span>`).join('')}</span>` : '<span class="tpl-lib-ex muted">' + $t('Noch keine Übungen') + '</span>'}
   </a>`;
 }
 
@@ -40,13 +41,13 @@ export function render(root) {
     const groups = templateGroups();
     const named = groups.some((g) => g.kind);
     root.innerHTML = `
-      ${topbar({ title: 'Deine Workouts', back: '#/wochenplan', right: `<a class="icon-btn" href="#/vorlage/neu" aria-label="Neues Workout">${icon('plus')}</a>` })}
+      ${topbar({ title: $t('Deine Workouts'), back: '#/wochenplan', right: `<a class="icon-btn" href="#/vorlage/neu" aria-label="${$t('Neues Workout')}">${icon('plus')}</a>` })}
       ${db.state.templates.length
         ? groups.map((g) => `<section class="tpl-group">
-            ${named ? `<h2 class="kind-head ${g.kind ? `kind-${g.kind}` : ''}">${g.kind ? KIND_LABEL[g.kind] : 'Weitere'}</h2>` : ''}
+            ${named ? `<h2 class="kind-head ${g.kind ? `kind-${g.kind}` : ''}">${g.kind ? KIND_LABEL[g.kind] : $t('Weitere')}</h2>` : ''}
             <div class="stack">${g.list.map(card).join('')}</div>
           </section>`).join('')
-        : `<div class="card empty">${sloth('sleep', { cls: 'sloth-empty' })}<strong>Noch keine Workouts</strong>Lege mit + dein erstes Workout an.</div>`}`;
+        : `<div class="card empty">${sloth('sleep', { cls: 'sloth-empty' })}<strong>${$t('Noch keine Workouts')}</strong>${$t('Lege mit + dein erstes Workout an.')}</div>`}`;
   };
   draw();
   return db.subscribe(draw);

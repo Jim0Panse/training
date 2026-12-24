@@ -2,6 +2,7 @@
 // Muskeln, Belastung, ob er in der Muskelübersicht mitzaehlt, und die eingetragenen Trainings.
 // Jede Aenderung gilt sofort (wie in den Einstellungen). Daten und Rechnungen: lib/sport.js.
 
+import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { topbar } from '../components/header.js';
 import { openSheet, confirmSheet, actionSheet } from '../components/sheet.js';
@@ -15,7 +16,7 @@ import {
   customSports, presetOf, sportIcon, sportKey, chooseSport, addCustomSport, removeCustomSport, SPORT_ICONS,
   updateSlot, slotOf, slotTitle, slotIntensity, slotMuscles, ownMuscles, intensityLabel, weekdayIdx, eventWords,
 } from '../lib/sport.js';
-import { fmtDateShort, fmtRelDay, fmtTime, fmtNum, dateKey, fromKey, addDays, startOfMonth, startOfDay, startOfWeek } from '../lib/format.js';
+import { fmtDateShort, fmtRelDay, fmtTimeSpan, fmtSpan, fmtNum, dateKey, fromKey, addDays, startOfMonth, startOfDay, startOfWeek } from '../lib/format.js';
 import { eventsListHTML } from '../components/plan-parts.js';
 import { openEventSheet } from '../components/event-sheet.js';
 import { on, esc, toast } from '../lib/dom.js';
@@ -34,15 +35,15 @@ function statsHTML() {
   const quote = q.planned ? `${Math.round((q.attended / q.planned) * 100)}<small>%</small>` : '–';
   const last = doneEntries().slice(-1)[0];
   return `<div class="stat-row">
-    <div class="card stat-mini"><div class="v">${month}</div><div class="l">diesen Monat</div></div>
-    <div class="card stat-mini"><div class="v">${quote}</div><div class="l">Quote 4 Wochen</div></div>
-    <div class="card stat-mini"><div class="v sm">${last ? esc(fmtRelDay(fromKey(last.date), now)) : '–'}</div><div class="l">zuletzt</div></div>
+    <div class="card stat-mini"><div class="v">${month}</div><div class="l">${$t('diesen Monat')}</div></div>
+    <div class="card stat-mini"><div class="v">${quote}</div><div class="l">${$t('Quote 4 Wochen')}</div></div>
+    <div class="card stat-mini"><div class="v sm">${last ? esc(fmtRelDay(fromKey(last.date), now)) : '–'}</div><div class="l">${$t('zuletzt##Sport')}</div></div>
   </div>`;
 }
 
 /** Zweite Zeile einer Einheit: Zeit, Ort, Schwerpunkt, eigene Belastung */
 function slotSub(s, sp) {
-  const parts = [`${s.start}–${s.end}`]; // Wochentag steht schon im Kaestchen links
+  const parts = [fmtSpan(s.start, s.end).replace(' Uhr', '')]; // Wochentag steht schon im Kaestchen links
   if ((s.place || '').trim()) parts.push(s.place.trim());
   if ((s.focus || '').trim()) parts.push(s.focus.trim());
   parts.push(intensityLabel(slotIntensity(s, sp)));
@@ -57,11 +58,11 @@ function slotsHTML(sp) {
       ${icon('chevronRight', 'chev')}
     </button>`).join('');
   return `<div class="list">${rows}
-      <button class="row add-row" type="button" data-slot-add>${icon('plus')}<span class="grow">Trainingszeit hinzufügen</span></button>
+      <button class="row add-row" type="button" data-slot-add>${icon('plus')}<span class="grow">${$t('Trainingszeit hinzufügen')}</span></button>
     </div>
     <p class="field-hint set-hint">${list.length
-      ? 'An Trainingstagen fragt die Startseite, ob du hingehst bzw. da warst. Tipp eine Einheit an, um sie zu benennen und Ort, Schwerpunkt, Belastung und Muskeln einzutragen.'
-      : 'Mit festen Zeiten fragt dich die Startseite an Trainingstagen, ob du da warst. Ohne Zeiten trägst du Trainings unten unter „Eingetragen“ nach.'}</p>`;
+      ? $t('An Trainingstagen fragt die Startseite, ob du hingehst bzw. da warst. Tipp eine Einheit an, um sie zu benennen und Ort, Schwerpunkt, Belastung und Muskeln einzutragen.')
+      : $t('Mit festen Zeiten fragt dich die Startseite an Trainingstagen, ob du da warst. Ohne Zeiten trägst du Trainings unten unter „Eingetragen“ nach.')}</p>`;
 }
 
 function logHTML(sp) {
@@ -73,31 +74,31 @@ function logHTML(sp) {
     return `<button class="row log-row ${done ? '' : 'skipped'}" type="button" data-log="${esc(e.id)}">
       <span class="log-dot ${done ? 'on' : ''}">${done ? icon('check') : ''}</span>
       <span class="grow"><span class="row-title">${esc(fmtDateShort(d))}${d.getFullYear() !== new Date().getFullYear() ? ` ${d.getFullYear()}` : ''}</span>
-        <span class="row-sub">${done ? `${esc(fmtTime(entryStart(e)))}–${esc(fmtTime(entryEnd(e)))} Uhr` : 'nicht dabei'}${unit.trim() ? `\u2003${esc(unit.trim())}` : ''}</span></span>
+        <span class="row-sub">${done ? esc(fmtTimeSpan(entryStart(e), entryEnd(e))) : $t('nicht dabei')}${unit.trim() ? `\u2003${esc(unit.trim())}` : ''}</span></span>
       ${icon('more', 'chev')}
     </button>`;
   }).join('');
   return `<div class="list">
-      <button class="row add-row" type="button" data-log-add>${icon('plus')}<span class="grow">Training nachtragen</span></button>
-      ${rows || `<div class="row"><span class="grow row-sub">Noch nichts eingetragen.</span></div>`}
+      <button class="row add-row" type="button" data-log-add>${icon('plus')}<span class="grow">${$t('Training nachtragen')}</span></button>
+      ${rows || `<div class="row"><span class="grow row-sub">${$t('Noch nichts eingetragen.')}</span></div>`}
     </div>`;
 }
 
 function loadText(sp) {
   const n = sportLoad(defaultMin(sp), sp);
   const own = (sp.schedule || []).some((s) => s.intensity || ownMuscles(s));
-  return `Ein Training (${defaultMin(sp)} min) zählt für die Hauptmuskeln wie etwa ${fmtNum(n, 1)} Sätze, für Nebenmuskeln halb so viel – das bestimmt, wie lange sie sich erholen.${own ? ' Einheiten mit eigener Belastung oder eigenen Muskeln zählen mit diesen.' : ''}`;
+  return $t`Ein Training (${defaultMin(sp)} min) zählt für die Hauptmuskeln wie etwa ${fmtNum(n, 1)} Sätze, für Nebenmuskeln halb so viel – das bestimmt, wie lange sie sich erholen.${own ? $t(' Einheiten mit eigener Belastung oder eigenen Muskeln zählen mit diesen.') : ''}`;
 }
 
 const sameSet = (a = [], b = []) => a.length === b.length && a.every((x) => b.includes(x));
-const ICON_NAME = { sp_eigene: 'Allgemein', ...Object.fromEntries(SPORT_PRESETS.map((p) => [p.icon, p.name])) };
+const ICON_NAME = { sp_eigene: $t('Allgemein'), ...Object.fromEntries(SPORT_PRESETS.map((p) => [p.icon, p.name])) };
 
 /** Sportart-Karte: Bild, Name und „Anpassen“ */
 function kindHTML(sp) {
   return `<span class="icon-disc sport">${icon(sportIcon(sp))}</span>
     <span class="grow"><span class="row-title">${esc(sp.name)}</span>
-      <span class="row-sub">${sp.customId ? 'Eigene Sportart' : presetOf(sp) ? 'Aus den Vorlagen' : 'Sportart'}</span></span>
-    <button class="btn btn-secondary btn-sm" type="button" data-sport-change>Anpassen</button>`;
+      <span class="row-sub">${sp.customId ? $t('Eigene Sportart') : presetOf(sp) ? $t('Aus den Vorlagen') : $t('Sportart')}</span></span>
+    <button class="btn btn-secondary btn-sm" type="button" data-sport-change>${$t('Anpassen')}</button>`;
 }
 
 /** Liste zum Waehlen: Vorlagen, eigene Sportarten, „Eigene Sportart hinzufügen“ */
@@ -107,34 +108,34 @@ function chooserHTML(cur) {
         <span class="icon-disc sport sm">${icon(ic)}</span><span class="grow row-title">${esc(name)}</span>${key === cur ? icon('check', 'sk-check') : ''}
       </button>${del}</div>`;
   const own = customSports();
-  return `<div class="list"><button class="row add-row" type="button" data-own-new>${icon('plus')}<span class="grow">Eigene Sportart hinzufügen</span></button></div>
-    ${own.length ? `<p class="sk-label">Eigene</p><div class="list">${own.map((c) => row(`c:${c.id}`, c.icon || 'sp_eigene', c.name,
-      `c:${c.id}` === cur ? '' : `<button class="icon-btn plain sm" type="button" data-own-del="${esc(c.id)}" aria-label="${esc(c.name)} löschen">${icon('trash')}</button>`)).join('')}</div>` : ''}
-    <p class="sk-label">Vorlagen</p>
+  return `<div class="list"><button class="row add-row" type="button" data-own-new>${icon('plus')}<span class="grow">${$t('Eigene Sportart hinzufügen')}</span></button></div>
+    ${own.length ? `<p class="sk-label">${$t('Eigene')}</p><div class="list">${own.map((c) => row(`c:${c.id}`, c.icon || 'sp_eigene', c.name,
+      `c:${c.id}` === cur ? '' : `<button class="icon-btn plain sm" type="button" data-own-del="${esc(c.id)}" aria-label="${$t`${esc(c.name)} löschen##Name`}">${icon('trash')}</button>`)).join('')}</div>` : ''}
+    <p class="sk-label">${$t('Vorlagen')}</p>
     <div class="list">${SPORT_PRESETS.map((p) => row(`p:${p.id}`, p.icon, p.name)).join('')}</div>`;
 }
 
 /** Formular „Eigene Sportart“: Name und Bild */
 function ownFormHTML(sel) {
   return `<div class="stack">
-    <label class="field"><span class="field-label">Name</span>
-      <input class="input" id="own-name" type="text" maxlength="40" autocomplete="off" enterkeyhint="done" placeholder="z. B. Squash"></label>
-    <div class="field"><span class="field-label">Bild</span>
+    <label class="field"><span class="field-label">${$t('Name')}</span>
+      <input class="input" id="own-name" type="text" maxlength="40" autocomplete="off" enterkeyhint="done" placeholder="${$t('z. B. Squash')}"></label>
+    <div class="field"><span class="field-label">${$t('Bild')}</span>
       <div class="icon-pick">${SPORT_ICONS.map((ic) => `<button type="button" class="ip ${ic === sel ? 'on' : ''}" data-ic="${ic}" aria-pressed="${ic === sel}" aria-label="${esc(ICON_NAME[ic] || '')}">${icon(ic)}</button>`).join('')}</div></div>
-    <p class="field-hint">Muskeln und Belastung stellst du danach auf der Seite ein.</p>
-    <button class="btn" type="button" data-own-save disabled>Hinzufügen</button>
-    <button class="btn btn-secondary" type="button" data-own-back>Zurück</button>
+    <p class="field-hint">${$t('Muskeln und Belastung stellst du danach auf der Seite ein.')}</p>
+    <button class="btn" type="button" data-own-save disabled>${$t('Hinzufügen')}</button>
+    <button class="btn btn-secondary" type="button" data-own-back>${$t('Zurück')}</button>
   </div>`;
 }
 
 /** Blatt „Sportart“: waehlen oder eigene anlegen */
 function openChooser({ form = false } = {}) {
-  const s = openSheet({ title: 'Sportart', cls: 'sk-sheet', body: chooserHTML(sportKey()) });
+  const s = openSheet({ title: $t('Sportart'), cls: 'sk-sheet', body: chooserHTML(sportKey()) });
   const head = s.el.querySelector('.sheet-head h2');
   let sel = 'sp_eigene';
-  const showList = () => { head.textContent = 'Sportart'; s.body.innerHTML = chooserHTML(sportKey()); };
+  const showList = () => { head.textContent = $t('Sportart'); s.body.innerHTML = chooserHTML(sportKey()); };
   const showForm = () => {
-    head.textContent = 'Eigene Sportart';
+    head.textContent = $t('Eigene Sportart');
     sel = 'sp_eigene';
     s.body.innerHTML = ownFormHTML(sel);
     s.body.scrollTop = 0;
@@ -154,22 +155,22 @@ function openChooser({ form = false } = {}) {
         const cur = sport();
         const p = presetOf(cur);
         if (p && (!sameSet(cur.primary, p.primary) || !sameSet(cur.secondary, p.secondary) || cur.intensity !== p.intensity)) {
-          const ok = await confirmSheet({ title: 'Sportart wechseln?', message: `Deine angepassten Muskeln für ${p.name} werden durch die der neuen Sportart ersetzt. Trainingszeiten und Einträge bleiben.`, confirm: 'Wechseln' });
+          const ok = await confirmSheet({ title: $t('Sportart wechseln?'), message: $t`Deine angepassten Muskeln für ${p.name} werden durch die der neuen Sportart ersetzt. Trainingszeiten und Einträge bleiben.`, confirm: $t('Wechseln') });
           if (!ok) return;
         }
         await chooseSport(key);
-        toast(`${sport().name} gewählt`);
+        toast($t`${sport().name} gewählt`);
       }
       s.close();
     } else if (t('[data-own-del]')) {
       const id = t('[data-own-del]').dataset.ownDel;
       const c = customSports().find((x) => x.id === id);
       if (!c) return;
-      const ok = await confirmSheet({ title: `„${c.name}“ löschen?`, message: 'Die eigene Sportart verschwindet aus der Liste. Eingetragene Trainings bleiben.', confirm: 'Löschen', danger: true });
+      const ok = await confirmSheet({ title: $t`„${c.name}“ löschen?`, message: $t('Die eigene Sportart verschwindet aus der Liste. Eingetragene Trainings bleiben.'), confirm: $t('Löschen'), danger: true });
       if (!ok) return;
       const putBack = await removeCustomSport(id);
       if (!s.closed) showList();
-      undoBar(`„${c.name}“ gelöscht`, async () => { await putBack(); if (!s.closed && s.body.querySelector('[data-own-new]')) showList(); });
+      undoBar($t`„${c.name}“ gelöscht`, async () => { await putBack(); if (!s.closed && s.body.querySelector('[data-own-new]')) showList(); });
     } else if (t('[data-own-new]')) {
       showForm();
     } else if (t('[data-own-back]')) {
@@ -182,7 +183,7 @@ function openChooser({ form = false } = {}) {
       if (!name) return;
       await addCustomSport({ name, icon: sel });
       s.close();
-      toast(`„${name}“ angelegt – wähle jetzt die Muskeln`);
+      toast($t`„${name}“ angelegt – wähle jetzt die Muskeln`);
     }
   });
 }
@@ -190,10 +191,10 @@ function openChooser({ form = false } = {}) {
 function setupHTML() {
   return `<div class="card empty sport-setup">
       <span class="icon-disc sport">${icon('sp_eigene')}</span>
-      <strong>Kein Hauptsport eingetragen</strong>
-      Trag deinen Sport ein, z. B. Badminton, Fußball oder Laufen. Dann hältst du jedes Training mit einem Tipp fest, und es zählt für deine Erholung.
+      <strong>${$t('Kein Hauptsport eingetragen')}</strong>
+      ${$t('Trag deinen Sport ein, z. B. Badminton, Fußball oder Laufen. Dann hältst du jedes Training mit einem Tipp fest, und es zählt für deine Erholung.')}
     </div>
-    <h2 class="section-title">Sportart wählen</h2>
+    <h2 class="section-title">${$t('Sportart wählen')}</h2>
     <div class="sk-inline">${chooserHTML('')}</div>`;
 }
 
@@ -213,55 +214,55 @@ export function render(root) {
     else if (s === 'pri') secondary = [...secondary, m];
     saveSport({ primary, secondary });
     const now = s === '' ? 'pri' : s === 'pri' ? 'sec' : '';
-    lastTap = `${MUSCLE[m].name}: ${now === 'pri' ? 'Hauptmuskel' : now === 'sec' ? 'Nebenmuskel' : 'entfernt'}`;
+    lastTap = `${MUSCLE[m].name}: ${now === 'pri' ? $t('Hauptmuskel') : now === 'sec' ? $t('Nebenmuskel') : $t('entfernt')}`;
     return lastTap;
   };
 
   const draw = () => {
     const sp = sport();
     if (!sp) {
-      root.innerHTML = `${topbar({ title: 'Hauptsport', back: '#/start' })}${setupHTML()}`;
+      root.innerHTML = `${topbar({ title: $t('Hauptsport'), back: '#/start' })}${setupHTML()}`;
       return;
     }
     root.innerHTML = `
-      ${topbar({ title: 'Hauptsport', back: '#/start' })}
+      ${topbar({ title: $t('Hauptsport'), back: '#/start' })}
       <div id="sp-stats">${statsHTML()}</div>
 
-      <h2 class="section-title">Sportart</h2>
+      <h2 class="section-title">${$t('Sportart')}</h2>
       <section class="card sport-kind" id="sp-kind">${kindHTML(sp)}</section>
 
-      <h2 class="section-title">Trainingszeiten<a class="link" href="#/wochenplan">Wochenplan</a></h2>
+      <h2 class="section-title">${$t('Trainingszeiten')}<a class="link" href="#/wochenplan">${$t('Wochenplan')}</a></h2>
       <div id="sp-slots">${slotsHTML(sp)}</div>
 
       <h2 class="section-title">${esc(eventWords().title)}</h2>
       <div id="sp-events">${eventsListHTML()}</div>
 
-      <h2 class="section-title">Beanspruchte Muskeln</h2>
+      <h2 class="section-title">${$t('Beanspruchte Muskeln')}</h2>
       <section class="card muscle-pick">
         <div class="row-flex">
-          <div class="grow"><div class="card-title">Muskeln</div><div class="card-sub">1× tippen Haupt\u20032×&nbsp;Neben\u20033×&nbsp;entfernen</div></div>
-          <button type="button" class="btn btn-secondary btn-sm mp-open" data-bigpick aria-label="Vollbild">${icon('expand')}</button>
+          <div class="grow"><div class="card-title">${$t('Muskeln')}</div><div class="card-sub">${$t('1× tippen Haupt\u20032×&nbsp;Neben\u20033×&nbsp;entfernen')}</div></div>
+          <button type="button" class="btn btn-secondary btn-sm mp-open" data-bigpick aria-label="${$t('Vollbild')}">${icon('expand')}</button>
         </div>
         <div class="edit-fig sport-fig mt-12">${bodyMapHTML({ classes: classes(), cls: 'tappable', hit: true })}</div>
         <p class="tap-status" aria-live="polite">${esc(lastTap)}</p>
       </section>
 
-      <h2 class="section-title">Belastung</h2>
+      <h2 class="section-title">${$t('Belastung')}</h2>
       <div class="card set-card">
-        <div class="seg sm" role="tablist" aria-label="Belastung">
+        <div class="seg sm" role="tablist" aria-label="${$t('Belastung')}">
           ${INTENSITY.map(([v, l]) => `<button type="button" data-intensity="${v}" class="${sp.intensity === v ? 'on' : ''}" role="tab" aria-selected="${sp.intensity === v}">${l}</button>`).join('')}
         </div>
         <p class="field-hint mt-8" id="sp-load">${esc(loadText(sp))}</p>
         <div class="set-line">
-          <label class="grow" for="sp-week"><span class="row-title">In der Muskelübersicht mitzählen</span><span class="row-sub">bei den Sätzen der Woche. Für die Balance wählst du es dort, für die Erholung zählt es immer.</span></label>
+          <label class="grow" for="sp-week"><span class="row-title">${$t('In der Muskelübersicht mitzählen')}</span><span class="row-sub">${$t('bei den Sätzen der Woche. Für die Balance wählst du es dort, für die Erholung zählt es immer.')}</span></label>
           <label class="switch"><input type="checkbox" id="sp-week" ${sp.countWeek ? 'checked' : ''}><span></span></label>
         </div>
       </div>
 
-      <h2 class="section-title">Eingetragen</h2>
+      <h2 class="section-title">${$t('Eingetragen')}</h2>
       <div id="sp-log">${logHTML(sp)}</div>
 
-      <button class="btn btn-text danger mt-16" type="button" data-sport-remove>${icon('trash')}Hauptsport entfernen</button>`;
+      <button class="btn btn-text danger mt-16" type="button" data-sport-remove>${$t`${icon('trash')}Hauptsport entfernen`}</button>`;
   };
 
   // Nach dem Speichern: nur neu zeichnen, was sich geaendert haben kann. Die Figur wird
@@ -296,7 +297,7 @@ export function render(root) {
     on(root, 'click', '.sk-inline [data-own-new]', () => openChooser({ form: true })),
     on(root, 'click', '.sk-inline [data-own-del]', async (e, b) => {
       const c = customSports().find((x) => x.id === b.dataset.ownDel);
-      if (c && await confirmSheet({ title: `„${c.name}“ löschen?`, confirm: 'Löschen', danger: true })) undoBar(`„${c.name}“ gelöscht`, await removeCustomSport(c.id));
+      if (c && await confirmSheet({ title: $t`„${c.name}“ löschen?`, confirm: $t('Löschen'), danger: true })) undoBar($t`„${c.name}“ gelöscht`, await removeCustomSport(c.id));
     }),
     // Trainingszeiten
     on(root, 'click', '[data-slot-add]', () => openSlotSheet()),
@@ -330,24 +331,24 @@ export function render(root) {
       const act = await actionSheet({
         title: fmtDateShort(fromKey(entry.date)),
         actions: [
-          done ? { label: 'Doch nicht dabei', value: 'skip', icon: 'close' } : { label: 'War doch dabei', value: 'done', icon: 'check' },
-          { label: 'Eintrag löschen', value: 'del', icon: 'trash', danger: true },
+          done ? { label: $t('Doch nicht dabei'), value: 'skip', icon: 'close' } : { label: $t('War doch dabei'), value: 'done', icon: 'check' },
+          { label: $t('Eintrag löschen'), value: 'del', icon: 'trash', danger: true },
         ],
       });
-      if (act === 'del') { await removeSportEntry(entry.id); undoBar('Eintrag gelöscht', () => restoreSportEntry(entry)); }
+      if (act === 'del') { await removeSportEntry(entry.id); undoBar($t('Eintrag gelöscht'), () => restoreSportEntry(entry)); }
       else if (act === 'skip' || act === 'done') await logSport({ ...entry, status: act === 'skip' ? 'skipped' : 'done' });
     }),
     // Entfernen
     on(root, 'click', '[data-sport-remove]', async () => {
       const ok = await confirmSheet({
-        title: 'Hauptsport entfernen?',
-        message: 'Die Startseite zeigt dann keine Sport-Karte mehr, und Trainings zählen nicht mehr für die Erholung. Eingetragene Trainings bleiben gespeichert.',
-        confirm: 'Entfernen', danger: true,
+        title: $t('Hauptsport entfernen?'),
+        message: $t('Die Startseite zeigt dann keine Sport-Karte mehr, und Trainings zählen nicht mehr für die Erholung. Eingetragene Trainings bleiben gespeichert.'),
+        confirm: $t('Entfernen'), danger: true,
       });
       if (!ok) return;
       const old = sport();
       await saveSport(null);
-      undoBar(`${old.name || 'Hauptsport'} entfernt`, () => db.saveSettings({ sport: old }));
+      undoBar($t`${old.name || $t('Hauptsport')} entfernt`, () => db.saveSettings({ sport: old }));
     }),
     db.subscribe(refresh),
   ];
@@ -365,18 +366,18 @@ export function openSlotSheet({ day = null } = {}) {
   const TIME = /^\d\d:\d\d$/;
   const lead = () => vals[order[0]];
   const s = openSheet({
-    title: 'Trainingszeit',
+    title: $t('Trainingszeit'),
     body: `<div class="stack">
       <div class="field">
-        <span class="field-label">Wochentage</span>
+        <span class="field-label">${$t('Wochentage')}</span>
         <div class="day-chips">${WEEKDAYS_SHORT.map((d, i) => `<button type="button" class="chip" data-day-pick="${i}" aria-pressed="false" aria-label="${WEEKDAYS[i]}">${d}</button>`).join('')}</div>
       </div>
       <div class="field">
-        <span class="field-label">Uhrzeit</span>
+        <span class="field-label">${$t('Uhrzeit')}</span>
         <div class="slot-edits" id="slot-rows"></div>
       </div>
       <p class="field-hint" id="slot-info"></p>
-      <button class="btn" type="button" data-slot-save disabled>Hinzufügen</button>
+      <button class="btn" type="button" data-slot-save disabled>${$t('Hinzufügen')}</button>
     </div>`,
   });
   const rowsEl = s.body.querySelector('#slot-rows');
@@ -386,20 +387,20 @@ export function openSlotSheet({ day = null } = {}) {
   const field = (d, k, first) => {
     const v = vals[d][k];
     return `<label class="tfield ${first ? '' : 'sg'} ${v ? 'filled' : ''}"><input class="input" type="time" step="300" data-d="${d}" data-k="${k}" value="${esc(v)}"
-      aria-label="${WEEKDAYS[d]} ${k === 'start' ? 'von' : 'bis'}">${first ? '' : `<span class="sugg" aria-hidden="true">${esc(lead()[k])}</span>`}</label>`;
+      aria-label="${WEEKDAYS[d]} ${k === 'start' ? $t('von##Uhrzeit') : $t('bis##Uhrzeit')}">${first ? '' : `<span class="sugg" aria-hidden="true">${esc(lead()[k])}</span>`}</label>`;
   };
   const drawRows = () => {
     rowsEl.innerHTML = order.length
       ? order.map((d, i) => `<div class="slot-edit"><span class="slot-day">${WEEKDAYS_SHORT[d]}</span>${field(d, 'start', i === 0)}<span class="dash">–</span>${field(d, 'end', i === 0)}</div>`).join('')
-      : '<p class="slot-none">Wähle oben einen oder mehrere Tage.</p>';
+      : '<p class="slot-none">' + $t('Wähle oben einen oder mehrere Tage.') + '</p>';
     update();
   };
   const update = () => {
     const l = order.length ? lead() : null;
     const ok = l && TIME.test(l.start) && TIME.test(l.end) && order.every((d) => ['start', 'end'].every((k) => !vals[d][k] || TIME.test(vals[d][k])));
     save.disabled = !ok;
-    save.textContent = order.length > 1 ? `${order.length} Trainingszeiten hinzufügen` : 'Hinzufügen';
-    info.textContent = order.length > 1 ? `Die Uhrzeit von ${WEEKDAYS[order[0]]} gilt für die anderen Tage, bis du dort eine eigene einträgst.` : '';
+    save.textContent = order.length > 1 ? $t`${order.length} Trainingszeiten hinzufügen` : $t('Hinzufügen');
+    info.textContent = order.length > 1 ? $t`Die Uhrzeit von ${WEEKDAYS[order[0]]} gilt für die anderen Tage, bis du dort eine eigene einträgst.` : '';
     rowsEl.querySelectorAll('.sugg').forEach((sp) => { sp.textContent = l ? l[sp.previousElementSibling.dataset.k] : ''; });
   };
 
@@ -429,7 +430,7 @@ export function openSlotSheet({ day = null } = {}) {
       const list = order.map((d) => ({ day: d, start: vals[d].start || l.start, end: vals[d].end || l.end }));
       await addSlots(list);
       s.close();
-      toast(list.length > 1 ? 'Trainingszeiten hinzugefügt' : 'Trainingszeit hinzugefügt');
+      toast(list.length > 1 ? $t('Trainingszeiten hinzugefügt') : $t('Trainingszeit hinzugefügt'));
     }
   });
   rowsEl.addEventListener('input', (e) => {
@@ -483,34 +484,34 @@ export function openUnitSheet(id) {
     const cur = intensity || sp.intensity || 'mittel';
     return INTENSITY.map(([v, l]) => `<button type="button" data-u-int="${v}" class="${cur === v ? 'on' : ''}" role="tab" aria-selected="${cur === v}">${l}</button>`).join('');
   };
-  const intHint = () => (intensity ? `Eigene Belastung dieser Einheit.` : `Wie bei ${sp.name} eingestellt. Tipp eine Stufe an, wenn diese Einheit meist lockerer oder härter ist.`);
+  const intHint = () => (intensity ? $t('Eigene Belastung dieser Einheit.') : $t`Wie bei ${sp.name} eingestellt. Tipp eine Stufe an, wenn diese Einheit meist lockerer oder härter ist.`);
   const musHTML = () => {
     const m = mus || slotMuscles(null, sp);
     const names = (ids) => ids.filter((x) => MUSCLE[x]).map((x) => MUSCLE[x].name).join(', ');
-    const sub = [m.primary.length ? `Haupt: ${names(m.primary)}` : '', m.secondary.length ? `Neben: ${names(m.secondary)}` : ''].filter(Boolean).join('\u2003') || 'Keine gewählt';
+    const sub = [m.primary.length ? $t`Haupt: ${names(m.primary)}` : '', m.secondary.length ? $t`Neben: ${names(m.secondary)}` : ''].filter(Boolean).join('\u2003') || $t('Keine gewählt');
     return `<button class="row" type="button" data-u-mus>
-        <span class="grow"><span class="row-title">${mus ? 'Eigene Auswahl' : `Wie ${esc(sp.name)}`}</span><span class="row-sub">${esc(sub)}</span></span>${icon('chevronRight', 'chev')}
+        <span class="grow"><span class="row-title">${mus ? $t('Eigene Auswahl') : $t`Wie ${esc(sp.name)}`}</span><span class="row-sub">${esc(sub)}</span></span>${icon('chevronRight', 'chev')}
       </button>
-      ${mus ? `<button class="row add-row" type="button" data-u-mus-reset>${icon('repeat')}<span class="grow">Muskeln von ${esc(sp.name)} übernehmen</span></button>` : ''}`;
+      ${mus ? `<button class="row add-row" type="button" data-u-mus-reset>${icon('repeat')}<span class="grow">${$t`Muskeln von ${esc(sp.name)} übernehmen`}</span></button>` : ''}`;
   };
   const s = openSheet({
-    title: 'Trainingseinheit',
+    title: $t('Trainingseinheit'),
     body: `<div class="stack unit-form">
-      ${txt('u-name', 'Name', slot.name, 'z. B. Vereinstraining', 40)}
-      ${txt('u-place', 'Ort', slot.place, 'z. B. Sporthalle Nord', 60)}
+      ${txt('u-name', $t('Name'), slot.name, $t('z. B. Vereinstraining'), 40)}
+      ${txt('u-place', $t('Ort'), slot.place, $t('z. B. Sporthalle Nord'), 60)}
       <div class="field"><span class="field-label">${esc(WEEKDAYS[slot.day])}</span>
-        <div class="slot-edit"><label class="tfield filled"><input class="input" type="time" step="300" id="u-start" value="${esc(slot.start)}" aria-label="von"></label>
-          <span class="dash">–</span><label class="tfield filled"><input class="input" type="time" step="300" id="u-end" value="${esc(slot.end)}" aria-label="bis"></label></div></div>
-      ${txt('u-focus', 'Schwerpunkt', slot.focus, 'z. B. Beinarbeit, Sprünge, Spielformen', 80)}
-      <div class="field"><span class="field-label">Belastung</span>
-        <div class="seg sm" role="tablist" aria-label="Belastung" id="u-int">${segHTML()}</div>
+        <div class="slot-edit"><label class="tfield filled"><input class="input" type="time" step="300" id="u-start" value="${esc(slot.start)}" aria-label="${$t('von##Uhrzeit')}"></label>
+          <span class="dash">–</span><label class="tfield filled"><input class="input" type="time" step="300" id="u-end" value="${esc(slot.end)}" aria-label="${$t('bis##Uhrzeit')}"></label></div></div>
+      ${txt('u-focus', $t('Schwerpunkt'), slot.focus, $t('z. B. Beinarbeit, Sprünge, Spielformen'), 80)}
+      <div class="field"><span class="field-label">${$t('Belastung')}</span>
+        <div class="seg sm" role="tablist" aria-label="${$t('Belastung')}" id="u-int">${segHTML()}</div>
         <p class="field-hint mt-8" id="u-int-hint">${esc(intHint())}</p></div>
-      <div class="field"><span class="field-label">Beanspruchte Muskeln</span>
+      <div class="field"><span class="field-label">${$t('Beanspruchte Muskeln')}</span>
         <div class="list" id="u-mus">${musHTML()}</div>
-        <p class="field-hint mt-8">Zählt für die Erholung, z. B. mehr Beine an einem Konditionstag.</p></div>
+        <p class="field-hint mt-8">${$t('Zählt für die Erholung, z. B. mehr Beine an einem Konditionstag.')}</p></div>
       <p class="field-hint" id="u-info"></p>
-      <button class="btn" type="button" data-u-save>${icon('check')}Speichern</button>
-      <button class="btn btn-text danger" type="button" data-u-del>${icon('trash')}Trainingszeit löschen</button>
+      <button class="btn" type="button" data-u-save>${$t`${icon('check')}Speichern`}</button>
+      <button class="btn btn-text danger" type="button" data-u-del>${$t`${icon('trash')}Trainingszeit löschen`}</button>
     </div>`,
   });
   const $ = (q) => s.body.querySelector(q);
@@ -525,7 +526,7 @@ export function openUnitSheet(id) {
     if (st === '') mus.primary.push(m);
     else if (st === 'pri') mus.secondary.push(m);
     const now = st === '' ? 'pri' : st === 'pri' ? 'sec' : '';
-    return `${MUSCLE[m].name}: ${now === 'pri' ? 'Hauptmuskel' : now === 'sec' ? 'Nebenmuskel' : 'entfernt'}`;
+    return `${MUSCLE[m].name}: ${now === 'pri' ? $t('Hauptmuskel') : now === 'sec' ? $t('Nebenmuskel') : $t('entfernt')}`;
   };
 
   s.body.addEventListener('click', async (e) => {
@@ -545,20 +546,20 @@ export function openUnitSheet(id) {
       $('#u-mus').innerHTML = musHTML();
     } else if (t('[data-u-save]')) {
       const start = $('#u-start').value, end = $('#u-end').value;
-      if (!TIME.test(start) || !TIME.test(end)) { $('#u-info').textContent = 'Bitte Beginn und Ende angeben.'; return; }
+      if (!TIME.test(start) || !TIME.test(end)) { $('#u-info').textContent = $t('Bitte Beginn und Ende angeben.'); return; }
       const clean = (q) => $(q).value.trim().replace(/\s+/g, ' ') || null;
       await updateSlot(id, {
         name: clean('#u-name'), place: clean('#u-place'), focus: clean('#u-focus'), start, end, intensity,
         primary: mus ? [...mus.primary] : null, secondary: mus ? [...mus.secondary] : null,
       });
       s.close();
-      toast('Einheit gespeichert');
+      toast($t('Einheit gespeichert'));
     } else if (t('[data-u-del]')) {
-      const ok = await confirmSheet({ title: 'Trainingszeit löschen?', message: `${(slot.name || '').trim() ? `${slot.name.trim()}, ` : ''}${WEEKDAYS[slot.day]} ${slot.start}–${slot.end}. Eingetragene Trainings bleiben gespeichert.`, confirm: 'Löschen', danger: true });
+      const ok = await confirmSheet({ title: $t('Trainingszeit löschen?'), message: $t`${(slot.name || '').trim() ? `${slot.name.trim()}, ` : ''}${WEEKDAYS[slot.day]} ${fmtSpan(slot.start, slot.end)}. Eingetragene Trainings bleiben gespeichert.`, confirm: $t('Löschen'), danger: true });
       if (!ok) return;
       const putBack = await removeSlot(id);
       s.close();
-      undoBar('Trainingszeit gelöscht', putBack);
+      undoBar($t('Trainingszeit gelöscht'), putBack);
     }
   });
 }
@@ -572,15 +573,15 @@ function openLogSheet() {
   const start = slot ? slot.start : '18:00';
   const end = slot ? slot.end : fromMin(toMin(start) + DEFAULT_MIN);
   const s = openSheet({
-    title: 'Training nachtragen',
+    title: $t('Training nachtragen'),
     body: `<div class="stack">
-      <label class="field"><span class="field-label">Datum</span><input class="input" type="date" id="log-date" max="${today}" value="${today}"></label>
+      <label class="field"><span class="field-label">${$t('Datum')}</span><input class="input" type="date" id="log-date" max="${today}" value="${today}"></label>
       <div class="grid-2">
-        <label class="field"><span class="field-label">Von</span><input class="input" type="time" id="log-from" value="${start}" step="300"></label>
-        <label class="field"><span class="field-label">Bis</span><input class="input" type="time" id="log-to" value="${end}" step="300"></label>
+        <label class="field"><span class="field-label">${$t('Von')}</span><input class="input" type="time" id="log-from" value="${start}" step="300"></label>
+        <label class="field"><span class="field-label">${$t('Bis')}</span><input class="input" type="time" id="log-to" value="${end}" step="300"></label>
       </div>
       <p class="field-hint" id="log-info"></p>
-      <button class="btn" type="button" data-log-save>${icon('check')}Eintragen</button>
+      <button class="btn" type="button" data-log-save>${$t`${icon('check')}Eintragen`}</button>
     </div>`,
   });
   const date = s.body.querySelector('#log-date');
@@ -593,19 +594,19 @@ function openLogSheet() {
     const u = ok ? unitOn(date.value) : null;
     if (u && !touched) { from.value = u.start; to.value = u.end; }
     const there = ok && sportLog().find((e) => e.date === date.value);
-    info.textContent = [u && (u.name || '').trim() ? `Einheit: ${u.name.trim()}` : '', there ? 'An diesem Tag gibt es schon einen Eintrag – er wird ersetzt.' : ''].filter(Boolean).join('\u2003');
+    info.textContent = [u && (u.name || '').trim() ? $t`Einheit: ${u.name.trim()}` : '', there ? $t('An diesem Tag gibt es schon einen Eintrag – er wird ersetzt.') : ''].filter(Boolean).join('\u2003');
   };
   date.addEventListener('input', update);
   [from, to].forEach((x) => x.addEventListener('input', () => { touched = true; }));
   s.body.addEventListener('click', async (e) => {
     if (!e.target.closest('[data-log-save]')) return;
     if (!/^\d{4}-\d\d-\d\d$/.test(date.value) || date.value > today || !/^\d\d:\d\d$/.test(from.value) || !/^\d\d:\d\d$/.test(to.value)) {
-      info.textContent = 'Bitte Datum (nicht in der Zukunft) und Uhrzeiten angeben.';
+      info.textContent = $t('Bitte Datum (nicht in der Zukunft) und Uhrzeiten angeben.');
       return;
     }
     await logSport({ date: date.value, start: from.value, min: slotMin({ start: from.value, end: to.value }) });
     s.close();
-    toast('Training eingetragen');
+    toast($t('Training eingetragen'));
   });
   update();
 }
