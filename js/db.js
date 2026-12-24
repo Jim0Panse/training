@@ -18,8 +18,8 @@ export const inSandbox = (() => { try { return localStorage.getItem(SANDBOX_KEY)
 export const localKey = (k) => (inSandbox ? `${k}-test` : k);
 export const SANDBOX_DB = 'training-test';
 const DB_NAME = inSandbox ? SANDBOX_DB : 'training';
-const DB_VERSION = 1;
-const DATA_STORES = ['bodyweight', 'exercises', 'templates', 'sessions'];
+const DB_VERSION = 2; // 2: Zeitkapseln
+const DATA_STORES = ['bodyweight', 'exercises', 'templates', 'sessions', 'capsules'];
 // 2: neue Uebungen aus dem Trainingsplan Dezember 2026
 // 3: Stretching-Uebungen aus dem Aufwaermen (Vorlagen bleiben unberuehrt)
 // 4: Uebungen 1-30 aus der Uebungsdatenbank des Nutzers (SEED_4 in data/exercises.js)
@@ -65,6 +65,7 @@ export const state = {
   exercises: [],
   templates: [],    // nach order
   sessions: [],     // aufsteigend nach startedAt
+  capsules: [],     // Zeitkapseln (lib/capsules.js), aufsteigend nach createdAt
 };
 
 let idb = null;
@@ -93,6 +94,7 @@ function openDB() {
         s.createIndex('startedAt', 'startedAt');
         s.createIndex('status', 'status');
       }
+      if (!db.objectStoreNames.contains('capsules')) db.createObjectStore('capsules', { keyPath: 'id' });
     };
     r.onsuccess = () => {
       const db = r.result;
@@ -161,12 +163,13 @@ export async function init() {
 
 async function loadAll() {
   const tx = idb.transaction(DATA_STORES);
-  const [bw, ex, tp, se] = await Promise.all(DATA_STORES.map((s) => req(tx.objectStore(s).getAll())));
+  const [bw, ex, tp, se, ca] = await Promise.all(DATA_STORES.map((s) => req(tx.objectStore(s).getAll())));
   state.bodyweight = bw.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   state.exercises = ex;
   reindex();
   state.templates = tp.sort(byOrder);
   state.sessions = se.sort(byStart);
+  state.capsules = ca.sort(byCreated);
 }
 
 /** Mitgelieferte Texte in der Sprache der App (lib/i18n-data.js). Erst nach den Migrationen, die arbeiten mit den deutschen. */
@@ -262,6 +265,7 @@ async function moveTemplateNotes() {
 
 const byOrder = (a, b) => (a.order ?? 0) - (b.order ?? 0) || a.name.localeCompare(b.name);
 const byStart = (a, b) => (a.startedAt < b.startedAt ? -1 : a.startedAt > b.startedAt ? 1 : 0);
+const byCreated = (a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0);
 function reindex() { exIndex.clear(); state.exercises.forEach((e) => exIndex.set(e.id, e)); }
 
 // ---------- Lesen ----------
@@ -271,7 +275,7 @@ export const session = (id) => state.sessions.find((s) => s.id === id);
 export const activeSession = () => state.sessions.find((s) => s.status === 'active') || null;
 export const doneSessions = () => state.sessions.filter((s) => s.status === 'done');
 /** Gibt es etwas zu sichern? Erst abgeschlossene Workouts oder Gewichtswerte zaehlen, ein laufendes Workout noch nicht. */
-export const hasUserData = () => state.sessions.some((s) => s.status === 'done') || state.bodyweight.length > 0;
+export const hasUserData = () => state.sessions.some((s) => s.status === 'done') || state.bodyweight.length > 0 || state.capsules.length > 0;
 
 // ---------- Schreiben ----------
 export async function saveSettings(patch) {
@@ -348,6 +352,16 @@ export async function deleteSession(id) {
   emit('sessions');
 }
 
+export async function putCapsule(c) {
+  state.capsules = [...state.capsules.filter((x) => x.id !== c.id), c].sort(byCreated);
+  await write('capsules', (s) => s.put(c));
+  emit('capsules');
+}
+export async function deleteCapsule(id) {
+  state.capsules = state.capsules.filter((c) => c.id !== id);
+  await write('capsules', (s) => s.delete(id));
+  emit('capsules');
+}
 
 // ---------- Backup / Loeschen ----------
 export function exportData() {
@@ -360,6 +374,7 @@ export function exportData() {
     exercises: clone(state.exercises.map((x) => toStore('exercises', x))),
     templates: clone(state.templates.map((x) => toStore('templates', x))),
     sessions: clone(state.sessions.map((x) => toStore('sessions', x))),
+    capsules: clone(state.capsules),
   };
 }
 
@@ -373,6 +388,7 @@ export async function replaceAll(dump) {
   dump.exercises.forEach((x) => tx.objectStore('exercises').put(x));
   dump.templates.forEach((x) => tx.objectStore('templates').put(x));
   dump.sessions.forEach((x) => tx.objectStore('sessions').put(x));
+  (dump.capsules || []).forEach((x) => tx.objectStore('capsules').put(x)); // aeltere Backups haben keine
   await done(tx);
   state.settings = { ...DEFAULT_SETTINGS, lang: langPref(), seedVersion: 1, ...(dump.settings || {}), onboarding: null };
   await loadAll();

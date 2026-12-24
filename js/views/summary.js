@@ -6,6 +6,7 @@
 // Direkt nach dem Beenden (markFresh) zaehlen die Kennzahlen hoch und die Rekorde blitzen golden auf.
 // Der Pfeil oben links oeffnet das Workout wieder (lib/workout.js, reopenWorkout), solange kein anderes laeuft.
 // Unter den Kennzahlen liegt das bewegte Gewicht als Stapel aus Faultieren (components/pile.js); frisch purzelt er hinein.
+// Ging ein Gewicht mit Zeitkapsel (lib/capsules.js), oeffnet das Faultier zuerst den Umschlag; danach bleibt eine Karte.
 // „Teilen“ macht daraus ein Bild (components/share-sheet.js).
 
 import { $t } from '../lib/i18n.js';
@@ -24,6 +25,8 @@ import { fmtDuration, fmtVolume, fmtInt, fmtKg, fmtW, fmtNum, wu, fmtPct, PCT, f
 import { esc, on, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
+import { dueIn, openedIn, capsule, goalText } from '../lib/capsules.js';
+import { playCapsule, playCapsules } from '../components/capsule.js';
 
 /** Rekordwert lesbar: „82,5 kg“, „10 Wdh. bei 80 kg“, „1:30 min“ … */
 export function recordValue(r, ex) {
@@ -70,6 +73,13 @@ export function markFresh(id) { fresh = id; }
 function badge(d, text, label) {
   const tone = d > 0 ? 'up' : d < 0 ? 'down' : '';
   return `<span class="sum-badge ${tone}" aria-label="${esc(label)}">${icon(d > 0 ? 'arrowUp' : d < 0 ? 'arrowDown' : 'minus')}${esc(text)}</span>`;
+}
+
+/** Karten der Zeitkapseln: geoeffnete zum Nachlesen, noch wartende zum Oeffnen */
+function capsuleCards(s) {
+  const card = (c, ready) => `<button class="card milestone ms-first cap-card" type="button" data-cap-read="${esc(c.id)}"><span class="icon-disc sm">${icon(ready ? 'sealed' : 'envelope')}</span>
+    <span class="grow"><strong>${ready ? $t('Ein Umschlag wartet auf dich') : $t('Deine Zeitkapsel')}</strong><small>${$t`Für ${esc(goalText(c, db.exercise(c.exerciseId)))}`}</small></span>${icon('chevronRight', 'chev')}</button>`;
+  return [...dueIn(s).map((c) => card(c, true)), ...openedIn(s).map((c) => card(c, false))].join('');
 }
 
 export function render(root, { id }) {
@@ -126,6 +136,7 @@ export function render(root, { id }) {
     </section>
     ${milestone ? `<section class="card milestone sum-in" style="--i:1"><span class="ms-num" aria-hidden="true">${milestone}</span><strong>${$t`Dein ${milestone}. Workout`}</strong></section>` : ''}
     ${isFirstWorkout(s) && sets ? `<button class="card milestone ms-first sum-in" style="--i:1" type="button" data-first><span class="ms-num" aria-hidden="true">1</span><span class="grow"><strong>${$t('Dein erstes Workout')}</strong><small>${$t('Was jetzt alles möglich ist')}</small></span>${icon('chevronRight', 'chev')}</button>` : ''}
+    <div data-capsules class="sum-in" style="--i:1">${capsuleCards(s)}</div>
     <div class="stat-row sum-in" style="--i:1">
       <div class="card stat-mini"><div class="v" data-count="dur">${esc(fmtDuration(dur))}</div><div class="l">${$t('Dauer')}</div></div>
       <div class="card stat-mini"><div class="v" data-count="sets">${sets}</div><div class="l">${$t('Arbeitssätze')}</div>${setBadge}</div>
@@ -176,9 +187,15 @@ export function render(root, { id }) {
     if (heap) heapWait = setTimeout(() => heap.show(thing, true), 700);
     setTimeout(() => root.querySelectorAll('.rec-row').forEach((r) => r.classList.add('rec-flash')), 950);
   };
-  // Das erste Workout: erst feiern, danach laeuft die Bewegung der Zusammenfassung
-  if (isFresh && shouldCheer(s)) cheerFirstWorkout(s).then(() => { if (root.querySelector('[data-first]')) playFresh(); });
-  else if (isFresh) playFresh();
+  // Zuerst die Feier des ersten Workouts und faellige Zeitkapseln, danach laeuft die Bewegung der Zusammenfassung
+  const due = isFresh ? dueIn(s) : [];
+  if (isFresh) {
+    (async () => {
+      if (shouldCheer(s)) await cheerFirstWorkout(s);
+      if (due.length && root.querySelector('[data-capsules]')) await playCapsules(due);
+      if (root.querySelector('[data-capsules]')) playFresh();
+    })();
+  }
 
   let reopening = false;
   const offs = [
@@ -186,6 +203,8 @@ export function render(root, { id }) {
     on(root, 'click', '[data-share]', () => openShareSheet(s, { thing })),
     on(root, 'click', '[data-pile-next]', () => { clearTimeout(heapWait); thing = things[(things.indexOf(thing) + 1) % things.length]; heap.show(thing, true); }),
     on(root, 'click', '[data-first]', () => cheerFirstWorkout(s)),
+    on(root, 'click', '[data-cap-read]', (e, b) => { const c = capsule(b.dataset.capRead); if (c) playCapsule(c); }),
+    db.subscribe((store) => { const box = store === 'capsules' && root.querySelector('[data-capsules]'); if (box) box.innerHTML = capsuleCards(s); }),
     on(root, 'click', '[data-reopen]', async () => {
       if (reopening) return;
       reopening = true;

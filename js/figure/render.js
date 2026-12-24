@@ -5,9 +5,9 @@ import { an } from './haltung.js';
 const HEAD = '#version 300 es\nprecision highp float;precision highp int;precision highp sampler2DShadow;\n';
 const VS_KOERPER = `${HEAD}
 layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec3 aW;layout(location=3) in float aS;
-layout(location=4) in vec3 aF;layout(location=5) in vec3 aE;layout(location=6) in vec4 aA;
+layout(location=4) in vec3 aF;layout(location=5) in vec3 aE;layout(location=6) in vec4 aA;layout(location=7) in vec4 aK;uniform float uLast[38];uniform bool uKarte; // Belastung je Muskel, links und rechts
 uniform mat4 uVP,uL,uR,uK,uB[6],uZ[2],uA[10];uniform vec3 uKurz,uBiege,uBeuge;uniform mat4 uQ,uQi; // uBeuge: Ruecken nach vorn und zur Seite gebogen, gedreht; uQ: Welt -> Rumpf in der Ruhehaltung, uR: Rumpf, uK: Kopf, uB: Beine, uZ: Zehen, uA: je Arm Schulter, Oberarm, Ellbogen, Unterarm, Hand
-out vec3 vP,vN,vF;out vec2 vE;out vec4 vL;invariant gl_Position;
+out vec3 vP,vN,vF;out vec2 vE;out vec4 vL;out float vH;invariant gl_Position;
 // Wirbelsaeule wie biege() in mathe.js, dreht die Normale mit
 vec3 biege(vec3 p,inout vec3 n){
   float d=uBiege.y-p.y,l=uBiege.y-uBiege.x,g=length(uBeuge.xy);if(d<=0.)return p;
@@ -20,7 +20,8 @@ vec3 biege(vec3 p,inout vec3 n){
 }
 void main(){
   vec3 m=smoothstep(vec3(0.),vec3(1.),aF);
-  vec4 q=vec4(aP+aN*dot(m,uKurz),1.);            // arbeitende Muskeln schwellen an
+  vH=0.;if(uKarte){int s=aS<0.?19:0;vH=mix(uLast[s+int(aK.x+.5)],uLast[s+int(aK.y+.5)],aK.z)*smoothstep(-.12,.3,aK.w);}
+  vec4 q=vec4(aP+aN*(dot(m,uKurz)+vH*.006),1.);            // arbeitende Muskeln schwellen an
   int o=aS<0.?3:0;float r=1.-aW.x-aW.y-aW.z;
   // In der Koerpermitte ziehen beide Beine gleich stark, sonst reisst das Netz beim Spreizen auf
   float g=.5-.5*smoothstep(0.,.035,abs(aP.x));mat4 M=aW.x*((1.-g)*uB[o]+g*uB[3-o])+aW.y*((1.-g)*uB[o+1]+g*uB[4-o])+aW.z*mix(1.,0.,aE.z)*((1.-g)*uB[o+2]+g*uB[5-o])+aW.z*aE.z*uZ[o/3];
@@ -49,18 +50,20 @@ float schatten(vec4 l,float weich){vec3 c=l.xyz/l.w*.5+.5;if(c.z>1.||any(lessTha
 vec3 ton(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}
 vec3 lin(vec3 c){return pow(c,vec3(2.2));}`;
 const FS_KOERPER = `${HEAD}
-in vec3 vP,vN,vF;in vec2 vE;in vec4 vL;out vec4 aus;
-uniform vec3 uHaut,uHaupt,uRuhe,uNeben,uAct;uniform bool uDurch;
+in vec3 vP,vN,vF;in vec2 vE;in vec4 vL;in float vH;out vec4 aus;
+uniform vec3 uHaut,uHaupt,uRuhe,uNeben,uAct,uStufen[4];uniform bool uDurch,uKarte;
 ${LICHT}
 void main(){
   vec3 N=normalize(vN),V=normalize(uAuge-vP);float quer=dot(N,V);if(dot(N,V)<0.)N=normalize(N-V*dot(N,V)*1.02);
   vec3 m=smoothstep(vec3(-.12),vec3(.3),vF);float sum=m.x+m.y+m.z,ges=min(1.,sum); // Farbe laeuft am Rand weich aus
   float act=dot(m,uAct)/max(1e-3,sum),haupt=min(1.,(m.x+m.y)/max(1e-3,sum));
+  if(uKarte){act=vH;ges=smoothstep(.3,.75,vH);haupt=1.;}
   if(uDurch){float a=(.3+.3*act)*smoothstep(.3,.7,ges)*smoothstep(0.,.35,quer);aus=vec4(mix(uNeben,uHaupt,haupt)*a*.8,a*.8);return;} // Muskel hinter dem Geraet
   float furche=vE.x,ao=vE.y;
   float ndl=dot(N,uSonne),ndv=clamp(dot(N,V),0.,1.);
   float s=mix(1.,schatten(vL,.0055),smoothstep(-.02,.3,ndl)); // am Schattenrand zaehlt die Rundung, nicht das grobe Netz
   vec3 b=mix(lin(uHaut),mix(lin(uRuhe),lin(mix(uNeben,uHaupt,haupt)),smoothstep(.1,.85,act)),ges);
+  if(uKarte){b=mix(lin(uHaut),lin(uStufen[0]),smoothstep(.04,.3,vH));b=mix(b,lin(uStufen[1]),smoothstep(.25,.55,vH));b=mix(b,lin(uStufen[2]),smoothstep(.5,.78,vH));b=mix(b,lin(uStufen[3]),smoothstep(.75,1.,vH));}
   b*=mix(mix(.62,.58,ges),1.,furche);
   float w=max(0.,(ndl+.18)/1.18),key=w*w*s;
   vec3 l=vec3(1.,.95,.88)*key*1.05+mix(vec3(.3,.25,.21),vec3(.62,.63,.66),N.y*.5+.5)*.62*ao;
@@ -90,10 +93,12 @@ const FS_BODEN = `${HEAD}in vec3 vP;in vec4 vL;out vec4 aus;uniform vec3 uBoden;
 void main(){float s=1.-schatten(vL,.012),d=length(vP.xz-vec2(0.,.2));vec2 e=vec2(vP.x/.55,(vP.z-.2)/1.2);
   float nah=exp(-dot(e,e)*1.6)*.35,a=(s*(1.-nah)+nah)*uKraft*(1.-smoothstep(1.3,2.2,d));aus=vec4(uBoden*a,a);}`;
 // Wasseroberflaeche in der Hoehe uH: durchscheinend, mit feinen Wellen, am Rand laeuft sie aus. uZeit: 0 bis 1 ueber eine Runde
-const VS_WASSER = `${HEAD}layout(location=0) in vec2 aP;uniform mat4 uVP;uniform float uH;out vec2 vP;void main(){vP=aP;gl_Position=uVP*vec4(aP.x,uH,aP.y,1.);}`;
-const FS_WASSER = `${HEAD}in vec2 vP;out vec4 aus;uniform vec3 uWasser;uniform float uZeit;
+const VS_WASSER = `${HEAD}layout(location=0) in vec2 aP;uniform mat4 uVP;uniform float uH;uniform highp vec2 uWeit;out vec2 vP;void main(){vP=aP/2.5*uWeit;gl_Position=uVP*vec4(vP.x,uH,vP.y,1.);}`;
+const FS_WASSER = `${HEAD}in vec2 vP;out vec4 aus;uniform vec3 uWasser;uniform float uZeit;uniform highp vec2 uWeit;
 void main(){float t=uZeit*6.28318;vec2 p=vP;float w=sin(p.x*9.+p.y*3.+2.*t+1.3*sin(p.y*5.-t))+sin(p.y*8.-p.x*5.-3.*t+1.1*sin(p.x*7.+t));
-  float g=pow(max(0.,1.-abs(w)*.9),5.),r=(1.-smoothstep(.75,1.25,abs(p.x)))*(1.-smoothstep(1.1,1.75,abs(p.y))),a=(.4+.16*g)*r;aus=vec4(mix(uWasser,vec3(1.),g*.45)*a,a);}`;
+  float g=pow(max(0.,1.-abs(w)*.9),5.),r=(1.-smoothstep(.6*uWeit.x,uWeit.x,abs(p.x)))*(1.-smoothstep(.63*uWeit.y,uWeit.y,abs(p.y))),a=(.4+.16*g)*r;aus=vec4(mix(uWasser,vec3(1.),g*.45)*a,a);}`;
+const VS_SPUR = `${HEAD}layout(location=0) in vec4 aP;uniform mat4 uVP;out float vA;void main(){vA=aP.w;gl_Position=uVP*vec4(aP.xyz,1.);}`;
+const FS_SPUR = `${HEAD}in float vA;out vec4 aus;uniform vec3 uFarbe;void main(){float a=vA*.5;aus=vec4(uFarbe*a,a);}`;
 const FS_TIEFE = `${HEAD}void main(){}`;
 
 /** Kehrt eine Matrix aus Drehung und Verschiebung um */
@@ -102,7 +107,7 @@ const EINS = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 
 export class Buehne {
-  /** daten: { koerper, geraet, ruhe, pose(k), bewegt(k), kamera, wasser? (Hoehe der Oberflaeche) }. geraet: { fest, teile }, bewegt(k) liefert je Teil eine Matrix */
+  /** daten: { koerper, geraet, ruhe, pose(k), bewegt(k), kamera, wasser? (Hoehe der Oberflaeche), karte? (Belastung je Muskel, dann st.last mit 38 Werten), spur? }. geraet: { fest, teile }, bewegt(k) liefert je Teil eine Matrix */
   constructor(canvas, daten) {
     this.c = canvas; this.d = daten; this.az = daten.kamera.az; this.el = daten.kamera.el;
     const gl = this.gl = canvas.getContext('webgl2', { antialias: true, alpha: true, stencil: true, premultipliedAlpha: true });
@@ -128,7 +133,11 @@ export class Buehne {
       if (m.I) { gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.I, gl.STATIC_DRAW); }
       return { a, n: m.I ? m.I.length : 0 };
     };
-    this.vK = vao(daten.koerper, [3, 3, 3, 1, 3, 3, 4]);
+    this.vK = vao(daten.koerper, [3, 3, 3, 1, 3, 3, 4, ...(daten.karte ? [4] : [])]);
+    if (daten.spur) { // Schweif von Schlaeger, Fuss oder Ball: ein Band, das jeden Augenblick neu entsteht
+      this.pS = prog(VS_SPUR, FS_SPUR); this.vS = gl.createVertexArray(); this.bS = gl.createBuffer(); gl.bindVertexArray(this.vS); gl.bindBuffer(gl.ARRAY_BUFFER, this.bS);
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
+    }
     this.vF = vao(daten.geraet.fest, [3, 3, 1]); this.vT = daten.geraet.teile.map((m) => vao(m, [3, 3, 1]));
     this.vB = vao({ V: new Float32Array([-2.5, -2.5, 2.5, -2.5, -2.5, 2.5, 2.5, 2.5]), stride: 2 }, [2]);
     gl.bindVertexArray(null);
@@ -172,6 +181,21 @@ export class Buehne {
     return new Float32Array([...a, ...(pose.re ? seite(pose.re, mirrorM(R)) : a).map(mirrorM)].flat());
   }
 
+  /** spur: { bahnen(k) -> [[Punkt, Punkt], ...], dauer, ab(k)? }: Band zwischen den zwei Punkten ueber die letzten dauer Sekunden */
+  schweif(st, pal, VP) {
+    const gl = this.gl, { bahnen, dauer, kraft = () => 1 } = this.d.spur, n = 44, reihen = Array.from({ length: n + 1 }, (_, i) => { const t = st.k - dauer * (1 - i / n); return t < 0 ? null : { b: bahnen(t, st.k), a: (i / n) ** 1.6 * kraft(t) }; });
+    const q = [], start = [];
+    for (let j = 0; j < reihen[n].b.length; j++) {
+      const von = q.length / 4;
+      for (const r of reihen) if (r && r.b[j]) for (const p of r.b[j]) q.push(...p, r.a);
+      start.push([von, q.length / 4 - von]);
+    }
+    gl.disable(gl.STENCIL_TEST); gl.disable(gl.CULL_FACE); gl.useProgram(this.pS.p); gl.uniformMatrix4fv(this.pS.u.uVP, false, VP); gl.uniform3fv(this.pS.u.uFarbe, hex(this.d.spur.farbe || pal.spur));
+    gl.enable(gl.BLEND); gl.depthMask(false); gl.bindVertexArray(this.vS); gl.bindBuffer(gl.ARRAY_BUFFER, this.bS); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(q), gl.DYNAMIC_DRAW);
+    for (const [a, z] of start) if (z > 3) gl.drawArrays(gl.TRIANGLE_STRIP, a, z);
+    gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.STENCIL_TEST); gl.enable(gl.CULL_FACE);
+  }
+
   /** Zeichnet einen Augenblick. st = ablauf(), pal = Farben. Liefert Bildschirmorte fuer die Beschriftung */
   zeichne(st, pal) {
     const gl = this.gl, c = this.c, dpr = Math.min(window.devicePixelRatio || 1, 2.5);
@@ -182,20 +206,23 @@ export class Buehne {
     const dist = Math.max(K.breite / asp, K.hoehe) / 2 / Math.tan(fov / 2);
     const at = K.ziel, auge = add(at, mul([Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az)], dist));
     const VP = matMul(persp(fov, asp, 0.5, 14), lookAt(auge, at));
-    const sonne = norm(pal.sonne), LM = matMul(orthoM(1.75, 1.75, 0.5, 7), lookAt(add([0, 0.6, 0.2], mul(sonne, 3.5)), [0, 0.6, 0.2]));
+    const sonne = norm(K.sonne || pal.sonne), LM = matMul(orthoM(1.75, 1.75, 0.5, 7), lookAt(add([0, 0.6, 0.2], mul(sonne, 3.5)), [0, 0.6, 0.2]));
     // z, Z: Zehen. Ohne eigene Lage gehen sie mit dem Fuss
     const p = this.d.pose(st.k), B = this.knochen(p), R = delta(this.d.ruhe.rumpf, p.rumpf), N = delta(this.d.ruhe.kopf, p.kopf), A = this.arme(p, R), zeh = (q) => delta(this.d.ruhe.zehen || this.d.ruhe.fuss, q.zehen || q.fuss), z = zeh(p), Z = new Float32Array([...z, ...mirrorM(p.re ? zeh(p.re) : z)]), T = this.d.bewegt(st.k);
     const bulge = st.act.map((a, i) => 0.005 * st.kurz[i] + 0.003 * a);
 
     const Q = an(this.d.ruhe.rumpf), Qi = invers(Q), beuge = p.biegung;
-    const setK = (P, vp) => { gl.useProgram(P.p); const u = P.u; gl.uniformMatrix4fv(u.uVP, false, vp); if (u.uL) gl.uniformMatrix4fv(u.uL, false, LM); gl.uniformMatrix4fv(u.uB, false, B); gl.uniformMatrix4fv(u.uR, false, R); gl.uniformMatrix4fv(u.uK, false, N); gl.uniformMatrix4fv(u.uA, false, A); gl.uniformMatrix4fv(u.uZ, false, Z); gl.uniform3fv(u.uKurz, bulge); gl.uniform3fv(u.uBeuge, beuge || [0, 0, 0]); if (beuge) { gl.uniform3f(u.uBiege, BIEGE.y0, BIEGE.y1, BIEGE.z0); gl.uniformMatrix4fv(u.uQ, false, Qi); gl.uniformMatrix4fv(u.uQi, false, Q); } };
+    const setK = (P, vp) => { gl.useProgram(P.p); const u = P.u; gl.uniformMatrix4fv(u.uVP, false, vp); if (u.uL) gl.uniformMatrix4fv(u.uL, false, LM); gl.uniformMatrix4fv(u.uB, false, B); gl.uniformMatrix4fv(u.uR, false, R); gl.uniformMatrix4fv(u.uK, false, N); gl.uniformMatrix4fv(u.uA, false, A); gl.uniformMatrix4fv(u.uZ, false, Z); gl.uniform3fv(u.uKurz, bulge); if (this.d.karte) { gl.uniform1i(u.uKarte, 1); gl.uniform1fv(u.uLast, st.last); } gl.uniform3fv(u.uBeuge, beuge || [0, 0, 0]); if (beuge) { gl.uniform3f(u.uBiege, BIEGE.y0, BIEGE.y1, BIEGE.z0); gl.uniformMatrix4fv(u.uQ, false, Qi); gl.uniformMatrix4fv(u.uQi, false, Q); } };
     const setG = (P, vp) => { gl.useProgram(P.p); const u = P.u; gl.uniformMatrix4fv(u.uVP, false, vp); if (u.uL) gl.uniformMatrix4fv(u.uL, false, LM); };
     const licht = (P) => { const u = P.u; gl.uniform1i(u.uSch, 0); if (u.uSonne) gl.uniform3fv(u.uSonne, sonne); if (u.uAuge) gl.uniform3fv(u.uAuge, auge); };
     const f3 = (l, h) => l && gl.uniform3fv(l, hex(h));
     const drawK = () => { gl.bindVertexArray(this.vK.a); gl.drawElements(gl.TRIANGLES, this.vK.n, gl.UNSIGNED_INT, 0); };
     const drawG = (P) => {
       gl.uniformMatrix4fv(P.u.uT, false, EINS); gl.bindVertexArray(this.vF.a); gl.drawElements(gl.TRIANGLES, this.vF.n, gl.UNSIGNED_INT, 0);
-      this.vT.forEach((v, i) => { gl.uniformMatrix4fv(P.u.uT, false, T[i]); gl.bindVertexArray(v.a); gl.drawElements(gl.TRIANGLES, v.n, gl.UNSIGNED_INT, 0); });
+      this.vT.forEach((v, i) => {
+        const [a, b, c, , d, e, f, , g, h, j] = T[i], quer = a * (e * j - f * h) - b * (d * j - f * g) + c * (d * h - e * g) < 0; // gespiegelte Teile sind sonst von innen zu sehen
+        if (quer) gl.frontFace(gl.CW); gl.uniformMatrix4fv(P.u.uT, false, T[i]); gl.bindVertexArray(v.a); gl.drawElements(gl.TRIANGLES, v.n, gl.UNSIGNED_INT, 0); if (quer) gl.frontFace(gl.CCW);
+      });
     };
     // 1. Schatten
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); gl.viewport(0, 0, this.S, this.S); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.STENCIL_TEST); gl.depthMask(true); gl.depthFunc(gl.LESS);
@@ -207,7 +234,7 @@ export class Buehne {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     { const u = this.pB.u; setG(this.pB, VP); licht(this.pB); f3(u.uBoden, pal.boden); gl.uniform1f(u.uKraft, pal.bodenKraft); gl.enable(gl.BLEND); gl.depthMask(false); gl.bindVertexArray(this.vB.a); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.depthMask(true); gl.disable(gl.BLEND); }
-    const farbenK = (durch) => { const u = this.pK.u; licht(this.pK); for (const n of ['Haut', 'Haupt', 'Ruhe', 'Neben']) f3(u[`u${n}`], pal[n.toLowerCase()]); gl.uniform3fv(u.uAct, st.act); gl.uniform1i(u.uDurch, durch ? 1 : 0); };
+    const farbenK = (durch) => { const u = this.pK.u; licht(this.pK); for (const n of ['Haut', 'Haupt', 'Ruhe', 'Neben']) f3(u[`u${n}`], pal[n.toLowerCase()]); gl.uniform3fv(u.uAct, st.act); gl.uniform1i(u.uDurch, durch ? 1 : 0); if (this.d.karte) gl.uniform3fv(u.uStufen, pal.stufen.flatMap(hex)); };
     gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
     setK(this.pK, VP); farbenK(false); drawK();
     // Im Stencil steht danach, wo das Geraet vor der Figur liegt
@@ -216,9 +243,10 @@ export class Buehne {
     { const g = this.d.logo, u = this.pG.u; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.logo); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.uLogo, 1); gl.uniform4fv(u.uLogoOrt, g ? [...g.ort, g.r] : [0, 0, 0, 0]); }
     drawG(this.pG);
     if (this.pW) {
-      const u = this.pW.u; gl.disable(gl.STENCIL_TEST); gl.disable(gl.CULL_FACE); gl.useProgram(this.pW.p); gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniform1f(u.uH, this.d.wasser); gl.uniform1f(u.uZeit, st.anteil || 0); f3(u.uWasser, pal.wasser);
+      const u = this.pW.u; gl.disable(gl.STENCIL_TEST); gl.disable(gl.CULL_FACE); gl.useProgram(this.pW.p); gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniform1f(u.uH, this.d.wasser); gl.uniform2fv(u.uWeit, this.d.kamera.wasser || [1.25, 1.75]); gl.uniform1f(u.uZeit, st.anteil || 0); f3(u.uWasser, pal.wasser);
       gl.enable(gl.BLEND); gl.depthMask(false); gl.bindVertexArray(this.vB.a); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.STENCIL_TEST); gl.enable(gl.CULL_FACE);
     }
+    if (this.pS) this.schweif(st, pal, VP);
     // 3. Zielmuskeln, die das Geraet verdeckt, scheinen durch
     gl.stencilFunc(gl.EQUAL, 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
     gl.clear(gl.DEPTH_BUFFER_BIT); gl.depthFunc(gl.LEQUAL); gl.colorMask(false, false, false, false); setK(this.tK, VP); drawK(); gl.colorMask(true, true, true, true);

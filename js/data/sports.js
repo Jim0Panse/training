@@ -43,6 +43,21 @@ export const SPORT_PRESETS = [
   { id: 'kampfsport', name: $t('Kampfsport'), icon: 'sp_kampfsport', intensity: 'intensiv', events: 'turnier',
     primary: ['schulter_vorne', 'quadrizeps', 'seitl_bauch'],
     secondary: ['brust', 'trizeps', 'gesaess', 'waden', 'bauch_oben'] },
+  { id: 'golf', name: 'Golf', icon: 'sp_golf', intensity: 'locker', events: 'turnier',
+    primary: ['seitl_bauch', 'unterer_ruecken'],
+    secondary: ['gesaess', 'latissimus', 'unterarme', 'schulter_hinten', 'quadrizeps'] },
+  { id: 'rudern', name: $t('Rudern'), icon: 'sp_rudern', intensity: 'intensiv', events: 'rennen',
+    primary: ['quadrizeps', 'latissimus', 'unterer_ruecken'],
+    secondary: ['gesaess', 'trapez', 'bizeps', 'unterarme', 'beinbeuger'] },
+  { id: 'skifahren', name: $t('Skifahren'), icon: 'sp_ski', intensity: 'mittel', events: 'rennen',
+    primary: ['quadrizeps', 'gesaess'],
+    secondary: ['adduktoren', 'beinbeuger', 'waden', 'unterer_ruecken', 'seitl_bauch'] },
+  { id: 'eishockey', name: $t('Eishockey'), icon: 'sp_eishockey', intensity: 'intensiv', events: 'spiel',
+    primary: ['quadrizeps', 'gesaess', 'adduktoren'],
+    secondary: ['seitl_bauch', 'unterer_ruecken', 'unterarme', 'schulter_vorne', 'beinbeuger'] },
+  { id: 'turnen', name: $t('Turnen'), icon: 'sp_turnen', intensity: 'intensiv', events: 'wettkampf',
+    primary: ['schulter_vorne', 'bauch_oben', 'latissimus'],
+    secondary: ['brust', 'trizeps', 'bauch_unten', 'quadrizeps', 'waden', 'unterarme'] },
 ];
 
 /** Hauptsport aus einer Vorlage, ohne Trainingszeiten */

@@ -13,7 +13,7 @@ import { EX_NAMES, EX_EFFECTS, SEED_TEXTS } from '../i18n/en-exercises.js';
 
 const SEED = new Map(EXERCISES.map((e) => [e.id, e]));
 // $t steht hier aussen herum, damit die Namen wie in data/sports.js im Woerterbuch liegen
-const SPORTS = ['Tischtennis', 'Fußball', 'Laufen', 'Radfahren', 'Schwimmen', 'Klettern', 'Kampfsport'];
+const SPORTS = ['Tischtennis', 'Fußball', 'Laufen', 'Radfahren', 'Schwimmen', 'Klettern', 'Kampfsport', 'Rudern', 'Skifahren', 'Eishockey', 'Turnen'];
 
 const texts = { en: new Map(Object.entries(SEED_TEXTS)), de: new Map(Object.entries(SEED_TEXTS).map(([d, e]) => [e, d])) };
 const sports = { en: new Map(SPORTS.map((d) => [d, $t(d)])), de: new Map(SPORTS.map((d) => [$t(d), d])) };

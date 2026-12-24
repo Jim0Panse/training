@@ -12,6 +12,9 @@ import { pageVisit } from '../router.js';
 import { countUp } from '../lib/roll.js';
 
 const DAY = 864e5;
+// Siegel der Zeitkapseln (Wachsklecks mit Tatze) und der geoeffnete Umschlag, Mitte 0,0
+const MARK_SEAL = '<path class="wax" d="M10.6 0c0 2-1.5 2.6-1.9 4.2s.2 3-1.4 4.2-2.7.4-4.2 1.1S1.6 11.3-.3 11.2s-2.2-1.5-3.7-2-3 .3-4.2-1.1-.6-2.6-1.3-4.1S-11.2 1.5-11-.4s1.6-2.1 2-3.6-.2-3 1.2-4.2 2.7-.5 4.2-1.2S-1.4-11.2.5-11s2.1 1.5 3.6 2 3-.2 4.2 1.2.5 2.6 1.1 4.1S10.6-1.5 10.6 0z"/><path class="paw" d="M-3.6 4.6c0-2.4 1.5-3.8 3.6-3.8s3.6 1.4 3.6 3.8M-3.5-1.5c-.6-1.5-.4-2.9.3-4.1M0-2.2c-.3-1.6 0-3.1.4-4.3M3.5-1.5c.4-1.4.4-2.8.1-4.3"/>';
+const MARK_OPEN = '<path class="env-o" d="M-7-2.500L0-7.500 7-2.500V5.500H-7z"/><path class="env-i" d="M-7-2.500L0 2.200 7-2.500"/>';
 const r1 = (v) => Math.round(v * 10) / 10;
 
 /** „Schoene“ Achsenwerte (Schritte 1 / 2 / 2,5 / 5 × 10^n) */
@@ -113,7 +116,7 @@ function interact(host, { pick, hide, render }) {
     const rect = svg.getBoundingClientRect();
     return (clientX - rect.left) * (svg.viewBox.baseVal.width / rect.width);
   };
-  const onDown = (e) => { if (e.button > 0) return; active = true; const x = svgX(e.clientX); if (x != null) pick(x); };
+  const onDown = (e) => { if (e.button > 0 || e.target.closest('[data-mark]')) return; active = true; const x = svgX(e.clientX); if (x != null) pick(x); };
   const onMove = (e) => { if (!active && e.pointerType !== 'mouse') return; const x = svgX(e.clientX); if (x != null) pick(x); };
   const onUp = () => { active = false; };
   const onLeave = (e) => { if (e.pointerType === 'mouse') hide(); };
@@ -180,6 +183,8 @@ function yAxis(ticks, fmt) {
  *                points: [{ x: Date|ms, y, gap?: true (Segment davor gestrichelt), note? }] }]
  * cfg: height, yFormat(v), valueFormat(v), unit, zeroBased, xDomain [min,max], snap (Index der Reihe),
  *      goal { y } (durchgezogene goldene Ziellinie; liegt immer im sichtbaren Bereich),
+ *      marks [{ y, id, label, x? }] (Siegel der Zeitkapseln: ohne x am rechten Rand auf Hoehe y, mit gepunkteter Linie;
+ *        weit ueber den Daten liegt es oben an der Kante. Mit x geoeffnet, an seinem Tag), pickMark(id),
  *      tipDate(date), label (fuer Screenreader), empty
  */
 export function lineChart(host, cfg) {
@@ -202,6 +207,10 @@ export function lineChart(host, cfg) {
     if (xmax - xmin < DAY) { xmin -= DAY; xmax += DAY; }
     const ys = series.flatMap((s) => s.points.map((p) => p.y));
     if (o.goal) ys.push(o.goal.y);
+    // Siegel: nahe Ziele liegen im sichtbaren Bereich, ferne druecken die Linie nicht platt
+    const reach = Math.max(...ys) + Math.max((Math.max(...ys) - Math.min(...ys)) * 0.9, Math.max(...ys) * 0.12);
+    const marks = o.marks || [];
+    marks.forEach((m) => { if (m.x == null && m.y <= reach) ys.push(m.y); });
     const vmin = Math.min(...ys), vmax = Math.max(...ys);
     let lo = o.zeroBased ? Math.min(0, vmin) : vmin, hi = vmax;
     const pad = hi - lo > 0 ? (hi - lo) * 0.15 : Math.max(1, Math.abs(hi) * 0.04);
@@ -211,7 +220,8 @@ export function lineChart(host, cfg) {
     const ticks = niceTicks(lo, hi, 4);
     const d0 = ticks[0], d1 = ticks[ticks.length - 1];
     const { labels, padL } = yAxis(ticks, o.yFormat);
-    const H = o.height, y0 = 10, y1 = H - 24, x0 = padL, x1 = width - 10;
+    const head = marks.some((m) => m.x == null && m.y > d1) ? 24 : 0; // Platz fuer Siegel ferner Ziele
+    const H = o.height + head, y0 = 10 + head, y1 = H - 24, x0 = padL, x1 = width - 10;
     const sx = (x) => x0 + ((x - xmin) / (xmax - xmin)) * (x1 - x0);
     const sy = (y) => y1 - ((y - d0) / (d1 - d0)) * (y1 - y0);
 
@@ -251,10 +261,25 @@ export function lineChart(host, cfg) {
       if (dots === 'all') svg += pts.map(([x, y]) => `<circle class="dot ${cls}" cx="${x}" cy="${y}" r="${rad}"${at(x)}/>`).join('');
       else if (dots === 'last') { const [x, y] = pts[pts.length - 1]; svg += `<circle class="dot ${cls}" cx="${x}" cy="${y}" r="${rad}"${at(x)}/>`; }
     });
+    let far = 0;
+    marks.forEach((m) => {
+      if (m.x != null) {
+        if (+m.x < xmin || +m.x > xmax || m.y < d0 || m.y > d1) return;
+        svg += `<g class="mark open" data-mark="${esc(m.id)}" transform="translate(${r1(sx(+m.x))} ${r1(clamp(sy(m.y) - 15, y0 + 8, y1))})"><circle class="hit" r="20"/>${MARK_OPEN}</g>`;
+        return;
+      }
+      const off = m.y > d1, my = off ? 12 : r1(sy(m.y)), mx = x1 - 12 - (off ? far++ * 70 : 0);
+      if (!off) svg += `<line class="mark-line" x1="${x0}" x2="${mx - 14}" y1="${my}" y2="${my}"/>`;
+      svg += `<g class="mark" data-mark="${esc(m.id)}" transform="translate(${mx} ${my})"><circle class="hit" r="22"/>${MARK_SEAL}
+        ${m.label ? `<text x="-15" dy=".35em" text-anchor="end">${esc(m.label)}${off ? ' ↑' : ''}</text>` : ''}</g>`;
+    });
     svg += `<line class="cross" x1="0" x2="0" y1="${y0}" y2="${y1}" visibility="hidden"/><g class="focus"></g></svg>`;
     host.innerHTML = `${svg}<div class="chart-tip" hidden></div>${legendHTML(series)}`;
     geo = { series, sx, sy, y0, width };
   }
+
+  const onMark = (e) => { const m = o.pickMark && e.target.closest('[data-mark]'); if (m) { hide(); o.pickMark(m.dataset.mark); } };
+  host.addEventListener('click', onMark);
 
   function pick(px) {
     if (!geo) return;
@@ -290,7 +315,7 @@ export function lineChart(host, cfg) {
   if (anim && geo) drawIn(host);
   ctl = interact(host, { pick, hide, render });
   ctl.setWidth(Math.round(host.clientWidth));
-  return { update(next) { Object.assign(o, next); render(); }, destroy: () => ctl.destroy() };
+  return { update(next) { Object.assign(o, next); render(); }, destroy: () => { host.removeEventListener('click', onMark); ctl.destroy(); } };
 }
 
 /**

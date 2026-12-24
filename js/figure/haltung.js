@@ -17,7 +17,8 @@ export const RUMPF = J.schulter[1] - J.huefte[1];
  *   oder { ober, unter (Richtungen), streck (Fuss gestreckt), vorn }, dazu zehen
  * arm: { griff, achse, pol, fest } oder { ort, oben, finger, pol } fuer die flache Hand.
  *   griff: Mitte der Faust, achse: Richtung des Griffs zur Daumenseite, pol: dorthin zeigt der Ellbogen,
- *   fest: der Griff liegt genau in achse (Stange), sonst bleibt das Handgelenk gerade
+ *   fest: der Griff liegt genau in achse (Stange), sonst bleibt das Handgelenk gerade; genau: die Faust bleibt auch dann am Stiel, wenn der fast in Richtung des Unterarms zeigt
+ *   quer: so liegt die Hand um den Griff (Richtung zum Unterarm hin), statt sie aus dem Unterarm zu errechnen
  *   gelenk: Ort des Handgelenks statt griff
  *   knick: Handgelenk zur Handflaeche hin gebeugt (Grad), schulter: Versatz des Schultergelenks am Rumpf (heben, zurueckziehen)
  *   form: 'zange' statt der Faust
@@ -106,7 +107,7 @@ function arme(rumpf, hoch, a) {
     W = flach ? a.ort : a.gelenk ? a.gelenk : add(a.griff, mul(yg || norm(sub(sw, a.griff)), lh));
     m = ik(sw, W, L.oberarm, l2, a.pol);
     u = norm(sub(m.mid, m.end));
-    if (!flach) { zg = a.fest ? norm(a.achse) : ortho(a.achse, u); yg = a.fest ? ortho(u, zg) : u; if (a.knick) yg = drehV(yg, zg, -a.knick); }
+    if (!flach) { const alt = yg; zg = a.fest ? norm(a.achse) : ortho(a.achse, u); yg = a.quer ? ortho(a.quer, zg) : a.fest ? ortho(u, zg) : u; if (a.knick) yg = drehV(yg, zg, -a.knick); if (a.genau && alt && !a.quer) yg = i === 7 ? alt : norm(add(alt, yg)); }
     // Schulterblatt: ueber Kopf geht die Schulter mit nach oben
     const h = smooth(-0.1, 1, dot(norm(sub(m.mid, sw)), hoch));
     s = add(s0, [-0.014 * h, 0.045 * h, 0]);

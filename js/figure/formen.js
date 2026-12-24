@@ -45,6 +45,23 @@ export class Mesh {
     const h = len(sub(b, a)), f = Math.min(r * 0.25, 0.006);
     this.lathe(a, sub(b, a), [[0, 0], [0, r - f], [f, r], [h - f, r], [h, r - f], [h, 0]], m, 24);
   }
+  /** Rohr durch die Punkte p. r: Radius oder je Punkt einer, zu: Anfang und Ende verbunden (Schlaegerkopf) */
+  rohr(p, r, m, { zu = false, n = 10 } = {}) {
+    const N = p.length, base = this.v.length / 7, rad = (i) => (Array.isArray(r) ? r[i] : r); let X = null;
+    for (let i = 0; i < N; i++) {
+      const d = norm(sub(p[zu ? (i + 1) % N : Math.min(N - 1, i + 1)], p[zu ? (i + N - 1) % N : Math.max(0, i - 1)]));
+      const h = X || (Math.abs(d[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]); X = norm(sub(h, mul(d, h[0] * d[0] + h[1] * d[1] + h[2] * d[2]))); // Richtung mitnehmen, damit sich das Rohr nicht verdreht
+      const Y = cross(d, X);
+      for (let j = 0; j <= n; j++) { const w = j / n * 2 * Math.PI, e = add(mul(X, Math.cos(w)), mul(Y, Math.sin(w))); this.vert(add(p[i], mul(e, rad(i))), e, m); }
+    }
+    for (let i = 0; i < (zu ? N : N - 1); i++) for (let j = 0; j < n; j++) { const a = base + i * (n + 1) + j, b = base + ((i + 1) % N) * (n + 1) + j; this.i.push(a, a + 1, b + 1, a, b + 1, b); }
+  }
+  /** Kugel mit glatter Oberflaeche */
+  kugel(c, r, m, seg = 32) {
+    const prof = []; for (let i = 0; i <= 20; i++) { const w = i / 20 * Math.PI; prof.push([-r * Math.cos(w), r * Math.sin(w)]); }
+    const v0 = this.v.length; this.lathe(c, [0, 1, 0], prof, m, seg);
+    for (let i = v0; i < this.v.length; i += 7) { const n = norm(sub(this.v.slice(i, i + 3), c)); this.v[i + 3] = n[0]; this.v[i + 4] = n[1]; this.v[i + 5] = n[2]; }
+  }
   /** Polsterrolle mit runden Kanten */
   rolle(a, b, r, m) {
     const h = len(sub(b, a)), f = 0.02, prof = [[0, 0], [0, r - f]];

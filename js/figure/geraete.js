@@ -1,6 +1,6 @@
 // Geraete, die in vielen Uebungen vorkommen. Jedes gibt es genau einmal, damit es ueberall gleich aussieht.
 // Werkstoffe: 0 Rahmen, 1 Stahl, 2 Polster, 3 Fussplatte, 4 Gewicht, 5 Gummi, 6 Nabe
-import { add, mul, dirDeg } from './mathe.js';
+import { add, sub, mul, norm, dirDeg } from './mathe.js';
 import { J } from './koerper.js';
 import { Mesh } from './formen.js';
 import { X, Y, Z } from './haltung.js';
@@ -453,3 +453,172 @@ export function handschuh() {
 }
 /** Schwimmleine: ein Schwimmkoerper um den Ursprung, viele hintereinander ergeben die Leine */
 export function schwimmer(dunkel) { const m = new Mesh(); m.lathe([0, 0, 0], Z, [[-0.05, 0.012], [-0.05, 0.036], [-0.042, 0.044], [0.042, 0.044], [0.05, 0.036], [0.05, 0.012]], dunkel ? 4 : 6, 24); return m; }
+
+// ---------- Sport ----------
+// Schlaeger liegen mit der Griffmitte im Ursprung: y = Stiel, z = Schlagflaeche (inHand() in sport.js setzt sie in die Faust)
+const oval = (y, rx, ry, n = 40) => Array.from({ length: n }, (_, i) => { const w = i / n * 2 * Math.PI; return [rx * Math.sin(w), y + ry * Math.cos(w), 0]; });
+function saiten(m, y, rx, ry, nx, ny, r) {
+  for (let i = 1; i < nx; i++) { const x = rx * (2 * i / nx - 1), h = ry * Math.sqrt(1 - (x / rx) ** 2); m.rohr([[x, y - h, 0], [x, y + h, 0]], r, 6, { n: 5 }); }
+  for (let i = 1; i < ny; i++) { const q = ry * (2 * i / ny - 1), b = rx * Math.sqrt(1 - (q / ry) ** 2); m.rohr([[-b, y + q, 0], [b, y + q, 0]], r, 6, { n: 5 }); }
+}
+/** Badmintonschlaeger. SCHLAG: Mitte der Schlagflaeche, SPITZE: oberer Rand */
+export const FEDERBALLSCHLAEGER = { schlag: 0.46, spitze: 0.6 };
+export function badmintonschlaeger() {
+  const m = new Mesh();
+  m.cyl([0, -0.1, 0], [0, 0.085, 0], 0.0145, 5); m.cyl([0, 0.08, 0], [0, 0.11, 0], 0.01, 1); m.rohr([[0, 0.1, 0], [0, 0.325, 0]], 0.0042, 0);
+  m.rohr(oval(0.46, 0.105, 0.138), 0.0062, 4, { zu: true }); saiten(m, 0.46, 0.103, 0.136, 11, 13, 0.0011);
+  return m;
+}
+/** Federball, der Kork zeigt nach -y */
+export function federball() {
+  const m = new Mesh();
+  m.kugel([0, 0, 0], 0.0145, 1, 20);
+  m.lathe([0, 0, 0], Y, [[0.004, 0.013], [0.07, 0.034], [0.07, 0.032], [0.004, 0.011]], 6, 24);
+  for (let i = 0; i < 16; i++) { const w = i / 16 * 2 * Math.PI, e = (r, y) => [r * Math.cos(w), y, r * Math.sin(w)]; m.rohr([e(0.0135, 0.005), e(0.0345, 0.071)], 0.0014, 1, { n: 5 }); }
+  return m;
+}
+/** Tennisschlaeger, y = Stiel, Griffmitte im Ursprung */
+export const TENNISSCHLAEGER = { schlag: 0.45, spitze: 0.6 };
+export function tennisschlaeger() {
+  const m = new Mesh();
+  m.cyl([0, -0.09, 0], [0, 0.1, 0], 0.0172, 5); m.cyl([0, -0.1, 0], [0, -0.085, 0], 0.0195, 5);
+  m.rohr([[0, 0.09, 0], [0, 0.16, 0]], 0.0125, 0);
+  for (const s of SEITEN) m.rohr([[0.004 * s, 0.15, 0], [0.018 * s, 0.2, 0], [0.05 * s, 0.27, 0], [0.085 * s, 0.33, 0]], 0.0095, 0);
+  m.rohr(oval(0.445, 0.125, 0.162, 48), 0.0105, 4, { zu: true }); saiten(m, 0.445, 0.12, 0.157, 13, 16, 0.0013);
+  return m;
+}
+/** Tischtennisschlaeger: der Belag liegt in der Ebene z = 0 */
+export const TTSCHLAEGER = { schlag: 0.135, spitze: 0.215 };
+export function tischtennisschlaeger() {
+  const m = new Mesh();
+  m.box([0, 0, 0], [0.0135, 0.055, 0.0105], 0.007, [X, Y, Z], 6);
+  for (const s of SEITEN) m.lathe([0, 0.135, 0], [0, 0, s], [[0, 0], [0, 0.078], [0.0025, 0.0785], [0.0055, 0.0785], [0.0068, 0.077], [0.0068, 0]], s > 0 ? 4 : 5, 44);
+  m.lathe([0, 0.135, 0], Z, [[-0.0026, 0.079], [0.0026, 0.079]], 6, 44); m.box([0, 0.06, 0], [0.024, 0.012, 0.0035], 0.003, [X, Y, Z], 6);
+  return m;
+}
+/** Halber Tischtennistisch: die Grundlinie bei z, das Netz an der anderen Kante */
+export const TISCH = 0.76, TISCH_LANG = 1.37;
+export function tischtennistisch(m, z) {
+  const c = z + TISCH_LANG / 2, hx = 0.7625;
+  m.box([0, TISCH - 0.0125, c], [hx, 0.0125, TISCH_LANG / 2], 0.004, [X, Y, Z], 0);
+  for (const s of SEITEN) { m.box([s * (hx - 0.011), TISCH + 0.0006, c], [0.011, 0.0008, TISCH_LANG / 2], 0.0004, [X, Y, Z], 6); m.beam([s * 0.6, 0, z + 0.2], [s * 0.6, TISCH - 0.02, z + 0.2], 0.018, 5); m.beam([s * 0.6, 0, z + TISCH_LANG - 0.1], [s * 0.6, TISCH - 0.02, z + TISCH_LANG - 0.1], 0.018, 5); m.cyl([s * (hx + 0.12), TISCH - 0.03, z + TISCH_LANG], [s * (hx + 0.12), TISCH + 0.155, z + TISCH_LANG], 0.006, 5); }
+  m.box([0, TISCH + 0.0006, z + 0.011], [hx, 0.0008, 0.011], 0.0004, [X, Y, Z], 6); m.box([0, TISCH + 0.0006, c], [0.002, 0.0008, TISCH_LANG / 2], 0.0004, [X, Y, Z], 6);
+  netz(m, z + TISCH_LANG, hx + 0.12, TISCH, TISCH + 0.1525, 44, 5, 0.0009, 0.006);
+}
+/** Netz quer zum Sportler bei z, halb breit, von y0 bis y1; band: halbe Hoehe des weissen Bandes oben */
+export function netz(m, z, halb, y0, y1, nx, ny, r = 0.0022, band = 0.025) {
+  for (let i = 0; i <= nx; i++) { const x = halb * (2 * i / nx - 1); m.rohr([[x, y0, z], [x, y1, z]], r, 5, { n: 4 }); }
+  for (let i = 0; i <= ny; i++) { const y = y0 + (y1 - y0) * i / ny; m.rohr([[-halb, y, z], [halb, y, z]], r, 5, { n: 4 }); }
+  m.box([0, y1 - band, z], [halb, band, Math.max(0.0025, r * 1.6)], 0.002, [X, Y, Z], 6);
+}
+// Baelle um den Ursprung
+export const TENNISBALL = 0.0335, TTBALL = 0.021, FUSSBALL = 0.11, BASKETBALL = 0.12, VOLLEYBALL = 0.105, HANDBALL = 0.092, GOLFBALL = 0.0215;
+const aufKugel = (r, a, b, n = 24) => Array.from({ length: n + 1 }, (_, i) => mul(norm(add(mul(a, 1 - i / n), mul(b, i / n))), r));
+const kreis = (r, x, a, b, c, n = 48) => Array.from({ length: n }, (_, i) => { const w = i / n * 2 * Math.PI, q = Math.sqrt(1 - x * x); return mul(add(mul(a, x), add(mul(b, q * Math.cos(w)), mul(c, q * Math.sin(w)))), r); });
+export function kleinerBall(r) { const m = new Mesh(); m.kugel([0, 0, 0], r, 6, 28); return m; }
+export function tennisball() {
+  const m = kleinerBall(TENNISBALL), n = 72, p = []; // die Naht laeuft wie eine Acht um die Kugel
+  for (let i = 0; i < n; i++) { const t = i / n * 2 * Math.PI, a = 0.44, x = Math.cos(t) + a * Math.cos(3 * t), y = Math.sin(t) - a * Math.sin(3 * t), z = 2 * Math.sqrt(a) * Math.sin(2 * t); p.push(mul(norm([x, y, z]), TENNISBALL)); }
+  m.rohr(p, 0.0011, 1, { zu: true, n: 5 }); return m;
+}
+const FLAECHEN = (() => { const g = (1 + Math.sqrt(5)) / 2, l = []; for (const a of [-1, 1]) for (const b of [-g, g]) l.push([0, a, b], [a, b, 0], [b, 0, a]); return l.map(norm); })();
+/** Fussball und Handball: dunkle Fuenfecke, dazwischen Naehte */
+export function fussball(r = FUSSBALL) {
+  const m = new Mesh(); m.kugel([0, 0, 0], r, 6, 48);
+  for (const c of FLAECHEN) {
+    const nah = FLAECHEN.filter((q) => q !== c && q.reduce((s, v, i) => s + v * c[i], 0) > 0.4), a = norm(sub(nah[0], mul(c, nah[0].reduce((s, v, i) => s + v * c[i], 0)))), b = [c[1] * a[2] - c[2] * a[1], c[2] * a[0] - c[0] * a[2], c[0] * a[1] - c[1] * a[0]];
+    const ecke = (w, g) => add(mul(c, Math.cos(g)), mul(add(mul(a, Math.cos(w)), mul(b, Math.sin(w))), Math.sin(g))), G = 0.349, E = Array.from({ length: 5 }, (_, i) => ecke(i * 0.4 * Math.PI, G)), n = 5;
+    for (let s = 0; s < 5; s++) for (let i = 0; i < n; i++) for (let j = 0; j < n - i; j++) { // Fuenfeck aus fuenf gewoelbten Dreiecken
+      const q = (u, v) => { const d = norm(add(mul(c, 1 - (u + v) / n), add(mul(E[s], u / n), mul(E[(s + 1) % 5], v / n)))); return m.vert(mul(d, r * 1.004), d, 4); };
+      m.i.push(q(i, j), q(i + 1, j), q(i, j + 1)); if (j < n - i - 1) m.i.push(q(i + 1, j), q(i + 1, j + 1), q(i, j + 1));
+    }
+    E.forEach((e, i) => { const nb = nah.map((q) => [q, q.reduce((s, v, j) => s + v * e[j], 0)]).sort((x, y) => y[1] - x[1])[0][0]; const d = add(mul(c, 0.654), mul(nb, 0.346)); m.rohr(aufKugel(r, e, norm(add(mul(norm(d), 1), mul(sub(nb, c), 0.16))), 6), r * 0.009, 0, { n: 5 }); });
+  }
+  return m;
+}
+export function basketball() {
+  const m = new Mesh(), r = BASKETBALL; m.kugel([0, 0, 0], r, 3, 48);
+  m.rohr(kreis(r, 0, X, Y, Z), 0.0022, 5, { zu: true, n: 5 }); m.rohr(kreis(r, 0, Y, Z, X), 0.0022, 5, { zu: true, n: 5 });
+  for (const s of SEITEN) m.rohr(kreis(r, 0.62 * s, Z, X, Y), 0.0022, 5, { zu: true, n: 5 });
+  return m;
+}
+export function volleyball() {
+  const m = new Mesh(), r = VOLLEYBALL; m.kugel([0, 0, 0], r, 6, 48);
+  for (const [a, b, c] of [[X, Y, Z], [Y, Z, X], [Z, X, Y]]) for (const s of SEITEN) for (const q of [-1, -0.36, 0.36, 1]) m.rohr(aufKugel(r, add(add(mul(a, s), mul(b, q)), mul(c, -1)), add(add(mul(a, s), mul(b, q)), c)), 0.0016, 0, { n: 5 });
+  return m;
+}
+/** Golfschlaeger (Driver): obere Hand im Ursprung, y zeigt zum Kopf, z = Schlagflaeche */
+export const GOLF = 1.0;
+export function golfschlaeger() {
+  const m = new Mesh();
+  m.rohr([[0, -0.07, 0], [0, 0.2, 0]], [0.0135, 0.011], 5); m.rohr([[0, 0.2, 0], [0, GOLF - 0.02, 0]], [0.0068, 0.0046], 1);
+  const v0 = m.v.length; m.kugel([0, 0, 0], 1, 0, 36); // Kopf: abgeflachte Kugel, vorn gerade
+  for (let i = v0; i < m.v.length; i += 7) { const p = m.v.slice(i, i + 3), n = m.v.slice(i + 3, i + 6), k = [0.058, 0.03, 0.05], f = p[2] > 0.45; m.v[i] = p[0] * k[0] + 0.036; m.v[i + 1] = GOLF + p[1] * k[1]; m.v[i + 2] = Math.min(p[2], 0.45) * k[2]; const q = f ? [0, 0, 1] : norm(n.map((x, j) => x / k[j])); m.v.splice(i + 3, 3, ...q); if (f) m.v[i + 6] = 1; }
+  return m;
+}
+export function tee(m, [x, , z], h = 0.035) { m.lathe([x, 0, z], Y, [[0, 0.002], [h - 0.008, 0.0025], [h, 0.007]], 6, 16); }
+/** Eishockeyschlaeger: obere Hand im Ursprung, y zeigt zur Kelle, z = Schlagrichtung */
+export const HOCKEY = 1.3;
+export function hockeyschlaeger() {
+  const m = new Mesh();
+  m.box([0, HOCKEY / 2 - 0.05, 0], [0.0145, HOCKEY / 2, 0.0095], 0.004, [X, Y, Z], 0); m.box([0, -0.02, 0], [0.0155, 0.075, 0.0105], 0.004, [X, Y, Z], 5);
+  const d = norm([1, 0.72, 0]), h = norm([-0.72, 1, 0]); m.box(add([0, HOCKEY - 0.035, 0], mul(d, 0.13)), [0.15, 0.034, 0.0055], 0.005, [d, h, [0, 0, -1]], 5);
+  return m;
+}
+export function puck() { const m = new Mesh(); m.lathe([0, 0, 0], Y, [[-0.0127, 0], [-0.0127, 0.036], [-0.0107, 0.038], [0.0107, 0.038], [0.0127, 0.036], [0.0127, 0]], 5, 36); return m; }
+/** Schlittschuh, am linken Fuss im Stand gemessen. KUFE: so hoch steht der Fuss ueber dem Eis */
+export const KUFE = 0.075;
+export function schlittschuh() {
+  const m = new Mesh(), [x] = J.knoechel, v0 = m.v.length; m.kugel([0, 0, 0], 1, 4, 32);
+  for (let i = v0; i < m.v.length; i += 7) { const p = m.v.slice(i, i + 3), n = m.v.slice(i + 3, i + 6), k = [0.052, 0.062, 0.148]; m.v[i] = x + 0.002 + p[0] * k[0]; m.v[i + 1] = Math.max(-0.006, 0.036 + p[1] * k[1]); m.v[i + 2] = 0.058 + p[2] * k[2]; m.v.splice(i + 3, 3, ...norm(n.map((q, j) => q / k[j]))); }
+  m.lathe([x, 0.03, -0.008], norm([0, 1, -0.06]), [[0, 0.056], [0.09, 0.055], [0.17, 0.061], [0.178, 0.057], [0.178, 0.04]], 4, 32); m.lathe([x, 0.03, -0.008], norm([0, 1, -0.06]), [[0.13, 0.0588], [0.132, 0.0615], [0.158, 0.0635], [0.16, 0.0608]], 1, 32);
+  m.box([x, -0.02, -0.03], [0.014, 0.022, 0.03], 0.006, [X, Y, Z], 6); m.box([x, -0.02, 0.13], [0.014, 0.022, 0.03], 0.006, [X, Y, Z], 6);
+  m.rohr([[x, -0.045, -0.095], [x, -0.058, -0.075], [x, -0.06, 0.05], [x, -0.058, 0.17], [x, -0.04, 0.198]], 0.0075, 6); m.box([x, -0.0665, 0.045], [0.0018, 0.0085, 0.125], 0.001, [X, Y, Z], 1);
+  return m;
+}
+/** Skischuh mit Ski, am linken Fuss im Stand gemessen, SKI: Hoehe des Fusses ueber dem Schnee */
+export const SKI = 0.05;
+export function ski() {
+  const m = new Mesh(), [x] = J.knoechel, P = [], n = 30;
+  m.box([x, 0.03, 0.05], [0.052, 0.052, 0.155], 0.03, [X, Y, Z], 4); m.lathe([x, 0.02, -0.006], norm([0, 1, 0.16]), [[0, 0.06], [0.1, 0.062], [0.27, 0.073], [0.285, 0.068], [0.285, 0.05]], 4, 36);
+  for (const y of [0.11, 0.17, 0.235]) m.box([x, y, 0.052 + y * 0.2], [0.05, 0.008, 0.02], 0.005, [X, Y, Z], 1);
+  m.box([x, -0.032, 0.03], [0.034, 0.012, 0.19], 0.008, [X, Y, Z], 1);
+  for (let i = 0; i <= n; i++) { const u = i / n * 2 - 1, z = 0.06 + u * 0.82, breit = 0.034 + 0.017 * u * u, spitz = u > 0.86 ? Math.sqrt(Math.max(0, 1 - ((u - 0.86) / 0.145) ** 2)) : 1; P.push([z, breit * spitz, -0.046 + 0.09 * Math.max(0, u - 0.72) ** 2 / 0.08 * 1.0]); }
+  for (let i = 0; i < n; i++) { const [z0, b0, y0] = P[i], [z1, b1, y1] = P[i + 1], q = (sx, y, z, nn, w) => m.vert([x + sx, y, z], nn, w), dy = norm([0, 1, -(y1 - y0) / (z1 - z0)]);
+    const A = [q(-b0, y0, z0, dy, 4), q(b0, y0, z0, dy, 4), q(b1, y1, z1, dy, 4), q(-b1, y1, z1, dy, 4)]; m.i.push(A[0], A[2], A[1], A[0], A[3], A[2]);
+    const B = [q(-b0, y0 - 0.012, z0, [0, -1, 0], 6), q(b0, y0 - 0.012, z0, [0, -1, 0], 6), q(b1, y1 - 0.012, z1, [0, -1, 0], 6), q(-b1, y1 - 0.012, z1, [0, -1, 0], 6)]; m.i.push(B[0], B[1], B[2], B[0], B[2], B[3]);
+    for (const s of SEITEN) { const C = [q(s * b0, y0, z0, [s, 0, 0], 1), q(s * b1, y1, z1, [s, 0, 0], 1), q(s * b1, y1 - 0.012, z1, [s, 0, 0], 1), q(s * b0, y0 - 0.012, z0, [s, 0, 0], 1)]; if (s > 0) m.i.push(C[0], C[1], C[2], C[0], C[2], C[3]); else m.i.push(C[0], C[2], C[1], C[0], C[3], C[2]); } }
+  return m;
+}
+/** Skistock: Griffmitte im Ursprung, y zeigt nach oben */
+export function skistock() { const m = new Mesh(); m.cyl([0, -0.07, 0], [0, 0.07, 0], 0.0165, 5); m.kugel([0, 0.07, 0], 0.02, 5, 20); m.rohr([[0, -0.07, 0], [0, -1.06, 0]], [0.0085, 0.0055], 1); m.lathe([0, -0.98, 0], Y, [[-0.004, 0.006], [-0.004, 0.04], [0.004, 0.04], [0.004, 0.006]], 5, 24); return m; }
+/** Slalomstange im Schnee, Fuss im Ursprung */
+export function torstange(hoch = 1.7) { const m = new Mesh(); m.cyl([0, 0, 0], [0, hoch, 0], 0.0135, 4); m.cyl([0, hoch * 0.55, 0], [0, hoch * 0.8, 0], 0.0145, 6); m.lathe([0, 0, 0], Y, [[0, 0.03], [0.02, 0.02], [0.05, 0.0145]], 5, 20); return m; }
+/** Ruder: Dolle im Ursprung, y zeigt nach aussen zum Blatt, z = Blattflaeche senkrecht. INNEN: Weg von der Dolle bis zur Hand */
+export const RUDER = { innen: 0.72, blatt: 1.1 };
+export function ruder() {
+  const m = new Mesh(), I = RUDER.innen, B = RUDER.blatt;
+  m.cyl([0, -I - 0.075, 0], [0, -I + 0.07, 0], 0.0175, 5); m.rohr([[0, -I + 0.06, 0], [0, B - 0.2, 0]], 0.0165, 0); m.cyl([0, -0.05, 0], [0, 0.03, 0], 0.0225, 5); m.cyl([0, 0.03, 0], [0, 0.045, 0], 0.036, 5);
+  m.rohr([[0, B - 0.22, 0], [0, B + 0.1, 0.004]], [0.0165, 0.006], 0); m.box([-0.012, B + 0.02, 0.004], [0.095, 0.2, 0.004], 0.004, [X, Y, Z], 6);
+  return m;
+}
+/** Rennruderboot: der Sitz bei z = 0, die Wasserlinie bei y. dolle: [x, y, z] der linken Dolle */
+export function ruderboot(m, y, dolle) {
+  const n = 40, l = 1.95, Q = [], quer = 14;
+  for (let i = 0; i <= n; i++) { const u = i / n * 2 - 1, b = 0.215 * Math.sqrt(Math.max(0, 1 - Math.abs(u) ** 2.6)) + 0.004; Q.push([u * l + 0.1, b]); }
+  const ring = ([z, b]) => Array.from({ length: quer + 1 }, (_, j) => { const w = j / quer * Math.PI; return [b * Math.cos(w), y + 0.1 - (0.1 + 0.11 * Math.sqrt(b / 0.219)) * Math.sin(w) ** 0.8, z]; }), R = Q.map(ring);
+  for (let i = 0; i < n; i++) for (let j = 0; j < quer; j++) { const a = R[i][j], b = R[i + 1][j], c = R[i + 1][j + 1], d = R[i][j + 1], N = (p) => norm([p[0] * 1.1, p[1] - y - 0.1 || -0.001, 0]), v = [a, b, c, d].map((p) => m.vert(p, N(p), 6)); m.i.push(v[0], v[1], v[2], v[0], v[2], v[3], v[0], v[2], v[1], v[0], v[3], v[2]); }
+  for (let i = 0; i < n; i++) { const [z0, b0] = Q[i], [z1, b1] = Q[i + 1], h = y + 0.1, innen = Math.abs((z0 + z1) / 2 - 0.2) < 0.95, t = innen ? h - 0.09 : h, v = [[-b0, t, z0], [b0, t, z0], [b1, t, z1], [-b1, t, z1]].map((p) => m.vert(p, [0, 1, 0], innen ? 3 : 0)); m.i.push(v[0], v[2], v[1], v[0], v[3], v[2]); }
+  for (const s of SEITEN) { m.rohr(Q.map(([z, b]) => [s * b, y + 0.1, z]), 0.009, 0, { n: 8 }); const D = [s * dolle[0], dolle[1] - 0.03, dolle[2]]; for (const z of [-0.12, 0.28]) m.rohr([[s * 0.2, y + 0.1, dolle[2] + z], D], 0.0095, 1); m.rohr([[s * 0.19, y + 0.02, dolle[2] + 0.08], D], 0.0075, 1); m.cyl(add(D, [0, -0.02, 0]), add(D, [0, 0.075, 0]), 0.008, 1); }
+}
+/** Kletterwand bei z, leicht ueberhaengend: grad kippt sie oben zum Kletterer. Die Griffe setzt klettergriff() */
+export function kletterwand(m, z, halb = 0.95, hoehe = 3.1, grad = 0) {
+  const w = grad * Math.PI / 180, y = [0, Math.cos(w), -Math.sin(w)], n = [0, -Math.sin(w), -Math.cos(w)];
+  m.box(add([0, 0, z], add(mul(y, hoehe / 2), mul(n, -0.03))), [halb, hoehe / 2, 0.03], 0.008, [X, y, n], 6);
+  for (let i = 0; i < 8; i++) for (let j = 0; j < 12; j++) { const p = add([0, 0, z], add([halb * (2 * (i + 0.5) / 8 - 1), 0, 0], mul(y, hoehe * (j + 0.5) / 12))); m.lathe(p, n, [[0.0004, 0], [0.0012, 0.008]], 0, 12); }
+}
+/** Ein Griff an der Wand. p: Ort auf der Wand, r: Groesse, n: Richtung von der Wand weg */
+export function klettergriff(m, p, r = 0.06, n = [0, 0, -1], w = 4) {
+  const v0 = m.v.length, u = norm([n[2], 0, -n[0]]), v = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]]; m.kugel([0, 0, 0], 1, w, 28);
+  for (let i = v0; i < m.v.length; i += 7) { const q = m.v.slice(i, i + 3), k = [r * 1.25, r * 0.62, r * 0.72], b = 1 + 0.12 * Math.sin(q[0] * 5 + p[0] * 9) * (1 - Math.abs(q[1])), e = [q[0] * k[0] * b, q[1] * k[1] * b, Math.max(-0.01, q[2] * k[2])], N = norm([q[0] / k[0], q[1] / k[1], q[2] / k[2]]); const W = (a) => add(add(mul(u, a[0]), mul(v, a[1])), mul(n, a[2])); m.v.splice(i, 6, ...add(p, W(e)), ...W(N)); }
+}

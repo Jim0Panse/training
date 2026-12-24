@@ -10,11 +10,13 @@ import { exerciseFigure } from '../components/exercise-figure.js';
 import { sloth } from '../components/sloth.js';
 import { muscleName } from '../data/muscles.js';
 import { CATEGORIES, EQUIPMENT, TRACKING } from '../data/exercises.js';
-import { exerciseSeries, exerciseRecords, exerciseTrend, setLabel, fmtSec, isWeighted, isPlyo } from '../lib/stats.js';
+import { exerciseSeries, exerciseRecords, exerciseTrend, setE1rm, setLoad, setLabel, fmtSec, isWeighted, isPlyo } from '../lib/stats.js';
 import { fmtKg, fmtW, toW, wu, fmtNum, fmtInt, fmtDateShort, fmtDayMonthShort, fmtRelDay } from '../lib/format.js';
 import { on, esc, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { MOBILITY } from '../data/mobility.js';
+import { canSeal, capsule, capsulesOf, targetText } from '../lib/capsules.js';
+import { openSealSheet, openCapsuleSheet, capsuleRows, capsuleMenu } from '../components/capsule.js';
 
 // So heissen die Uebungen in den Aufwaerm-Routinen; andere aka sind nur Suchbegriffe
 const WARMUP_NAMES = new Set(Object.values(MOBILITY).flatMap((r) => r.items.map((i) => i.name)));
@@ -62,6 +64,30 @@ function recordTiles(ex, rec, series) {
       ].join('');
     default: return extra.join('');
   }
+}
+
+/** Zeitkapseln: Nachrichten, die erst mit dem Gewicht aufgehen (components/capsule.js) */
+function capsuleSection(ex) {
+  if (!canSeal(ex)) return '';
+  const rows = capsuleRows(ex.id);
+  return `<h2 class="section-title">${$t('Zeitkapsel')}</h2>
+    ${rows ? `<div class="list">${rows}</div>` : ''}
+    ${ex.archived ? '' : `<button class="card cap-new ${rows ? 'mt-12' : ''}" type="button" data-seal-new>
+      <span class="icon-disc sm">${icon('sealed')}</span><span class="grow"><strong>${rows ? $t('Noch eine Nachricht versiegeln') : $t('Nachricht versiegeln')}</strong>
+      <small>${$t('Schreib dir etwas für den Tag, an dem du dein Zielgewicht schaffst. Vorher kommst du nicht mehr heran.')}</small></span>${icon('chevronRight', 'chev')}</button>`}`;
+}
+/** Siegel im Graphen, auf Hoehe des Zielgewichts (im e1RM-Graphen bei mehreren Wiederholungen auf Hoehe ihres e1RM) */
+function sealMarks(ex, spec) {
+  if (!canSeal(ex)) return [];
+  const y = (kg, reps, date) => {
+    const v = spec.mode !== 'e1rm' ? kg : reps > 1 ? setE1rm({ kg, reps }, ex, date) : setLoad({ kg }, ex, date);
+    return v == null ? null : Math.round(toW(v) * 10) / 10;
+  };
+  return capsulesOf(ex.id).map((c) => {
+    if (!c.openedAt) return { id: c.id, y: y(c.kg, c.reps, new Date().toISOString()), label: targetText(c, ex) };
+    const s = db.session(c.sessionId);
+    return s ? { id: c.id, x: new Date(s.startedAt), y: y(c.doneKg, c.doneReps, s.startedAt) } : null;
+  }).filter((m) => m && m.y != null);
 }
 
 /** Werte fuer den Graphen je nach Erfassungsart */
@@ -156,6 +182,7 @@ export function render(root, { id }) {
           <div class="chart-host mt-12" id="ex-chart"></div>
           ${spec.mode === 'e1rm' ? '<p class="chart-foot">' + $t('e1RM = geschätztes Maximalgewicht für 1 Wiederholung (Epley), aus Sätzen mit 1–12 Wdh.') + '</p>' : ''}
         </section>
+        ${capsuleSection(ex)}
 
         <h2 class="section-title">${$t('Alle Einheiten')} <span class="count">${series.length}</span></h2>
         <div class="list">${[...series].reverse().map((x) => {
@@ -167,7 +194,7 @@ export function render(root, { id }) {
               <span class="row-sub sets-line">${x.sets.map((st) => esc(setLabel(st, ex))).join('\u2003')}</span></span>
             ${right}${icon('chevronRight', 'chev')}</a>`;
         }).join('')}</div>
-      ` : `<div class="card empty mt-12">${sloth('sleep', { cls: 'sloth-empty' })}<strong>${$t('Noch nicht trainiert')}</strong>${$t('Sobald du Sätze dieser Übung im Workout abhakst, erscheinen hier Rekorde und Verlauf.')}</div>`}
+      ` : `<div class="card empty mt-12">${sloth('sleep', { cls: 'sloth-empty' })}<strong>${$t('Noch nicht trainiert')}</strong>${$t('Sobald du Sätze dieser Übung im Workout abhakst, erscheinen hier Rekorde und Verlauf.')}</div>${capsuleSection(ex)}`}
 
       ${ex.archived ? `<button class="btn btn-text mt-24" data-restore>${$t`${icon('repeat')}Wiederherstellen`}</button>` : ''}`;
 
@@ -179,6 +206,7 @@ export function render(root, { id }) {
       chart = lineChart(host, {
         series: [{ label: spec.label, points: spec.pts }],
         unit: spec.unit, yFormat: (v, dec) => (spec.weight && dec != null ? fmtNum(v, dec, dec) : spec.fmt(v)), valueFormat: spec.fmt, height: 180,
+        marks: sealMarks(ex, spec), pickMark: (cid) => { const c = capsule(cid); if (c) openCapsuleSheet(c); },
         label: $t`${spec.label} über die Zeit`,
       });
     }
@@ -187,6 +215,9 @@ export function render(root, { id }) {
   draw();
   const offs = [
     on(root, 'click', '[data-mode]', (e, b) => { if (b.disabled) return; chartMode = b.dataset.mode; draw(); }),
+    on(root, 'click', '[data-seal-new]', () => openSealSheet(db.exercise(id))),
+    on(root, 'click', '[data-capsule]', (e, b) => { const c = capsule(b.dataset.capsule); if (c) openCapsuleSheet(c); }),
+    on(root, 'click', '[data-capsule-more]', (e, b) => { const c = capsule(b.dataset.capsuleMore); if (c) capsuleMenu(c); }),
     on(root, 'click', '[data-restore]', async () => {
       const ex = db.exercise(id);
       await db.putExercise({ ...ex, archived: false });

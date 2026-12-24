@@ -10,6 +10,8 @@ export const J = {
   schulter: [0.203, 1.44, -0.005], ellbogen: [0.223, 1.155, 0], faust: [0.223, 0.85, 0], handgelenk: [0.223, 0.925, 0], hals: [0, 1.5, -0.01], zehen: [0.1, 0.018, 0.115],
 };
 export const L = { oberschenkel: 0.43, unterschenkel: 0.425, oberarm: 0.285, unterarm: 0.305 };
+// Reihenfolge der Muskeln in der Belastungskarte (Bewegungen aus dem Sport): Ecken im Netz und Farben im Zeichner nennen Muskeln mit dieser Nummer
+export const KARTE = ['trapez', 'latissimus', 'brust', 'bauch_oben', 'bauch_unten', 'seitl_bauch', 'unterer_ruecken', 'gesaess', 'quadrizeps', 'adduktoren', 'beinbeuger', 'waden', 'schienbein', 'schulter_vorne', 'schulter_seite', 'schulter_hinten', 'bizeps', 'trizeps', 'unterarme'];
 
 // Gesamteindruck je Koerper (m, w): Muskelumfang, Abstand der Muskeln vom Knochen (Arme, Beine), Weichheit der Uebergaenge
 // (kleiner = definierter), Kopfgroesse. staerke: wie viel vom Umfang ein Muskel abbekommt (ohne Eintrag 1).

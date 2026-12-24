@@ -59,6 +59,8 @@ function lauf({ a, b = a, v = () => 0, D, T, luft, last, phasen, band, berg, ste
 export const atmen = (T, n) => ({ T, luft: Array.from({ length: 2 * n + 1 }, (_, i) => [T * i / (2 * n), i % 2]), phasen: Array.from({ length: 2 * n }, (_, i) => [T * i / (2 * n), i % 2 ? 'hoch' : 'ab']), last: [[0, 0.8], [T, 0.8]] });
 const joggen = { a: JOGGEN, D: () => 0.4, ...atmen(4.8, 2) };
 export const laufen = () => lauf(joggen);
+/** Ein Doppelschritt im Sprint, fuer die zerlegte Bewegung (js/figure/sport/). Der linke Fuss setzt bei 0 auf */
+export const sprintzyklus = (D) => lauf({ a: SPRINT, D: () => D, ...atmen(2 * D, 1) });
 export const laufbandLaufen = () => lauf({ ...joggen, band: true });
 export const gehen = () => lauf({ a: GEHEN, D: () => 0.62, ...atmen(7.44, 2), last: [[0, 0.65], [7.44, 0.65]] });
 export const bergauf = () => lauf({ a: BERG, D: () => 0.62, ...atmen(7.44, 3), band: true, steigung: 7, PLATZ: [0, 1] });

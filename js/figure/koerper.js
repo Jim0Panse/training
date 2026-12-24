@@ -1,10 +1,11 @@
 // Netz der Figur: aus den Muskeln und Knochen in anatomie.js wird einmal je Uebung, in einer mittleren Haltung, eine
 // glatte Oberflaeche berechnet (Abstandsfunktionen + Surface Nets). Danach bewegen sie nur noch die Knochen.
 import { add, sub, mul, dot, norm, len, clamp, smooth, toBone, toWorld } from './mathe.js';
-import { ACHSE, BAU, FIX, FORM, GRUPPE, J, L, art, waehle } from './anatomie.js';
+import { ACHSE, BAU, FIX, FORM, GRUPPE, J, KARTE, L, art, waehle } from './anatomie.js';
 
 export { J, L, art, waehle };
-export const WERTE = 20; // je Ecke: Ort 3, Normale 3, Gewichte 3, Seite, Zielmuskeln 3, Furche, Nische, Zehen, Oberarm, Unterarm, Hand, Kopf
+// je Ecke 20 Werte: Ort 3, Normale 3, Gewichte 3, Seite, Zielmuskeln 3, Furche, Nische, Zehen, Oberarm, Unterarm, Hand, Kopf
+// Mit karte 4 mehr: naechster Muskel, naechster anderer Muskel (Nummern in KARTE), Anteil des anderen, liegt auf einem Muskel (-1 bis 1)
 
 const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
 
@@ -170,7 +171,10 @@ function abstand(o, x, y, z) {
   return best;
 }
 
+/** ziele: die drei Farben einer Uebung oder 'karte': jede Ecke kennt ihren Muskel, die Farbe kommt spaeter aus der Belastung */
 export function buildBody(pose, ziele) {
+  const karte = ziele === 'karte', WERTE = karte ? 24 : 20;
+  if (karte) ziele = [];
   const targets = [0, 1, 2].map((i) => (ziele[i] || '-').split('+')); // je Ecke drei Farben: zwei fuer Hauptmuskeln, eine fuer Nebenmuskeln ('a+b' = beide)
   // Handform: faust, flach (aufgestuetzt) oder zange (Pinzettengriff); die rechte Hand darf eine andere haben
   const form = pose.form || (pose.flach ? 'flach' : 'faust'), formRe = pose.re ? pose.re.form || (pose.re.flach ? 'flach' : 'faust') : form;
@@ -197,7 +201,7 @@ export function buildBody(pose, ziele) {
 
   /** Normalen, Furchen und Farbraender mit den Nachbarecken mitteln: nimmt feine Rillen weg, die Raender der Teilnetze bleiben */
   function glaette(w, tri, mal = 4) {
-    const N = w.length, kante = new Map(), nachbar = w.map(() => new Set()), rand = new Uint8Array(N), felder = [3, 4, 5, 10, 11, 12, 13, 14], falte = [6, 7, 8, 14, 16, 17, 18, 19];
+    const N = w.length, kante = new Map(), nachbar = w.map(() => new Set()), rand = new Uint8Array(N), felder = karte ? [3, 4, 5, 13, 14, 23] : [3, 4, 5, 10, 11, 12, 13, 14], falte = [6, 7, 8, 14, 16, 17, 18, 19];
     for (let t = 0; t < tri.length; t += 3) for (let q = 0; q < 3; q++) {
       const a = tri[t + q], b = tri[t + (q + 1) % 3], key = Math.min(a, b) * N + Math.max(a, b);
       kante.set(key, (kante.get(key) || 0) + 1); nachbar[a].add(b); nachbar[b].add(a);
@@ -313,12 +317,13 @@ export function buildBody(pose, ziele) {
     n = eben(grad(p));
     // Naechster Muskel, naechster anderer Muskel(kopf), naechster Nichtmuskel
     let d1 = 1e3, d2 = 1e3, t1 = '', rumpf = 1e3, arm = 1e3, rest = 1e3;
-    const ziel = targets.map(() => 1e3), andere = targets.map(() => 1e3);
+    const ziel = targets.map(() => 1e3), andere = targets.map(() => 1e3), je = new Map();
     for (const o of eng) {
       if (o.minus) continue;
       const d = abstand(o, ...p);
       if (o.g === 2) arm = Math.min(arm, d); else rest = Math.min(rest, d);
       targets.forEach((t, i) => { if (t.includes(o.m)) ziel[i] = Math.min(ziel[i], d); else andere[i] = Math.min(andere[i], o.m ? d : d + 0.003); });
+      if (karte && o.m) je.set(o.m, Math.min(je.get(o.m) ?? 1e3, d));
       if (!o.m) rumpf = Math.min(rumpf, d);
       else if (o.teil === t1) d1 = Math.min(d1, d);
       else if (d < d1) { d2 = d1; d1 = d; t1 = o.teil; } else d2 = Math.min(d2, d);
@@ -349,7 +354,12 @@ export function buildBody(pose, ziele) {
     for (const [s, w] of [[0.01, 0.9], [0.025, 0.8], [0.055, 0.6], [0.1, 0.4]]) ao += Math.max(0, s - dist(weit, p[0] + n[0] * s, p[1] + n[1] * s, p[2] + n[2] * s)) / s * w;
     // Furche: 0 genau zwischen zwei Muskeln, 1 auf dem Muskelbauch; tief unter der Oberflaeche zaehlt sie nicht
     const furche = 1 - (1 - smooth(0, 0.014, d2 - d1)) * (1 - smooth(0.008, 0.02, d1));
-    return [...p, ...n, ober, unter, fuss, 1, ...feld, furche, clamp(1 - ao * 0.42, 0.2), fuss > 0.5 ? smooth(0.1, 0.132, f[2]) : 0, oa, ua, hd, kf];
+    const werte = [...p, ...n, ober, unter, fuss, 1, ...feld, furche, clamp(1 - ao * 0.42, 0.2), fuss > 0.5 ? smooth(0.1, 0.132, f[2]) : 0, oa, ua, hd, kf];
+    if (karte) {
+      const [a = ['', 1e3], b = a] = [...je].sort((x, y) => x[1] - y[1]), nr = (m) => Math.max(0, KARTE.indexOf(m[0]));
+      werte.push(nr(a), nr(b), 0.5 - 0.5 * clamp((b[1] - a[1]) / 0.012), je.size ? clamp((rumpf + 0.003 - a[1]) / 0.014, -1, 1) : -1);
+    }
+    return werte;
   }
 
   // Grenzen aus der Haltung: grobes Netz fuer den Koerper, feine Netze fuer Kopf, Hand und Fuss

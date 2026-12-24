@@ -47,6 +47,11 @@ const SPORT = {
   laufen: [HALBE, VIER], radfahren: [HALBE, VIER], schwimmen: [HALBE],
   klettern: [iv('hangboard', $t('Hangboard 7/3'), 7, 3, 6, 5, 180)],
   kampfsport: [BOXEN, iv('sparring', 'Sparring', 120, 60, 5)],
+  golf: [iv('schwung', $t('Schnelle Schwünge'), 10, 50, 10)],
+  rudern: [HALBE, VIER],
+  skifahren: [iv('hocke', $t('Abfahrtshocke'), 45, 45, 6, 2, 180)],
+  eishockey: [SPRINTS, iv('eiszeit', $t('Eiszeit und Bank'), 45, 90, 10)],
+  turnen: [iv('halten', $t('Halteübungen'), 20, 40, 8, 2, 120)],
 };
 
 /** Fertige Timer fuer den Hauptsport (sport() aus lib/sport.js), leer bei eigenen Sportarten */

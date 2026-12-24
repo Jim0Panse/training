@@ -71,6 +71,12 @@ export function validateBackup(d) {
       });
     });
   });
+  // Zeitkapseln (seit 1.61, lib/capsules.js); Foto und Aufnahme stecken als data:-Adresse darin
+  if (d.capsules != null && (!Array.isArray(d.capsules) || d.capsules.some((c) => !isObj(c) || !isStr(c.id) || !isStr(c.exerciseId)
+    || typeof c.kg !== 'number' || !Number.isFinite(c.kg) || !isStr(c.createdAt) || Number.isNaN(Date.parse(c.createdAt))
+    || (c.photo != null && !/^data:image\/(jpeg|png|webp);base64,/.test(c.photo)) || (c.audio != null && !/^data:audio\//.test(c.audio))))) {
+    fail($t('Die Zeitkapseln im Backup sind beschädigt.'));
+  }
   const ids = new Set();
   d.sessions.forEach((s) => { if (ids.has(s.id)) fail($t('Das Backup enthält doppelte Trainings.')); ids.add(s.id); });
   const exported = Date.parse(d.exportedAt);
@@ -90,7 +96,7 @@ const esc0 = (v) => String(v ?? '?').slice(0, 12);
 /** Datei lesen und pruefen */
 export async function readBackupFile(file) {
   if (!file) throw new Error($t('Keine Datei gewählt.'));
-  if (file.size > 50 * 1024 * 1024) throw new Error($t('Die Datei ist zu groß für ein Backup.'));
+  if (file.size > 200 * 1024 * 1024) throw new Error($t('Die Datei ist zu groß für ein Backup.'));
   let data;
   try { data = JSON.parse(await file.text()); } catch (e) { throw new Error($t('Die Datei ist kein gültiges Backup (kein lesbares JSON).')); }
   return validateBackup(data);

@@ -70,24 +70,51 @@ const FARBEN = {
   dunkel: { haut: '#BDB1A5', haupt: '#FF6A1A', ruhe: '#D98A58', neben: '#FF9E57', boden: '#000000', bodenKraft: 0.75, wasser: '#4F8595', sonne: [0.62, 1, 0.22], geraet: ['#5C5650', '#CFCAC4', '#3A332F', '#7A736C', '#49433E', '#2A2623', '#C4BEB7'] },
 };
 /** Farben zu Schema und Hauptfarbe (Orange ist von Hand abgestimmt) */
-function palette() {
+export function palette() {
   const p = FARBEN[isDark() ? 'dunkel' : 'hell'], a = accent();
-  if (a === DEFAULT_ACCENT) return p;
+  if (a === DEFAULT_ACCENT) return { ...p, stufen: ['#EFC4A2', '#FFA25E', '#FF6212', '#D92B00'], spur: '#FF8A3D' };
   const c = toRGB(a), w = [255, 255, 255];
-  return { ...p, haupt: toHex(c), neben: toHex(mix(c, w, 0.35)), ruhe: toHex(mix(c, w, 0.45)) };
+  return { ...p, haupt: toHex(c), neben: toHex(mix(c, w, 0.35)), ruhe: toHex(mix(c, w, 0.45)), stufen: [toHex(mix(c, w, 0.6)), toHex(mix(c, w, 0.35)), toHex(c), toHex(mix(c, [0, 0, 0], 0.35))], spur: toHex(mix(c, w, 0.2)) };
 }
 
-const cache = {}; // Netz je Uebung und Koerper
-function mesh(id, art) {
-  const key = `${id} ${art}`;
+const cache = {}; // Netz je Datei und Koerper
+/** Netz der Figur zu einer Datei in js/figure/, gerechnet im Worker */
+export function mesh(datei, art) {
+  const key = `${datei} ${art}`;
   cache[key] = cache[key] || new Promise((ok, fail) => {
     const w = new Worker(new URL('../figure/worker.js', import.meta.url), { type: 'module' });
     w.onmessage = ({ data }) => { w.terminate(); if (data.fehler) fail(new Error(data.fehler)); else ok(data.koerper); };
     w.onerror = (e) => { w.terminate(); fail(new Error(e.message || 'Worker')); };
-    w.postMessage({ datei: MODULES[id], art });
+    w.postMessage({ datei, art });
   });
   cache[key].catch(() => { delete cache[key]; });
   return cache[key];
+}
+
+/** Waagerecht ziehen dreht die Figur, senkrecht scrollt die Seite (touch-action: pan-y). s: { turn, tilt, dirty }, hoehe(): Winkel der Kamera von oben */
+export function drehbar(canvas, s, hoehe) {
+  let pull = null;
+  canvas.onpointerdown = (e) => { pull = { x: e.clientX, y: e.clientY, turn: s.turn, tilt: hoehe() }; try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* egal */ } };
+  canvas.onpointermove = (e) => {
+    if (!pull) return;
+    s.turn = pull.turn + (e.clientX - pull.x) * 0.45 || 0.01;
+    if (e.pointerType === 'mouse') s.tilt = Math.max(2, Math.min(60, pull.tilt + (e.clientY - pull.y) * 0.3));
+    s.dirty = true;
+  };
+  canvas.onpointerup = canvas.onpointercancel = () => { pull = null; };
+  canvas.onkeydown = (e) => { const d = { ArrowLeft: -10, ArrowRight: 10 }[e.key]; if (d) { s.turn += d; s.dirty = true; e.preventDefault(); } };
+}
+/** Regler zum Spulen: seekTo(Anteil 0 bis 1), anteil(): wo die Bewegung gerade ist */
+export function spulbar(seek, seekTo, anteil) {
+  let grab = false;
+  const seekAt = (e) => { const r = seek.getBoundingClientRect(); seekTo((e.clientX - r.left) / r.width); };
+  seek.onpointerdown = (e) => { if (e.button) return; grab = true; try { seek.setPointerCapture(e.pointerId); } catch (err) { /* egal */ } seekAt(e); };
+  seek.onpointermove = (e) => { if (grab) seekAt(e); };
+  seek.onpointerup = seek.onpointercancel = () => { grab = false; };
+  seek.onkeydown = (e) => {
+    const now = anteil(), to = { ArrowLeft: now - 0.02, ArrowDown: now - 0.02, ArrowRight: now + 0.02, ArrowUp: now + 0.02, Home: 0, End: 1 }[e.key];
+    if (to !== undefined) { seekTo(to); e.preventDefault(); }
+  };
 }
 
 const ART = { Hauptmuskel: $t('Hauptmuskel'), Nebenmuskel: $t('Nebenmuskel'), Gelenk: $t('Gelenk') };
@@ -186,17 +213,7 @@ function figure(id, { howto: offen = false } = {}) {
   }
   const loop = (t) => { raf = requestAnimationFrame(loop); const dt = Math.min(0.05, (t - last) / 1000); last = t; paint(dt); };
 
-  // Waagerecht ziehen dreht, senkrecht scrollt die Seite (touch-action: pan-y)
-  let pull = null;
-  canvas.onpointerdown = (e) => { pull = { x: e.clientX, y: e.clientY, turn: s.turn, tilt: stageGL ? stageGL.el : 0 }; try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* egal */ } };
-  canvas.onpointermove = (e) => {
-    if (!pull) return;
-    s.turn = pull.turn + (e.clientX - pull.x) * 0.45 || 0.01;
-    if (e.pointerType === 'mouse') s.tilt = Math.max(2, Math.min(60, pull.tilt + (e.clientY - pull.y) * 0.3));
-    s.dirty = true;
-  };
-  canvas.onpointerup = canvas.onpointercancel = () => { pull = null; };
-  canvas.onkeydown = (e) => { const d = { ArrowLeft: -10, ArrowRight: 10 }[e.key]; if (d) { s.turn += d; s.dirty = true; e.preventDefault(); } };
+  drehbar(canvas, s, () => (stageGL ? stageGL.el : 0));
   // Regler: Ziehen oder Tippen spult. Die Bewegung haelt dabei an und bleibt stehen, bis der Nutzer wieder abspielt
   const seekTo = (a) => {
     if (!daten) return;
@@ -205,15 +222,7 @@ function figure(id, { howto: offen = false } = {}) {
     if (s.run) { s.run = false; showPlay(); }
     seek.setAttribute('aria-valuenow', Math.round(s.t / U.DAUER * 100));
   };
-  let grab = false;
-  const seekAt = (e) => { const r = seek.getBoundingClientRect(); seekTo((e.clientX - r.left) / r.width); };
-  seek.onpointerdown = (e) => { if (e.button) return; grab = true; try { seek.setPointerCapture(e.pointerId); } catch (err) { /* egal */ } seekAt(e); };
-  seek.onpointermove = (e) => { if (grab) seekAt(e); };
-  seek.onpointerup = seek.onpointercancel = () => { grab = false; };
-  seek.onkeydown = (e) => {
-    const now = U ? U.ablauf(s.t).anteil : 0, to = { ArrowLeft: now - 0.02, ArrowDown: now - 0.02, ArrowRight: now + 0.02, ArrowUp: now + 0.02, Home: 0, End: 1 }[e.key];
-    if (to !== undefined) { seekTo(to); e.preventDefault(); }
-  };
+  spulbar(seek, seekTo, () => (U ? U.ablauf(s.t).anteil : 0));
   // iOS nimmt WebGL im Hintergrund manchmal weg: danach neu aufbauen
   canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
   canvas.addEventListener('webglcontextrestored', () => { if (!s.dead && daten) { open(); s.dirty = true; } });
@@ -233,7 +242,7 @@ function figure(id, { howto: offen = false } = {}) {
       $('.exfig-muscles').innerHTML = U.MUSKELN.map((m) => `<li class="${m.art === 'Nebenmuskel' ? 'sec' : ''}" aria-label="${esc(m.name)}, ${ART[m.art] || esc(m.art)}">${esc(m.name)}</li>`).join('');
       $('.exfig-gear').textContent = U.GERAET;
       showPhase(U.ablauf(s.t).phase);
-      const [{ Buehne }, { FAULTIER }, koerper] = await Promise.all([import('../figure/render.js'), import('../figure/faultier.js'), mesh(id, art)]);
+      const [{ Buehne }, { FAULTIER }, koerper] = await Promise.all([import('../figure/render.js'), import('../figure/faultier.js'), mesh(MODULES[id], art)]);
       if (s.dead) return;
       daten = { Buehne, koerper, geraet: U.geraet(), ruhe: U.pose(U.REST), pose: U.pose, bewegt: U.bewegt, wasser: U.WASSER, logo: U.LOGO && { ...U.LOGO, bild: FAULTIER }, neu: () => { s.dirty = true; } };
       open();
