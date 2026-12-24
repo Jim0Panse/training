@@ -1,6 +1,6 @@
 // Service Worker: haelt die komplette App offline verfuegbar (Cache zuerst).
 // WICHTIG: Bei jeder Aenderung an App-Dateien CACHE_VERSION erhoehen!
-const CACHE_VERSION = 'training-v75';
+const CACHE_VERSION = 'training-v76';
 
 const FILES = [
   './',
@@ -46,6 +46,9 @@ const FILES = [
   'js/lib/setup.js',
   'js/lib/workout.js',
   'js/lib/estimate.js',
+  'js/lib/timer.js',
+  'js/lib/timer-sound.js',
+  'js/data/timers.js',
   'js/lib/hold-sort.js',
   'js/lib/swipe.js',
   'js/lib/roll.js',
@@ -464,6 +467,9 @@ const FILES = [
   'js/views/sandbox.js',
   'js/views/streak.js',
   'js/views/onboarding.js',
+  'js/views/timer.js',
+  'js/views/timer-run.js',
+  'js/components/timer-pill.js',
   'js/dev/testdata.js',
   'js/views/calendar-year.js',
   'js/views/muscle-detail.js',

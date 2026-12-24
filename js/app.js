@@ -42,6 +42,10 @@ import * as templateDetail from './views/template-detail.js';
 import * as sandbox from './views/sandbox.js';
 import * as streakView from './views/streak.js';
 import * as onboarding from './views/onboarding.js';
+import * as timer from './views/timer.js';
+import * as timerRun from './views/timer-run.js';
+import { restoreTimer, timerActive, onTimer } from './lib/timer.js';
+import { initTimerPill } from './components/timer-pill.js';
 
 export { APP_VERSION } from './version.js';
 
@@ -52,6 +56,8 @@ defineRoutes([
   { pattern: '/erscheinungsbild', view: appearance, tab: 'start' },
   { pattern: '/workout-auswahl', view: workoutSelect, tab: 'start' },
   { pattern: '/sport', view: sport, tab: 'start' },
+  { pattern: '/timer', view: timer, tab: 'start' },
+  { pattern: '/timer/lauf', view: timerRun, tabbar: false },
   { pattern: '/wochenplan', view: plan, tab: 'start' },
   { pattern: '/wochenplan/turnier', view: planEvent, tab: 'start' },
   { pattern: '/workouts', view: templates, tab: 'start' },
@@ -114,8 +120,11 @@ async function main() {
   // Beim App-Start ein laufendes Workout direkt wieder oeffnen; ein pausiertes wartet auf Start
   const h = location.hash;
   const running = db.activeSession();
+  const timerWas = restoreTimer(); // Intervalltimer: laeuft nach einem Neustart weiter (lib/timer.js)
   if (running && !running.pausedAt && (!h || h === '#' || h === '#/' || h === '#/start')) {
     history.replaceState(null, '', '#/workout');
+  } else if (timerWas === 'running' && (!h || h === '#' || h === '#/' || h === '#/start')) {
+    history.replaceState(null, '', '#/timer/lauf');
   } else if (!h || h === '#' || h === '#/') {
     history.replaceState(null, '', '#/start');
   }
@@ -124,18 +133,21 @@ async function main() {
   if (setup === 'survey') history.replaceState(null, '', '#/einrichtung');
   else if (setup === 'tour') history.replaceState(null, '', '#/start');
   startRouter(document.getElementById('view'));
+  initTimerPill(); // laufender Timer auf allen anderen Seiten
   if (setup === 'tour') window.splashDone.then(startTour);
 
-  // Laeuft ein Workout, kommt beim naechsten Start kein Ladebildschirm (js/splash.js)
+  // Laeuft ein Workout oder ein Timer, kommt beim naechsten Start kein Ladebildschirm (js/splash.js)
   const noteRunning = () => {
     const s = db.activeSession();
     try {
-      if (s && !s.pausedAt) localStorage.setItem('training-running', '1');
+      if ((s && !s.pausedAt) || timerActive()) localStorage.setItem('training-running', '1');
       else localStorage.removeItem('training-running');
     } catch (e) { /* privat-Modus */ }
   };
   noteRunning();
   db.subscribe(noteRunning);
+  let timerOn = timerActive();
+  onTimer(() => { if (timerActive() !== timerOn) { timerOn = !timerOn; noteRunning(); } });
 
   // Anderer Koerper gewaehlt (Einstellungen oder Import): Die gezeigte Seite zeichnet sich selbst neu,
   // die Abzuege der Seiten darunter (Zurueckwischen) brauchen den neuen Koerper auch.

@@ -302,5 +302,5 @@ function goalHTML() {
 }
 
 function newHTML(active) {
-  return active ? '' : `<a class="btn btn-text" href="#/vorlage/neu">${$t`${icon('plus')}Neues Workout`}</a>`;
+  return `<div class="btn-row start-more">${active ? '' : `<a class="btn btn-text" href="#/vorlage/neu">${$t`${icon('plus')}Neues Workout`}</a>`}<a class="btn btn-text" href="#/timer" data-zoom="timer">${$t`${icon('timer')}Timer`}</a></div>`;
 }

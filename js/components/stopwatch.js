@@ -40,16 +40,19 @@ const SIGNAL = [
 const PARTIALS = [[1, 1], [2, 0.26], [3, 0.09], [4.2, 0.04]]; // [Vielfaches, Anteil]
 
 /** Spielt das Startsignal (gut 1 s) */
-export function beep() {
-  if (!ctx) return;
+export function beep() { playNotes(SIGNAL); }
+
+/** Glockige Toene [[Einsatz s, Frequenz Hz, Dauer s, Lautstaerke]] in `at` Sekunden -> Ausgang (disconnect() stoppt sie) oder null */
+export function playNotes(notes, { at = 0.03, gain = 0.26 } = {}) {
+  if (!ctx) return null;
   try {
     if (ctx.state !== 'running') ctx.resume(); // auch „interrupted“ (iOS)
-    const t0 = ctx.currentTime + 0.03;
+    const t0 = ctx.currentTime + at;
     const out = ctx.createGain();
-    out.gain.value = 0.26;
+    out.gain.value = gain;
     out.connect(ctx.destination);
-    SIGNAL.forEach(([at, f, dur, vol]) => {
-      const s = t0 + at;
+    notes.forEach(([start, f, dur, vol]) => {
+      const s = t0 + start;
       PARTIALS.forEach(([mult, amp], i) => {
         const o = ctx.createOscillator();
         const g = ctx.createGain();
@@ -66,7 +69,8 @@ export function beep() {
         o.stop(end + 0.02);
       });
     });
-  } catch (e) { /* ohne Ton weiter */ }
+    return out;
+  } catch (e) { return null; /* ohne Ton weiter */ }
 }
 
 /**

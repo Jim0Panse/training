@@ -74,7 +74,7 @@ function noteSheet(t) {
       title: $t('Notiz'),
       body: `<input class="input" id="card-note" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="${$t('z. B. Fokus: Beinpresse steigern')}" value="${esc(t.cardNote || '')}" aria-label="${$t`Notiz zu ${esc(t.name)}`}">
         <p class="field-hint mt-8">${$t`Steht klein auf der Karte von „${esc(t.name)}“. Leer lassen zum Entfernen.`}</p>
-        <div class="btn-row mt-16">
+        <div class="btn-row start-more mt-16">
           <button class="btn btn-secondary" type="button" data-r="cancel">${$t('Abbrechen')}</button>
           <button class="btn" type="button" data-r="save">${$t('Speichern')}</button>
         </div>`,
@@ -98,13 +98,14 @@ export function render(root) {
   const draw = () => {
     const active = db.activeSession();
     root.innerHTML = `
-      ${topbar({ title: $t('Workout starten'), back: '#/start', right: `<a class="icon-btn" href="#/vorlage/neu" aria-label="${$t('Neues Workout')}">${icon('plus')}</a>` })}
+      ${topbar({ title: $t('Workout starten'), back: '#/start', right: `<a class="icon-btn" href="#/timer" data-zoom="timer" aria-label="${$t('Timer')}">${icon('timer')}</a><a class="icon-btn" href="#/vorlage/neu" aria-label="${$t('Neues Workout')}">${icon('plus')}</a>` })}
       ${active ? `<button class="banner mb-12" data-resume>${icon(active.pausedAt ? 'pause' : 'play')}<span class="grow">${runningText(active)}\u2003<span class="num" data-clock>${fmtClock(sessionDuration(active))}</span><span class="banner-sub">${esc(active.name)}</span></span><span class="banner-action">${$t('Fortsetzen')}</span></button>` : ''}
       ${db.state.templates.length
         ? groupsHTML()
         : `<div class="card empty">${sloth('sleep', { cls: 'sloth-empty' })}<strong>${$t('Noch keine Workouts')}</strong>${$t('Lege mit + dein erstes Workout an oder starte frei.')}</div>`}
-      <div class="stack mt-16">
+      <div class="btn-row start-more mt-16">
         <button class="btn btn-secondary" data-free>${$t`${icon('bolt')}Freies Workout`}</button>
+        <a class="btn btn-secondary" href="#/timer">${$t`${icon('timer')}Timer`}</a>
       </div>`;
     clearInterval(timer);
     if (active) {

@@ -45,6 +45,10 @@ export const DEFAULT_SETTINGS = {
   sport: DEFAULT_SPORT,
   sportLog: [],
   sportCustom: [], // eigene Sportarten [{ id, name, icon, primary, secondary, intensity }]
+  // Intervalltimer (data/timers.js): eigene, zuletzt gestarteter, Signale 'tone', 'voice' (dazu Ansagen) oder 'off'
+  timers: [],
+  timerLast: null,
+  timerSound: 'tone',
   // Einrichtung (lib/setup.js): Stand der Umfrage und des Rundgangs, Ziele, Kachel Koerpergewicht auf Start
   onboarding: null, // 'survey' | 'tour' | null (fertig). Nur seed() beginnt mit 'survey', bestehende Daten nie
   goals: [],

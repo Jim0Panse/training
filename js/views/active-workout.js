@@ -625,7 +625,8 @@ export function render(root, params, { isBack = false } = {}) {
         ? `<div class="stack">${blocks().map(blockHTML).join('')}</div>`
         : '<div class="card empty"><strong>' + $t('Freies Workout') + '</strong>' + $t('Füge deine erste Übung hinzu.') + '</div>'}
       <button class="btn btn-card mt-12" type="button" data-add-ex>${$t`${icon('plus')}Übung hinzufügen`}</button>
-      <label class="field mt-24">
+      <a class="btn btn-text mt-4" href="#/timer">${$t`${icon('timer')}Intervalltimer`}</a>
+      <label class="field mt-16">
         <span class="field-label">${$t('Notiz zum Workout')}</span>
         <textarea class="input" data-session-note rows="2" placeholder="${$t('Wie lief’s? (optional)')}">${esc(s.note || '')}</textarea>
       </label>
