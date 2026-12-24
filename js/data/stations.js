@@ -1,5 +1,5 @@
-// Welche vorgespeicherten Uebungen sich ein Geraet teilen. Ist es besetzt, fallen sie alle als Ersatz weg
-// (lib/substitutes.js). Stehen muss hier nur, was wirklich am selben Platz gemacht wird: Kurzhanteln,
+// Welche vorgespeicherten Uebungen sich ein Geraet teilen. Beim Tauschen stehen sie
+// darum gesondert unten (lib/substitutes.js): Ist es besetzt, helfen sie nicht. Stehen muss hier nur, was wirklich am selben Platz gemacht wird: Kurzhanteln,
 // Matten und Maschinen mit nur einer Uebung brauchen keinen Eintrag.
 
 const STATIONS = {

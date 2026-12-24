@@ -11,7 +11,7 @@
 // Der allerletzte offene Satz traegt die kleine Marke „Letzter Satz“ (finalSet).
 // Neben dem Namen fuehrt „Workouts“ zu allen Vorlagen (templates.js), um die anderen nachzuschlagen.
 // Fertige Uebungen klappen zu einer gruen getoenten Zeile zusammen; Antippen klappt sie wieder auf.
-// „Gerät besetzt“ im Menue einer Uebung schlaegt Ersatz vor (components/busy-sheet.js, takeSubstitute).
+// „Übung tauschen“ im Menue einer Uebung schlaegt Ersatz vor und zeigt ihn erst (components/swap-sheet.js, exchange).
 // Geloeschte Saetze und Uebungen holt die Leiste unten zurueck (components/undo.js).
 // Eigener Scrollbereich, damit Stoppuhr und „Beenden“ auf iOS fest unten bleiben.
 // Jede Eingabe wird entprellt (300 ms) gespeichert, zusaetzlich beim Verlassen/Sperren.
@@ -25,7 +25,7 @@ import * as db from '../db.js';
 import { openSheet, confirmSheet, actionSheet } from '../components/sheet.js';
 import { undoBar } from '../components/undo.js';
 import { pickExercises } from '../components/exercise-picker.js';
-import { pickSubstitute } from '../components/busy-sheet.js';
+import { pickSwap } from '../components/swap-sheet.js';
 import { stopwatchBar, unlockAudio } from '../components/stopwatch.js';
 import { lastPerformance, progressionHint, sessionRecords, sessionDuration, setLabel, isPlyo } from '../lib/stats.js';
 import { sessionItem, newSet, groupInfo, normalizeGroups, takeItem, presetWarmup, pauseWorkout, resumeWorkout, closeSession } from '../lib/workout.js';
@@ -845,13 +845,13 @@ export function render(root, params, { isBack = false } = {}) {
     delete item.splitFrom;
   }
 
-  // ---------- Geraet besetzt ----------
-  // Der Ersatz gilt nur heute: insteadOf ({ id, target }) merkt sich die geplante Uebung, damit das Beenden
-  // nicht fragt, ob die Vorlage kuenftig so aussehen soll. Sind schon Arbeitssaetze abgehakt, bleiben sie bei
-  // ihrer Uebung stehen und der Ersatz uebernimmt nur die offenen (splitFrom = ID des Eintrags mit dem Rest).
-  function takeSubstitute(item, id) {
+  // ---------- Uebung tauschen ----------
+  // insteadOf ({ id, target }) merkt sich die geplante Uebung fuer den Weg zurueck. Sind schon Arbeitssaetze
+  // abgehakt, bleiben sie bei ihrer Uebung stehen und die neue uebernimmt nur die offenen (splitFrom = ID des
+  // Eintrags mit dem Rest). So ein geteilter Tausch gilt nur heute, sonst fragt das Beenden nach der Vorlage.
+  /** Tauscht, ohne zu speichern -> Funktion, die es zuruecknimmt */
+  function exchange(item, id) {
     const plan = item.insteadOf || { id: item.exerciseId, target: item.target };
-    let restore;
     if (item.sets.some((x) => !isWarm(x) && x.done)) {
       const before = item.sets;
       const rest = before.filter((x) => !isWarm(x) && !x.done).length;
@@ -861,61 +861,50 @@ export function render(root, params, { isBack = false } = {}) {
       if (undo) undo.close();
       item.sets = before.filter((x) => x.done);
       s.items.splice(s.items.indexOf(item) + 1, 0, extra);
-      restore = () => {
+      return () => {
         item.sets = before;
         s.items = s.items.filter((it) => it !== extra);
       };
-    } else {
-      const before = { ...item };
-      doSwap(item, id);
-      // Schon warm von der geplanten Uebung, oder der Ersatz braucht es nicht (z. B. Planks)
-      if (before.splitFrom || !presetWarmup(db.exercise(id))) item.sets = item.sets.filter((x) => !isWarm(x));
-      if (id === plan.id) item.target = plan.target; // das geplante Geraet ist wieder frei
-      else {
-        item.insteadOf = plan;
-        if (before.splitFrom) item.splitFrom = before.splitFrom;
-      }
-      restore = () => {
-        delete item.insteadOf;
-        delete item.splitFrom;
-        Object.assign(item, before);
-      };
     }
-    swiper.forget();
-    save();
-    draw();
-    offerUndo($t('Übung getauscht'), restore);
+    const before = { ...item };
+    doSwap(item, id);
+    // Schon warm von der geplanten Uebung, oder der Ersatz braucht es nicht (z. B. Planks)
+    if (before.splitFrom || !presetWarmup(db.exercise(id))) item.sets = item.sets.filter((x) => !isWarm(x));
+    if (id === plan.id) item.target = plan.target; // das geplante Geraet ist wieder frei
+    else {
+      item.insteadOf = plan;
+      if (before.splitFrom) item.splitFrom = before.splitFrom;
+    }
+    return () => {
+      delete item.insteadOf;
+      delete item.splitFrom;
+      Object.assign(item, before);
+    };
   }
-  async function busy(item) {
+  async function swap(item) {
     const current = exOf(item);
     const planned = item.insteadOf && db.exercise(item.insteadOf.id);
-    const res = await pickSubstitute({
+    const res = await pickSwap({
       ex: planned || current,
       current,
       // Zurueck zur geplanten Uebung, ausser ihre ersten Saetze stehen noch im Workout
       back: !!planned && !s.items.some((it) => it.exerciseId === planned.id),
       skip: new Set(s.items.map((it) => it.exerciseId)),
+      keep: item.sets.some((x) => !isWarm(x) && x.done),
     });
     if (!res || gone || finished || !s.items.includes(item)) return;
-    if (res.search) swap(item); else takeSubstitute(item, res.id);
-  }
-  async function swap(item) {
-    const res = await pickExercises({ title: $t('Übung tauschen'), multi: false });
-    if (!res.ids[0] && res.create == null) return;
-    if (item.sets.some((x) => x.done)) {
-      const ok = await confirmSheet({ title: $t('Übung tauschen?'), message: $t('Abgehakte Sätze dieser Übung werden zurückgesetzt.'), confirm: $t('Tauschen'), danger: true });
-      if (!ok) return;
-    }
     if (res.create != null) {
       prefill.name = res.create;
-      prefill.onSaved = (id) => { doSwap(item, id); db.putSession(s, { silent: true }); };
+      prefill.onSaved = (id) => { exchange(item, id); db.putSession(s, { silent: true }); };
       save.flush();
       navigate('#/neue-uebung');
       return;
     }
-    doSwap(item, res.ids[0]);
+    const restore = exchange(item, res.id);
+    swiper.forget();
     save();
     draw();
+    offerUndo($t('Übung getauscht'), restore);
   }
 
   // Satznummer antippen: Satzart wechseln oder Satz loeschen
@@ -942,18 +931,15 @@ export function render(root, params, { isBack = false } = {}) {
   async function itemMenu(item) {
     // Verschieben geht per Gedrueckthalten, Saetze loescht man per Wischen oder ueber die Satznummer
     const ex = exOf(item);
-    const canBusy = !!ex.id && ex.category !== 'stretching' && ex.primary.length > 0 && !itemDone(item);
     const v = await actionSheet({
       title: ex.name,
       actions: [
-        ...(canBusy ? [{ label: $t('Gerät besetzt'), value: 'busy', icon: 'busy' }] : []),
-        { label: $t('Übung tauschen'), value: 'swap', icon: 'swap' },
+        ...(itemDone(item) ? [] : [{ label: $t('Übung tauschen'), value: 'swap', icon: 'swap' }]),
         ...(ex.id && !ex.note ? [{ label: $t('Notiz hinzufügen'), value: 'note', icon: 'note' }] : []),
         ...(ex.id ? [{ label: $t('Verlauf ansehen'), value: 'history', icon: 'chart' }] : []),
         { label: $t('Übung entfernen'), value: 'remove', icon: 'trash', danger: true },
       ],
     });
-    if (v === 'busy') return busy(item);
     if (v === 'swap') return swap(item);
     if (v === 'note') editExerciseNote(ex);
     if (v === 'history') { save.flush(); navigate(`#/uebung/${ex.id}`); }
@@ -998,10 +984,8 @@ export function render(root, params, { isBack = false } = {}) {
     sh.body.querySelector('[data-ok]').addEventListener('click', () => sh.close());
   }
 
-  // Uebungen, wie sie geplant waren: Ersatz fuer ein besetztes Geraet zaehlt als die geplante Uebung
-  const plannedItems = () => s.items
-    .filter((it) => !it.splitFrom || !itemById(it.splitFrom))
-    .map((it) => (it.insteadOf ? { ...it, exerciseId: it.insteadOf.id, target: it.insteadOf.target } : it));
+  // Mitten in den Saetzen gewechselt: Die angefangene Uebung zaehlt, ihr Ersatz fuer den Rest nicht
+  const plannedItems = () => s.items.filter((it) => !it.splitFrom || !itemById(it.splitFrom));
   function templateChanged(tpl) {
     return tpl.items.map((x) => x.exerciseId).join('|') !== plannedItems().map((x) => x.exerciseId).join('|');
   }

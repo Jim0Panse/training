@@ -66,7 +66,7 @@ const FILES = [
   'js/components/body-card.js',
   'js/components/chart.js',
   'js/components/exercise-picker.js',
-  'js/components/busy-sheet.js',
+  'js/components/swap-sheet.js',
   'js/components/muscle-picker.js',
   'js/components/stopwatch.js',
   'js/components/bodyweight-sheet.js',

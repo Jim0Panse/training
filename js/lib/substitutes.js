@@ -1,4 +1,4 @@
-// Ersatz fuer ein besetztes Geraet: alle Uebungen, die einen Hauptmuskel teilen, die aehnlichsten zuerst.
+// Ersatz fuer eine Uebung (z. B. Geraet besetzt): alle Uebungen, die einen Hauptmuskel teilen, die aehnlichsten zuerst.
 //
 // Aehnlichkeit: Hauptmuskel zaehlt 1, Nebenmuskel 0,5 (wie in der Statistik). Verglichen wird, wie viel beide
 // Uebungen gemeinsam haben, geteilt durch alles, was sie zusammen trainieren (0–1). Damit liegen auch
@@ -36,22 +36,21 @@ const fit = (ex, e) => similarity(ex, e) * (weighted(ex) && !weighted(e) ? 0.75 
 
 /**
  * Alle Uebungen, die ex ersetzen koennen, ohne skip (IDs, z. B. was schon im Workout steht).
- * busy: IDs der Uebungen, deren Geraet besetzt ist; was am selben Geraet gemacht wird, faellt weg.
+ * busy: IDs der Uebungen, deren Geraet besetzt sein koennte; was am selben Geraet gemacht wird, bekommt same: true.
  * Fuer seltene Plyometrie (z. B. Push Press) springen Kraftuebungen ein.
- * -> [{ ex, score, used }], beste zuerst; bei Gleichstand die oefter trainierte
+ * -> [{ ex, score, used, same }], beste zuerst; bei Gleichstand die oefter trainierte
  */
 export function substitutes(ex, { skip = new Set(), busy = [ex.id] } = {}) {
   const taken = new Set(busy.map((id) => STATION[id]).filter(Boolean));
   const find = (category) => db.state.exercises
     .filter((e) => e.category === category && e.id !== ex.id && !e.archived && !skip.has(e.id)
       && e.primary.some((m) => ex.primary.includes(m))
-      && !taken.has(STATION[e.id])
       && !OUTSIDE.has(e.id)
       && STAND_INS.has(e.id) === STAND_INS.has(ex.id))
-    .map((e) => ({ ex: e, score: fit(ex, e) }))
+    .map((e) => ({ ex: e, score: fit(ex, e), same: taken.has(STATION[e.id]) }))
     .filter((x) => x.score >= MIN);
   let list = find(ex.category);
-  if (ex.category === 'plyometrie' && list.length < 3) list = [...list, ...find('kraft')];
+  if (ex.category === 'plyometrie' && list.filter((x) => !x.same).length < 3) list = [...list, ...find('kraft')];
   return list
     .map((x) => ({ ...x, used: exerciseUseCount(x.ex.id) }))
     .sort((a, b) => b.score - a.score || b.used - a.used || byName(a.ex, b.ex));

@@ -3,7 +3,7 @@
 // js/figure/uebungen/bankdruecken-lh.js und einen Eintrag dort. Gezeichnet wird mit eigenem WebGL (js/figure/), das Netz der
 // Figur rechnet ein Worker, einmal je Uebung.
 //
-// exerciseFigure(id) -> { node, destroy } oder null. node bleibt beim Neuzeichnen der Seite dasselbe Element,
+// exerciseFigure(id, { howto }) -> { node, destroy } oder null. howto: true zeigt die Ausfuehrung gleich offen. node bleibt beim Neuzeichnen der Seite dasselbe Element,
 // darum laeuft die Bewegung weiter und es entsteht nur ein WebGL-Kontext.
 
 import { $t } from '../lib/i18n.js';
@@ -94,15 +94,15 @@ const ART = { Hauptmuskel: $t('Hauptmuskel'), Nebenmuskel: $t('Nebenmuskel'), Ge
 let howto = false; // Erklaerung hinter dem i, bleibt offen, solange die App laeuft
 const NS = 'http://www.w3.org/2000/svg';
 
-export function exerciseFigure(id) {
-  if (!Object.hasOwn(VARIANTEN, id)) return Object.hasOwn(MODULES, id) ? figure(id) : null;
+export function exerciseFigure(id, opts = {}) {
+  if (!Object.hasOwn(VARIANTEN, id)) return Object.hasOwn(MODULES, id) ? figure(id, opts) : null;
   const wege = VARIANTEN[id], node = el('<div class="exfig-ways"></div>');
   let weg = (db.state.settings.figureWay || {})[id], bild;
   if (!wege.some(([w]) => w === weg)) weg = wege[0][0];
   const seg = el(`<div class="seg" role="tablist" aria-label="${$t('So machst du die Übung')}">${wege.map(([w, name]) => `<button type="button" role="tab" data-way="${w}">${esc(name)}</button>`).join('')}</div>`);
   const zeige = () => {
     for (const b of seg.querySelectorAll('[data-way]')) { b.classList.toggle('on', b.dataset.way === weg); b.setAttribute('aria-selected', b.dataset.way === weg); }
-    const neu = figure(weg);
+    const neu = figure(weg, opts);
     if (bild) { bild.node.replaceWith(neu.node); bild.destroy(); } else node.append(seg, neu.node);
     bild = neu;
   };
@@ -130,14 +130,14 @@ async function uebersetzt(U) {
   };
 }
 
-function figure(id) {
+function figure(id, { howto: offen = false } = {}) {
   const node = el(`<section class="card exfig">
-      <div class="exfig-stage"><canvas tabindex="0" role="img" aria-label="${$t('Animation der Übung. Ziehen dreht die Ansicht.')}"></canvas>
+      <div class="exfig-stage no-sheet-drag"><canvas tabindex="0" role="img" aria-label="${$t('Animation der Übung. Ziehen dreht die Ansicht.')}"></canvas>
         <svg class="exfig-lines" aria-hidden="true"></svg>
         <div class="exfig-breath"><i aria-hidden="true"></i><span></span></div>
         <div class="exfig-wait">${$t('Figur wird aufgebaut')}</div>
         <button type="button" class="exfig-play" aria-label="${$t('Anhalten')}"></button></div>
-      <div class="exfig-seek" role="slider" tabindex="0" aria-label="${$t('Vor- und zurückspulen')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+      <div class="exfig-seek no-sheet-drag" role="slider" tabindex="0" aria-label="${$t('Vor- und zurückspulen')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
       <div class="exfig-head"><strong></strong>
         <button class="info-btn" type="button" data-exfig-info aria-controls="exfig-howto" aria-label="${$t('So führst du die Übung aus')}">${icon('info')}</button></div>
       <p class="exfig-text"></p>
@@ -153,11 +153,12 @@ function figure(id) {
   let U, stageGL, daten, labels = [], raf = 0, last = 0;
 
   const showPlay = () => { play.innerHTML = icon(s.run ? 'pause' : 'play'); play.setAttribute('aria-label', s.run ? $t('Anhalten') : $t('Abspielen')); };
-  const showInfo = () => { info.classList.toggle('on', howto); info.setAttribute('aria-expanded', howto); fold.classList.toggle('open', howto); fold.inert = !howto; };
+  let auf = offen || howto;
+  const showInfo = () => { info.classList.toggle('on', auf); info.setAttribute('aria-expanded', auf); fold.classList.toggle('open', auf); fold.inert = !auf; };
   showPlay();
   showInfo();
   play.onclick = () => { s.run = !s.run; showPlay(); };
-  info.onclick = () => { howto = !howto; showInfo(); };
+  info.onclick = () => { auf = !auf; if (!offen) howto = auf; showInfo(); };
 
   const showPhase = (p) => { s.phase = p; title.textContent = U.PHASEN[p].titel; text.textContent = U.PHASEN[p].text; breath.textContent = U.PHASEN[p].atem; seek.setAttribute('aria-valuetext', `${U.PHASEN[p].titel}, ${U.PHASEN[p].atem}`); };
 
