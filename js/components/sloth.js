@@ -317,6 +317,23 @@ export function slothArt(pose, { band = C.band } = {}) {
   return POSES[pose].draw().replaceAll(`fill="${C.band}"`, `fill="${band}"`);
 }
 
+/** Faultier im Glut-Fell, mitten im Purzeln (Stapel, components/pile.js). Kopf oben, Mitte 0,0; v = Haltung und Gesicht */
+export function slothTumble(v, band = C.band) {
+  const up = 'M-12 9 C-25 5 -30 -8 -27 -21', out = 'M-12 10 C-22 12 -31 8 -37 1', down = 'M-13 12 C-24 16 -29 24 -28 33';
+  const flip = (d) => d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, x, y) => `${-x} ${y}`);
+  const [l, r] = [[up, up], [up, out], [out, down], [down, up], [out, out], [down, down]][v % 6];
+  const [eye, mouth] = [['happy', 'open'], ['open', 'smile'], ['closed', 'calm'], ['open', 'open'], ['happy', 'smile'], ['open', 'calm']][v % 6];
+  const paw = (d, s) => { const [x, y] = d.split(' ').slice(-2).map(Number); return claws([[s * x - 2.4, y, -0.6, -4], [s * x, y - 0.6, 0, -4.4], [s * x + 2.4, y, 0.6, -4]].map(([a, b, c, e]) => (d === down ? [a, b + 1, c, -e] : [a, b, c, e]))); };
+  const kick = v % 2 ? 4 : 0;
+  const art = limb(`M-8 32 C-12 38 ${-17 - kick} 42 ${-20 - kick} 47`) + limb(`M8 32 C12 38 ${14 + kick} 43 ${16 + kick} 49`)
+    + claws([[-22.5 - kick, 48.5, -1.4, 3.4], [-19 - kick, 50, -0.6, 3.6], [15 + kick, 51.5, 0.4, 3.6], [18.5 + kick, 50.5, 1.2, 3.4]])
+    + bodyFront(0, 19, 16.5, 19) + limb(l) + limb(flip(r)) + paw(l, 1) + paw(r, -1)
+    + head(0, -17, [-6, 5, -3, 8, 0, 4][v % 6], { eye, mouth });
+  const done = glutArt(art, band);
+  // jedes zweite etwas heller, damit man die Tiere im Berg auseinanderhaelt
+  return v % 2 ? done.replaceAll('#57473A', '#7C6652').replaceAll('#44362D', '#65513F').replaceAll('#6D5A4A', '#9A8168') : done;
+}
+
 /**
  * Fuer die Sprechblase, in Bildschirmkoordinaten: Kopfmitte (x, y), Kopfradius r und die oberste
  * Stelle (top), ueber der eine Blase beginnen darf. Ohne bekannte Haltung (z. B. Logo) die Bildmitte.
@@ -336,6 +353,13 @@ export function slothHead(el) {
 // Faultier im Glut-Design stemmt eine Hantel, vor schwarzem Grund mit warmem, orangem Leuchten.
 const ICON_GLUT = { '#A27B59': '#57473A', '#835F45': '#44362D', '#C7A27D': '#6D5A4A', '#F6EAD8': '#F6EFE6' };
 const ICON_ORANGE = '#FF7A2E';
+
+/** Fell und Baeckchen einer Zeichnung in die Farben des Glut-Designs, Stirnband in band */
+export function glutArt(art, band = ICON_ORANGE) {
+  let out = art.replaceAll(`fill="${C.band}"`, `fill="${band}"`).replaceAll(C.blush, band);
+  for (const [from, to] of Object.entries(ICON_GLUT)) out = out.replaceAll(from, to);
+  return out;
+}
 
 /** App-Icon (SlothyCoach), 512 × 512. Alle IDs beginnen mit „logo-“, ausser „bg“ (Grund, share-image.js tauscht ihn).
  *  maskable: alles ausser dem Grund in der sicheren Mitte (80 %) */

@@ -1,5 +1,7 @@
-// Bild zum Teilen nach dem Workout (Story-Format 1080 × 1920), in zwei Designs:
+// Bild zum Teilen nach dem Workout (Story-Format 1080 × 1920), in drei Designs:
 //
+//   stapel   Gewogen in Faultieren: „Heute habe ich 1.130 Faultiere gestemmt“, darunter liegt der Berg. Vergleich
+//            und Menge aus lib/compare.js, der Stapel aus lib/pile.js. Schon im Design „Glut“, mit der Hauptfarbe.
 //   hantel   Wie viel? Das App-Logo, beladen mit dem eigenen Workout: Das Faultier haengt an einer Hantel,
 //            auf der jede Uebung eine Scheibe ist (innen die erste). Hoehe = schwerster Satz, Dicke = Zahl
 //            der Saetze, Gold = neuer Rekord. So sieht jedes Workout anders aus. Dazu das Gesamtgewicht,
@@ -19,18 +21,22 @@ import { figureArt } from '../components/body-map.js';
 import { MUSCLE_GROUPS } from '../data/muscles.js';
 import { sessionVolume, sessionWorkSets, sessionDuration, sessionRecords, doneWorkSets, setLoad } from './stats.js';
 import { sessionMuscleSets } from './muscle-load.js';
-import { fmtVolume, fmtInt, fmtNum, fmtDayMonth, fmtWeekday, dateKey } from './format.js';
+import { fmtVolume, fmtInt, fmtNum, fmtDayMonth, fmtWeekday, dateKey, sameDay } from './format.js';
+import { weighIn, thingFor } from './compare.js';
+import { accent, toRGB, toHex, mix } from './skin.js';
+import { PILE_ART, pileFor, variantOf } from '../components/pile.js';
 import { esc } from './dom.js';
 import { listText } from './i18n.js';
 
 const W = 1080, H = 1920;
 
 const DESIGNS = [
+  { id: 'stapel', label: $t('Stapel') },
   { id: 'hantel', label: $t('Hantel') },
   { id: 'muskeln', label: $t('Muskeln') },
 ];
-/** Designs, die zu diesem Workout passen: ohne trainierte Muskeln (nur Cardio) bleibt die Figur leer */
-export const shareDesigns = (d) => DESIGNS.filter((x) => x.id !== 'muskeln' || Object.keys(d.muscles).length);
+/** Designs, die zu diesem Workout passen: ohne trainierte Muskeln (nur Cardio) bleibt die Figur leer, ohne Gewicht der Stapel */
+export const shareDesigns = (d) => DESIGNS.filter((x) => (x.id === 'muskeln' ? Object.keys(d.muscles).length : x.id === 'stapel' ? d.volume > 0 : true));
 
 const SLOTH_KG = 5; // so viel wiegt ein Faultier ungefaehr
 
@@ -38,8 +44,8 @@ const FONT = "ui-rounded, 'SF Pro Rounded', -apple-system, BlinkMacSystemFont, s
 const GOLD = '#FFC94D';
 
 // ---------- Daten ----------
-/** Alles, was auf den Bildern steht – live aus der Session berechnet */
-export function shareData(s) {
+/** Alles, was auf den Bildern steht – live aus der Session berechnet. thing = Vergleich fuer den Stapel (lib/compare.js) */
+export function shareData(s, thing = thingFor(s)) {
   // Je Uebung eine Scheibe; taucht eine Uebung zweimal auf, zaehlt sie zusammen
   const recordIds = new Set(sessionRecords(s).list.map((r) => r.exerciseId));
   const byEx = new Map();
@@ -74,6 +80,8 @@ export function shareData(s) {
     plates,
     muscles,
     groups: top,
+    id: s.id,
+    thing,
   };
 }
 
@@ -82,6 +90,7 @@ export const shareFileName = (s) => `training-workout-${dateKey(new Date(s.start
 /** Bildbeschreibung fuer die Vorschau */
 export function shareAlt(d, design) {
   const list = (facts) => facts.map((f) => f.map(([t]) => t).join(' ')).join(', ');
+  if (design === 'stapel') return `${stapelLines(d).join(' ')} ${list(stapelFacts(d))}`;
   if (design === 'muskeln') return $t`${muscleTitle(d)}: Körperfigur mit den trainierten Muskeln, ${list(muskelFacts(d))}`;
   return $t`${d.name}: Faultier an der beladenen Hantel, ${list([bigText(d), ...hantelFacts(d)])}`;
 }
@@ -155,19 +164,59 @@ function factsRow(y, facts, muted) {
 }
 
 // ---------- Marke ----------
-/** App-Icon und Name, in beiden Designs an derselben Stelle */
-function brand(y, tile) {
-  const size = 112, gap = 28, fs = 70;
+/** App-Icon und Name; ohne x mittig */
+function brand(y, tile, { x: left = null, fill = '#fff', size = 112, fs = 70 } = {}) {
+  const gap = size / 4;
   const w = size + gap + textWidth('SlothyCoach', fs, 700);
-  const x = (W - w) / 2;
+  const x = left ?? (W - w) / 2;
   const icon = logoSVG().replace(/^<svg [^>]*>/, '').replace('</svg>', '').replaceAll('id="bg"', 'id="icon-bg"').replaceAll('url(#bg)', tile);
   return `<clipPath id="tile"><rect width="512" height="512" rx="116"/></clipPath>
     <g transform="translate(${x} ${y}) scale(${size / 512})"><g clip-path="url(#tile)">${icon}</g></g>
-    ${text(x + size + gap, y + size / 2 + fs * 0.35, 'SlothyCoach', fs, { anchor: 'start' })}`;
+    ${text(x + size + gap, y + size / 2 + fs * 0.35, 'SlothyCoach', fs, { anchor: 'start', fill })}`;
 }
 
 const svg = (defs, body) => `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${FONT}">
   <defs>${defs}</defs>${body}</svg>`;
+
+// ---------- Design „Stapel“ ----------
+/** Der Satz in drei Zeilen: [Anfang, Zahl, Rest] */
+function stapelLines(d) {
+  const { id, n, text: num } = weighIn(d.volume, d.thing);
+  const one = n === 1;
+  const today = sameDay(d.date, new Date());
+  const rest = id === 'waschmaschine' ? (one ? $t('Waschmaschine gestemmt.') : $t('Waschmaschinen gestemmt.'))
+    : id === 'kleinwagen' ? (one ? $t('Kleinwagen gestemmt.##eins') : $t('Kleinwagen gestemmt.'))
+      : one ? $t('Faultier gestemmt.') : $t('Faultiere gestemmt.');
+  return [today ? $t('Heute habe ich') : $t`Am ${fmtDayMonth(d.date)} habe ich`, num, rest];
+}
+const stapelFacts = (d) => [bigText(d), setsFact(d), durationParts(d.ms)];
+
+function stapel(d) {
+  const ink = '#15110E', muted = '#685F57', c = accent(), art = PILE_ART[d.thing];
+  const [a, num, b] = stapelLines(d);
+  const glow = (id, t, o) => { const h = toHex(mix(toRGB(c), [255, 255, 255], t)); return `<radialGradient id="${id}"><stop offset="0" stop-color="${h}" stop-opacity="${o}"/><stop offset=".45" stop-color="${h}" stop-opacity="${o * 0.42}"/><stop offset="1" stop-color="${h}" stop-opacity="0"/></radialGradient>`; };
+  // Der Berg fuellt das Bild von unten; er darf hinter den Knoepfen von Instagram liegen, die Schrift nicht
+  const top = 1000, p = pileFor(d.volume, d.thing, d.id, { w: W, h: H - top, fill: 1.06 }).settle();
+  const [cx, cy] = p.center;
+  const used = new Set(p.items.map((_, i) => variantOf(i, art)));
+  const defs = [...used].map((v) => `<g id="pv${v}">${art.draw(v, c)}</g>`).join('');
+  const berg = p.items.map((o, i) => `<use href="#pv${variantOf(i, art)}" transform="translate(${o.x.toFixed(1)} ${(top + o.y).toFixed(1)}) rotate(${(o.a * 180 / Math.PI).toFixed(1)}) scale(${p.k.toFixed(3)}) translate(${-cx} ${-cy})"/>`).join('');
+  let x = 80;
+  const facts = stapelFacts(d).map((f) => {
+    const out = f.map(([t, kind], i) => { x += i ? 11 : 0; const s = kind === 'n' ? 58 : 40, w = kind === 'n' ? 700 : 600; const o = text(x, 856, t, s, { weight: w, fill: kind === 'n' ? ink : muted, anchor: 'start' }); x += textWidth(t, s, w); return o; }).join('');
+    x += 50;
+    return out;
+  }).join('');
+  return svg(
+    `${glow('g1', 0, 0.8)}${glow('g2', 0.12, 0.6)}${glow('g3', 0.38, 0.75)}${defs}`,
+    `<rect width="${W}" height="${H}" fill="#EFE6DA"/><ellipse cx="0" cy="0" rx="900" ry="900" fill="url(#g1)"/><ellipse cx="1080" cy="800" rx="620" ry="640" fill="url(#g2)"/><ellipse cx="160" cy="1920" rx="900" ry="760" fill="url(#g3)"/>
+    ${brand(180, 'url(#icon-bg)', { x: 80, fill: ink, size: 76, fs: 46 })}
+    ${text(76, 372, a, fit(a, 920, 72, 40), { fill: ink, anchor: 'start' })}
+    ${text(66, 640, num, fit(num, 930, 330, 120, 800), { weight: 800, fill: ink, anchor: 'start' })}
+    ${text(76, 752, b, fit(b, 930, 92, 50), { fill: ink, anchor: 'start' })}
+    ${facts}${berg}`,
+  );
+}
 
 // ---------- Design „Hantel“ ----------
 function plateRects(plates, bar, inner, outer) {
@@ -248,7 +297,7 @@ function muskeln(d) {
   );
 }
 
-const DRAW = { hantel, muskeln };
+const DRAW = { stapel, hantel, muskeln };
 export const shareSVG = (d, design) => DRAW[design](d);
 
 // ---------- PNG ----------
