@@ -1,5 +1,5 @@
 // Einstellungen: Testbereich (views/sandbox.js), Darstellung (-> Erscheinungsbild), Einheit kg/lbs, Geschlecht (Koerperfigur), Hauptsport (-> eigene Seite), Pausen-Stoppuhr,
-// Koerpergewicht auf Start, Hilfe (Rundgang, Einrichtung wiederholen), Daten (Backup
+// Koerpergewicht auf Start, Zyklus (-> eigene Seite), Hilfe (Rundgang, Einrichtung wiederholen), Daten (Backup
 // exportieren/importieren, alles loeschen), Info. Mit ?dev=1 zusaetzlich Testdaten
 // erzeugen/loeschen. Erklaertexte stehen hinter einem ⓘ rechts neben der Ueberschrift und klappen darunter auf.
 
@@ -26,6 +26,7 @@ import { timeSliderHTML, bindTimeSlider, REST } from '../components/time-slider.
 import { latest, avgChange, weightGoal } from '../lib/bodyweight.js';
 import { openBodyweight } from '../components/bodyweight-sheet.js';
 import { langPref, setLangPref } from '../lib/i18n.js';
+import { isOn as cycleOn, cycleDay } from '../lib/cycle.js';
 
 const UNITS = [['kg', $t('Kilogramm (kg)')], ['lb', $t('Pfund (lbs)')]];
 const LANGS = [['system', 'System'], ['de', 'Deutsch'], ['en', 'English']]; // jede Sprache in ihrer eigenen
@@ -194,6 +195,13 @@ export function render(root) {
 
       <h2 class="section-title">${$t('Körpergewicht')}</h2>
       ${weightCard()}
+
+      <h2 class="section-title">${$t('Zyklus')}</h2>
+      <div class="list">
+        <a class="row" href="#/zyklus" data-zoom="zyklus"><span class="icon-disc sm">${icon('drop')}</span>
+          <span class="grow"><span class="row-title">${$t('Zyklus und Training')}</span>
+            <span class="row-sub">${!cycleOn() ? $t('Periode eintragen, Empfehlungen fürs Training') : cycleDay() ? $t`Tag ${cycleDay()} des Zyklus` : $t('Noch keine Periode eingetragen')}</span></span>${icon('chevronRight', 'chev')}</a>
+      </div>
 
       <h2 class="section-title">${$t('Hilfe')}</h2>
       <div class="list">

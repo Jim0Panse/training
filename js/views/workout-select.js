@@ -20,6 +20,7 @@ import { undoBar } from '../components/undo.js';
 import { icon } from '../lib/icons.js';
 import { navigate, zoomNext } from '../router.js';
 import { swipeCard, swipeCards, dropTemplate } from './templates.js';
+import * as cy from '../lib/cycle.js';
 
 function card(t, kind, isToday) {
   const last = lastSessionOfTemplate(t.id);
@@ -101,6 +102,8 @@ export function render(root) {
     root.innerHTML = `
       ${topbar({ title: $t('Workout starten'), back: '#/start', right: `<a class="icon-btn" href="#/timer" data-zoom="timer" aria-label="${$t('Timer')}">${icon('timer')}</a><a class="icon-btn" href="#/vorlage/neu" aria-label="${$t('Neues Workout')}">${icon('plus')}</a>` })}
       ${active ? `<button class="banner mb-12" data-resume>${icon(active.pausedAt ? 'pause' : 'play')}<span class="grow">${runningText(active)}\u2003<span class="num" data-clock>${fmtClock(sessionDuration(active))}</span><span class="banner-sub">${esc(active.name)}</span></span><span class="banner-action">${$t('Fortsetzen')}</span></button>` : ''}
+      ${!active && (cy.lightDay() || (cy.isOn() && ['leicht', 'ruhe'].includes(cy.advice().level))) ? `<div class="card cy-toggle mb-12"><label class="grow" for="cy-light"><span class="row-title">${$t('Leichter trainieren')}</span><span class="row-sub">${$t('Nur heute, etwa ein Drittel weniger Sätze')}</span></label>
+        <label class="switch"><input type="checkbox" id="cy-light" ${cy.lightDay() ? 'checked' : ''}><span></span></label></div>` : ''}
       ${db.state.templates.length
         ? groupsHTML()
         : `<div class="card empty">${sloth('sleep', { cls: 'sloth-empty' })}<strong>${$t('Noch keine Workouts')}</strong>${$t('Lege mit + dein erstes Workout an oder starte frei.')}</div>`}
@@ -203,6 +206,7 @@ export function render(root) {
     }),
     on(root, 'keydown', '[data-start]', (e, c) => { if (e.key === 'Enter') { const t = db.template(c.dataset.start); if (t) start(t); } }),
     on(root, 'click', '[data-free]', () => start(null)),
+    on(root, 'change', '#cy-light', (e, inp) => cy.setLightDay(inp.checked)),
     on(root, 'click', '[data-resume]', toWorkout),
     db.subscribe(() => { swiper.forget(); draw(); }),
   ];

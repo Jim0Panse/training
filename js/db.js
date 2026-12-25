@@ -56,6 +56,10 @@ export const DEFAULT_SETTINGS = {
   gear: null, // Ausstattung: 'studio' | 'kurzhanteln' | 'koerper'
   minutes: null, // gewuenschte Dauer eines Workouts: 45 | 60 | 75 | 90 | 120
   trackWeight: true,
+  // Zyklus (lib/cycle.js): null = nie eingerichtet; dazu die Perioden und je Tag ein Eintrag zur Tagesform
+  cycle: null,
+  cyclePeriods: [],
+  cycleLog: [],
   homeOrder: null, // eigene Reihenfolge der Kacheln auf Start (views/home.js), null = ab Werk
   seedVersion: SEED_VERSION,
   createdAt: null,
@@ -277,7 +281,7 @@ export const session = (id) => state.sessions.find((s) => s.id === id);
 export const activeSession = () => state.sessions.find((s) => s.status === 'active') || null;
 export const doneSessions = () => state.sessions.filter((s) => s.status === 'done');
 /** Gibt es etwas zu sichern? Erst abgeschlossene Workouts oder Gewichtswerte zaehlen, ein laufendes Workout noch nicht. */
-export const hasUserData = () => state.sessions.some((s) => s.status === 'done') || state.bodyweight.length > 0 || state.capsules.length > 0;
+export const hasUserData = () => state.sessions.some((s) => s.status === 'done') || state.bodyweight.length > 0 || state.capsules.length > 0 || state.settings.cyclePeriods.length > 0;
 
 // ---------- Schreiben ----------
 export async function saveSettings(patch) {

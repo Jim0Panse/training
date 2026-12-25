@@ -160,6 +160,10 @@ export function fmtSpan(start, end) {
 export const fmtTimeSpan = (a, b) => fmtSpan(...[a, b].map((d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`));
 export const fmtWeekday = (d) => DF_WEEKDAY.format(d);
 export const fmtDateFull = (d) => DF_FULL.format(d);
+/** Zeitraum zweier Tage: „3.–9. Jan.“, „28. Dez. – 3. Jan.“, englisch „Jan 3 – 9“. Nie mit Jahr, bricht nie um */
+export const fmtRange = (a, b) => (sameDay(a, b) ? fmtDayMonthShort(a)
+  : DF_DAYMONTH_S.formatRange && a.getFullYear() === b.getFullYear() ? DF_DAYMONTH_S.formatRange(a, b)
+    : `${fmtDayMonthShort(a)} – ${fmtDayMonthShort(b)}`).replace(/ /g, '\u00a0');
 
 /** "heute", "gestern", "vor 5 Tagen", ... */
 export function fmtRelDay(d, now = new Date()) {

@@ -20,6 +20,9 @@ import { hasPlan, weekPlan } from '../lib/plan.js';
 import { streak } from '../lib/streak.js';
 import { tracksWeight, setupState } from '../lib/setup.js';
 import { runningIcon, runningText } from '../lib/workout.js';
+import { cycleRing, ringState, cycleLines } from '../components/cycle-ring.js';
+import { energyHTML, periodButton, bindCycleInputs } from '../components/cycle-sheet.js';
+import * as cy from '../lib/cycle.js';
 import { sport, sportIcon, doneEntries } from '../lib/sport.js';
 import * as db from '../db.js';
 import { latest, avgChange, weightGoal, goalBase } from '../lib/bodyweight.js';
@@ -148,17 +151,46 @@ function weekHTML() {
     </div>`;
 }
 
+/**
+ * Kachel „Zyklus“ (nur eingeschaltet, lib/cycle.js): Tag und Schaetzung, darunter das, was gerade ansteht: Beginn oder Ende
+ * der Periode, sonst die Frage nach der Tagesform und nach der Antwort die Empfehlung fuer heute.
+ */
+function cycleHTML() {
+  if (cy.isPending()) {
+    return `<a class="card card-tap tile cy-tile cy-new" href="#/zyklus" data-zoom="zyklus"><span class="tile-head">${icon('drop')}<span>${$t('Zyklus')}</span></span>
+      <span class="cy-t-line">${$t('Zyklus jetzt einrichten')}${icon('chevronRight')}</span></a>`;
+  }
+  if (!cy.isOn() || !cy.cfg().tile) return '';
+  const t = dateKey(), st = ringState(), l = cycleLines(st), f = st.f, e = cy.entry(t);
+  const open = cy.openPeriod();
+  const ask = !st.day || (f && !open && cy.periodOn(t) == null && f.from <= t) || (open && cy.gap(open.start, t) + 1 >= cy.usualBleed());
+  const felt = e && (e.energy != null || e.pain != null || (e.sym || []).length);
+  const a = felt ? cy.advice() : null;
+  return `<section class="card tile cy-tile">
+      <a class="stretch-link" href="#/zyklus" data-zoom="zyklus" aria-label="${$t('Zyklus öffnen')}"></a>
+      <div class="cy-t-top">
+        <div class="grow"><span class="tile-head">${icon('drop')}<span>${$t('Zyklus')}</span></span>
+          <span class="big-md">${st.day ? $t`Tag <span data-roll="cy-t">${st.day}</span>` : '–'}</span>
+          <span class="tile-line">${st.day ? l.short : $t('Trag deine letzte Periode ein')}</span></div>
+        ${cycleRing(st, { mini: true })}
+      </div>
+      ${ask ? periodButton('btn btn-secondary btn-sm cy-t-btn') : ''}
+      ${a ? `<span class="cy-t-line">${icon('dumbbell')}<span class="grow">${a.title}</span></span>` : ask ? '' : `<span class="cy-t-q">${$t('Wie geht es dir heute?')}</span>${energyHTML(t, null)}`}
+    </section>`;
+}
+
 // Kacheln in der Reihenfolge ab Werk: Name und Symbol fuer das Sortieren, half: teilt sich die Zeile mit der naechsten
 const TILES = {
   goal: { name: () => $t('Streak'), icon: 'flame' },
   bw: { name: () => $t('Körpergewicht'), icon: 'scale', half: true },
   week: { name: () => $t('Diese Woche'), icon: 'calendar', half: true },
+  cycle: { name: () => $t('Zyklus'), icon: 'drop' },
   sport: { name: () => sport()?.name || '', icon: () => sportIcon() },
   body: { name: () => $t('Muskeln'), icon: 'body' },
 };
 function tileOrder(sportTop) {
   const own = db.state.settings.homeOrder;
-  if (!own) return sportTop ? ['goal', 'bw', 'week', 'sport', 'body'] : ['goal', 'bw', 'week', 'body', 'sport'];
+  if (!own) return sportTop ? ['goal', 'bw', 'week', 'cycle', 'sport', 'body'] : ['goal', 'bw', 'week', 'cycle', 'body', 'sport'];
   const ids = Object.keys(TILES);
   return [...own.filter((id) => ids.includes(id)), ...ids.filter((id) => !own.includes(id))];
 }
@@ -210,6 +242,7 @@ export function render(root) {
 
     drawTile('bw', bwHTML());
     drawTile('week', weekHTML());
+    drawTile('cycle', cycleHTML());
     drawTile('sport', c.html);
     drawTile('body', bodyCardInner(mode));
     drawTile('goal', streakCard());
@@ -334,6 +367,7 @@ export function render(root) {
       if (r.ok) toast(r.shared ? $t('Backup erstellt') : $t`Backup gespeichert: ${r.name}`);
     }),
     bindSportCard(root),
+    bindCycleInputs(grid),
     offSort,
     db.subscribe(redraw),
   ];

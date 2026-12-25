@@ -7,6 +7,7 @@
 //   Trainings, Wochenplan, ein Turnier in elf Tagen (Statistik, Diagramme, Erholung, Balance, Kalender)
 // - „Letztes Workout der Woche“: Plan bis heute erledigt, das heutige Workout laeuft mit einem offenen Satz
 //   („Letzter Satz“). Wer es beendet, sieht den gewaehlten Meilenstein und danach „Woche geschafft“.
+// - „Zyklus“: wie „Viel trainiert“, dazu sieben Zyklen mit Tagesform (lib/cycle.js)
 // - „Wie neu installiert“: nur die vorgespeicherten Uebungen und Workouts (leere Zustaende)
 // Dazu der Abschnitt „Erster Start“: Umfrage, Rundgang und die Feier nach dem ersten Workout, zusammen und einzeln
 // (STARTS). „Nur Umfrage“ und „Nur Rundgang“ laufen mit den Testdaten, die gerade da sind.
@@ -103,6 +104,13 @@ async function presetBusy() {
   await db.saveSettings({ sport: { ...sportFromPreset(p), schedule }, sportLog: log, sportEvents: [event] });
 }
 
+/** Wie „Viel trainiert“, dazu sieben Zyklen mit Tagesform; die naechste Periode steht kurz bevor */
+async function presetCycle() {
+  await presetBusy();
+  const { cycleTestData } = await import('../dev/testdata.js');
+  await db.saveSettings({ sex: 'w', ...cycleTestData() });
+}
+
 /** Alle Zeiten einer Session um ms verschieben */
 function shift(s, ms) {
   const mv = (iso) => (iso ? new Date(new Date(iso).getTime() + ms).toISOString() : iso);
@@ -197,6 +205,7 @@ const STARTS = [
 const PRESETS = [
   { id: 'busy', icon: 'chart', title: $t('Viel trainiert'), sub: $t('12 Wochen Workouts, Gewicht und Badminton, ein Turnier in elf Tagen'), run: presetBusy },
   { id: 'last', icon: 'flame', title: $t('Letztes Workout der Woche'), sub: $t('Das heutige Workout läuft, nur noch ein Satz ist offen'), run: () => presetLast(milestone), milestone: true },
+  { id: 'cycle', icon: 'drop', title: $t('Zyklus'), sub: $t('Viel trainiert, dazu sieben Zyklen mit Tagesform'), run: presetCycle },
   { id: 'fresh', icon: 'grid', title: $t('Wie neu installiert'), sub: $t('Nur die vorgespeicherten Übungen und Workouts'), run: presetFresh },
 ];
 

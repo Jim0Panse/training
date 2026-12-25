@@ -42,6 +42,7 @@ import * as templates from './views/templates.js';
 import * as templateDetail from './views/template-detail.js';
 import * as sandbox from './views/sandbox.js';
 import * as streakView from './views/streak.js';
+import * as cycleView from './views/cycle.js';
 import * as onboarding from './views/onboarding.js';
 import * as timer from './views/timer.js';
 import * as timerRun from './views/timer-run.js';
@@ -66,6 +67,8 @@ defineRoutes([
   { pattern: '/workouts/:id', view: templateDetail, tab: 'start' },
   { pattern: '/testbereich', view: sandbox, tab: 'start' },
   { pattern: '/serie', view: streakView, tab: 'start' },
+  { pattern: '/zyklus', view: cycleView, tab: 'start' },
+  { pattern: '/zyklus/einstellungen', view: { render: cycleView.renderSettings }, tab: 'start' },
   { pattern: '/einrichtung', view: onboarding, tabbar: false },
   { pattern: '/vorlage/:id', view: templateEdit, tabbar: false },
   { pattern: '/workout', view: activeWorkout, tabbar: false },

@@ -2481,6 +2481,7 @@ html:root[data-theme="light"] {
   --gym: #FF7A2E;
   --gym-soft: rgba(255, 122, 46, .16);
   --gym-ink: #A4400D;
+  --cyc: #B93A5E; --cyc-soft: rgba(185, 58, 94, .15); --cyc-ink: #9C2B4D; --on-cyc: #fff; /* Periode (.cy-…) */
   --sport: #15110E;
   --sport-ink: #15110E;
   --sport-soft: rgba(21, 17, 14, .08);
@@ -2529,6 +2530,7 @@ html:root[data-theme="dark"] {
   --gym: #FF8A3D;
   --gym-soft: rgba(255, 138, 61, .14);
   --gym-ink: #FF9A55;
+  --cyc: #E8688C; --cyc-soft: rgba(240, 120, 154, .2); --cyc-ink: #F792AF; --on-cyc: #2A0B15;
   --sport: #F4EEE7;
   --sport-ink: #F4EEE7;
   --sport-soft: rgba(244, 238, 231, .1);
@@ -3382,3 +3384,130 @@ body:is(.typing, .sheet-open) .tm-pill, body:has(#view .tm-run, #view .tm-done, 
 .cap-sheet p { max-width: 34ch; margin: 8px auto 0; color: var(--text-2); font-size: 15px; line-height: 1.4; }
 .cap-sheet .cap-left { color: var(--text); font-weight: 650; }
 @media (prefers-reduced-motion: reduce) { .cap, .cap-scroll > .env, .cap-recording i { animation: none; } .cap-letter { transition: none; } }
+
+
+/* ---------- Zyklus (views/cycle.js, components/cycle-*.js) ----------
+   Die Periode ist immer Beere (--cyc), alles andere bleibt in den Farben der App. */
+.cy-intro { padding: 6px 8px 0; text-align: center; }
+.cy-sloth-big { width: 84px; height: 121px; margin: 0 auto 12px; filter: drop-shadow(0 3px 5px rgb(0 0 0 / .25)); }
+.cy-intro h2 { font-size: 24px; font-weight: 750; letter-spacing: -.01em; }
+.cy-intro p { max-width: 36ch; margin: 8px auto 0; color: var(--text-2); font-size: 16px; line-height: 1.45; }
+.cy-toggle { display: flex; align-items: center; gap: 12px; }
+.cy-toggle :is(.row-title, .row-sub) { display: block; }
+
+/* Stand: Ring mit dem Tag in der Mitte */
+.cy-hero { padding: 20px 16px 16px; text-align: center; }
+.cy-stage { position: relative; max-width: 272px; margin: 0 auto 14px; }
+.cy-stage.plain { padding: 10px 0 2px; }
+.cy-ring { position: relative; display: block; aspect-ratio: 1; }
+.cy-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.cy-ring g, .cy-mini circle { fill: var(--text); opacity: .2; }
+.cy-ring .d, .cy-mini .d { fill: var(--gym); opacity: 1; }
+.cy-ring .p, .cy-mini .p { fill: var(--cyc); opacity: 1; }
+.cy-ring .x, .cy-mini .x { fill: var(--cyc); opacity: .45; }
+.cy-ring .e, .cy-mini .e { fill: var(--cyc); opacity: .5; }
+.cy-ring .now { fill: var(--text); opacity: 1; }
+.cy-ring .cy-glow { filter: blur(11px); opacity: .34; }
+.cy-glow circle { fill: none; stroke-width: 22; }
+.cy-ring .cy-glow .d { stroke: var(--gym); fill: none; }
+.cy-ring .cy-glow .p { stroke: var(--cyc); fill: none; }
+.cy-mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--text-2); font-size: 15px; font-weight: 600; }
+.plain .cy-mid { position: static; }
+.plain .cy-mid > span { max-width: none; }
+.cy-mid small { font-size: 15px; }
+.cy-mid strong { color: var(--text); font-family: var(--font-num); font-size: 78px; font-weight: 700; line-height: .98; letter-spacing: -.03em; }
+.cy-mid > span { max-width: 15ch; line-height: 1.25; }
+.cy-head { font-size: 19px; font-weight: 700; line-height: 1.25; text-wrap: balance; }
+.cy-sub { max-width: 34ch; margin: 5px auto 0; color: var(--text-2); font-size: 15px; line-height: 1.4; text-wrap: pretty; }
+.cy-warns:not(:empty) { margin-top: 12px; }
+.cy-warn { display: flex; align-items: flex-start; gap: 12px; padding: 14px 6px 14px 14px; }
+.cy-warn strong { font-size: 16px; font-weight: 650; }
+.cy-warn p { margin-top: 3px; color: var(--text-2); font-size: 14px; line-height: 1.4; }
+.cy-warn .icon-btn { margin-top: -6px; }
+
+/* Tagesform: vier Knoepfe nebeneinander, darunter Beschwerden */
+.cy-pick { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+.cy-pick button, .cy-more { position: relative; min-height: 44px; border-radius: var(--r-in); background: var(--card-2); color: var(--text); font-size: 14px; font-weight: 600; }
+.cy-pick button { display: grid; place-items: center; align-content: center; gap: 7px; min-width: 0; padding: 4px 2px; transition: background-color 180ms; }
+.cy-energy button { min-height: 58px; }
+.cy-pick button.on { background: var(--accent-fill); color: var(--on-accent); }
+.cy-lv { display: flex; gap: 3px; }
+.cy-lv i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .22; }
+.cy-lv i.f { opacity: 1; }
+.cy-more { display: flex; align-items: center; gap: 9px; width: 100%; margin-top: 14px; padding: 10px 12px; text-align: left; font-size: 15px; line-height: 1.3; }
+.cy-more svg { flex: none; width: 18px; height: 18px; --ic-w: 2.5; color: var(--text-2); }
+.cy-sheet { --r-in: 14px; }
+.cy-sheet .cy-pick button { background: var(--card); }
+.cy-sheet .cy-pick button.on { background: var(--accent-fill); }
+.cy-sheet .cy-syms { gap: 8px; }
+.cy-dayno { margin: -4px 4px 10px; font-size: 14px; }
+
+/* Empfehlung */
+.cy-adv-top { display: flex; align-items: flex-end; gap: 10px; }
+.cy-advice h3 { font-size: 20px; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; }
+.cy-advice p { margin-top: 6px; color: var(--text-2); font-size: 15px; line-height: 1.42; }
+.cy-sloth { width: 54px; height: 78px; filter: drop-shadow(0 2px 3px rgb(0 0 0 / .28)); }
+.cy-sloth.is-sit { width: 50px; height: 80px; }
+.cy-sloth.is-sleep { width: 84px; height: 66px; }
+.cy-advice .cy-planned { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding-top: 12px; box-shadow: inset 0 1px 0 var(--line); color: var(--text); font-size: 15px; font-weight: 600; }
+.cy-planned svg { flex: none; width: 18px; height: 18px; --ic-w: 2.5; color: var(--text-2); }
+.cy-tips { margin: 12px 0 0; padding: 0; list-style: none; }
+.cy-tips li { padding: 9px 0; box-shadow: inset 0 1px 0 var(--line); color: var(--text-2); font-size: 14px; line-height: 1.4; }
+.cy-tips li:last-child { padding-bottom: 0; }
+.cy-tips strong { display: block; color: var(--text); font-size: 15px; font-weight: 650; }
+.cy-link { color: var(--accent-ink); font-weight: 600; white-space: nowrap; }
+
+/* Kalender */
+.cy-grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 2px; }
+.cy-wd { margin: 6px 0 2px; color: var(--text-2); font-size: 12px; font-weight: 600; text-align: center; }
+.cy-d { position: relative; display: grid; place-items: center; min-height: 48px; padding: 0; color: var(--text); font-variant-numeric: tabular-nums; }
+.cy-d.future { color: var(--text-2); }
+.cy-d::before { content: ""; position: absolute; inset: 4px 3px 12px; border-radius: 999px; }
+.cy-d.l::before { left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.cy-d.r::before { right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.cy-n { position: relative; margin-bottom: 8px; font-size: 16px; font-weight: 500; }
+.cy-d.p::before, .k.p { background: var(--cyc); }
+.cy-d.p { color: var(--on-cyc); }
+.cy-d.x2::before, .k.x2 { background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--cyc) 46%, transparent) 0 3px, var(--cyc-soft) 3px 7px); }
+.cy-d.x2 { color: var(--text); }
+.cy-d.x1::before, .k.x1 { background: var(--cyc-soft); }
+.cy-d.today .cy-n { font-weight: 800; }
+.cy-d.today .cy-n::after { content: ""; position: absolute; left: 50%; bottom: -1px; width: 16px; height: 2.5px; margin-left: -8px; border-radius: 2px; background: currentColor; }
+.cy-marks { position: absolute; left: 0; right: 0; bottom: 3px; display: flex; justify-content: center; gap: 3px; height: 5px; }
+.cy-marks i, .k.e, .k.g { width: 5px; height: 5px; border-radius: 50%; }
+.cy-marks .e, .k.e { background: var(--text-2); }
+.cy-marks .g, .k.g { background: var(--gym); }
+.cy-legend { margin-top: 10px; }
+.cy-legend .k { flex: none; }
+.cy-legend :is(.p, .x1, .x2) { width: 18px; height: 11px; border-radius: 999px; }
+.cy-legend :is(.e, .g) { width: 7px; height: 7px; }
+
+/* Bisherige Zyklen */
+.cy-facts { box-shadow: none; }
+.cy-row { padding-top: 10px; padding-bottom: 12px; }
+.cy-row-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.cy-bar { display: block; margin-top: 7px; }
+.cy-bar i { display: block; height: 8px; min-width: 8px; border-radius: 4px; overflow: hidden; background: color-mix(in srgb, var(--text) 16%, transparent); }
+.cy-bar b { display: block; height: 100%; border-radius: 4px; background: var(--cyc); }
+.cy-row.off :is(.row-title, .cy-bar, .row-value) { opacity: .55; }
+.cy-row .row-sub { margin-top: 6px; }
+.cy-ask { color: var(--accent-ink); font-weight: 600; }
+.cy-empty { padding: 18px 16px; font-size: 15px; line-height: 1.4; }
+.row:has(> .cy-hits) .row-sub { text-wrap: balance; }
+.cy-hits { display: flex; gap: 4px; }
+.cy-hits i { width: 9px; height: 9px; border-radius: 50%; background: color-mix(in srgb, var(--text) 18%, transparent); }
+.cy-hits i.f { background: var(--gym); }
+
+/* Kachel auf Start */
+.cy-tile { align-items: stretch; }
+.cy-tile > :not(.stretch-link, .ink) { position: relative; z-index: 1; pointer-events: none; }
+.cy-tile :is(.cy-pick, .cy-t-btn) { pointer-events: auto; }
+.cy-t-top { display: flex; align-items: center; gap: 12px; }
+.cy-tile .big-md { display: block; }
+.cy-mini { flex: none; display: block; width: 72px; height: 72px; overflow: visible; }
+.cy-t-btn { width: 100%; min-height: 44px; margin-top: 12px; }
+.cy-t-q { display: block; margin: 12px 0 7px; font-size: 14px; font-weight: 600; color: var(--text-2); }
+.cy-t-line { display: flex; align-items: center; gap: 8px; margin-top: 11px; padding-top: 10px; box-shadow: inset 0 1px 0 var(--line); font-size: 15px; font-weight: 600; }
+.cy-t-line svg { flex: none; width: 18px; height: 18px; --ic-w: 2.5; color: var(--text-2); }
+.cy-new .cy-t-line { justify-content: space-between; margin-top: 6px; padding-top: 0; box-shadow: none; font-size: 17px; }
+@media (prefers-reduced-motion: reduce) { .cy-pick button { transition: none; } }

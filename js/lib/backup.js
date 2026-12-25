@@ -53,6 +53,14 @@ export function validateBackup(d) {
   if (own != null && (!Array.isArray(own) || own.some((c) => !isObj(c) || !isStr(c.id) || typeof c.name !== 'string' || !Array.isArray(c.primary) || !Array.isArray(c.secondary)))) {
     fail($t('Die eigenen Sportarten im Backup sind beschädigt.'));
   }
+  // Zyklus (seit 1.71, lib/cycle.js)
+  const DAY = /^\d{4}-\d{2}-\d{2}$/;
+  const { cycle, cyclePeriods: cp, cycleLog: cl } = d.settings || {};
+  if ((cycle != null && !isObj(cycle))
+    || (cp != null && (!Array.isArray(cp) || cp.some((p) => !isObj(p) || !isStr(p.id) || !DAY.test(p.start) || (p.end != null && (!DAY.test(p.end) || p.end < p.start)))))
+    || (cl != null && (!Array.isArray(cl) || cl.some((e) => !isObj(e) || !DAY.test(e.date) || (e.sym != null && !Array.isArray(e.sym)))))) {
+    fail($t('Die Zykluseinträge im Backup sind beschädigt.'));
+  }
   d.bodyweight.forEach((b) => {
     if (!isObj(b) || !/^\d{4}-\d{2}-\d{2}$/.test(b.date) || typeof b.kg !== 'number' || !Number.isFinite(b.kg)) fail($t('Ein Gewichtseintrag im Backup ist beschädigt.'));
   });

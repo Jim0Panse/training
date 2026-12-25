@@ -29,6 +29,34 @@ export const devCounts = () => ({
   bodyweight: db.state.bodyweight.filter((b) => b.dev).length,
 });
 
+/**
+ * Zyklusdaten fuer den Testbereich: sechs volle Zyklen und ein laufender an Tag `day`, mit Tagesform rund um die Periode.
+ * -> Teil der Einstellungen (cycle, cyclePeriods, cycleLog), siehe lib/cycle.js
+ */
+export function cycleTestData({ day = 24, lens = [28, 30, 27, 29, 31, 28] } = {}) {
+  const key = (d) => dateKey(d), log = [], periods = [];
+  let start = addDays(new Date(), -(day - 1));
+  const starts = [start];
+  [...lens].reverse().forEach((l) => { start = addDays(start, -l); starts.unshift(start); });
+  const e = (d, x) => { if (d < addDays(new Date(), -0.5)) log.push({ date: key(d), energy: null, pain: null, flow: null, sym: [], note: '', ...x }); };
+  starts.forEach((s, i) => {
+    const bleed = 4 + (i % 2);
+    periods.push({ id: `test-${i}`, start: key(s), end: key(addDays(s, bleed - 1)) });
+    if (i > 0) {
+      e(addDays(s, -3), { energy: 2, sym: ['laune'] });
+      e(addDays(s, -2), { energy: 2, sym: i % 3 ? ['laune', 'brust'] : ['laune'] });
+      e(addDays(s, -1), { energy: i % 2 ? 1 : 2, sym: ['schlaf'] });
+    }
+    e(s, { energy: 1, pain: i % 3 === 1 ? 3 : 2, flow: 2, sym: ['krampf'] });
+    e(addDays(s, 1), { energy: 2, pain: 2, flow: 3, sym: i % 2 ? ['krampf', 'ruecken'] : ['krampf'] });
+    e(addDays(s, 2), { energy: 3, pain: 1, flow: 2 });
+    e(addDays(s, 3), { energy: 3, pain: 0, flow: 1 });
+    e(addDays(s, 9), { energy: 4, pain: 0 });
+    e(addDays(s, 13), { energy: 4 });
+  });
+  return { cycle: { on: true, mode: 'natur', len: 28, bleed: 5, tile: true, hide: {} }, cyclePeriods: periods, cycleLog: log.sort((a, b) => (a.date < b.date ? -1 : 1)) };
+}
+
 export async function generateTestData({ weeks = 12 } = {}) {
   const now = new Date();
   const first = startOfWeek(addDays(now, -7 * weeks));
