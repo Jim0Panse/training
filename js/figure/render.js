@@ -1,13 +1,14 @@
 // WebGL-2-Zeichner fuer die Uebungsfigur: Figur mit Muskelrelief und Geraet in weichem Studiolicht.
-import { matMul, lookAt, persp, orthoM, project, delta, halb, mirrorM, toWorld, add, mul, norm, biege, BIEGE } from './mathe.js';
+import { matMul, lookAt, persp, orthoM, project, delta, halb, quat, mirrorM, toWorld, add, mul, norm, biege, BIEGE } from './mathe.js';
 import { an } from './haltung.js';
 
 const HEAD = '#version 300 es\nprecision highp float;precision highp int;precision highp sampler2DShadow;\n';
 const VS_KOERPER = `${HEAD}
 layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec3 aW;layout(location=3) in float aS;
 layout(location=4) in vec3 aF;layout(location=5) in vec3 aE;layout(location=6) in vec4 aA;layout(location=7) in vec4 aK;uniform float uLast[38];uniform bool uKarte; // Belastung je Muskel, links und rechts
-uniform mat4 uVP,uL,uR,uK,uB[6],uZ[2],uA[10];uniform vec3 uKurz,uBiege,uBeuge;uniform mat4 uQ,uQi; // uBeuge: Ruecken nach vorn und zur Seite gebogen, gedreht; uQ: Welt -> Rumpf in der Ruhehaltung, uR: Rumpf, uK: Kopf, uB: Beine, uZ: Zehen, uA: je Arm Schulter, Oberarm, Ellbogen, Unterarm, Hand
-out vec3 vP,vN,vF;out vec2 vE;out vec4 vL;out float vH,vHaar;invariant gl_Position;
+uniform mat4 uVP,uL,uR,uK,uB[6],uZ[2],uA[10];uniform vec3 uKurz,uBiege,uBeuge;uniform mat4 uQ,uQi;uniform vec4 uHq[2];uniform vec3 uHo[3]; // uHq, uHo: Hals, siehe hals()
+// uBeuge: Ruecken nach vorn und zur Seite gebogen, gedreht; uQ: Welt -> Rumpf in der Ruhehaltung, uR: Rumpf, uK: Kopf, uB: Beine, uZ: Zehen, uA: je Arm Schulter, Oberarm, Ellbogen, Unterarm, Hand
+out vec3 vP,vN,vF;out vec2 vE;out vec4 vL;out float vH,vHaar;out vec3 vS;uniform vec3 uHaarO;invariant gl_Position;
 // Wirbelsaeule wie biege() in mathe.js, dreht die Normale mit
 vec3 biege(vec3 p,inout vec3 n){
   float d=uBiege.y-p.y,l=uBiege.y-uBiege.x,g=length(uBeuge.xy);if(d<=0.)return p;
@@ -18,6 +19,12 @@ vec3 biege(vec3 p,inout vec3 n){
   m+=u*(h*c-n.y*s-h);n=vec3(m.x,n.y*c+h*s,m.y);q+=u*(r*(1.-c)+e*s+t*c-t);
   return vec3(q.x,uBiege.y-r*s-e*c+t*s,uBiege.z+q.y);
 }
+// Hals: jede Ecke dreht um ihren Anteil v zwischen Rumpf (0) und Kopf (1). Matrizen zu mischen, wuerde ihn beim Drehen einschnueren und beim Nicken knicken
+mat4 hals(float v){
+  vec4 q=normalize(mix(uHq[0],uHq[1],v));float x=q.x,y=q.y,z=q.z,w=q.w;
+  mat3 D=mat3(1.-2.*(y*y+z*z),2.*(x*y+z*w),2.*(x*z-y*w),2.*(x*y-z*w),1.-2.*(x*x+z*z),2.*(y*z+x*w),2.*(x*z+y*w),2.*(y*z-x*w),1.-2.*(x*x+y*y));
+  return mat4(vec4(D[0],0.),vec4(D[1],0.),vec4(D[2],0.),vec4(mix(uHo[0],uHo[1],v)-D*uHo[2],1.));
+}
 void main(){
   vec3 m=smoothstep(vec3(0.),vec3(1.),aF);
   vH=0.;if(uKarte){int s=aS<0.?19:0;vH=mix(uLast[s+int(aK.x+.5)],uLast[s+int(aK.y+.5)],aK.z)*smoothstep(-.12,.3,aK.w);}
@@ -27,7 +34,7 @@ void main(){
   float g=.5-.5*smoothstep(0.,.035,abs(aP.x));mat4 M=aW.x*((1.-g)*uB[o]+g*uB[3-o])+aW.y*((1.-g)*uB[o+1]+g*uB[4-o])+aW.z*mix(1.,0.,aE.z)*((1.-g)*uB[o+2]+g*uB[5-o])+aW.z*aE.z*uZ[o/3];
   // Schulter und Ellbogen gehen ueber einen Hilfsknochen mit halber Drehung, sonst faellt das Gelenk beim Beugen ein
   int a=aS<0.?5:0;vec2 h=min(vec2(1.),aA.xy*2.),v=max(vec2(0.),aA.xy*2.-1.);
-  mat4 T=uR*(1.-aA.w)+uK*aA.w;
+  mat4 T=aA.w<.002?uR:aA.w>.998?uK:hals(aA.w);
   if(aA.x>0.){T=T*(1.-h.x)+uA[a]*h.x;T=T*(1.-v.x)+uA[a+1]*v.x;}
   if(aA.y>0.){T=T*(1.-h.y)+uA[a+2]*h.y;T=T*(1.-v.y)+uA[a+3]*v.y;T=T*(1.-aA.z)+uA[a+4]*aA.z;}
   vec4 w=T*q*r+M*q;
@@ -36,7 +43,7 @@ void main(){
     vec3 nb=mat3(uQ)*aN,pb=biege((uQ*q).xyz,nb);float a=r*(1.-aA.w)*(1.-h.x)*(1.-v.x)*(1.-h.y)*(1.-v.y);
     w+=a*(uR*(uQi*vec4(pb,1.)-q));n+=a*(mat3(uR)*(mat3(uQi)*nb-aN));
   }
-  vHaar=aW.z>.01?0.:aE.z;
+  vHaar=aW.z>.01?0.:aE.z;vS=aP-uHaarO;
   vP=w.xyz;vN=normalize(n);vF=aF;vE=aE.xy;vL=uL*vec4(vP+vN*.01,1.);gl_Position=uVP*vec4(vP,1.);
 }`;
 const VS_GERAET = `${HEAD}
@@ -51,9 +58,17 @@ float schatten(vec4 l,float weich){vec3 c=l.xyz/l.w*.5+.5;if(c.z>1.||any(lessTha
 vec3 ton(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}
 vec3 lin(vec3 c){return pow(c,vec3(2.2));}`;
 const FS_KOERPER = `${HEAD}
-in vec3 vP,vN,vF;in vec2 vE;in vec4 vL;in float vH,vHaar;out vec4 aus;
+in vec3 vP,vN,vF;in vec2 vE;in vec4 vL;in float vH,vHaar;in vec3 vS;out vec4 aus;
+uniform vec3 uHaarA,uHaarV; // Achse, auf die alle Straehnen zulaufen, und eine Richtung quer dazu
 uniform vec3 uHaut,uHaar,uHaupt,uRuhe,uNeben,uAct,uStufen[4];uniform bool uDurch,uKarte;
 ${LICHT}
+float zufall(float i,float n){return fract(sin(mod(i,n)*91.7+n)*4375.85);}
+float rausch(float x,float n){float i=floor(x),f=fract(x);return mix(zufall(i,n),zufall(i+1.,n),f*f*(3.-2.*f));}
+// Straehnen: feine Linien, die vom Ansatz zum Wirbel (Mann) oder Dutt (Frau) laufen. Liefert Helligkeit um 0
+float straehnen(){
+  vec3 d=normalize(vS);float w=(atan(dot(d,cross(uHaarA,uHaarV)),dot(d,uHaarV))/6.28318+.5),r=acos(clamp(dot(d,uHaarA),-1.,1.)),b=fwidth(fract(w+.25)<.5?w:fract(w+.5))*90.;w+=.004*sin(r*9.);
+  float s=.55*(rausch(w*44.,44.)-.5)+.6*(rausch(w*110.,110.)-.5)+.4*(rausch(w*230.,230.)-.5)*(1.-smoothstep(.5,2.,b));return s*smoothstep(.12,.5,r)*(1.-smoothstep(1.5,5.,b));
+}
 void main(){
   vec3 N=normalize(vN),V=normalize(uAuge-vP);float quer=dot(N,V);if(dot(N,V)<0.)N=normalize(N-V*dot(N,V)*1.02);
   vec3 m=smoothstep(vec3(-.12),vec3(.3),vF);float sum=m.x+m.y+m.z,ges=min(1.,sum); // Farbe laeuft am Rand weich aus
@@ -66,10 +81,11 @@ void main(){
   vec3 b=mix(mix(lin(uHaut),lin(uHaar),smoothstep(.25,.75,vHaar)),mix(lin(uRuhe),lin(mix(uNeben,uHaupt,haupt)),smoothstep(.1,.85,act)),ges);
   if(uKarte){b=mix(b,lin(uStufen[0]),smoothstep(.04,.3,vH));b=mix(b,lin(uStufen[1]),smoothstep(.25,.55,vH));b=mix(b,lin(uStufen[2]),smoothstep(.5,.78,vH));b=mix(b,lin(uStufen[3]),smoothstep(.75,1.,vH));}
   b*=mix(mix(.72,.6,ges),1.,furche);
+  float haar=smoothstep(.25,.75,vHaar),str=haar>0.?straehnen()*haar:0.;b*=1.+str*.75;
   float w=max(0.,(ndl+.18)/1.18),key=w*w*s;
   vec3 l=vec3(1.,.95,.88)*key*1.05+mix(vec3(.3,.25,.21),vec3(.62,.63,.66),N.y*.5+.5)*.62*ao;
   vec3 H=normalize(uSonne+V);
-  vec3 c=b*l+pow(max(0.,dot(N,H)),26.)*.13*s+pow(1.-ndv,3.)*.15*ao*vec3(1.,.93,.85);
+  vec3 c=b*l+pow(max(0.,dot(N,H)),26.)*.13*s*(1.+str*2.)+pow(1.-ndv,3.)*.15*ao*vec3(1.,.93,.85);
   c+=b*ges*act*act*.38;
   aus=vec4(ton(c),1.);
 }`;
@@ -124,6 +140,7 @@ export class Buehne {
       const u = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name.replace('[0]', ''); u[n] = gl.getUniformLocation(p, n); }
       return { p, u };
     };
+    { const f = daten.ruhe.kopf, w = (q) => add(add(mul(f.X, q[0]), mul(f.Y, q[1])), mul(f.Z, q[2])), a = norm([0, 0.8, -0.6]); this.haar = { o: toWorld(f, [0, 1.735, -0.012]), a: w(a), v: w([0, 0.6, 0.8]) }; }
     this.pK = prog(VS_KOERPER, FS_KOERPER); this.pG = prog(VS_GERAET, FS_GERAET); this.pB = prog(VS_BODEN, FS_BODEN);
     if (daten.wasser) this.pW = prog(VS_WASSER, FS_WASSER);
     this.tK = prog(VS_KOERPER, FS_TIEFE); this.tG = prog(VS_GERAET, FS_TIEFE);
@@ -212,8 +229,11 @@ export class Buehne {
     const p = this.d.pose(st.k), B = this.knochen(p), R = delta(this.d.ruhe.rumpf, p.rumpf), N = delta(this.d.ruhe.kopf, p.kopf), A = this.arme(p, R), zeh = (q) => delta(this.d.ruhe.zehen || this.d.ruhe.fuss, q.zehen || q.fuss), z = zeh(p), Z = new Float32Array([...z, ...mirrorM(p.re ? zeh(p.re) : z)]), T = this.d.bewegt(st.k);
     const bulge = st.act.map((a, i) => 0.005 * st.kurz[i] + 0.003 * a);
 
+    // Hals: Drehung von Rumpf und Kopf als Quaternionen, dazu der Halsansatz in beiden Lagen und in der Ruhehaltung
+    const h0 = this.d.ruhe.kopf.o, qr = quat(R), qk = quat(N), gleich = qr.reduce((a, v, i) => a + v * qk[i], 0) < 0 ? -1 : 1, Hq = [...qr, ...qk.map((v) => v * gleich)];
+    const Ho = [...[0, 1, 2].map((i) => R[i] * h0[0] + R[4 + i] * h0[1] + R[8 + i] * h0[2] + R[12 + i]), ...p.kopf.o, ...h0];
     const Q = an(this.d.ruhe.rumpf), Qi = invers(Q), beuge = p.biegung;
-    const setK = (P, vp) => { gl.useProgram(P.p); const u = P.u; gl.uniformMatrix4fv(u.uVP, false, vp); if (u.uL) gl.uniformMatrix4fv(u.uL, false, LM); gl.uniformMatrix4fv(u.uB, false, B); gl.uniformMatrix4fv(u.uR, false, R); gl.uniformMatrix4fv(u.uK, false, N); gl.uniformMatrix4fv(u.uA, false, A); gl.uniformMatrix4fv(u.uZ, false, Z); gl.uniform3fv(u.uKurz, bulge); if (this.d.karte) { gl.uniform1i(u.uKarte, 1); gl.uniform1fv(u.uLast, st.last); } gl.uniform3fv(u.uBeuge, beuge || [0, 0, 0]); if (beuge) { gl.uniform3f(u.uBiege, BIEGE.y0, BIEGE.y1, BIEGE.z0); gl.uniformMatrix4fv(u.uQ, false, Qi); gl.uniformMatrix4fv(u.uQi, false, Q); } };
+    const setK = (P, vp) => { gl.useProgram(P.p); const u = P.u; gl.uniformMatrix4fv(u.uVP, false, vp); if (u.uL) gl.uniformMatrix4fv(u.uL, false, LM); gl.uniformMatrix4fv(u.uB, false, B); gl.uniformMatrix4fv(u.uR, false, R); gl.uniformMatrix4fv(u.uK, false, N); gl.uniform4fv(u.uHq, Hq); gl.uniform3fv(u.uHo, Ho); gl.uniformMatrix4fv(u.uA, false, A); gl.uniformMatrix4fv(u.uZ, false, Z); gl.uniform3fv(u.uKurz, bulge); if (this.d.karte) { gl.uniform1i(u.uKarte, 1); gl.uniform1fv(u.uLast, st.last); } gl.uniform3fv(u.uBeuge, beuge || [0, 0, 0]); if (beuge) { gl.uniform3f(u.uBiege, BIEGE.y0, BIEGE.y1, BIEGE.z0); gl.uniformMatrix4fv(u.uQ, false, Qi); gl.uniformMatrix4fv(u.uQi, false, Q); } };
     const setG = (P, vp) => { gl.useProgram(P.p); const u = P.u; gl.uniformMatrix4fv(u.uVP, false, vp); if (u.uL) gl.uniformMatrix4fv(u.uL, false, LM); };
     const licht = (P) => { const u = P.u; gl.uniform1i(u.uSch, 0); if (u.uSonne) gl.uniform3fv(u.uSonne, sonne); if (u.uAuge) gl.uniform3fv(u.uAuge, auge); };
     const f3 = (l, h) => l && gl.uniform3fv(l, hex(h));
@@ -235,7 +255,7 @@ export class Buehne {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     { const u = this.pB.u; setG(this.pB, VP); licht(this.pB); f3(u.uBoden, pal.boden); gl.uniform1f(u.uKraft, pal.bodenKraft); gl.enable(gl.BLEND); gl.depthMask(false); gl.bindVertexArray(this.vB.a); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.depthMask(true); gl.disable(gl.BLEND); }
-    const farbenK = (durch) => { const u = this.pK.u; licht(this.pK); f3(u.uHaar, pal.haar || pal.haut); for (const n of ['Haut', 'Haupt', 'Ruhe', 'Neben']) f3(u[`u${n}`], pal[n.toLowerCase()]); gl.uniform3fv(u.uAct, st.act); gl.uniform1i(u.uDurch, durch ? 1 : 0); if (this.d.karte) gl.uniform3fv(u.uStufen, pal.stufen.flatMap(hex)); };
+    const farbenK = (durch) => { const u = this.pK.u; licht(this.pK); f3(u.uHaar, pal.haar || pal.haut); gl.uniform3fv(u.uHaarO, this.haar.o); gl.uniform3fv(u.uHaarA, this.haar.a); gl.uniform3fv(u.uHaarV, this.haar.v); for (const n of ['Haut', 'Haupt', 'Ruhe', 'Neben']) f3(u[`u${n}`], pal[n.toLowerCase()]); gl.uniform3fv(u.uAct, st.act); gl.uniform1i(u.uDurch, durch ? 1 : 0); if (this.d.karte) gl.uniform3fv(u.uStufen, pal.stufen.flatMap(hex)); };
     gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
     setK(this.pK, VP); farbenK(false); drawK();
     // Im Stencil steht danach, wo das Geraet vor der Figur liegt

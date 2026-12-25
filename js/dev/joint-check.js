@@ -2,11 +2,12 @@
 //   (await (await import('/js/dev/joint-check.js')).gelenke(['uebungen/bizepscurls', 'sport/golf-abschlag'], 'm')).join('\n')
 // Grenzen in Grad: Knie und Ellbogen beugen, hand+ = Handgelenk zum Handruecken, hand- = zur Handflaeche, kante = zur Seite, drall = Unterarm gegen den Oberarm gedreht
 // (0 = Daumen in Richtung der Ellenbeuge), oberarm = Oberarm um die eigene Achse, fuss+ = Fuss zum Schienbein, fuss- = gestreckt.
+// hueftdrehung = Oberschenkel um die eigene Achse gegen das Becken gedreht (+ nach aussen, - nach innen).
 // tief: so weit (cm) steckt ein Arm im Rumpf, Kopf, Bein oder im anderen Arm; boden: unter dem Boden
 import { waehle, J } from '../figure/koerper.js';
 import { sub, add, mul, dot, cross, len, clamp, toWorld, toBone, biege } from '../figure/mathe.js';
 
-export const GRENZE = { knie: 152, ellbogen: 150, 'hand+': 95, 'hand-': 80, kante: 40, drall: 110, 'fuss+': 44, 'fuss-': 85, spreizen: 72, 'huefte+': 156, 'huefte-': 38, tief: 3, boden: 4 };
+export const GRENZE = { knie: 152, ellbogen: 150, 'hand+': 95, 'hand-': 80, kante: 40, drall: 110, 'fuss+': 44, 'fuss-': 85, spreizen: 72, 'huefte+': 156, 'huefte-': 38, 'hueftdrehung+': 60, 'hueftdrehung-': 48, tief: 3, boden: 4 };
 const G = 180 / Math.PI, w3 = (a, b) => Math.acos(clamp(dot(a, b), -1, 1)) * G, sp = (v) => [-v[0], v[1], v[2]];
 /** kleinster Abstand zweier Strecken */
 function strecken(p1, q1, p2, q2) {
@@ -19,6 +20,17 @@ const RUMPF = [[[0, 1.31, -0.004], [0.15, 0.19, 0.105]], [[0, 1.1, 0.004], [0.13
 /** wie tief ein Punkt in einem der Ellipsoide steckt (Meter) */
 const drin = (l, p) => Math.max(...l.map(([c, r]) => { const q = p.map((v, i) => (v - c[i]) / r[i]), k = len(q); return (1 - k) * Math.min(...r) * (k > 1e-3 ? 1 : 1); }));
 
+/** Haltung eines Beins am Becken: [gebeugt, abgespreizt, gedreht] in Grad. Gedreht heisst: gegen die Lage, die der Oberschenkel auf dem kuerzesten Weg aus dem Stand erreicht */
+export function hueftwinkel(P, re) {
+  const s = re ? P.re || P : P, B = P.gesaess || P.rumpf, q = (v) => { const w = re ? sp(v) : v, a = [dot(w, B.X), dot(w, B.Y), dot(w, B.Z)]; return re ? sp(a) : a; }, o = q(mul(s.ober.Y, -1)), z = q(s.ober.Z);
+  const ab = [0, -1, 0], a = cross(ab, o), c = dot(ab, o), dreh = (v) => add(add(mul(v, c), cross(a, v)), mul(a, dot(a, v) / (1 + Math.max(-0.95, c)))), z0 = dreh([0, 0, 1]);
+  return [Math.atan2(o[2], -o[1]) * G, Math.asin(clamp(o[0], -1, 1)) * G, Math.atan2(dot(cross(z0, z), mul(o, -1)), dot(z0, z)) * G];
+}
+/** Verlauf der Beine: je Zeit hueftwinkel() und Knie, links | rechts */
+export async function beinverlauf(datei, zeiten, art = 'm') {
+  waehle(art); const M = await import(`../figure/${datei}.js`), U = M.default || M;
+  return zeiten.map((t) => { const P = U.pose(U.ablauf(t).k); return `${t.toFixed(2)}  ${[0, 1].map((r) => [...hueftwinkel(P, r), w3((r ? P.re || P : P).ober.Y, (r ? P.re || P : P).unter.Y)].map((v) => String(Math.round(v)).padStart(5)).join('')).join('  |')}`; });
+}
 /** Verlauf der Arme einer Bewegung, zum Suchen der Stelle: je Zeit [ellbogen, hand (+ zum Handruecken), kante, drall] links | rechts */
 export async function verlauf(datei, zeiten, art = 'm') {
   waehle(art); const M = await import(`../figure/${datei}.js`), U = M.default || M;
@@ -41,6 +53,7 @@ export async function gelenke(dateien, art = 'm', n = 48) {
         const fz = s.fuss.Y, f = Math.atan2(dot(fz, s.unter.Z), dot(fz, s.unter.Y)) * G; m('fuss+', -f); m('fuss-', f); // Fusssohle gegen Schienbein
         const o = mul(s.ober.Y, -1), bx = r ? -dot(sp(o), B.X) : dot(o, B.X), oo = r ? sp(o) : o;
         m('huefte+', Math.atan2(dot(oo, B.Z), -dot(oo, B.Y)) * G * (Math.abs(bx) < 0.8 ? 1 : 0)); m('huefte-', -Math.atan2(dot(oo, B.Z), -dot(oo, B.Y)) * G * (Math.abs(bx) < 0.8 && dot(oo, B.Y) < 0 ? 1 : 0));
+        { const d = hueftwinkel(P, r)[2]; m('hueftdrehung+', d); m('hueftdrehung-', -d); }
         m('spreizen', Math.asin(clamp(bx, -1, 1)) * G);
         const W = (p) => (r ? sp(p) : p), el = W(s.hand.o), hg = W(toWorld(s.hand, J.handgelenk)), fa = W(toWorld(griff, [J.faust[0], 0.86, 0])), knie = W(s.unter.o), hu = W(s.ober.o), kn = W(s.fuss.o);
         arme.push([el, hg, fa]);

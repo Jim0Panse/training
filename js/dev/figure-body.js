@@ -6,7 +6,7 @@ import { Buehne } from '../figure/render.js';
 
 const PAL = { haut: '#CFC3B6', haar: '#8B7A6B', haupt: '#FF5F0F', ruhe: '#F0A67B', neben: '#FF9E57', stufen: ['#EFC4A2', '#FFA25E', '#FF6212', '#D92B00'], spur: '#FF8A3D', boden: '#4A2A14', bodenKraft: 0.42, wasser: '#7DB0BF', sonne: [0.62, 1, 0.22], geraet: ['#4B4642', '#C9C5C0', '#2B2623', '#6A645E', '#36312E', '#1C1917', '#B9B4AE'] };
 const DUNKEL = { ...PAL, haut: '#8D8177', haar: '#54473C', bodenKraft: 0.3 };
-export async function body({ datei = 'uebungen/bicep-curl', art = 'mw', kopf = false, zeit = 0, az = [90, 50, 0, -50, -90], el = kopf ? 2 : 4, hell = true, hoch = kopf ? 1.15 : 2.1, ziel, breite = kopf ? 0.36 : 0.95, w = Math.floor(innerWidth / az.length), v = Date.now() } = {}) {
+export async function body({ datei = 'uebungen/bizepscurls', art = 'mw', kopf = false, zeit = 0, az = [90, 50, 0, -50, -90], el = kopf ? 2 : 4, hell = true, hoch = kopf ? 1.15 : 2.1, ziel, breite = kopf ? 0.36 : 0.95, w = Math.floor(innerWidth / az.length), v = Date.now() } = {}) {
   const d = window.devicePixelRatio || 1, h = Math.round(w * hoch), bild = document.createElement('canvas');
   bild.width = w * az.length * d; bild.height = h * art.length * d; bild.style.cssText = `width:${w * az.length}px;display:block;background:${hell ? '#F4EFE9' : '#1C1714'}`;
   const x = bild.getContext('2d'), t0 = performance.now(), dauer = [];

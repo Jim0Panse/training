@@ -1,7 +1,7 @@
 // Geraete, die in vielen Uebungen vorkommen. Jedes gibt es genau einmal, damit es ueberall gleich aussieht.
 // Werkstoffe: 0 Rahmen, 1 Stahl, 2 Polster, 3 Fussplatte, 4 Gewicht, 5 Gummi, 6 Nabe
-import { add, sub, mul, norm, dirDeg } from './mathe.js';
-import { J } from './koerper.js';
+import { add, sub, mul, dot, cross, len, norm, clamp, smooth, dirDeg } from './mathe.js';
+import { J, art } from './koerper.js';
 import { Mesh } from './formen.js';
 import { X, Y, Z } from './haltung.js';
 
@@ -384,12 +384,71 @@ export function bildschirm(m, c, b = 0.12) {
   m.box(c, [b, b * 0.68, 0.018], 0.014, [X, y, z], 0); m.box(add(c, mul(z, -0.019)), [b * 0.8, b * 0.48, 0.003], 0.002, [X, y, z], 3);
 }
 export const LAUFRAD = 0.335;
-/** Laufrad mit Reifen und Speichen um den Ursprung */
-export function laufrad() {
-  const m = new Mesh(), r = LAUFRAD; m.lathe([0, 0, 0], X, [[-0.017, r - 0.018], [-0.012, r - 0.004], [0, r], [0.012, r - 0.004], [0.017, r - 0.018], [0.01, r - 0.034], [-0.01, r - 0.034], [-0.017, r - 0.018]], 5, 64);
-  m.lathe([0, 0, 0], X, [[-0.009, r - 0.034], [0.009, r - 0.034], [0.006, r - 0.05], [-0.006, r - 0.05], [-0.009, r - 0.034]], 1, 64);
-  for (let i = 0; i < 16; i++) { const w = i * Math.PI / 8, s = i % 2 ? 1 : -1; m.cyl([0.022 * s, 0, 0], [0, (r - 0.045) * Math.cos(w), (r - 0.045) * Math.sin(w)], 0.0022, 1); }
-  m.cyl([-0.04, 0, 0], [0.04, 0, 0], 0.018, 1);
+/** Schmaler Sattel fuer das Rennrad unter der Huefte h */
+export function rennsattel(m, h) {
+  const y = h[1] - 0.112, z = h[2], v0 = m.v.length, n = 16;
+  for (let i = 0; i <= n; i++) for (let j = 0; j <= 12; j++) { // von hinten (breit) zur Nase
+    const u = i / n, w = j / 12 * 2 * Math.PI, b = 0.068 * (1 - smooth(0.12, 0.62, u)) + 0.019, e = Math.sqrt(Math.max(0, 1 - (2 * u - 1) ** 6)), c = Math.cos(w), s = Math.sin(w), k = 0.0135;
+    m.vert([b * e * c, y - 0.004 + 0.008 * (1 - u) ** 3 + k * e * (s > 0 ? s ** 0.6 : -(Math.abs(s) ** 0.6)) - 0.1 * (b * e * c) ** 2 / 0.1, z - 0.105 + 0.265 * u], norm([c / b * 0.03, s, (2 * u - 1) ** 5 * 0.6]), 2);
+  }
+  for (let i = 0, o = v0 / 7; i < n; i++) for (let j = 0; j < 12; j++) { const a = o + i * 13 + j; m.i.push(a, a + 1, a + 14, a, a + 14, a + 13); }
+  for (const s of SEITEN) m.rohr([[0.022 * s, y - 0.012, z - 0.085], [0.022 * s, y - 0.032, z - 0.04], [0.022 * s, y - 0.032, z + 0.03], [0.008 * s, y - 0.01, z + 0.12]], 0.0035, 1);
+}
+/** Laufrad fuers Rennrad: schmaler Reifen, hohe Felge */
+export function rennlaufrad() {
+  const m = new Mesh(), r = LAUFRAD; m.lathe([0, 0, 0], X, [[-0.0125, r - 0.016], [-0.0105, r - 0.006], [-0.005, r - 0.001], [0, r], [0.005, r - 0.001], [0.0105, r - 0.006], [0.0125, r - 0.016], [0.01, r - 0.024], [-0.01, r - 0.024], [-0.0125, r - 0.016]], 5, 72);
+  m.lathe([0, 0, 0], X, [[-0.01, r - 0.024], [0.01, r - 0.024], [0.0125, r - 0.04], [0.009, r - 0.066], [0, r - 0.074], [-0.009, r - 0.066], [-0.0125, r - 0.04], [-0.01, r - 0.024]], 0, 72);
+  for (let i = 0; i < 20; i++) { const w = i * Math.PI / 10, s = i % 2 ? 1 : -1; m.cyl([0.024 * s, 0.018 * Math.cos(w + 0.6 * s), 0.018 * Math.sin(w + 0.6 * s)], [0, (r - 0.07) * Math.cos(w), (r - 0.07) * Math.sin(w)], 0.0014, 1); }
+  m.cyl([-0.05, 0, 0], [0.05, 0, 0], 0.012, 1); for (const s of SEITEN) m.cyl([0.018 * s, 0, 0], [0.03 * s, 0, 0], 0.024, 0);
+  return m;
+}
+/** Sportlicher Fahrradhelm, am Kopf im Stand gemessen: flache Schale, hinten laenger, mit Lueftungsschlitzen von vorn nach hinten und Riemen */
+export function fahrradhelm() {
+  const m = new Mesh(), f = art === 'w' ? 0.95 : 1, M = [0, 1.736, -0.014], N = 120, K = 40, grad = 180 / Math.PI;
+  const rand = (w) => { const c = Math.cos(w); return c > 0 ? 0.012 + 0.03 * c * c : 0.012 - 0.03 * smooth(0.1, 1, -c); }; // Hoehe der Unterkante ueber M: Stirn, Ohr, Nacken
+  const punkt = (w, h) => {
+    const c = Math.cos(w), s = Math.sin(w), lang = c < 0 ? 0.138 : 0.119, b = rand(w), H = 0.106, y = b + (H - b) * Math.sin(h * Math.PI / 2), q = Math.sqrt(Math.max(0, 1 - (Math.max(0, y) / H) ** 2.15)), heck = c < 0 ? 1 - 0.1 * smooth(0, 0.09, y) * c * c : 1;
+    return [0.0975 * s * q, y, lang * c * q * heck];
+  };
+  const P = [];
+  for (let i = 0; i <= K; i++) for (let j = 0; j < N; j++) {
+    const w = j / N * 2 * Math.PI, h = i / K, p = punkt(w, h), e = 0.012, n = i === K ? [0, 1, 0] : norm(cross(sub(punkt(w, Math.min(1, h + e)), punkt(w, Math.max(0, h - e))), sub(punkt(w + e, h), punkt(w - e, h))));
+    P.push([p, dot(n, p) < 0 ? mul(n, -1) : n]);
+  }
+  const ort = (p) => add(M, mul(p, f)), vier = (q, w) => { const i = q.map((v) => m.vert(ort(v[0]), v[1], w)); m.i.push(i[0], i[1], i[2], i[0], i[2], i[3]); };
+  for (let i = 0; i < K; i++) for (let j = 0; j < N; j++) { const k = (j + 1) % N; vier([P[i * N + j], P[i * N + k], P[(i + 1) * N + k], P[(i + 1) * N + j]], 6); }
+  // Lueftungsschlitze: dunkle Felder knapp ueber der Schale. Die Normalen neigen sich zur Mitte, so wirken sie wie Mulden.
+  // [Winkel zur Seite, halbe Breite, von, bis] in Grad, von/bis laengs gemessen (vorn positiv)
+  const schlitze = [[0, 4.2, 16, 62], [0, 4.2, -58, -6], [17, 4.6, 6, 60], [17, 4.6, -62, -14], [35, 4.8, 0, 56], [35, 4.6, -58, -20], [53, 4.4, -4, 44], [53, 4, -48, -20]];
+  const schale = (a, z) => {
+    const d = [Math.sin(a), Math.cos(a) * Math.cos(z), Math.cos(a) * Math.sin(z)], c2 = d[2] * d[2] / (d[0] * d[0] + d[2] * d[2] || 1);
+    let u = 0.5, v = 1.3;
+    for (let i = 0; i < 22; i++) { const r = (u + v) / 2, k = d[2] < 0 ? 1 - 0.1 * smooth(0, 0.09, d[1] * r * 0.106) * c2 : 1; if ((d[0] * r) ** 2 + (d[2] * r / k) ** 2 + Math.max(0, d[1] * r) ** 2.15 > 1) v = r; else u = r; }
+    return [d[0] * u * 0.0975, d[1] * u * 0.106, d[2] * u * (d[2] < 0 ? 0.138 : 0.119)];
+  };
+  for (const [m0, hb, von, bis] of schlitze) for (const s of m0 ? SEITEN : [1]) {
+    const L = 26, B = 6, F = [], at = (x, y) => schale(s * x / grad, y / grad);
+    for (let i = 0; i <= L; i++) for (let j = 0; j <= B; j++) {
+      const z = von + (bis - von) * (0.5 - 0.5 * Math.cos(i / L * Math.PI)), q = j / B * 2 - 1, a = m0 + q * hb * Math.sqrt(clamp(Math.min(z - von, bis - z) / 9));
+      const p = at(a, z), quer = norm(sub(at(a + 1, z), at(a - 1, z))), n0 = norm(cross(quer, sub(at(a, z + 1), at(a, z - 1)))), n = dot(n0, p) < 0 ? mul(n0, -1) : n0;
+      F.push([add(p, mul(n, 0.0009)), norm(add(n, mul(quer, -0.7 * q)))]);
+    }
+    for (let i = 0; i < L; i++) for (let j = 0; j < B; j++) { const k = i * (B + 1) + j; vier(s > 0 ? [F[k], F[k + B + 1], F[k + B + 2], F[k + 1]] : [F[k], F[k + 1], F[k + B + 2], F[k + B + 1]], 5); }
+  }
+  // Unterkante und Innenschale
+  const innen = (p, u) => [p[0] * (1 - 0.13 * u), p[1] + (u > 0.5 ? 0.012 : -0.004), p[2] * (1 - 0.12 * u)];
+  for (let j = 0; j < N; j++) for (const [u, v] of [[0, 0.5], [0.5, 1]]) { const a = P[j][0], b = P[(j + 1) % N][0], q = [[a, u], [a, v], [b, v], [b, u]].map(([p, x]) => m.vert(ort(x ? innen(p, x) : p), u ? norm([-a[0], -0.04, -a[2]]) : [0, -1, 0], 5)); m.i.push(q[0], q[1], q[2], q[0], q[2], q[3]); }
+  // Riemen: vor und hinter dem Ohr, unter dem Kinn zusammen
+  const x = art === 'w' ? 0.92 : 1;
+  for (const s of SEITEN) { const g = (l) => l.map(([a, b, c]) => [a * s * x, b + (art === 'w' ? 0.004 : 0), c]); m.rohr(g([[0.08, 1.752, 0.024], [0.0745, 1.715, 0.018], [0.071, 1.676, 0.012], [0.0645, 1.636, 0.018], [0.047, 1.611, 0.03], [0.02, 1.597, 0.04], [0, 1.593, 0.042]]), 0.0024, 5, { n: 6 }); m.rohr(g([[0.082, 1.748, -0.05], [0.0835, 1.7, -0.044], [0.0745, 1.668, -0.012], [0.0705, 1.674, 0.012]]), 0.0022, 5, { n: 6 }); }
+  return m;
+}
+/** Flacher Radschuh, am linken Fuss im Stand gemessen */
+export function radschuh() {
+  const m = new Mesh(), [x] = J.knoechel, v0 = m.v.length; m.kugel([0, 0, 0], 1, 6, 36);
+  for (let i = v0; i < m.v.length; i += 7) { const p = m.v.slice(i, i + 3), n = m.v.slice(i + 3, i + 6), k = [0.051 - 0.006 * Math.max(0, -p[2]), 0.056 - 0.018 * Math.max(0, p[2]), 0.149]; m.v[i] = x + 0.004 + p[0] * k[0] + 0.006 * Math.max(0, p[2]); m.v[i + 1] = Math.max(-0.004, 0.032 + p[1] * k[1]); m.v[i + 2] = 0.058 + p[2] * k[2]; m.v.splice(i + 3, 3, ...norm(n.map((q, j) => q / k[j]))); if (p[1] < -0.45) m.v[i + 6] = 5; }
+  m.lathe([x, 0.03, -0.01], norm([0, 1, -0.05]), [[0, 0.05], [0.045, 0.0465], [0.075, 0.0455], [0.08, 0.042], [0.076, 0.036]], 6, 36);
+  for (const z of [0.052, 0.086]) { const t = Math.max(0, (z - 0.058) / 0.149), r = Math.sqrt(1 - t * t); m.rohr([-60, -30, 0, 30, 60].map((g) => { const w = g * Math.PI / 180; return [x + 0.004 + 0.006 * t + 0.0525 * r * Math.sin(w), 0.032 + (0.0575 - 0.018 * t) * r * Math.cos(w), z]; }), 0.0042, 5, { n: 8 }); }
   return m;
 }
 /** Treppenstufe als Einheitsblock: y und z von 0 bis 1, wird auf ihre Groesse gestreckt */
@@ -571,7 +630,7 @@ export function golfschlaeger() {
 }
 export function tee(m, [x, , z], h = 0.035) { m.lathe([x, 0, z], Y, [[0, 0.002], [h - 0.008, 0.0025], [h, 0.007]], 6, 16); }
 /** Eishockeyschlaeger: obere Hand im Ursprung, y zeigt zur Kelle, z = Schlagrichtung */
-export const HOCKEY = 1.3;
+export const HOCKEY = 1.22;
 export function hockeyschlaeger() {
   const m = new Mesh();
   m.box([0, HOCKEY / 2 - 0.05, 0], [0.0145, HOCKEY / 2, 0.0095], 0.004, [X, Y, Z], 0); m.box([0, -0.02, 0], [0.0155, 0.075, 0.0105], 0.004, [X, Y, Z], 5);

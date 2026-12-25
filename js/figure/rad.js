@@ -1,28 +1,28 @@
 // Raeder: Ergometer, Liegeergometer, Indoor Bike, Fahrrad, Air Bike. Die Fuesse stehen auf den Pedalen und drehen die Kurbel.
 import { add, sub, mul, norm, dirDeg } from './mathe.js';
 import { Mesh } from './formen.js';
-import { figur, ballen, lage, X, Y, Z } from './haltung.js';
+import { figur, ballen, lage, an, rechts, X, Y, Z } from './haltung.js';
 import { eigenerTakt } from './uebung.js';
 import { dreh, sitzUndLehne } from './maschine.js';
 import { quer } from './rudersitz.js';
 import { mitRuhe } from './rumpf.js';
 import { atmen } from './laufen.js';
 import { bodenlinien } from './sprung.js';
-import { sattel, kurbel, pedal, KURBEL, PEDAL_X, gehaeuse, laufrad, LAUFRAD, bildschirm } from './geraete.js';
+import { sattel, kurbel, pedal, KURBEL, PEDAL_X, gehaeuse, LAUFRAD, bildschirm, rennsattel, rennlaufrad, fahrradhelm, radschuh } from './geraete.js';
 
 /**
  * C: Tretlager, H: Huefte, fuss: Neigung der Sohle (Grad), wenn das Pedal oben steht; D: Dauer einer Umdrehung.
  * arm(w): linker Arm beim Kurbelwinkel w (Bogenmass), armRe bekommt den der rechten Seite
  */
-function rad({ C, H, rumpf, fuss = 17, kopf = -4, D = 1, n = 4, arm, dreh: wiege = 0, bauen, teile = () => [], lagen = () => [], ruhe = {}, KAMERA, PLATZ = 1 }) {
+function rad({ C, H, rumpf, beuge = 0, fuss = 17, kopf = -4, D = 1, n = 4, arm, dreh: wiege = 0, bauen, teile = () => [], lagen = () => [], ruhe = {}, KAMERA, PLATZ = 1 }) {
   const T = D * n, w = (t) => 2 * Math.PI * t / D;
   // Pedal auf seiner Seite: Ort, Sohle (N) und Fussspitze (V)
   const tritt = (a) => { const g = (fuss - 9 * Math.sin(a)) * Math.PI / 180, N = [0, Math.cos(g), Math.sin(g)], V = [0, -Math.sin(g), Math.cos(g)]; return { p: add(C, [PEDAL_X, KURBEL * Math.cos(a), KURBEL * Math.sin(a)]), N, V }; };
   const bein = (a) => { const { p, N, V } = tritt(a), f = ballen(add(p, mul(N, 0.018)), N, V, 0); return { ...f, vorn: [0.06, 0.5, 1] }; };
-  const pose = (t) => figur({ huefte: H, rumpf, kopf, dreh: wiege * Math.sin(w(t)), bein: bein(w(t)), beinRe: bein(w(t) + Math.PI), arm: arm(w(t)), armRe: arm(w(t) + Math.PI), einseitig: false });
+  const pose = (t) => figur({ huefte: H, rumpf, beuge, kopf, dreh: wiege * Math.sin(w(t)), bein: bein(w(t)), beinRe: bein(w(t) + Math.PI), arm: arm(w(t)), armRe: arm(w(t) + Math.PI), einseitig: false });
   return {
     ...eigenerTakt(atmen(T, n / 4)), ...mitRuhe(pose, { hueft: 50, knie: 70, heb: 45, flach: false, ...ruhe }), PLATZ,
-    bewegt: (t) => { const a = w(t); return [dreh(C, X, a * 180 / Math.PI), ...[[a, 1], [a + Math.PI, -1]].map(([v, s]) => { const { p, N, V } = tritt(v); return lage(X, N, V, [p[0] * s, p[1], p[2]]); }), ...lagen(t, a)]; },
+    bewegt: (t) => { const a = w(t); return [dreh(C, X, a * 180 / Math.PI), ...[[a, 1], [a + Math.PI, -1]].map(([v, s]) => { const { p, N, V } = tritt(v); return lage(X, N, V, [p[0] * s, p[1], p[2]]); }), ...lagen(t, a, pose(t))]; },
     geraet: () => { const m = new Mesh(); bauen(m); return { fest: m.done(), teile: [kurbel(C).done(), pedal().done(), pedal().done(), ...teile().map((q) => q.done())] }; },
     KAMERA: { az: 24, el: 8, ziel: [0, 0.97, 0.1], breite: 2.1, hoehe: 2.2, schwenk: 11, ...KAMERA },
   };
@@ -58,22 +58,35 @@ export function indoorBike() {
     KAMERA: { ziel: [0, 0.87, 0.08], hoehe: 2.0 },
   });
 }
+/** Rennrad: tiefer Oberkoerper, Haende auf den Bremsgriffen, dazu Helm und Radschuhe */
 export function fahrrad() {
-  const C = [0, 0.285, 0.02], H = [0, 0.99, -0.21], G = [0.25, 1.035, 0.42], HI = [0, LAUFRAD, -0.43], VO = [0, LAUFRAD, 0.62], KOPF = [0, 0.86, 0.44], D = 1, U = 2 * Math.PI * LAUFRAD;
-  const linien = bodenlinien((t) => U * t / D, U / 3);
+  const C = [0, 0.285, 0.02], H = [0, 0.99, -0.21], G = [0.2, 0.93, 0.545], A = norm([-0.05, 0.42, 1]), HI = [0, LAUFRAD, -0.405], VO = [0, LAUFRAD, 0.565], D = 1, U = 2 * Math.PI * LAUFRAD;
+  const linien = bodenlinien((t) => U * t / D, U / 3), KU = [0, 0.71, 0.4], KO = [0, 0.845, 0.36], LE = [0, 0.878, 0.447]; // Steuerrohr unten und oben, Mitte des Lenkers
   return rad({
-    C, H, rumpf: 58, kopf: -20, D, arm: halte(G, [-1, 0, 0.12], [0.8, -0.8, -0.3], { fest: true }),
+    C, H, rumpf: 47, beuge: 12, kopf: -32, D, arm: halte(G, A, [0.55, -1, -0.25], { fest: true }), ruhe: { helm: true },
     bauen: (m) => {
-      const S = [0, 0.8, -0.165], r = (a, b, d = 0.017) => m.cyl(a, b, d, 0);
-      r(C, S); r(S, add(H, [0, -0.13, 0]), 0.014); r(C, [0, 0.72, 0.475], 0.02); r(S, [0, 0.84, 0.45]); r([0, 0.7, 0.485], [0, 0.98, 0.41], 0.021);
-      for (const s of [1, -1]) { const h = [0.045 * s, HI[1], HI[2]]; r(h, [0.03 * s, C[1], C[2] - 0.03], 0.01); r(h, [0.012 * s, 0.77, -0.165], 0.008); r([0.045 * s, VO[1], VO[2]], [0.04 * s, 0.72, 0.485], 0.011); }
-      r([-0.045, 0.72, 0.485], [0.045, 0.72, 0.485], 0.014);
-      m.lathe([0.045, C[1], C[2]], X, [[0, 0], [0, 0.085], [0.006, 0.085], [0.006, 0]], 1, 32);
-      sattel(m, H); m.cyl([0, 0.98, 0.41], [0, 1.035, 0.44], 0.016, 0); m.cyl([-0.32, 1.035, 0.43], [0.32, 1.035, 0.43], 0.0125, 0); for (const s of [1, -1]) m.cyl([0.19 * s, 1.035, 0.43], [0.32 * s, 1.035, 0.43], 0.0175, 5);
+      const S = [0, 0.8, -0.165], r = (a, b, d = 0.014, w = 6) => m.cyl(a, b, d, w);
+      r(C, S, 0.016); r(S, add(H, [0, -0.13, 0]), 0.0125, 0); r(add(C, [0, 0.01, 0.01]), add(KU, [0, 0.03, -0.01]), 0.0215); r(S, add(KO, [0, -0.03, 0.005]), 0.0145); r(add(KU, [0, -0.015, 0.005]), KO, 0.0205);
+      m.cyl([-0.036, C[1], C[2]], [0.036, C[1], C[2]], 0.024, 0);
+      for (const s of [1, -1]) { const h = [0.055 * s, HI[1], HI[2]]; r(h, [0.03 * s, C[1], C[2] - 0.03], 0.0085); r(h, [0.012 * s, 0.75, -0.158], 0.0065); }
+      // Gabel: gerade nach unten, die Achse liegt etwas davor
+      for (const s of [1, -1]) m.rohr([[0.012 * s, 0.705, 0.402], [0.036 * s, 0.66, 0.418], [0.044 * s, 0.5, 0.482], [0.046 * s, 0.4, 0.53], [0.047 * s, VO[1], VO[2]]], [0.015, 0.0135, 0.0105, 0.0085, 0.008], 0);
+      m.lathe([0.045, C[1], C[2]], X, [[0, 0], [0, 0.098], [0.005, 0.098], [0.005, 0]], 0, 40); m.lathe([0.053, C[1], C[2]], X, [[0, 0], [0, 0.072], [0.004, 0.072], [0.004, 0]], 1, 40);
+      m.lathe([0.03, HI[1], HI[2]], X, [[0, 0], [0, 0.05], [0.018, 0.028], [0.018, 0]], 1, 32);
+      for (const [y0, y1] of [[0.098, 0.045], [-0.098, -0.045]]) m.cyl([0.0475, C[1] + y0, C[2]], [0.042, HI[1] + y1, HI[2]], 0.003, 4); // Kette
+      rennsattel(m, H);
+      m.cyl(KO, add(KO, [0, 0.03, -0.009]), 0.0185, 0); m.cyl(add(KO, [0, 0.018, -0.004]), LE, 0.0145, 0);
+      for (const s of [1, -1]) {
+        const q = (p) => [p[0] * s, p[1], p[2]], l = (P, d, w) => m.rohr(P.map(q), d, w);
+        l([[0, 0.878, 0.447], [0.1, 0.878, 0.447], [0.155, 0.879, 0.45], [0.186, 0.881, 0.463], [0.198, 0.882, 0.487], [0.2, 0.874, 0.523], [0.201, 0.848, 0.546], [0.203, 0.812, 0.545], [0.205, 0.781, 0.522], [0.207, 0.766, 0.482], [0.208, 0.762, 0.425]], 0.0142, 5);
+        const v = (t, x = 0) => add(add([0.2, G[1], G[2]], mul(A, t)), [x, 0, 0]);
+        l([[0.199, 0.884, 0.482], v(-0.045), v(0), v(0.04), add(v(0.058), [0, 0.012, 0]), add(v(0.064), [0, 0.028, 0])], [0.013, 0.0165, 0.0165, 0.017, 0.0165, 0.008], 5);
+        l([add(v(0.05), [0, -0.012, 0]), add(v(0.058), [0.004, -0.05, 0.004]), add(v(0.036), [0.007, -0.1, 0.0]), add(v(0.018), [0.012, -0.125, 0])], [0.005, 0.0062, 0.006, 0.004], 1);
+      }
     },
-    teile: () => [laufrad(), laufrad(), ...linien.teile().map((q) => ({ done: () => q }))],
-    lagen: (t) => { const g = -360 * t / D; return [HI, VO].map((p) => { const q = dreh([0, 0, 0], X, -g); return [...q.slice(0, 12), ...p, 1]; }).concat(linien.lage(t)); },
-    KAMERA: { az: 20, ziel: [0, 0.8, 0.08], breite: 2.2, hoehe: 1.85 },
+    teile: () => [rennlaufrad(), rennlaufrad(), fahrradhelm(), radschuh(), radschuh(), ...linien.teile().map((q) => ({ done: () => q }))],
+    lagen: (t, a, p) => { const g = -360 * t / D; return [HI, VO].map((o) => { const q = dreh([0, 0, 0], X, -g); return [...q.slice(0, 12), ...o, 1]; }).concat([an(p.kopf), an(p.fuss), rechts(an(p.re.fuss))], linien.lage(t)); },
+    KAMERA: { az: 20, ziel: [0, 0.77, 0.08], breite: 2.2, hoehe: 1.8 },
   });
 }
 export function airBike() {

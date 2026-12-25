@@ -114,7 +114,7 @@ function platte(o, x, y, z) {
 function stelle(pose, form) {
   const kern = [], grund = grundform(kern);
   const greif = pose.griff || pose.hand;
-  return BAU.filter((b) => !b.form || b.form === form).map(forme).map((b, nr) => {
+  return BAU.filter((b) => (!b.form || b.form === form) && (b.helm === undefined || b.helm === !!pose.helm)).map(forme).map((b, nr) => {
     const f = b.form ? greif : pose[b.b], o = { nr, t: b.t, m: b.m || null, teil: b.bund || `${b.m}${b.teil || ''}`, k: b.k, g: GRUPPE[b.g || b.b], b: b.b, minus: b.minus, haar: b.haar, linie: b.linie && ansatz(b.linie) };
     if (b.t === 'p') {
       const P = b.umriss.map(([u, v]) => { const w = u * Math.PI / 180; return toWorld(f, [0.155 * Math.sin(w), v, 0.105 * Math.cos(w)]); });
@@ -319,7 +319,7 @@ export function buildBody(pose, ziele) {
   const rumpfkern = teile.filter((o) => o.g === 0 && !o.m && o.b === 'rumpf'), beinkern = teile.filter((o) => o.g === 1 && !o.m), armkern = teile.filter((o) => o.g === 2 && !o.m && o.b === 'arm');
 
   function ecke(p) {
-    const da = nah(teile, ...p, 0.14).map((o) => [o, abstand(o, ...p)]), weit = da.filter((q) => q[1] < 0.13).map((q) => q[0]), eng = da.filter((q) => q[1] < 0.05).map((q) => q[0]), ep = 0.003, D = (q) => dist(eng, q[0], q[1], q[2]);
+    const da = nah(teile, ...p, 0.14).map((o) => [o, abstand(o, ...p)]), weit = da.filter((q) => q[1] < 0.13).map((q) => q[0]), eng = da.filter((q) => q[1] < 0.05).map((q) => q[0]), ep = kopfHoehe(p) > 1.59 && p[0] < 0.1 ? 0.0012 : 0.003, D = (q) => dist(eng, q[0], q[1], q[2]);
     const grad = (q) => { let g = [0, 0, 0]; for (const t of [[1, -1, -1], [-1, -1, 1], [-1, 1, -1], [1, 1, 1]]) g = add(g, mul(t, D(add(q, mul(t, ep))))); return norm(g); };
     const m0 = p[0] === 0, eben = (n) => (m0 ? norm([0, n[1], n[2]]) : n);
     let n = eben(grad(p));
@@ -354,7 +354,8 @@ export function buildBody(pose, ziele) {
       hd = ua * smooth(-0.022, 0.024, dot(sub(p, eHand[0]), eHand[1]));
     }
     if (arm > rest - 0.002) {
-      kf = smooth(1.53, 1.62, toBone(pose.kopf, p)[1]) * (1 - oa);
+      // Der Hals dreht ueber seine ganze Laenge: vorn endet er unter dem Kinn, hinten hoeher am Nacken
+      const q = toBone(pose.kopf, p); kf = smooth(1.485, 1.592, q[1] + 0.55 * q[2]) * (1 - oa) * (1 - smooth(0.075, 0.13, p[0]) * (1 - smooth(1.56, 1.6, q[1])));
       const hip = smooth(-0.05, 0.05, kern(rumpfkern) - kern(beinkern));
       const kn = smooth(-0.05, 0.05, dot(sub(p, eKnie[0]), eKnie[1]));
       // Knoechel: vom Schienbein weich in den Fuss. Vor dem Knoechel zaehlt alles zum Fuss, sonst blieben die Zehen am Unterschenkel haengen
@@ -385,7 +386,7 @@ export function buildBody(pose, ziele) {
   const inHand = (p) => handHoehe(p) < 0.905 && [0, 1, 2].every((q) => p[q] > hand[q] && p[q] < hand[q + 3]) && naechst(p, true) < naechst(p, false);
   const inFuss = (p) => fussHoehe(p) < 0.088 && [0, 1, 2].every((q) => p[q] > fuss[q] && p[q] < fuss[q + 3]);
   netz([0, alle[1], alle[2]], [alle[3], alle[4], alle[5]], 0.0085, (p) => inKopf(p) || inHand(p) || inFuss(p));
-  netz([0, kopf[1], kopf[2]], [kopf[3], kopf[4], kopf[5]], 0.0034, (p) => !inKopf(p) || kopfHoehe(p) < 1.567, 0, 1); // wenig glaetten, sonst verschwimmt das Gesicht
+  netz([0, kopf[1], kopf[2]], [kopf[3], kopf[4], kopf[5]], 0.0029, (p) => !inKopf(p) || kopfHoehe(p) < 1.567, 0, 1); // wenig glaetten, sonst verschwimmt das Gesicht
   const handnetz = (seite) => netz([hand[0], hand[1], hand[2]], [hand[3], hand[4], hand[5]], 0.0045, (p) => !inHand(p), seite);
   handnetz(formRe === form ? 0 : 1);
   netz([fuss[0], fuss[1], fuss[2]], [fuss[3], fuss[4], fuss[5]], 0.0048, (p) => !inFuss(p));

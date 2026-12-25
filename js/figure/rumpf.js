@@ -10,11 +10,11 @@ import { flachArm } from './bruecke.js';
 
 export const matteVon = (z0, z1, breit = 0.38) => () => { const m = new Mesh(); matte(m, z0, z1, breit); return { fest: m.done(), teile: [] }; };
 export const OHNE = { bewegt: () => [], geraet: () => ({ fest: new Mesh().done(), teile: [] }) };
-/** Ruhehaltung fuer das Netz: aufrecht, die Arme leicht abgespreizt. hueft, knie: so weit gebeugt; heb: Arme nach vorn (90) oder ueber Kopf (180) gehoben; flach, flachRe: Handform; einseitig: nur links leuchtet */
-export function ruhe({ hueft = 0, knie = 0, heb = 0, flach = true, flachRe = flach, einseitig = false } = {}) {
+/** Ruhehaltung fuer das Netz: aufrecht, die Arme leicht abgespreizt. hueft, knie: so weit gebeugt; heb: Arme nach vorn (90) oder ueber Kopf (180) gehoben; flach, flachRe: Handform; einseitig: nur links leuchtet; helm: Haare, die unter einen Fahrradhelm passen */
+export function ruhe({ hueft = 0, knie = 0, heb = 0, flach = true, flachRe = flach, einseitig = false, helm } = {}) {
   const g = heb - 90, d = norm(add(dirDeg(g), [0.3, 0, 0])), S = [J.schulter[0], J.schulter[1], 0];
   const arm = (f) => (heb ? { ...(f ? { ort: add(S, mul(d, 0.5)), oben: add([0.6, 0, 0], dirDeg(g + 90)), finger: d } : { griff: add(S, mul(d, 0.57)), achse: ortho([-1, 0, 0], d) }), pol: add([1, 0, 0], dirDeg(g - 90)) } : f ? { ort: [0.315, 0.965, 0.02], oben: [1, 0.12, 0], finger: [0.1, -1, 0.03], pol: [0.2, 0, -1] } : { griff: [0.32, 0.9, 0.02], achse: Z, pol: [0.2, 0, -1] });
-  return figur({ huefte: [0, 0.93, 0], rumpf: 90, bein: { winkel: [-90 + hueft, -90 + hueft - knie, 6], x: 0.03, xu: 0.03 }, arm: arm(flach), armRe: arm(flachRe), einseitig });
+  return { ...figur({ huefte: [0, 0.93, 0], rumpf: 90, bein: { winkel: [-90 + hueft, -90 + hueft - knie, 6], x: 0.03, xu: 0.03 }, arm: arm(flach), armRe: arm(flachRe), einseitig }), ...(helm ? { helm } : {}) };
 }
 /** pose mit eigener Ruhehaltung */
 export const mitRuhe = (pose, o) => ({ REST: -1, pose: (k) => (k < 0 ? ruhe(o) : pose(k)) });

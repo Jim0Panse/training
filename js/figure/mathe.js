@@ -28,7 +28,7 @@ export function delta(a, b) {
   return [...c[0], 0, ...c[1], 0, ...c[2], 0, ...t, 1];
 }
 /** Drehung einer Matrix als Quaternion [x, y, z, w] */
-function quat(m) {
+export function quat(m) {
   const t = m[0] + m[5] + m[10];
   if (t > 0) { const s = 2 * Math.sqrt(t + 1); return [(m[6] - m[9]) / s, (m[8] - m[2]) / s, (m[1] - m[4]) / s, s / 4]; }
   const i = m[0] > m[5] && m[0] > m[10] ? 0 : m[5] > m[10] ? 1 : 2, j = (i + 1) % 3, k = (i + 2) % 3, e = (z, sp) => m[sp * 4 + z];

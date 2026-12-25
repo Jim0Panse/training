@@ -101,7 +101,7 @@ export function beine(hw, b) {
 
 /** So weit wandert das Schultergelenk mit dem Schulterblatt: ueber Kopf nach oben, beim Greifen nach vorn, beim Ausholen nach hinten. hoch, vor: Richtung des Oberarms */
 export const blatt = (hoch, vor) => { const h = smooth(-0.1, 1, hoch), v = smooth(0, 1, vor), r = smooth(0, 1, -vor); return [-0.014 * h - 0.014 * v, 0.045 * h, 0.03 * v - 0.02 * r]; };
-function arme(rumpf, hoch, a) {
+export function arme(rumpf, hoch, a) {
   const l2 = J.ellbogen[1] - J.handgelenk[1], lh = J.handgelenk[1] - J.faust[1], flach = !!a.ort;
   const s0 = add(J.schulter, a.schulter || [0, 0, 0]);
   let s = s0, sw, m, yg = null, zg, W, u, yh = null, w = 0; // zg: Stange, yh: Hand, w: so schraeg liegt die Stange in ihr

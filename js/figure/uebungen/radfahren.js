@@ -2,7 +2,7 @@ import { uebung } from '../uebung.js';
 import { fahrrad } from '../rad.js';
 
 export default uebung(fahrrad(), {
-  haupt: ['quadrizeps'], neben: ['gesaess', 'beinbeuger', 'waden'], geraet: 'Fahrrad',
+  haupt: ['quadrizeps'], neben: ['gesaess', 'beinbeuger', 'waden'], geraet: 'Rennrad',
   phasen: {
     ab: ['Treten', 'Einatmen', 'Drück das Pedal gleichmäßig nach unten. Atme über mehrere Umdrehungen ein.'],
     hoch: ['Rund weitertreten', 'Ausatmen', 'Nimm das andere Bein mit hoch und tritt ohne Pause weiter.'],

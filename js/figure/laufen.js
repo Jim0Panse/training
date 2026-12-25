@@ -19,12 +19,15 @@ function gang(W, halb) {
 /** Laufen. st: Anteil mit Bodenkontakt, vorn: so weit setzt der Fuss vor der Huefte auf, heb: Ferse zum Gesaess, knie: Hoehe des vorderen Fusses beim Abdruck */
 /** Schwung der Arme und des Rumpfs an der Stelle f eines Schritts, gleichmaessig wie ein Pendel. l: Arm auf der Seite des aufsetzenden Fusses. arm: Oberarm [vorn, hinten], e: Ellbogen [vorn, hinten] */
 export const schwung = (f, l, r, s, arm, e, dreh, aus) => { const c = 0.5 + 0.5 * Math.cos(Math.PI * f), a = (v) => [mix(arm[0], arm[1], v), mix(e[0], e[1], v), 0.13, mix(aus, 0.02, v)]; return { [l]: a(c), [r]: a(1 - c), dreh: s * dreh * (2 * c - 1) }; };
-function laufschritt({ W, st = 0.5, vorn = 0.17, h = 0.9, w = 83, heb = 0.4, knie = 0.3, arm = [-60, -134], auf = 0.05, dreh = 7 }) {
+function laufschritt({ W, st = 0.5, vorn = 0.17, h = 0.9, w = 83, heb = 0.4, knie = 0.3, arm = [-68, -123], auf = 0.05, dreh = 7 }) {
   return gang(W, (t, z, a, b, l, r, s) => { const H = (f) => z - vorn + W * f, A = (f) => schwung(f, l, r, s, arm, [86, 82], dreh, -0.12); return [
-    [t, { h: [h - 0.015, H(0)], w, kopf: -3, ...A(0), [a]: [0.075, BODEN, z, 2], [b]: [0.08, heb * 0.92, H(0) - 0.42, 66] }],
-    [t + st * 0.5, { h: [h - 0.04, H(st * 0.5)], ...A(st * 0.5), [a]: [0.075, BODEN, z, 6], [b]: [0.08, heb, H(st * 0.5) - 0.2, 46] }],
+    [t, { h: [h - 0.015, H(0)], w, kopf: -3, ...A(0), [a]: [0.075, 0.008, z, -10], [b]: [0.08, heb * 0.92, H(0) - 0.42, 66] }],
+    // Der Fuss rollt ab: Ferse, ganze Sohle, dann hebt sich die Ferse ueber den Ballen, bis nur noch die Zehen druecken
+    [t + st * 0.24, { h: [h - 0.033, H(st * 0.24)], ...A(st * 0.24), [a]: [0.075, BODEN, z, 0], [b]: [0.08, heb * 0.99, H(st * 0.24) - 0.31, 57] }],
+    [t + st * 0.5, { h: [h - 0.04, H(st * 0.5)], ...A(st * 0.5), [a]: [0.075, BODEN, z, 5], [b]: [0.08, heb, H(st * 0.5) - 0.2, 46] }],
+    [t + st * 0.77, { h: [h - 0.006, H(st * 0.77)], ...A(st * 0.77), [a]: [0.075, BODEN, z, 27], [b]: [0.08, mix(heb, knie, 0.42), H(st * 0.77) + 0.03, 29] }],
     [t + st, { h: [h + 0.025, H(st)], ...A(st), [a]: [0.075, BODEN, z, 56], [b]: [0.08, knie, H(st) + 0.24, 14] }],
-    [t + (1 + st) / 2, { h: [h + auf, H((1 + st) / 2)], ...A((1 + st) / 2), [a]: [0.08, heb * 0.62, H((1 + st) / 2) - 0.46, 74], [b]: [0.08, knie * 0.5, H((1 + st) / 2) + 0.3, 2] }],
+    [t + (1 + st) / 2, { h: [h + auf, H((1 + st) / 2)], ...A((1 + st) / 2), [a]: [0.08, heb * 0.62, H((1 + st) / 2) - 0.46, 74], [b]: [0.08, knie * 0.5, H((1 + st) / 2) + 0.3, -6] }],
   ]; });
 }
 /** Gehen: ein Fuss ist immer am Boden, die Ferse setzt zuerst auf */
@@ -36,7 +39,7 @@ function gehschritt({ W, h = 0.9, w = 88, arm = [-64, -114], ell = 20, heb = 0.1
     [t + 0.56, { h: [h + 0.005, H(0.56)], ...A(0.56), [b]: [0.085, heb * 0.9, H(0.56) + 0.02, 14] }], [t + 0.82, { h: [h - 0.008, H(0.82)], ...A(0.82), [a]: [0.085, BODEN, z, 12], [b]: [0.085, heb * 0.8, H(0.82) + 0.34, -10] }],
   ]; });
 }
-const JOGGEN = laufschritt({ W: 0.92 }), SCHNELL = laufschritt({ W: 1.35, st: 0.42, vorn: 0.18, h: 0.905, w: 79, heb: 0.51, knie: 0.44, arm: [-44, -146], auf: 0.06, dreh: 9 }), GEHEN = gehschritt({ W: 0.68 });
+const JOGGEN = laufschritt({ W: 0.92 }), SCHNELL = laufschritt({ W: 1.35, st: 0.42, vorn: 0.18, h: 0.905, w: 79, heb: 0.51, knie: 0.44, arm: [-56, -134], auf: 0.06, dreh: 8 }), GEHEN = gehschritt({ W: 0.68 });
 const BERG = gehschritt({ W: 0.62, h: 0.885, w: 80, arm: [-52, -122], ell: 56, heb: 0.14 });
 
 /** art(t): Mischung [Gang a, Gang b, v]. D(v): Dauer eines Schritts. steigung: Laufband in Grad, sonst Boden */
@@ -60,7 +63,7 @@ export const atmen = (T, n) => ({ T, luft: Array.from({ length: 2 * n + 1 }, (_,
 const joggen = { a: JOGGEN, D: () => 0.4, ...atmen(4.8, 2) };
 export const laufen = () => lauf(joggen);
 /** Ein Doppelschritt im Sprint, fuer die zerlegte Bewegung (js/figure/sport/). Der linke Fuss setzt bei 0 auf */
-const SCHNELLSCHRITT = laufschritt({ W: 1.5, st: 0.42, vorn: 0.18, h: 0.905, w: 81, heb: 0.52, knie: 0.47, arm: [-32, -150], auf: 0.034, dreh: 10 });
+const SCHNELLSCHRITT = laufschritt({ W: 1.5, st: 0.42, vorn: 0.18, h: 0.905, w: 81, heb: 0.52, knie: 0.47, arm: [-55, -132], auf: 0.034, dreh: 8 });
 export const sprintzyklus = (D) => lauf({ a: SCHNELLSCHRITT, D: () => D, ...atmen(2 * D, 1) });
 export const laufbandLaufen = () => lauf({ ...joggen, band: true });
 export const gehen = () => lauf({ a: GEHEN, D: () => 0.62, ...atmen(7.44, 2), last: [[0, 0.65], [7.44, 0.65]] });
@@ -72,7 +75,7 @@ export function intervalle() {
 }
 // ---------- Draussen bergauf und schnell ----------
 const WANDERN = gehschritt({ W: 0.66, h: 0.89, w: 83, arm: [-60, -118], ell: 34, heb: 0.13 });
-const SPRINT = laufschritt({ W: 1.5, st: 0.4, vorn: 0.16, h: 0.915, w: 80, heb: 0.5, knie: 0.45, arm: [-34, -150], auf: 0.06, dreh: 10 });
+const SPRINT = laufschritt({ W: 1.5, st: 0.4, vorn: 0.16, h: 0.915, w: 80, heb: 0.5, knie: 0.45, arm: [-48, -138], auf: 0.06, dreh: 9 });
 const BERGAN = laufschritt({ W: 1.0, st: 0.48, vorn: 0.12, h: 0.89, w: 68, heb: 0.42, knie: 0.46, arm: [-36, -148], auf: 0.035, dreh: 10 });
 export const wandern = () => lauf({ a: WANDERN, D: () => 0.64, ...atmen(7.68, 3), last: [[0, 0.7], [7.68, 0.7]], berg: true, steigung: 6 });
 export const bergsprints = () => lauf({ a: BERGAN, D: () => 0.36, ...atmen(4.32, 3), last: [[0, 0.95], [4.32, 0.95]], berg: true, steigung: 11, PLATZ: [0, 1] });
