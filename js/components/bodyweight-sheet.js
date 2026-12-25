@@ -11,7 +11,7 @@ import { rollSwap } from '../lib/roll.js';
 import { fmtKg, fmtW, fmtNum, fmtSigned, numToInput, wInput, parseW, toW, fromW, wu, roundKg, dateKey, fromKey, addDays, addMonths, fmtDateShort, fmtDayMonth, fmtRelDay } from '../lib/format.js';
 import { esc, on, toast, flash } from '../lib/dom.js';
 import { undoBar } from './undo.js';
-import { swipeRows } from '../lib/swipe.js';
+import { swipeRows, delButton } from '../lib/swipe.js';
 import { icon } from '../lib/icons.js';
 
 const RANGES = [['30', $t('30 Tage')], ['90', $t('90 Tage')], ['365', $t('1 Jahr')], ['all', $t('Alle##Zeitraum')]];
@@ -303,8 +303,8 @@ export function openBodyweight() {
     $('#bw-list').innerHTML = `<div class="list bw-list">${shown.map((b, i) => {
       const prev = all[i + 1];
       const d = prev ? b.kg - prev.kg : null;
-      return `<div class="bw-row" data-date="${b.date}">
-        <button class="row-del" type="button" data-del tabindex="-1">${icon('trash')}${$t('Löschen')}</button>
+      return `<div class="sw-row bw-item" data-date="${b.date}">
+        ${delButton()}
         <button class="row bw-main" type="button" data-entry>
           <span class="grow"><span class="row-title">${esc(dayTitle(b.date))}</span><span class="row-sub">${esc(fmtRelDay(fromKey(b.date)))}</span></span>
           <span class="row-value"><strong>${esc(fmtKg(b.kg))} ${wu()}</strong>${d != null ? `<small>${esc(fmtSigned(toW(d), 1))} ${wu()}</small>` : ''}</span>
@@ -317,7 +317,7 @@ export function openBodyweight() {
   function drawAll() { drawStats(); drawChart(); drawGoal(); drawList(); updateHint(); }
 
   // ---------- Ereignisse ----------
-  const swiper = swipeRows(s.body, { row: '.bw-row', main: '.bw-main' });
+  const swiper = swipeRows(s.body, { row: '.bw-item', main: '.bw-main', onDelete: (row) => () => remove(row.dataset.date) });
   const fine = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
   const onDateClick = () => { if (fine && dateIn.showPicker) { try { dateIn.showPicker(); } catch (e) { /* egal */ } } };
   const onDateChange = () => {
@@ -345,9 +345,8 @@ export function openBodyweight() {
     on(s.body, 'focusin', '#bw-kg', () => setTimeout(() => $('#bw-entry').scrollIntoView({ block: 'nearest' }), 320)),
     on(s.body, 'click', '[data-more]', () => { showAll = true; drawList(); }),
     on(s.body, 'click', '[data-goal]', editGoal),
-    on(s.body, 'click', '[data-del]', (e, b) => remove(b.closest('.bw-row').dataset.date)),
     on(s.body, 'click', '[data-entry]', async (e, b) => {
-      const key = b.closest('.bw-row').dataset.date;
+      const key = b.closest('.bw-item').dataset.date;
       const entry = entryFor(key);
       if (!entry) return;
       const r = await actionSheet({

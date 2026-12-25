@@ -13,9 +13,8 @@ import { icon } from '../lib/icons.js';
 
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-/** thing: Vergleich fuer den Stapel, wie ihn die Zusammenfassung gerade zeigt */
-export function openShareSheet(session, { thing } = {}) {
-  const data = shareData(session, thing);
+export function openShareSheet(session) {
+  const data = shareData(session);
   const designs = shareDesigns(data);
   const name = shareFileName(session);
   const native = canShareType('image/png', name);

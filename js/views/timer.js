@@ -15,6 +15,7 @@ import { startTimer, timerActive } from '../lib/timer.js';
 import { soundMode, wakeSound, play, say, hasVoice, voices, currentVoice, onVoices } from '../lib/timer-sound.js';
 import { sport } from '../lib/sport.js';
 import { on, esc, uid, toast } from '../lib/dom.js';
+import { swipeRows, delButton } from '../lib/swipe.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
 
@@ -106,11 +107,11 @@ export function render(root) {
     cfg: db.state.settings.timerLast, more, onChange: () => drawLists(), onMore: (v) => { more = v; },
   });
   const listHTML = (title, list, target) => `<h2 class="section-title">${esc(title)}</h2>
-    <div class="list">${list.map((t) => { const same = sameTimer(t, ed.cfg), mine = own().includes(t); return `<div class="row tm-item${same ? ' on' : ''}">
+    <div class="list">${list.map((t) => { const same = sameTimer(t, ed.cfg), mine = own().includes(t); const html = `<div class="row tm-item${same ? ' on' : ''}">
       <button class="tm-load" type="button" data-load="${esc(t.id)}" aria-pressed="${same}"><span class="row-title">${esc(t.name)}</span><span class="row-sub">${esc(timerFacts(t))}</span></button>
       ${mine ? `<button class="icon-btn plain sm" type="button" data-menu="${esc(t.id)}" aria-label="${$t`Optionen für ${esc(t.name)}`}">${icon('more')}</button>` : ''}
       <button class="icon-btn tm-play" type="button" data-play="${esc(t.id)}" aria-label="${$t`${esc(t.name)} starten`}">${icon('play')}</button>
-    </div>`; }).join('')}
+    </div>`; return mine ? `<div class="sw-row" data-own="${esc(t.id)}">${delButton()}${html}</div>` : html; }).join('')}
       <button class="row tm-add" type="button" data-add="${target}">${icon('plus')}<span class="grow">${$t('Timer hinzufügen')}</span></button>
     </div>`;
   function drawLists() {
@@ -132,6 +133,14 @@ export function render(root) {
     db.saveSettings({ timerLast: { ...cfg } });
   };
 
+  const drop = async (t) => {
+    const i = own().findIndex((x) => x.id === t.id);
+    if (i < 0) return;
+    await db.saveSettings({ timers: own().filter((x) => x.id !== t.id) });
+    undoBar($t`„${t.name}“ gelöscht`, () => { const l = [...own()]; l.splice(i, 0, t); return db.saveSettings({ timers: l }); });
+  };
+  const swiper = swipeRows(root, { row: '.sw-row', main: '.tm-item', onDelete: (row) => { const t = own().find((x) => x.id === row.dataset.own); return t ? () => drop(t) : null; } });
+
   const offs = [
     on(root, 'click', '[data-start]', () => start(ed.cfg)),
     on(root, 'click', '[data-play]', (e, b) => { const t = find(b.dataset.play); if (t) { ed.load(t); start(ed.cfg); } }),
@@ -152,13 +161,9 @@ export function render(root) {
         { label: $t('Löschen'), value: 'del', icon: 'trash', danger: true },
       ] });
       if (v === 'edit') timerSheet({ cfg: t, timer: t });
-      if (v === 'del') {
-        const i = own().findIndex((x) => x.id === t.id);
-        await db.saveSettings({ timers: own().filter((x) => x.id !== t.id) });
-        undoBar($t`„${t.name}“ gelöscht`, () => { const l = [...own()]; l.splice(i, 0, t); return db.saveSettings({ timers: l }); });
-      }
+      if (v === 'del') drop(t);
     }),
-    db.subscribe(() => { drawLists(); drawSound(); }),
+    db.subscribe(() => { swiper.forget(); drawLists(); drawSound(); }),
   ];
-  return () => { offs.forEach((f) => f()); ed.off(); };
+  return () => { offs.forEach((f) => f()); swiper.destroy(); ed.off(); };
 }

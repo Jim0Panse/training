@@ -33,7 +33,7 @@ import { markFresh } from './summary.js';
 import { fmtClock, fmtKg, parseNum, numToInput, wu, wInput, parseW, stepKg, roundKg } from '../lib/format.js';
 import { remainingMinutes, totalMinutes } from '../lib/estimate.js';
 import { on, esc, debounce, toast } from '../lib/dom.js';
-import { swipeRows } from '../lib/swipe.js';
+import { swipeRows, delButton, foldAway } from '../lib/swipe.js';
 import { rollTo } from '../lib/roll.js';
 import { holdSort, glide } from '../lib/hold-sort.js';
 import { icon } from '../lib/icons.js';
@@ -325,8 +325,8 @@ export function render(root, params, { isBack = false } = {}) {
       return `<input class="set-in" data-f="${f}" type="text" inputmode="${mode}" autocomplete="off" enterkeyhint="${n < inputs ? 'next' : 'done'}"
         value="${esc(fieldText(fieldValue(set, f), f))}" placeholder="${esc(phv || colLabel(label))}" aria-label="${esc(colLabel(label))}">`;
     };
-    return `<div class="set-row ${set.done ? 'done' : ''} ${warm ? 'warm' : ''} ${ctx.prs.has(set) ? 'pr' : ''} ${ctx.next === set ? 'next' : ''} ${ctx.final === set ? 'final' : ''}" ${ctx.next === set ? 'aria-current="step" ' : ''}data-item="${item.id}" data-idx="${idx}">
-      <button class="set-del" type="button" data-del tabindex="-1">${$t`${icon('trash')}Löschen`}</button>
+    return `<div class="set-row sw-row ${set.done ? 'done' : ''} ${warm ? 'warm' : ''} ${ctx.prs.has(set) ? 'pr' : ''} ${ctx.next === set ? 'next' : ''} ${ctx.final === set ? 'final' : ''}" ${ctx.next === set ? 'aria-current="step" ' : ''}data-item="${item.id}" data-idx="${idx}">
+      ${delButton()}
       <div class="set-main">
         <button class="set-no" type="button" data-type aria-label="${$t('Satz-Optionen: Satzart wechseln oder löschen')}">${badge ? `<small>${badge}</small>` : ''}${no}</button>
         <span class="set-prev">${ctx.final === set ? finalTag() : ''}${esc(prevText(item, idx, ex))}</span>
@@ -701,30 +701,23 @@ export function render(root, params, { isBack = false } = {}) {
       row.querySelector('.set-main').animate([{ transform: 'translateY(-12px)' }, { transform: 'none' }], { duration: 280, easing: EASE });
     });
   }
-  /** Satzzeile klappt zu, danach fn (das eigentliche Loeschen) */
-  function collapseRow(row, fn) {
-    if (!row || still()) { fn(); return; }
-    if (row.classList.contains('removing')) return;
-    row.classList.add('removing');
-    const a = row.animate([{ height: `${row.offsetHeight}px`, opacity: 1 }, { height: '0px', opacity: 0 }], { duration: 220, easing: 'cubic-bezier(.4, 0, .6, 1)', fill: 'forwards' });
-    a.onfinish = () => { if (!gone && !finished) fn(); };
+  /** Satz aus dem Workout nehmen, mit „Rückgängig“ */
+  function dropSet(item, set) {
+    const k = item.sets.indexOf(set);
+    if (k < 0 || finished) return;
+    const nr = item.sets.slice(0, k + 1).filter((x) => !isWarm(x)).length;
+    item.sets.splice(k, 1);
+    swiper.forget();
+    save();
+    draw();
+    offerUndo(isWarm(set) ? $t('Aufwärmsatz gelöscht') : $t`Satz ${nr} gelöscht`,
+      () => item.sets.splice(Math.min(k, item.sets.length), 0, set),
+      () => growSets([[item, set]]));
   }
-
+  /** Loeschen aus dem Menue des Satzes: Die Zeile klappt zu (beim Wischen macht das lib/swipe.js) */
   function removeSet(item, idx) {
     const set = item.sets[idx];
-    if (!set) return;
-    collapseRow(rowOf(item, set), () => {
-      const k = item.sets.indexOf(set);
-      if (k < 0) return;
-      const nr = item.sets.slice(0, k + 1).filter((x) => !isWarm(x)).length;
-      item.sets.splice(k, 1);
-      swiper.forget();
-      save();
-      draw();
-      offerUndo(isWarm(set) ? $t('Aufwärmsatz gelöscht') : $t`Satz ${nr} gelöscht`,
-        () => item.sets.splice(Math.min(k, item.sets.length), 0, set),
-        () => growSets([[item, set]]));
-    });
+    if (set) foldAway(rowOf(item, set), () => { if (!gone) dropSet(item, set); });
   }
 
   // ---------- Aktionen ----------
@@ -1124,7 +1117,13 @@ export function render(root, params, { isBack = false } = {}) {
   };
   document.addEventListener('visibilitychange', onVis);
   // Satz nach links wischen -> „Löschen“
-  const swiper = swipeRows(root, { row: '.set-row', main: '.set-main' });
+  const swiper = swipeRows(root, {
+    row: '.set-row', main: '.set-main', inset: 8,
+    onDelete: (row) => {
+      const item = itemById(row.dataset.item), set = item && item.sets[Number(row.dataset.idx)];
+      return set ? () => dropSet(item, set) : null;
+    },
+  });
   root.addEventListener('focusin', onFocusIn);
   root.addEventListener('focusout', onFocusOut);
   root.addEventListener('pointerdown', onTouched, true);
@@ -1211,10 +1210,6 @@ export function render(root, params, { isBack = false } = {}) {
       if (card.classList.contains('folded') && !e.target.closest('[data-ex-menu]')) { unfolded.add(card.dataset.block); setFolded(card, false); }
     }),
     on(root, 'click', '[data-type]', (e, b) => { const { item, set } = locate(b); if (set) setMenu(item, set); }),
-    on(root, 'click', '[data-del]', (e, b) => {
-      const { item, idx } = locate(b);
-      if (item) removeSet(item, idx);
-    }),
     on(root, 'click', '[data-add-set]', (e, b) => {
       const added = [];
       b.dataset.addSet.split(',').forEach((id) => {
@@ -1300,6 +1295,7 @@ export function render(root, params, { isBack = false } = {}) {
   ];
 
   return () => {
+    swiper.destroy(); // zuerst: Ein Satz, der gerade hinausfliegt, wird noch geloescht
     gone = true;
     if (scroller()) scrollMemory.set(s.id, scroller().scrollTop);
     offs.forEach((f) => f());
@@ -1316,7 +1312,6 @@ export function render(root, params, { isBack = false } = {}) {
     releaseWakeLock();
     document.body.classList.remove('typing');
     document.removeEventListener('visibilitychange', onVis);
-    swiper.destroy();
     root.removeEventListener('focusin', onFocusIn);
     root.removeEventListener('focusout', onFocusOut);
     root.removeEventListener('pointerdown', onTouched, true);

@@ -11,7 +11,7 @@ import { bodyMapHTML, bodySex } from '../components/body-map.js';
 import { unlockAudio, beep } from '../components/stopwatch.js';
 import { applyTheme, isDark } from '../lib/theme.js';
 import { exportBackup, readBackupFile, summaryText } from '../lib/backup.js';
-import { fmtDateNum, fmtRelDay, weightUnit } from '../lib/format.js';
+import { fmtDateNum, fmtRelDay, fmtKg, fmtSigned, toW, weightUnit, wu } from '../lib/format.js';
 import { on, esc, toast } from '../lib/dom.js';
 import { undoBar } from '../components/undo.js';
 import { icon } from '../lib/icons.js';
@@ -22,6 +22,8 @@ import { sport, sportIcon, WEEKDAYS_SHORT } from '../lib/sport.js';
 import { THEMES, accentName } from './appearance.js';
 import { startTour } from '../components/tour.js';
 import { tracksWeight } from '../lib/setup.js';
+import { latest, avgChange, weightGoal } from '../lib/bodyweight.js';
+import { openBodyweight } from '../components/bodyweight-sheet.js';
 import { langPref, setLangPref } from '../lib/i18n.js';
 
 const UNITS = [['kg', $t('Kilogramm (kg)')], ['lb', $t('Pfund (lbs)')]];
@@ -46,6 +48,8 @@ function slotText(sp) {
   const days = [...new Set(list.map((s) => s.day))].map((d) => WEEKDAYS_SHORT[d]).join(', ');
   return $t`Training ${days}`;
 }
+
+const weightSub = (on) => (on ? $t('Gewicht, Verlauf und Ziel') : $t('Ausgeblendet, deine Einträge bleiben'));
 
 function lastBackupText() {
   const t = db.state.settings.lastBackupAt;
@@ -91,6 +95,22 @@ const infoHTML = (key, html) => `<div class="info-fold ${openInfo.has(key) ? 'op
 export function render(root) {
   root.classList.add('has-topbar');
   const dev = devMode();
+
+  /** Koerpergewicht: der Schalter und, solange er an ist, der Stand auf einen Blick (Tipp -> Verlauf und Eintragen) */
+  const weightCard = () => {
+    const track = tracksWeight(), l = latest(), ch = avgChange(7), g = weightGoal();
+    const fact = (label, value) => `<span class="bs-fact"><small>${label}</small><strong>${value}</strong></span>`;
+    const kg = (t) => `${esc(t)}<i>${wu()}</i>`;
+    return `<div class="card bw-set">
+      <div class="bs-top"><span class="icon-disc sm">${icon('scale')}</span>
+        <label class="grow" for="bw-track"><span class="row-title">${$t('Auf Start anzeigen')}</span><span class="row-sub" data-bw-sub>${weightSub(track)}</span></label>
+        <label class="switch"><input type="checkbox" id="bw-track" ${track ? 'checked' : ''}><span></span></label></div>
+      <div class="info-fold ${track ? 'open' : ''}" data-bw-fold ${track ? '' : 'inert'}><div class="info-fold-in">
+        <button class="bs-facts" type="button" data-bw-open aria-label="${$t('Körpergewicht öffnen')}">
+          ${l ? fact($t('Zuletzt##Gewicht'), kg(fmtKg(l.kg))) + fact($t('7 Tage'), ch == null ? '–' : kg(fmtSigned(toW(ch), 1))) + fact($t('Ziel##Gewicht'), g ? kg(fmtKg(g.kg)) : '–')
+            : `<span class="grow">${$t('Erstes Gewicht eintragen')}</span>`}${icon('chevronRight', 'chev')}</button></div></div>
+    </div>`;
+  };
 
   const draw = () => {
     const st = db.state.settings;
@@ -155,9 +175,7 @@ export function render(root) {
       </div>
 
       <h2 class="section-title">${$t('Körpergewicht')}</h2>
-      <div class="card set-card"><div class="ob-line">
-        <label class="grow" for="bw-track"><span class="row-title">${$t('Auf Start anzeigen')}</span><span class="row-sub">${$t('Kachel mit Gewicht, Verlauf und Zielgewicht')}</span></label>
-        <label class="switch"><input type="checkbox" id="bw-track" ${tracksWeight() ? 'checked' : ''}><span></span></label></div></div>
+      ${weightCard()}
 
       <h2 class="section-title">${$t('Hilfe')}</h2>
       <div class="list">
@@ -268,7 +286,16 @@ export function render(root) {
     on(root, 'click', '[data-interval]', (e, b) => db.saveSettings({ stopwatchIntervalSec: Number(b.dataset.interval) })),
     // Ohne Neuzeichnen, sonst waere der Schalter ausgetauscht, bevor sein Knopf drueben ist
     on(root, 'change', '#sw-auto', async (e, inp) => { quiet = true; await db.saveSettings({ stopwatchAutoStart: inp.checked }); quiet = false; }),
-    on(root, 'change', '#bw-track', async (e, inp) => { quiet = true; await db.saveSettings({ trackWeight: inp.checked }); quiet = false; }),
+    on(root, 'change', '#bw-track', async (e, inp) => {
+      const fold = root.querySelector('[data-bw-fold]');
+      fold.classList.toggle('open', inp.checked);
+      fold.inert = !inp.checked;
+      root.querySelector('[data-bw-sub]').textContent = weightSub(inp.checked);
+      quiet = true;
+      await db.saveSettings({ trackWeight: inp.checked });
+      quiet = false;
+    }),
+    on(root, 'click', '[data-bw-open]', () => openBodyweight()),
     on(root, 'click', '[data-tour]', () => startTour()),
     on(root, 'click', '[data-info]', (e, b) => {
       const key = b.dataset.info;

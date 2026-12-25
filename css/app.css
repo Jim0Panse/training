@@ -428,6 +428,30 @@ button.chip::after { content: ""; position: absolute; inset: -5px 0; }
 .row-value { color: var(--text-2); font-size: 15px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .row .chev { color: var(--text-2); width: 18px; height: 18px; flex: none; }
 
+/* Nach links wischen loescht (lib/swipe.js): Die Zeile gleitet zur Seite, daneben waechst eine rote Pille.
+   Breite, Lage und Beschriftung setzt das Skript je Bild; Zeile und Pille liegen nie uebereinander. */
+.sw-row { position: relative; overflow: hidden; touch-action: pan-y; }
+.sw-row.sw-card { overflow: visible; } /* einzelne Karten gleiten ueber den Rand der Seite hinaus */
+.sw-row.sw-on > :not(.sw-del) { will-change: transform; }
+.sw-row.sw-gone { pointer-events: none; }
+.sw-del {
+  position: absolute; z-index: 1; top: 4px; right: 8px; bottom: 4px; width: 0; overflow: hidden;
+  border-radius: 19px; background: var(--bad-fill); color: #fff; visibility: hidden;
+}
+.sw-row.sw-on > .sw-del { visibility: visible; }
+.list > .sw-row > .sw-del { right: 6px; top: 5px; bottom: 5px; }
+.sw-card > .sw-del { top: 0; right: 0; bottom: 0; border-radius: var(--radius); }
+.sw-lab { position: absolute; left: 0; top: 50%; display: flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 650; white-space: nowrap; pointer-events: none; }
+.sw-lab svg { width: 17px; height: 17px; flex: none; }
+.sw-card .sw-lab { flex-direction: column; gap: 4px; }
+.sw-card .sw-lab svg { width: 22px; height: 22px; }
+/* Karten zum Wegwischen untereinander: als Flex, damit beim Zuklappen auch der Abstand verschwindet */
+.stack:has(> .sw-card) { display: flex; flex-direction: column; }
+.list > .sw-row + :is(.row, .sw-row)::before, .list > .row + .sw-row::before {
+  content: ""; position: absolute; top: 0; left: 16px; right: 0;
+  height: 1px; background: var(--line); transform: scaleY(.6); transform-origin: top;
+}
+
 /* Eingabefelder */
 .field { display: grid; gap: 7px; }
 .field-label { font-size: 13px; font-weight: 600; color: var(--text-2); padding-left: 2px; }
@@ -1242,9 +1266,7 @@ html[data-theme="dark"] .m-chip.sec { --mt: #fff; }
 .set-all:active { color: var(--good-ink); }
 .ex-card.complete .set-all { color: var(--good-ink); }
 .sets { display: grid; margin: 0 -14px; }
-.set-row { position: relative; overflow: hidden; touch-action: pan-y; }
-.set-main { position: relative; z-index: 1; min-height: 46px; padding: 0 14px; background: var(--card); transition: transform 200ms var(--ease), background 200ms; }
-.set-row.swiping .set-main { transition: none; }
+.set-main { position: relative; z-index: 1; min-height: 46px; padding: 0 14px; background: var(--card); transition: background 200ms; }
 /* Beim Druecken auf den Haken hebt sich die ganze Zeile etwas heraus und federt beim Loslassen zurueck.
    press-down und press-release setzt components/press.js am Haken. */
 .set-row { transition: scale 460ms var(--spring), border-radius 300ms var(--ease), box-shadow 300ms var(--ease); }
@@ -1305,8 +1327,6 @@ html[data-theme="light"] .set-row.next .set-main { background: color-mix(in srgb
 .pr-badge { position: absolute; top: 0; right: 0; width: 20px; height: 20px; border-radius: 50%; display: none; place-items: center; background: var(--warn); color: var(--on-warn); box-shadow: 0 0 0 2px var(--card); }
 .pr-badge svg { width: 12px; height: 12px; }
 .set-row.pr .pr-badge { display: grid; }
-.set-del { position: absolute; top: 0; right: 0; bottom: 0; width: 110px; padding-left: 14px; display: flex; align-items: center; justify-content: center; gap: 6px; background: var(--bad-fill); color: #fff; font-weight: 600; font-size: 14px; }
-.set-del svg { width: 16px; height: 16px; }
 /* „Satz“ / „Aufwärmsatz“: graue Knoepfe ueber die ganze Breite */
 .add-set { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; border-radius: var(--radius-sm); background: var(--card-2); color: var(--text); font-weight: 600; font-size: 15px; }
 .add-set svg { width: 18px; height: 18px; stroke-width: 2.2; }
@@ -1437,22 +1457,25 @@ body.typing .sw-dock { transform: translateY(170%); }
 .rec-row .row-value strong { font-size: 14px; }
 .card.empty.small { padding: 18px 16px; font-size: 14px; }
 
-/* Stapel (components/pile.js): das bewegte Gewicht in Faultieren, der Kasten laeuft bis an den Kartenrand */
-.pile { margin-top: 8px; padding: 12px 16px 14px; overflow: hidden; } /* die Dinge fallen vom oberen Kartenrand herein */
-.pile-head { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
-.pile-text { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.25; }
-.pile-text strong { font-size: 28px; font-weight: 750; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.pile-head .icon-btn { flex: none; margin-right: -8px; color: var(--accent); }
-.pile-box { position: relative; height: 200px; margin: 0 -16px; border-bottom: 1px solid var(--line); clip-path: inset(-70px 0 0); }
-.pile-box img { position: absolute; top: 0; left: 0; max-width: none; will-change: transform; pointer-events: none; }
-.pile-note { margin: 10px 0 0; font-size: 13px; line-height: 1.35; color: var(--text-2); }
-.pile-year { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 14px; font-weight: 600; line-height: 1.35; }
-.pile-whale { flex: none; width: 68px; }
-.pile-whale .w-off { fill: var(--fill); }
-.pile-whale .w-on { fill: var(--gym); }
-.pile-whale .w-eye { fill: var(--text); }
-.pile-whale .w-line, .pile-whale .w-spout { fill: none; stroke: var(--text); stroke-width: 1.6; stroke-linecap: round; opacity: .45; }
-.pile-whale .w-fin { fill: var(--text); opacity: .28; }
+/* Kennzahlen: Dauer und Arbeitssaetze flach nebeneinander, darunter die Kachel „Volumen“ (components/volume-card.js)
+   mit einer Reihe von Vergleichen, die bis an den Kartenrand gleitet */
+.sum-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sum-facts > .card { display: flex; align-items: center; gap: 6px; min-height: 46px; padding: 8px 14px; }
+:is(.sum-facts, .vol-head) .l { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; color: var(--text-2); }
+:is(.sum-facts, .vol-head) .v { font-size: 18px; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+:is(.sum-facts, .vol-head) .sum-badge { margin-top: 0; }
+.vol-card { margin-top: 8px; padding: 11px 0 12px; overflow: hidden; }
+.vol-head { display: flex; align-items: center; gap: 8px; padding: 0 14px; }
+.vol-head .sum-badge { order: 1; }
+.vol-head .v { order: 2; font-size: 20px; }
+.vol-as {
+  display: flex; gap: 6px; margin: 10px 0 0; padding: 0 10px; list-style: none;
+  overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+}
+.vol-as::-webkit-scrollbar { display: none; }
+.vol-as li { flex: none; display: flex; flex-direction: column; align-items: center; min-width: 74px; padding: 0 4px; font-size: 12px; font-weight: 600; line-height: 1.25; color: var(--text-2); white-space: nowrap; }
+.vol-as svg { width: 46px; height: 32px; margin-bottom: 5px; }
+.vol-as strong { font-size: 15px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
 
 /* ---------- Workout teilen (components/share-sheet.js) ----------
    Die Bilder sind 9 : 16 und so gross, wie das Blatt es zulaesst; das andere schaut am Rand hervor. */
@@ -1473,7 +1496,6 @@ body.typing .sw-dock { transform: translateY(170%); }
 
 /* ---------- Start: laufendes Workout ---------- */
 .banner .num { font-variant-numeric: tabular-nums; }
-.set-row:not(.open):not(.swiping) .set-del { visibility: hidden; }
 .set-row.done .set-no { background: transparent; }
 
 /* ---------- Startseite ---------- */
@@ -1812,20 +1834,7 @@ html[data-theme="light"] .sl-star path { fill: #EE9A12; filter: drop-shadow(0 0 
   0%, 100% { box-shadow: var(--shadow), inset 0 0 0 1px var(--card-edge); }
   25% { box-shadow: var(--shadow), inset 0 0 0 2px var(--accent); }
 }
-.bw-row { position: relative; overflow: hidden; touch-action: pan-y; }
-.bw-row + .bw-row::before {
-  content: ""; position: absolute; z-index: 2; top: 0; left: 16px; right: 0;
-  height: 1px; background: var(--line); transform: scaleY(.6); transform-origin: top;
-}
-.bw-main { position: relative; z-index: 1; background: var(--card); transition: transform 200ms var(--ease); }
-.bw-row.swiping .bw-main { transition: none; }
-.row-del {
-  position: absolute; top: 0; right: 0; bottom: 0; width: 110px; padding-left: 14px;
-  display: flex; align-items: center; justify-content: center; gap: 6px;
-  background: var(--bad-fill); color: #fff; font-weight: 700; font-size: 14px;
-}
-.row-del svg { width: 16px; height: 16px; }
-.bw-row:not(.open):not(.swiping) .row-del { visibility: hidden; }
+.bw-main { position: relative; z-index: 1; }
 
 /* ---------- Muskel-Detail ---------- */
 .md-head { display: flex; align-items: center; gap: 12px; }
@@ -2037,6 +2046,17 @@ button.sport-kind { width: 100%; text-align: left; }
 .set-line { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding-top: 12px; box-shadow: inset 0 1px 0 var(--line); }
 .set-line .row-title, .set-line .row-sub { display: block; }
 .set-hint { margin: 8px 4px 0; }
+/* Koerpergewicht: Schalter, darunter Zuletzt, 7 Tage und Ziel in einer Zeile */
+.bw-set { padding: 0; overflow: hidden; }
+.bs-top { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.bs-top :is(.row-title, .row-sub) { display: block; }
+.bs-facts { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 58px; padding: 9px 12px 10px 16px; text-align: left; box-shadow: inset 0 1px 0 var(--line); font-weight: 600; }
+.bw-set .info-fold-in > .bs-facts { margin-bottom: 0; }
+.bs-fact { flex: 1; min-width: 0; }
+.bs-fact small { display: block; font-size: 12px; font-weight: 600; color: var(--text-2); }
+.bs-fact strong { font-size: 17px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bs-fact i { margin-left: 3px; font-size: 12px; font-style: normal; font-weight: 600; color: var(--text-2); }
+.bs-facts .chev { flex: none; width: 18px; height: 18px; color: var(--text-2); }
 /* ⓘ rechts neben der Ueberschrift; der Text klappt darunter auf */
 .info-btn {
   position: relative; flex: none; align-self: center; display: grid; place-items: center;
@@ -2274,8 +2294,6 @@ html[data-theme="dark"] .wk-view:not(.reordering) .stack > .ex-card.folded + .ex
 .set-row.just-done .set-check::before, .wu-row.just-done .wu-check { animation: check-pop 360ms var(--spring); }
 @keyframes check-draw { from { stroke-dashoffset: 21; } to { stroke-dashoffset: 0; } }
 @keyframes check-pop { 0% { scale: .82; } 100% { scale: 1; } }
-/* Satz wird geloescht: klappt zu (active-workout.js) */
-.set-row.removing { pointer-events: none; }
 /* Beenden: Waehrend die Uebungen zusammenfallen, nimmt das Workout keine Tipps mehr an */
 .wk-view.wk-closing { pointer-events: none; }
 

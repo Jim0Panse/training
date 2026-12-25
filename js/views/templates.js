@@ -13,6 +13,8 @@ import { planDays } from '../lib/plan.js';
 import { WEEKDAYS, WEEKDAYS_SHORT } from '../lib/sport.js';
 import { fmtRelDay } from '../lib/format.js';
 import { esc } from '../lib/dom.js';
+import { swipeRows, delButton } from '../lib/swipe.js';
+import { undoBar } from '../components/undo.js';
 import { icon } from '../lib/icons.js';
 
 /** Wochentage, Dauer und letzter Termin einer Vorlage, jede Angabe bricht nur als Ganzes um */
@@ -26,13 +28,30 @@ export function templateFacts(t) {
   ].filter(Boolean).map((x) => `<span class="nowrap">${esc(x)}</span>`).join('\u2003');
 }
 
+/** Vorlage loeschen, mit „Rückgängig“ */
+export async function dropTemplate(t) {
+  const old = db.template(t.id);
+  if (!old) return;
+  await db.deleteTemplate(old.id);
+  undoBar($t`„${old.name}“ gelöscht`, () => db.putTemplate(old));
+}
+
+/** Karte einer Vorlage, die sich nach links wegwischen laesst (hier und in der Workout-Auswahl) */
+export const swipeCard = (t, html) => `<div class="sw-row sw-card" data-tpl="${esc(t.id)}">${delButton()}${html}</div>`;
+export const swipeCards = (root) => swipeRows(root, {
+  row: '.sw-card', main: '.card', gap: 8, inset: 0,
+  onDelete: (row) => { const t = db.template(row.dataset.tpl); return t ? () => dropTemplate(t) : null; },
+  // Die letzte Karte einer Gruppe nimmt die Ueberschrift mit
+  fold: (row) => { const g = row.closest('.tpl-group'); return g && g.querySelectorAll('.sw-card').length === 1 ? g : row; },
+});
+
 function card(t) {
   const names = t.items.map((it) => db.exercise(it.exerciseId)).filter(Boolean).map((ex) => ex.name);
-  return `<a class="card card-tap tpl-lib" href="#/workouts/${esc(t.id)}" data-zoom="lib-${esc(t.id)}">
+  return swipeCard(t, `<a class="card card-tap tpl-lib" href="#/workouts/${esc(t.id)}" data-zoom="lib-${esc(t.id)}">
     <span class="tpl-lib-head"><span class="card-title">${esc(t.name)}</span>${icon('chevronRight', 'chev')}</span>
     <span class="card-sub">${templateFacts(t)}</span>
     ${names.length ? `<span class="tpl-lib-ex">${names.map((n) => `<span>${esc(n)}</span>`).join('')}</span>` : '<span class="tpl-lib-ex muted">' + $t('Noch keine Übungen') + '</span>'}
-  </a>`;
+  </a>`);
 }
 
 export function render(root) {
@@ -50,5 +69,7 @@ export function render(root) {
         : `<div class="card empty">${sloth('sleep', { cls: 'sloth-empty' })}<strong>${$t('Noch keine Workouts')}</strong>${$t('Lege mit + dein erstes Workout an.')}</div>`}`;
   };
   draw();
-  return db.subscribe(draw);
+  const swiper = swipeCards(root);
+  const off = db.subscribe(() => { swiper.forget(); draw(); });
+  return () => { off(); swiper.destroy(); };
 }

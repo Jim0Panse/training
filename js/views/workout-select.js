@@ -19,6 +19,7 @@ import { on, esc, uid, toast } from '../lib/dom.js';
 import { undoBar } from '../components/undo.js';
 import { icon } from '../lib/icons.js';
 import { navigate, zoomNext } from '../router.js';
+import { swipeCard, swipeCards, dropTemplate } from './templates.js';
 
 function card(t, kind, isToday) {
   const last = lastSessionOfTemplate(t.id);
@@ -29,7 +30,7 @@ function card(t, kind, isToday) {
   const days = pd.length === 1 ? WEEKDAYS[pd[0]] : pd.map((d) => WEEKDAYS_SHORT[d]).join(', ');
   const sub = [days, est, last ? $t`zuletzt ${fmtRelDay(new Date(last.startedAt))}##Tag` : $t('noch nie trainiert')]
     .filter(Boolean).map((x) => `<span class="nowrap">${esc(x)}</span>`).join('\u2003');
-  return `<div class="card card-tap tpl-pick ${kind ? `kind-${kind}` : ''}" data-start="${esc(t.id)}" data-zoom="tpl-${esc(t.id)}" role="button" tabindex="0">
+  return swipeCard(t, `<div class="card card-tap tpl-pick ${kind ? `kind-${kind}` : ''}" data-start="${esc(t.id)}" data-zoom="tpl-${esc(t.id)}" role="button" tabindex="0">
     <div class="row-flex">
       <div class="grow">
         <div class="tpl-head">
@@ -40,7 +41,7 @@ function card(t, kind, isToday) {
       <button class="icon-btn plain" data-menu="${esc(t.id)}" aria-label="${$t`Optionen für ${esc(t.name)}`}">${icon('more')}</button>
     </div>
     ${t.cardNote ? `<p class="tpl-note">${esc(t.cardNote)}</p>` : ''}
-  </div>`;
+  </div>`);
 }
 
 /**
@@ -167,9 +168,7 @@ export function render(root) {
     if (v === 'del') {
       const ok = await confirmSheet({ title: $t`„${t.name}“ löschen?`, message: $t('Deine bisherigen Workouts bleiben im Verlauf erhalten.'), confirm: $t('Löschen'), danger: true });
       if (!ok) return;
-      const old = db.template(t.id) || t;
-      await db.deleteTemplate(t.id);
-      undoBar($t`„${old.name}“ gelöscht`, () => db.putTemplate(old));
+      await dropTemplate(t);
     }
   }
 
@@ -193,6 +192,7 @@ export function render(root) {
   root.addEventListener('contextmenu', noMenu);
 
   draw();
+  const swiper = swipeCards(root);
   const offs = [
     on(root, 'click', '[data-menu]', (e, b) => { e.stopPropagation(); menu(b.dataset.menu); }),
     on(root, 'click', '[data-start]', (e, c) => {
@@ -204,10 +204,11 @@ export function render(root) {
     on(root, 'keydown', '[data-start]', (e, c) => { if (e.key === 'Enter') { const t = db.template(c.dataset.start); if (t) start(t); } }),
     on(root, 'click', '[data-free]', () => start(null)),
     on(root, 'click', '[data-resume]', toWorkout),
-    db.subscribe(draw),
+    db.subscribe(() => { swiper.forget(); draw(); }),
   ];
   return () => {
     offs.forEach((f) => f());
+    swiper.destroy();
     clearInterval(timer);
     root.removeEventListener('pointerdown', onDown);
     root.removeEventListener('pointermove', cancelPress);

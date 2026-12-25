@@ -1,11 +1,11 @@
 // Zusammenfassung nach „Beenden“: soll belohnen und in zehn Sekunden gelesen sein.
-// Dauer, Arbeitssaetze, Volumen (mit kleiner Marke „±x %“ gegenueber dem letzten Mal derselben Vorlage),
+// Dauer und Arbeitssaetze flach nebeneinander, darunter die Kachel „Volumen“ mit der Marke „±x %“ gegenueber dem letzten
+// Mal derselben Vorlage, umgerechnet in Faultiere, Kleinwagen, Blauwale … (components/volume-card.js),
 // neue Rekorde (nur wenn es welche gibt), Mini-Figur der trainierten Muskeln, Uebungen.
 // Beim 10., 25., 50. und 100. Workout steht oben eine kleine Karte „Dein 50. Workout“.
 // Beim allerersten legt sich vorher einmal die Feier darueber (components/first-workout.js); eine Karte oeffnet sie wieder.
 // Direkt nach dem Beenden (markFresh) zaehlen die Kennzahlen hoch und die Rekorde blitzen golden auf.
 // Der Pfeil oben links oeffnet das Workout wieder (lib/workout.js, reopenWorkout), solange kein anderes laeuft.
-// Unter den Kennzahlen liegt das bewegte Gewicht als Stapel aus Faultieren (components/pile.js); frisch purzelt er hinein.
 // Ging ein Gewicht mit Zeitkapsel (lib/capsules.js), oeffnet das Faultier zuerst den Umschlag; danach bleibt eine Karte.
 // „Teilen“ macht daraus ein Bild (components/share-sheet.js).
 
@@ -15,8 +15,7 @@ import { bodyMapHTML } from '../components/body-map.js';
 import { sloth } from '../components/sloth.js';
 import { pressSloth, readySloth } from '../components/sloth-motion.js';
 import { openShareSheet } from '../components/share-sheet.js';
-import { pileCardHTML, mountPile } from '../components/pile.js';
-import { thingFor, thingsFor } from '../lib/compare.js';
+import { volumeCardHTML } from '../components/volume-card.js';
 import { cheerFirstWorkout, isFirstWorkout, shouldCheer } from '../components/first-workout.js';
 import { sessionVolume, sessionWorkSets, sessionDuration, sessionRecords, setLabel, fmtSec, RECORD_LABEL, doneWorkSets } from '../lib/stats.js';
 import { sessionMuscleSets } from '../lib/muscle-load.js';
@@ -120,8 +119,6 @@ export function render(root, { id }) {
     }
   }
 
-  const things = thingsFor(volume);
-  let thing = thingFor(s, volume);
   const milestone = milestoneOf(s);
   const reopen = canReopen(s);
   const lastDone = s.autoEnded && s.endedAt ? fmtTimeOf(new Date(s.endedAt)) : '';
@@ -138,12 +135,11 @@ export function render(root, { id }) {
     ${milestone ? `<section class="card milestone sum-in" style="--i:1"><span class="ms-num" aria-hidden="true">${milestone}</span><strong>${$t`Dein ${milestone}. Workout`}</strong></section>` : ''}
     ${isFirstWorkout(s) && sets ? `<button class="card milestone ms-first sum-in" style="--i:1" type="button" data-first><span class="ms-num" aria-hidden="true">1</span><span class="grow"><strong>${$t('Dein erstes Workout')}</strong><small>${$t('Was jetzt alles möglich ist')}</small></span>${icon('chevronRight', 'chev')}</button>` : ''}
     <div data-capsules class="sum-in" style="--i:1">${capsuleCards(s)}</div>
-    <div class="stat-row sum-in" style="--i:1">
-      <div class="card stat-mini"><div class="v" data-count="dur">${esc(fmtDuration(dur))}</div><div class="l">${$t('Dauer')}</div></div>
-      <div class="card stat-mini"><div class="v" data-count="sets">${sets}</div><div class="l">${$t('Arbeitssätze')}</div>${setBadge}</div>
-      <div class="card stat-mini"><div class="v" data-count="vol">${esc(fmtVolume(volume))}</div><div class="l">${$t('Volumen')}</div>${volBadge}</div>
+    <div class="sum-facts sum-in" style="--i:1">
+      <div class="card"><span class="l">${$t('Dauer')}</span><span class="v" data-count="dur">${esc(fmtDuration(dur))}</span></div>
+      <div class="card"><span class="l">${$t('Arbeitssätze')}</span>${setBadge}<span class="v" data-count="sets">${sets}</span></div>
     </div>
-    ${volume > 0 ? `<section class="card pile sum-in" style="--i:2" data-pile>${pileCardHTML(s, volume, thing, { change: things.length > 1 })}</section>` : ''}
+    ${volume > 0 ? `<section class="card vol-card sum-in" style="--i:2">${volumeCardHTML(volume, volBadge)}</section>` : ''}
 
     ${recs.length ? `<h2 class="section-title sum-in" style="--i:2">${$t('Neue Rekorde')} <span class="count">${recs.length}</span></h2>
     <div class="list sum-in" style="--i:2">${recs.map((r, i) => {
@@ -171,12 +167,6 @@ export function render(root, { id }) {
       <button class="btn" type="button" data-done>${$t`${icon('check')}Fertig`}</button>
     </div>`;
 
-  // Stapel: frisch purzelt er hinein, sobald die Kennzahlen gezaehlt haben; sonst liegt er schon da
-  const pileCard = root.querySelector('[data-pile]');
-  const heap = pileCard && mountPile(pileCard, s, volume);
-  let heapWait = 0;
-  if (heap && !isFresh) heap.show(thing, false);
-
   // Das Faultier drueckt die Hantel hoch, die Sterne spritzen weg; frisch beendet erst nach den Feiern
   const hero = root.querySelector('.sloth-hero');
   readySloth(hero);
@@ -191,7 +181,6 @@ export function render(root, { id }) {
     countUp($('dur'), dur, (v) => fmtDuration(v), opt);
     countUp($('sets'), sets, (v) => String(Math.round(v)), opt);
     countUp($('vol'), volume, (v) => fmtVolume(Math.round(v)), opt);
-    if (heap) heapWait = setTimeout(() => heap.show(thing, true), 700);
     setTimeout(() => root.querySelectorAll('.rec-row').forEach((r) => r.classList.add('rec-flash')), 950);
   };
   // Zuerst die Feier des ersten Workouts und faellige Zeitkapseln, danach laeuft die Bewegung der Zusammenfassung
@@ -207,8 +196,7 @@ export function render(root, { id }) {
   let reopening = false;
   const offs = [
     on(root, 'click', '[data-done]', () => navigate('#/start', { replace: true })),
-    on(root, 'click', '[data-share]', () => openShareSheet(s, { thing })),
-    on(root, 'click', '[data-pile-next]', () => { clearTimeout(heapWait); thing = things[(things.indexOf(thing) + 1) % things.length]; heap.show(thing, true); }),
+    on(root, 'click', '[data-share]', () => openShareSheet(s)),
     on(root, 'click', '[data-first]', () => cheerFirstWorkout(s)),
     on(root, 'click', '[data-cap-read]', (e, b) => { const c = capsule(b.dataset.capRead); if (c) playCapsule(c); }),
     db.subscribe((store) => { const box = store === 'capsules' && root.querySelector('[data-capsules]'); if (box) box.innerHTML = capsuleCards(s); }),
@@ -221,9 +209,7 @@ export function render(root, { id }) {
   ];
   return () => {
     offs.forEach((f) => f());
-    clearTimeout(heapWait);
     clearTimeout(heroWait);
-    if (heap) heap.stop();
     root.classList.remove('sum-fresh');
   };
 }
