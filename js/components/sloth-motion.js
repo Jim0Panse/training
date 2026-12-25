@@ -87,7 +87,7 @@ export function pressSloth(el) {
   let burst = false;
   const frame = (now) => {
     if (!el.isConnected) { pressing.delete(el); return; }
-    const past = now - t0;
+    const past = Math.max(0, now - t0); // der Zeitstempel des ersten Bildes liegt oft knapp vor t0
     if (past < down) liftPose(el, 1 - io(past / down), 0.5 * io(past / down));
     else {
       const t = clamp1((past - down) / PRESS_MS);

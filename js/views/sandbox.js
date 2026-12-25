@@ -155,7 +155,7 @@ async function presetLast(count) {
   const w = sessionWarmup(t);
   s.warmup = w ? { ...w, rows: w.rows.map((r) => ({ ...r, done: true })), open: false } : null;
   await db.putSession(s);
-  // Erstes Workout: drei Trainingstage planen, einer davon heute, damit die Serie etwas zu zaehlen hat
+  // Erstes Workout: drei Trainingstage planen, einer davon heute, damit die Streak etwas zu zaehlen hat
   if (count === 1) await savePlanDays([today, (today + 2) % 7, (today + 4) % 7]);
   return s;
 }

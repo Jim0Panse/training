@@ -1,4 +1,4 @@
-// Startseite: Hinweisleisten (laufendes Workout, Backup-Erinnerung), darunter die Kacheln (TILES): „Serie“ mit
+// Startseite: Hinweisleisten (laufendes Workout, Backup-Erinnerung), darunter die Kacheln (TILES): „Streak“ mit
 // aufklappbarem Wochenplan, Koerpergewicht, Diese Woche (mit haengendem Faultier), Hauptsport und Muskel-Mensch
 // (Woche | Erholung). Gestartet wird ueber den Play-Knopf in der Tab-Leiste.
 // Gedrueckt halten und ziehen aendert die Reihenfolge (lib/tile-sort.js, settings.homeOrder). Ohne eigene Reihenfolge
@@ -150,7 +150,7 @@ function weekHTML() {
 
 // Kacheln in der Reihenfolge ab Werk: Name und Symbol fuer das Sortieren, half: teilt sich die Zeile mit der naechsten
 const TILES = {
-  goal: { name: () => $t('Serie'), icon: 'flame' },
+  goal: { name: () => $t('Streak'), icon: 'flame' },
   bw: { name: () => $t('Körpergewicht'), icon: 'scale', half: true },
   week: { name: () => $t('Diese Woche'), icon: 'calendar', half: true },
   sport: { name: () => sport()?.name || '', icon: () => sportIcon() },

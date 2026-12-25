@@ -1,7 +1,7 @@
 // Punkte-Kalender, gemeinsam fuer Verlauf (3 Monate) und Jahresansicht (12 Monate):
 // Trainingstage mit Workout als grosser blauer Punkt (antippbar -> Workout), Tage mit dem Hauptsport
 // hellblau, beides am selben Tag halb und halb. Heute hat einen Ring, kommende Tage sind blass.
-// Pausen der Serie (Urlaub, krank) sind ein Band; ein Tipp darauf nennt Grund und Zeitraum (data-pause ->
+// Pausen der Streak (Urlaub, krank) sind ein Band; ein Tipp darauf nennt Grund und Zeitraum (data-pause ->
 // openPauseInfo in components/pause-sheet.js). Tage mit Workout oeffnen auch darin das Workout.
 
 import { $t } from '../lib/i18n.js';
@@ -40,14 +40,14 @@ export function monthHTML(m, { byDay, sportDays, todayKey, pauses: pl = [] }, { 
     const key = dateKey(new Date(year, month, d));
     const list = byDay.get(key);
     const played = sportDays.has(key);
-    const pause = pl.length ? pauseOn(key, pl) : null; // Serie pausiert (Urlaub, krank): Tage als Band hinterlegt
+    const pause = pl.length ? pauseOn(key, pl) : null; // Streak pausiert (Urlaub, krank): Tage als Band hinterlegt
     const cls = `${list ? 'on' : ''} ${played ? 'sport' : ''} ${key === todayKey ? 'today' : ''} ${key > todayKey ? 'future' : ''} ${pause ? `pause pause-${pause.why}` : ''}`;
     if (list) {
       count += list.length;
       const names = list.map((s) => s.name).concat(played && sp ? [sp.name] : []);
       cells += `<button class="cal-d ${cls}" type="button" data-day="${key}" aria-label="${esc(fmtDateShort(fromKey(key)))}: ${esc(names.join(', '))}"><i></i></button>`;
     } else if (pause) {
-      cells += `<button class="cal-d ${cls}" type="button" data-pause="${esc(pause.id)}" aria-label="${$t`${esc(fmtDateShort(fromKey(key)))}: Pause (${esc(PAUSE_WHY[pause.why] || $t('Pause##Serie'))})`}"><i></i></button>`;
+      cells += `<button class="cal-d ${cls}" type="button" data-pause="${esc(pause.id)}" aria-label="${$t`${esc(fmtDateShort(fromKey(key)))}: Pause (${esc(PAUSE_WHY[pause.why] || $t('Pause##Streak'))})`}"><i></i></button>`;
     } else if (played) {
       cells += `<span class="cal-d ${cls}" role="img" aria-label="${esc(fmtDateShort(fromKey(key)))}: ${esc(sp ? sp.name : $t('Sport'))}"><i></i></span>`;
     } else cells += `<span class="cal-d ${cls}"><i></i></span>`;
@@ -60,11 +60,11 @@ export function monthHTML(m, { byDay, sportDays, todayKey, pauses: pl = [] }, { 
   </div>`;
 }
 
-/** Legende unter dem Kalender, nur wenn es Tage mit dem Hauptsport oder Pausen der Serie gibt */
+/** Legende unter dem Kalender, nur wenn es Tage mit dem Hauptsport oder Pausen der Streak gibt */
 export function legendHTML(data) {
   const sp = sport();
   const showSport = sp && data.sportDays.size;
   const showPause = data.pauses && data.pauses.length;
   if (!showSport && !showPause) return '';
-  return `<div class="cal-legend"><span><i class="cal-key"></i>${$t('Workout##klein')}</span>${showSport ? `<span><i class="cal-key sport"></i>${esc(sp.name)}</span>` : ''}${showPause ? '<span><i class="cal-key pause"></i>' + $t('Pause##Serie') + '</span>' : ''}</div>`;
+  return `<div class="cal-legend"><span><i class="cal-key"></i>${$t('Workout##klein')}</span>${showSport ? `<span><i class="cal-key sport"></i>${esc(sp.name)}</span>` : ''}${showPause ? '<span><i class="cal-key pause"></i>' + $t('Pause##Streak') + '</span>' : ''}</div>`;
 }

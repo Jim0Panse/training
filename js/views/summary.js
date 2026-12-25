@@ -7,6 +7,7 @@
 // Direkt nach dem Beenden (markFresh) zaehlen die Kennzahlen hoch und die Rekorde blitzen golden auf.
 // Der Pfeil oben links oeffnet das Workout wieder (lib/workout.js, reopenWorkout), solange kein anderes laeuft.
 // Ging ein Gewicht mit Zeitkapsel (lib/capsules.js), oeffnet das Faultier zuerst den Umschlag; danach bleibt eine Karte.
+// Ein freies Workout laesst sich hier als Vorlage speichern (components/save-template.js).
 // „Teilen“ macht daraus ein Bild (components/share-sheet.js).
 
 import { $t } from '../lib/i18n.js';
@@ -28,6 +29,7 @@ import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
 import { dueIn, openedIn, capsule, goalText } from '../lib/capsules.js';
 import { playCapsule, playCapsules } from '../components/capsule.js';
+import { saveTemplateHTML, openSaveTemplate } from '../components/save-template.js';
 
 /** Rekordwert lesbar: „82,5 kg“, „10 Wdh. bei 80 kg“, „1:30 min“ … */
 export function recordValue(r, ex) {
@@ -135,7 +137,7 @@ export function render(root, { id }) {
     <section class="sum-hero sum-in" style="--i:0">
       ${sloth('lift', { cls: 'sloth-hero' })}
       <h2 class="title-lg">${$t('Workout beendet')}</h2>
-      <p class="subtitle">${esc(s.name)}\u2003${esc(fmtDateShort(start))}, ${esc(fmtTimeOf(start))}</p>
+      <p class="subtitle"><span data-name>${esc(s.name)}</span>\u2003${esc(fmtDateShort(start))}, ${esc(fmtTimeOf(start))}</p>
     </section>
     ${milestone ? `<div class="ms-wrap sum-in" style="--i:1"><section class="card ms-glow"><span class="ms-num" aria-hidden="true">${milestone}</span><span class="grow"><strong>${$t`Dein ${milestone}. Workout`}</strong><small>${$t('Ein Meilenstein. Stark, dass du dranbleibst!')}</small></span></section></div>` : ''}
     ${isFirstWorkout(s) && sets ? `<button class="card milestone ms-first sum-in" style="--i:1" type="button" data-first><span class="ms-num" aria-hidden="true">1</span><span class="grow"><strong>${$t('Dein erstes Workout')}</strong><small>${$t('Was jetzt alles möglich ist')}</small></span>${icon('chevronRight', 'chev')}</button>` : ''}
@@ -145,6 +147,7 @@ export function render(root, { id }) {
       <div class="card"><span class="l">${$t('Arbeitssätze')}</span><span class="v" data-count="sets">${sets}</span>${setBadge}</div>
       ${volume > 0 ? `<button class="card" type="button" data-vol>${volumeCardHTML(volume, volBadge, asAt)}<span class="sr-only">${$t('Tippen für einen anderen Vergleich')}</span></button>` : ''}
     </div>
+    <div data-tpl class="sum-in" style="--i:1">${saveTemplateHTML(s)}</div>
 
     ${recs.length ? `<h2 class="section-title sum-in" style="--i:2">${$t('Neue Rekorde')} <span class="count">${recs.length}</span></h2>
     <div class="list sum-in" style="--i:2">${recs.map((r, i) => {
@@ -206,6 +209,11 @@ export function render(root, { id }) {
       const box = b.querySelector('[data-vol-as]');
       box.innerHTML = volumeAsHTML(volume, ++asAt);
       flash(box, 'next', 320);
+    }),
+    on(root, 'click', '[data-save-tpl]', async () => {
+      if (!(await openSaveTemplate(s)) || !root.querySelector('[data-tpl]')) return;
+      root.querySelector('[data-tpl]').innerHTML = '';
+      root.querySelector('[data-name]').textContent = s.name;
     }),
     on(root, 'click', '[data-first]', () => cheerFirstWorkout(s)),
     on(root, 'click', '[data-cap-read]', (e, b) => { const c = capsule(b.dataset.capRead); if (c) playCapsule(c); }),

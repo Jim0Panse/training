@@ -1,5 +1,6 @@
-// Laufender Timer (#/timer/lauf): ganzer Bildschirm in der Farbe der Phase, lesbar aus einigen Metern. Die Farbe steht
-// wie eine Fuellung im Bild und sinkt, waehrend die Phase ablaeuft. Tippen auf die Zeit haelt an und setzt fort.
+// Laufender Timer (#/timer/lauf): ganzer Bildschirm, lesbar aus einigen Metern. In der Arbeit glueht er in der Hauptfarbe,
+// in der Pause ist die Glut aus. Der Ring um die Zeit (components/timer-ring.js) laeuft mit der Phase ab. Tippen auf die
+// Zeit haelt an und setzt fort.
 // Bei AMRAP und Stoppuhr zaehlt ein grosser Knopf die Runden, am Ende steht das Ergebnis hier.
 // Quer gehalten stehen die Zeit links und die Knoepfe rechts (css/app.css, die einzige Seite mit Querformat).
 // Der Pfeil oben links legt den Timer nur weg: Er laeuft weiter, die Leiste timer-pill.js fuehrt zurueck.
@@ -10,6 +11,7 @@ import { timerState, onTimer, pauseTimer, resumeTimer, skipStep, addLap, undoLap
 import { soundMode, wakeSound, hasVoice } from '../lib/timer-sound.js';
 import { totals } from '../lib/timer.js';
 import { sloth } from '../components/sloth.js';
+import { ringHTML, setRing } from '../components/timer-ring.js';
 import { pressSloth, readySloth } from '../components/sloth-motion.js';
 import { fmtStopwatch } from '../lib/format.js';
 import { on, esc, toast, flash } from '../lib/dom.js';
@@ -40,7 +42,6 @@ export function render(root) {
   function drawRun(s) {
     shown = { name: s.name };
     root.innerHTML = `<div class="tm-run">
-      <div class="tm-level" aria-hidden="true"></div>
       <header class="tm-top">
         <button class="icon-btn" type="button" data-back="#/timer" aria-label="${$t('Zurück, der Timer läuft weiter')}">${icon('chevronLeft')}</button>
         <h1>${esc(s.name)}</h1>
@@ -48,7 +49,7 @@ export function render(root) {
       </header>
       <button class="tm-face" type="button" data-toggle>
         <span class="tm-phase"></span>
-        <span class="tm-digits num" role="timer"></span>
+        <span class="tm-dial">${ringHTML()}<span class="tm-digits num" role="timer"></span></span>
         <span class="tm-next"></span>
       </button>
       <div class="tm-count">
@@ -86,8 +87,6 @@ export function render(root) {
     const count = free(s.cfg);
     const { step, next } = s;
     if (shown.i !== s.i || shown.paused !== s.paused) {
-      const level = box.querySelector('.tm-level');
-      if (shown.i !== s.i) { level.style.transition = 'none'; requestAnimationFrame(() => requestAnimationFrame(() => { level.style.transition = ''; })); }
       box.dataset.phase = step.phase;
       box.classList.toggle('paused', s.paused);
       const label = s.paused ? $t('Weiter##Timer') : $t('Anhalten');
@@ -98,9 +97,8 @@ export function render(root) {
       box.querySelector('#tm-live').textContent = s.paused ? $t('Angehalten') : step.name || PHASE[step.phase];
       shown.i = s.i; shown.paused = s.paused;
     }
-    // Fuellstand: laeuft leer; die Stoppuhr fuellt sich jede Minute einmal
-    const p = step.ms === Infinity ? (s.gone % 60000) / 60000 : s.left / step.ms;
-    box.querySelector('.tm-level').style.transform = `scaleY(${p.toFixed(4)})`;
+    // Der Ring laeuft leer; bei der Stoppuhr fuellt er sich jede Minute einmal
+    setRing(box, step.ms === Infinity ? (s.gone % 60000) / 60000 : s.left / step.ms);
     const big = bigTime(s);
     if (put('big', '.tm-digits', big)) box.querySelector('.tm-digits').dataset.len = big.length;
     box.classList.toggle('last', !s.paused && step.ms !== Infinity && s.left <= 3000);

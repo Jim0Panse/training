@@ -1,7 +1,7 @@
 // Workout-Detail (aus dem Verlauf): alle Uebungen und Saetze, Notiz, Rekorde.
 // Bearbeiten: Werte korrigieren, Saetze hinzufuegen/loeschen, Satzart wechseln, Uebungen
 // hinzufuegen/entfernen, Name und Notiz. Loeschen mit Bestaetigung. Beide Knoepfe stehen in der Kopfleiste,
-// davor „Teilen“ (Bild des Workouts, components/share-sheet.js).
+// davor „Teilen“ (Bild des Workouts, components/share-sheet.js). Ein freies Workout laesst sich als Vorlage speichern.
 // Statistiken und Rekorde werden immer live berechnet und passen sich danach automatisch an.
 
 import { $t } from '../lib/i18n.js';
@@ -10,6 +10,7 @@ import { topbar } from '../components/header.js';
 import { confirmSheet, actionSheet } from '../components/sheet.js';
 import { pickExercises } from '../components/exercise-picker.js';
 import { openShareSheet } from '../components/share-sheet.js';
+import { saveTemplateHTML, openSaveTemplate } from '../components/save-template.js';
 import { sessionVolume, sessionWorkSets, sessionDuration, sessionRecords, setLabel, isPlyo } from '../lib/stats.js';
 import { groupInfo, newSet, sessionItem, normalizeGroups, takeItem } from '../lib/workout.js';
 import { undoBar } from '../components/undo.js';
@@ -60,6 +61,7 @@ export function render(root, { id }) {
         <div class="card stat-mini"><div class="v">${sessionWorkSets(s)}</div><div class="l">${$t('Arbeitssätze')}</div></div>
         <div class="card stat-mini"><div class="v">${vol > 0 ? esc(fmtVolume(vol)) : '–'}</div><div class="l">${$t('Volumen')}</div></div>
       </div>
+      ${saveTemplateHTML(s)}
       ${recs.length ? `
         <h2 class="section-title">${$t('Rekorde')} <span class="count">${recEx.length}</span></h2>
         <div class="list">${recEx.map((exId) => {
@@ -253,6 +255,7 @@ export function render(root, { id }) {
   draw();
   const offs = [
     on(root, 'click', '[data-share]', () => openShareSheet(session())),
+    on(root, 'click', '[data-save-tpl]', () => openSaveTemplate(session())),
     on(root, 'click', '[data-edit]', startEdit),
     on(root, 'click', '[data-delete]', removeSession),
     on(root, 'click', '[data-cancel]', cancelEdit),

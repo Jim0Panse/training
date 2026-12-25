@@ -8,6 +8,7 @@
 import { $t } from '../lib/i18n.js';
 import { schedule, cuesOf } from '../lib/timer.js';
 import { play, say, hush, wakeSound } from '../lib/timer-sound.js';
+import { ringHTML, setRing } from './timer-ring.js';
 import { fmtStopwatch } from '../lib/format.js';
 import { el, esc } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
@@ -20,9 +21,8 @@ export function holdTimer({ name, sub = '', seconds, onEnd }) {
   const steps = schedule(cfg), cues = cuesOf(cfg, steps);
   const from = PREP * 1000, end = from + seconds * 1000;
   const wrap = el(`<div class="tm-run hold-run guide" data-phase="prep" role="dialog" aria-modal="true" aria-label="${esc(name)}">
-      <div class="tm-level" aria-hidden="true"></div>
       <div class="tm-top"><button class="icon-btn" type="button" data-cancel aria-label="${$t('Abbrechen')}">${icon('close')}</button><h1>${esc(name)}</h1><span></span></div>
-      <div class="tm-face"><div class="tm-phase"></div><div class="tm-digits num" role="timer"></div><div class="tm-next">${$t`Ziel ${`<span class="num">${fmtStopwatch(seconds * 1000)}</span>`}##Haltezeit`}</div></div>
+      <div class="tm-face"><div class="tm-phase"></div><div class="tm-dial">${ringHTML()}<div class="tm-digits num" role="timer"></div></div><div class="tm-next">${$t`Ziel ${`<span class="num">${fmtStopwatch(seconds * 1000)}</span>`}##Haltezeit`}</div></div>
       <div class="tm-foot">${esc(sub)}</div>
       <button class="tm-lap" type="button" data-stop>${$t`${icon('stop')}Jetzt beenden`}</button>
       <p class="sr-only" aria-live="assertive"></p>
@@ -67,7 +67,7 @@ export function holdTimer({ name, sub = '', seconds, onEnd }) {
     const ms = Math.ceil(left / 1000) * 1000;
     const text = ms < 60000 ? String(ms / 1000) : fmtStopwatch(ms);
     if (text !== big) { big = text; $('.tm-digits').textContent = text; $('.tm-digits').dataset.len = text.length; }
-    $('.tm-level').style.transform = `scaleY(${(left / (p === 'prep' ? from : end - from)).toFixed(4)})`;
+    setRing(wrap, left / (p === 'prep' ? from : end - from));
     wrap.classList.toggle('last', left <= 3000);
   }
   const onVisible = () => { if (document.visibilityState === 'visible') { wakeSound(); tick(); } };

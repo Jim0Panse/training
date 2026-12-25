@@ -41,6 +41,8 @@ const P = {
   clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   timer: '<circle cx="12" cy="13.5" r="7"/><path d="M12 13.5V10M9.8 3h4.4M12 3v3.5M18 7l1.3-1.3"/>',
   scale: '<rect x="3.8" y="3.8" width="16.4" height="16.4" rx="4.5"/><path d="M8.3 10a5 5 0 0 1 7.4 0M12 10.2l1.4-1.9"/>',
+  // Fitnessstudio: beladene Langhantel im Rack
+  gym: '<path d="M8 20.5v-17h8v17M1.8 10.5h20.4M4.4 6.8v7.4M19.6 6.8v7.4"/>',
   kettlebell: '<path d="M9.3 9.5V8.2a2.7 2.7 0 0 1 5.4 0v1.3"/><path d="M7.2 9.5h9.6a1.8 1.8 0 0 1 1.8 1.6l.9 7.1a1.6 1.6 0 0 1-1.6 1.8H6.1a1.6 1.6 0 0 1-1.6-1.8l.9-7.1a1.8 1.8 0 0 1 1.8-1.6z"/>',
   layers: '<path d="M12 4l8.5 4.5L12 13 3.5 8.5z"/><path d="M3.5 12.5L12 17l8.5-4.5M3.5 16.2L12 20.7l8.5-4.5"/>',
   list: '<path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.8" cy="6.5" r="1" fill="currentColor"/><circle cx="4.8" cy="12" r="1" fill="currentColor"/><circle cx="4.8" cy="17.5" r="1" fill="currentColor"/>',
@@ -108,5 +110,6 @@ const P = {
 /** Liefert ein Inline-SVG-Icon als HTML-String. */
 export function icon(name, cls = '') {
   const body = P[name] || P.info;
+  if (name.startsWith('sp_')) cls += ' fine'; // viele Linien: etwas duennerer Strich (app.css, .ic)
   return `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 }

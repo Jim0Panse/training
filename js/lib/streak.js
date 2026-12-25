@@ -1,4 +1,4 @@
-// Serie (Streak): wie viele Wochen in Folge der Wochenplan geschafft wurde.
+// Streak: wie viele Wochen in Folge der Wochenplan geschafft wurde.
 //
 // Eine Woche ist geschafft, wenn jedes Workout, das der Plan fuer sie vorsieht, gemacht wurde (an welchem Tag,
 // ist egal). Gerechnet wird mit dem heutigen Plan (lib/plan.js, plannedSlots), auch fuer vergangene Wochen;
@@ -6,8 +6,8 @@
 //
 // Pausen (Urlaub, krank) liegen in settings.streakPauses = [{ id, from, to, why: 'urlaub' | 'krank' | 'reise' }] mit
 // from/to als 'YYYY-MM-DD' (beide eingeschlossen). Geplante Workouts an Pausentagen fallen weg. Bleibt in
-// einer Woche nichts uebrig, zaehlt sie gar nicht: Die Serie waechst nicht, reisst aber auch nicht ab.
-// Die laufende Woche reisst die Serie nie, sie kann sie nur verlaengern.
+// einer Woche nichts uebrig, zaehlt sie gar nicht: Die Streak waechst nicht, reisst aber auch nicht ab.
+// Die laufende Woche reisst die Streak nie, sie kann sie nur verlaengern.
 
 import { $t } from './i18n.js';
 import * as db from '../db.js';
@@ -63,7 +63,7 @@ export function weekState(start, list = pauses(), sessions = db.doneSessions()) 
 }
 
 /**
- * Serie und diese Woche -> { on: Plan vorhanden, count, week: { target, done, ok, neutral }, pause: heutige Pause }
+ * Streak und diese Woche -> { on: Plan vorhanden, count, week: { target, done, ok, neutral }, pause: heutige Pause }
  * count zaehlt die geschaffte laufende Woche mit.
  */
 export function streak(now = new Date()) {
@@ -87,8 +87,8 @@ export function streak(now = new Date()) {
 export const pauseEnd = (p) => fromKey(p.to);
 
 /**
- * Verlauf fuer die Seite „Serie“ -> { weeks: [{ start, target, done, ok, neutral, current }] (die letzten n,
- * aelteste zuerst), best: laengste Serie bisher }
+ * Verlauf fuer die Seite „Streak“ -> { weeks: [{ start, target, done, ok, neutral, current }] (die letzten n,
+ * aelteste zuerst), best: laengste Streak bisher }
  */
 export function streakHistory(now = new Date(), n = 12) {
   const list = pauses();

@@ -86,6 +86,7 @@ function typedConfirm() {
 // ---------- Erklaertexte hinter ⓘ ----------
 // Offen bleibt, was man aufgeklappt hat, solange die App laeuft (die Seite zeichnet sich bei jeder Aenderung neu)
 const openInfo = new Set();
+let restOpen = false; // ebenso die Pausen-Stoppuhr
 /** Ueberschrift mit ⓘ rechts; key verbindet sie mit infoHTML() */
 const infoTitle = (title, key) => `<h2 class="section-title">${title}<button class="info-btn ${openInfo.has(key) ? 'on' : ''}" type="button" data-info="${key}"
     aria-expanded="${openInfo.has(key)}" aria-controls="info-${key}" aria-label="${$t`Erklärung zu ${title}`}">${icon('info')}</button></h2>`;
@@ -122,6 +123,10 @@ export function render(root) {
     quiet = false;
     if (restSec === v) restSec = null;
   }, 250);
+
+  const restNow = () => restSec ?? clamp(Number(db.state.settings.stopwatchIntervalSec) || 0, REST.min, REST.max);
+  const restSub = () => [REST.label(restNow()), db.state.settings.stopwatchAutoStart ? $t('Startet von selbst') : $t('Startet per Tipp')].join('\u2003');
+  const drawRestSub = () => { root.querySelector('[data-rest-sub]').textContent = restSub(); };
 
   const draw = () => {
     const st = db.state.settings;
@@ -173,15 +178,18 @@ export function render(root) {
 
       ${infoTitle($t('Pausen-Stoppuhr'), 'sw')}
       ${infoHTML('sw', `<div class="info-note">${icon('timer')}<span>${$t('Die Stoppuhr zählt die Pause hoch. Nach der gewählten Zeit ist der Rahmen um den Knopf voll und ein kurzes Startsignal ertönt. Pausierst du länger, beginnt er von vorn.')}</span></div>`)}
-      <div class="card set-card">
-        <div class="set-label">${$t('Pausenzeit')}</div>
-        ${timeSliderHTML(restSec ?? clamp(Number(st.stopwatchIntervalSec) || 0, REST.min, REST.max), REST)}
-        <div class="set-line">
-          <label class="grow" for="sw-auto"><span class="row-title">${$t('Automatisch starten')}</span><span class="row-sub">${$t('beim Abhaken eines Satzes, im Supersatz nach der ganzen Runde')}</span></label>
-          <label class="switch"><input type="checkbox" id="sw-auto" ${st.stopwatchAutoStart ? 'checked' : ''}><span></span></label>
-        </div>
-        <button class="btn btn-secondary mt-12" type="button" data-test-tone>${$t`${icon('volume')}Probe hören`}</button>
-        <p class="field-hint tone-hint">${icon('mute')}<span>${$t('Nichts zu hören? Schalte am iPhone den Stummmodus aus und stell es lauter.')}</span></p>
+      <div class="card rest-set">
+        <button class="bs-top rest-head" type="button" data-rest-fold aria-expanded="${restOpen}" aria-controls="rest-fold"><span class="icon-disc sm">${icon('timer')}</span>
+          <span class="grow"><span class="row-title">${$t('Pausenzeit')}</span><span class="row-sub" data-rest-sub>${restSub()}</span></span>${icon('chevronDown', 'chev')}</button>
+        <div class="info-fold ${restOpen ? 'open' : ''}" id="rest-fold" ${restOpen ? '' : 'inert'}><div class="info-fold-in"><div class="rest-in">
+          ${timeSliderHTML(restNow(), REST)}
+          <div class="set-line">
+            <label class="grow" for="sw-auto"><span class="row-title">${$t('Automatisch starten')}</span><span class="row-sub">${$t('beim Abhaken eines Satzes, im Supersatz nach der ganzen Runde')}</span></label>
+            <label class="switch"><input type="checkbox" id="sw-auto" ${st.stopwatchAutoStart ? 'checked' : ''}><span></span></label>
+          </div>
+          <button class="btn btn-secondary mt-12" type="button" data-test-tone>${$t`${icon('volume')}Probe hören`}</button>
+          <p class="field-hint tone-hint">${icon('mute')}<span>${$t('Nichts zu hören? Schalte am iPhone den Stummmodus aus und stell es lauter.')}</span></p>
+        </div></div></div>
       </div>
 
       <h2 class="section-title">${$t('Körpergewicht')}</h2>
@@ -292,9 +300,16 @@ export function render(root) {
     }),
     on(root, 'click', '[data-unit]', (e, b) => db.saveSettings({ unit: b.dataset.unit })),
     on(root, 'click', '[data-sex]', (e, b) => db.saveSettings({ sex: b.dataset.sex })),
-    bindTimeSlider(root, (v) => { restSec = v; saveRest(); }, REST),
+    bindTimeSlider(root, (v) => { restSec = v; drawRestSub(); saveRest(); }, REST),
     // Ohne Neuzeichnen, sonst waere der Schalter ausgetauscht, bevor sein Knopf drueben ist
-    on(root, 'change', '#sw-auto', async (e, inp) => { quiet = true; await db.saveSettings({ stopwatchAutoStart: inp.checked }); quiet = false; }),
+    on(root, 'change', '#sw-auto', async (e, inp) => { quiet = true; await db.saveSettings({ stopwatchAutoStart: inp.checked }); quiet = false; drawRestSub(); }),
+    on(root, 'click', '[data-rest-fold]', (e, b) => {
+      restOpen = !restOpen;
+      b.setAttribute('aria-expanded', restOpen);
+      const fold = root.querySelector('#rest-fold');
+      fold.classList.toggle('open', restOpen);
+      fold.inert = !restOpen;
+    }),
     on(root, 'change', '#bw-track', async (e, inp) => {
       const fold = root.querySelector('[data-bw-fold]');
       fold.classList.toggle('open', inp.checked);

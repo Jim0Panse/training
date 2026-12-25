@@ -15,9 +15,9 @@ import { pauseOn } from '../lib/streak.js';
 
 const SHOW_MS = 5200;
 const WISHES = {
-  krank: { pose: 'sit', wear: 'sick', title: $t('Gute Besserung!'), text: $t('Ruh dich aus. Deine Serie wartet so lange auf dich.') },
+  krank: { pose: 'sit', wear: 'sick', title: $t('Gute Besserung!'), text: $t('Ruh dich aus. Deine Streak wartet so lange auf dich.') },
   urlaub: { pose: 'sit', wear: 'summer', title: $t('Gute Erholung!'), text: $t('Genieß die freie Zeit. Mit Abhängen kenne ich mich aus.') },
-  reise: { pose: 'sit', wear: 'trip', title: $t('Viel Erfolg auf der Reise!'), text: $t('Komm gut an. Um deine Serie musst du dir keine Sorgen machen.') },
+  reise: { pose: 'sit', wear: 'trip', title: $t('Viel Erfolg auf der Reise!'), text: $t('Komm gut an. Um deine Streak musst du dir keine Sorgen machen.') },
 };
 let current = null;
 

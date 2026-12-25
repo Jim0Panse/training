@@ -32,7 +32,7 @@ function unlocked(s) {
     ['trophy', $t('Rekorde zählen ab jetzt'), $t('Jede Steigerung gegenüber heute bekommt einen Pokal.')],
   ];
   if (muscles) list.push(['body', $t('Deine Erholung läuft'), muscles === 1 ? $t('Ein Muskel erholt sich gerade. Die Figur auf Start zeigt dir, wann er wieder bereit ist.') : $t`${muscles} Muskeln erholen sich gerade. Die Figur auf Start zeigt dir, wann sie wieder bereit sind.`]);
-  list.push(['flame', $t('Deine Serie beginnt'), !st.on ? $t('Gib deinen Workouts im Wochenplan feste Tage, dann zählt sie deine geschafften Wochen.')
+  list.push(['flame', $t('Deine Streak beginnt'), !st.on ? $t('Gib deinen Workouts im Wochenplan feste Tage, dann zählt sie deine geschafften Wochen.')
     : st.week.ok ? $t('Du hast alle Workouts dieser Woche geschafft. Die Flamme brennt!')
       : left > 0 ? $t`Noch ${left} ${left === 1 ? $t('Workout##klein') : $t('Workouts##klein')} in dieser Woche, dann brennt die Flamme.`
         : $t('Schaffst du alle geplanten Workouts einer Woche, brennt die Flamme.')]);

@@ -1,6 +1,6 @@
 // Service Worker: haelt die komplette App offline verfuegbar (Cache zuerst).
 // WICHTIG: Bei jeder Aenderung an App-Dateien CACHE_VERSION erhoehen!
-const CACHE_VERSION = 'training-v88';
+const CACHE_VERSION = 'training-v89';
 
 const FILES = [
   './',
@@ -89,7 +89,9 @@ const FILES = [
   'js/components/sloth-talk.js',
   'js/components/sloth-wish.js',
   'js/components/sloth-motion.js',
+  'js/components/save-template.js',
   'js/components/seg.js',
+  'js/components/timer-ring.js',
   'js/components/switch.js',
   'js/components/press.js',
   'js/components/calendar.js',

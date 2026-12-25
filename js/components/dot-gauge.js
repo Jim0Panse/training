@@ -1,7 +1,7 @@
-// Test-Design „Glut“ (lib/skin.js): Kachel „Serie“ oben auf Start, nach Bild 1 und 5 der Designvorlagen.
-// In der Mitte die Serie (lib/streak.js): wie viele Wochen in Folge der Wochenplan geschafft wurde. Der Bogen
+// Kachel „Streak“ oben auf Start, nach Bild 1 und 5 der Designvorlagen.
+// In der Mitte die Streak (lib/streak.js): wie viele Wochen in Folge der Wochenplan geschafft wurde. Der Bogen
 // aus Punkten zeigt, wie weit diese Woche ist: Jedes Workout aus dem Plan fuellt ihn weiter, voll heisst die
-// Serie waechst. 28 Striche ueber 200 Grad, jeder aus 10 x 3 Punkten; gefuellte gluehen in der Hauptfarbe, in
+// Streak waechst. 28 Striche ueber 200 Grad, jeder aus 10 x 3 Punkten; gefuellte gluehen in der Hauptfarbe, in
 // der Mitte groesser und heller. Leere Punkte nehmen die Textfarbe (CSS).
 //
 // Darunter klappt der Wochenplan auf („Wochenplan anzeigen“): je Tag ein Punkt pro Einheit, Krafttraining in
@@ -98,7 +98,7 @@ export function weekDotsHTML(now = new Date()) {
     return `<li><button class="sw-d ${i === today ? 'today' : ''} ${i < today ? 'past' : ''} ${paused ? 'paused' : ''}" type="button" data-plan-day="${i}">
         <span class="sw-l" aria-hidden="true">${l}</span>
         <span class="sw-dots" aria-hidden="true">${dots}</span>
-        <span class="sr-only">${WEEKDAYS[i]}: ${esc(text)}${paused ? $t(', Pause##Serie') : ''}</span>
+        <span class="sr-only">${WEEKDAYS[i]}: ${esc(text)}${paused ? $t(', Pause##Streak') : ''}</span>
       </button></li>`;
   }).join('');
   return `<ul class="sw-week">${cells}</ul>
@@ -106,28 +106,28 @@ export function weekDotsHTML(now = new Date()) {
     <a class="sw-link" href="#/wochenplan" data-zoom="wochenplan">${$t('Wochenplan bearbeiten')}${icon('chevronRight')}</a>`;
 }
 
-/** Satz zum Stand der Woche (HTML), fuer Kachel und Seite „Serie“; st aus streak() */
+/** Satz zum Stand der Woche (HTML), fuer Kachel und Seite „Streak“; st aus streak() */
 export function streakHint(st) {
   const { week, count, pause } = st;
   if (!st.on) return $t('Gib deinen Workouts im Wochenplan feste Tage. Dann zählt hier, wie viele Wochen in Folge du ihn schaffst.');
-  if (pause) return `<strong>${$t`Pausiert bis ${esc(fmtDateShort(fromKey(pause.to)))}`}</strong> (${esc(PAUSE_WHY[pause.why] || $t('Pause##Serie'))}). ${$t('Deine Serie wartet so lange.')}`;
-  if (week.ok) return `<strong>${$t('Woche geschafft.')}</strong> ${$t`Deine Serie steht bei ${weeks(count)}.`}`;
-  if (week.neutral) return $t('Diese Woche ist pausiert. Deine Serie bleibt stehen.');
-  return `<strong>${$t`Noch ${workouts(week.target - week.done)}`}</strong>${$t` diese Woche, dann wächst deine Serie auf ${weeks(count + 1)}.`}`;
+  if (pause) return `<strong>${$t`Pausiert bis ${esc(fmtDateShort(fromKey(pause.to)))}`}</strong> (${esc(PAUSE_WHY[pause.why] || $t('Pause##Streak'))}). ${$t('Deine Streak wartet so lange.')}`;
+  if (week.ok) return `<strong>${$t('Woche geschafft.')}</strong> ${$t`Deine Streak steht bei ${weeks(count)}.`}`;
+  if (week.neutral) return $t('Diese Woche ist pausiert. Deine Streak bleibt stehen.');
+  return `<strong>${$t`Noch ${workouts(week.target - week.done)}`}</strong>${$t` diese Woche, dann wächst deine Streak auf ${weeks(count + 1)}.`}`;
 }
 
-/** Kachel „Serie“ fuer Start */
+/** Kachel „Streak“ fuer Start */
 export function streakCard(now = new Date()) {
   const st = streak(now);
   const { week, count, pause } = st;
   const open = planOpen();
   const frac = week.ok ? 1 : week.target ? week.done / week.target : 0;
-  // Laeuft die Woche noch oder ist sie geschafft, genuegt in der Kachel „x von y Workouts“; den Satz dazu zeigt nur die Seite „Serie“
+  // Laeuft die Woche noch oder ist sie geschafft, genuegt in der Kachel „x von y Workouts“; den Satz dazu zeigt nur die Seite „Streak“
   const hint = st.on && !pause && !week.neutral ? '' : streakHint(st);
-  const label = $t`Serie: ${weeks(count)} in Folge. Diese Woche ${week.done} von ${workouts(week.target)}.`;
+  const label = $t`Streak: ${weeks(count)} in Folge. Diese Woche ${week.done} von ${workouts(week.target)}.`;
   const f = Math.max(0, Math.min(N, Math.round(N * frac)));
   return `<section class="card dg-card ${open ? 'plan-open' : ''} ${pause ? 'is-paused' : ''}" data-week="${dateKey(startOfWeek(now))}" data-f="${f}" data-count="${count}">
-    <a class="stretch-link" href="#/serie" data-zoom="serie" aria-label="${$t`${esc(label)} Serie öffnen`}"></a>
+    <a class="stretch-link" href="#/serie" data-zoom="serie" aria-label="${$t`${esc(label)} Streak öffnen`}"></a>
     <span class="dg-wrap">${gaugeSVG(frac)}
       <span class="dg-num">${flameHTML(count, { paused: !!pause })}<span class="dg-of">${$t`${count === 1 ? $t('Woche##klein') : $t('Wochen##klein')} in Folge`}</span>${st.on ? `<span class="dg-prog">${$t`${week.done} von ${workouts(week.target)}`}</span>` : ''}</span>
     </span>
@@ -148,7 +148,7 @@ export function togglePlan(btn) {
   btn.firstChild.textContent = on ? $t('Wochenplan ausblenden') : $t('Wochenplan anzeigen');
 }
 
-// ---------- Flamme mit der Zahl der Serie ----------
+// ---------- Flamme mit der Zahl der Streak ----------
 // Aussen die Flamme im Verlauf der Hauptfarbe (oben heller), innen ein heller Kern wie bei einer Kerze, der
 // nach oben ausblendet. Die Zahl steht im Bauch des Kerns, in einem tiefen Ton der Hauptfarbe. Je mehr Stellen,
 // desto breiter der Kern und desto kleiner die Schrift, damit auch 10, 52 oder 104 Wochen gut sitzen. Pausiert: grau.
@@ -159,7 +159,7 @@ const FLAME_SIZE = { md: [66, [27, 22, 18]], lg: [124, [50, 42, 34]] };
 const CORE_X = [1, 1.2, 1.38];
 const W = [255, 255, 255], B = [0, 0, 0];
 
-/** Flamme mit Zahl; size 'md' (Kachel) oder 'lg' (Seite „Serie“) */
+/** Flamme mit Zahl; size 'md' (Kachel) oder 'lg' (Seite „Streak“) */
 export function flameHTML(count, { paused = false, size = 'md' } = {}) {
   const dark = isDark();
   const [w, fonts] = FLAME_SIZE[size];
@@ -180,8 +180,8 @@ export function flameHTML(count, { paused = false, size = 'md' } = {}) {
 }
 
 // ---------- Bewegung, wenn sich etwas getan hat ----------
-// Gemerkt wird, was die Kachel zuletzt gezeigt hat (Woche, gefuellte Striche, Serie). Ist seitdem ein Workout
-// dazugekommen, leuchten die neuen Striche nacheinander auf; ist die Serie gewachsen, lodert danach die Flamme
+// Gemerkt wird, was die Kachel zuletzt gezeigt hat (Woche, gefuellte Striche, Streak). Ist seitdem ein Workout
+// dazugekommen, leuchten die neuen Striche nacheinander auf; ist die Streak gewachsen, lodert danach die Flamme
 // auf (litFlame). Beim allerersten Mal und bei weniger Bewegung: nur merken.
 const SEEN_KEY = 'training-streak-seen';
 const STROKE_MS = 55, FILL_MS = 520;
@@ -227,7 +227,7 @@ export function playStreak(root) {
   }
 }
 
-// Serie gewachsen: Die Flamme duckt sich kurz, schiesst dann hell auf und setzt sich federnd; dahinter weitet
+// Streak gewachsen: Die Flamme duckt sich kurz, schiesst dann hell auf und setzt sich federnd; dahinter weitet
 // sich ein weicher Schein, ein paar Funken steigen auf. Auf dem Hoehepunkt rollt die neue Zahl von unten herein.
 const EMBERS = [[-26, -46, 0], [18, -58, 60], [-8, -70, 120], [30, -38, 40], [-34, -30, 170], [6, -52, 220], [24, -66, 260]];
 function litFlame(flame, num, end) {

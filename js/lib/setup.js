@@ -4,7 +4,7 @@
 // Nur eine neue Datenbank beginnt mit 'survey' (db.js, seed); bestehende Installationen haben das Feld nicht.
 // Dazu settings.goals (Ziele, Schluessel aus GOALS, das erste ist das Hauptziel), settings.level und settings.gear
 // (Erfahrung und Ausstattung), settings.minutes (gewuenschte Dauer eines Workouts), settings.weekGoal (Workouts pro
-// Woche; zaehlt fuer die Serie, solange kein Workout feste Tage hat, lib/streak.js) und settings.trackWeight (Kachel
+// Woche; zaehlt fuer die Streak, solange kein Workout feste Tage hat, lib/streak.js) und settings.trackWeight (Kachel
 // Koerpergewicht auf Start).
 //
 // Startplaene (data/plans.js): Beim ersten Start ersetzt applyStarter() den einfachen Plan aus dem Seed. Wer die
@@ -30,7 +30,7 @@ export const LEVELS = [
   { id: 'geuebt', name: $t('Ich trainiere schon länger'), sub: $t('Seit mindestens einem halben Jahr, die Grundübungen kenne ich'), icon: 'flame' },
 ];
 export const GEAR = [
-  { id: 'studio', name: $t('Fitnessstudio'), sub: $t('Maschinen, Kabelzüge und freie Gewichte'), icon: 'grid' },
+  { id: 'studio', name: $t('Fitnessstudio'), sub: $t('Maschinen, Kabelzüge und freie Gewichte'), icon: 'gym' },
   { id: 'kurzhanteln', name: $t('Nur Kurzhanteln'), sub: $t('Zum Beispiel zu Hause, auch ohne Bank'), icon: 'dumbbell' },
   { id: 'koerper', name: $t('Nur mein Körper'), sub: $t('Für den Rücken brauchst du eine Klimmzugstange'), icon: 'body' },
 ];

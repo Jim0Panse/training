@@ -80,7 +80,7 @@ export function openDayPlan(day, now = new Date()) {
     const rows = [...gym, ...units];
     s.body.innerHTML = `
       ${rows.length ? `<div class="list">${rows.join('')}</div>` : `<p class="dp-free">${weekGoal() ? $t('Kein Workout an diesem Tag.') : $t('Frei. Für diesen Tag steht nichts im Wochenplan.')}</p>`}
-      ${pause ? `<p class="field-hint mt-12">${$t`Pause bis ${fmtDateShort(fromKey(pause.to))}: Was hier steht, zählt nicht für deine Serie.`}</p>` : ''}
+      ${pause ? `<p class="field-hint mt-12">${$t`Pause bis ${fmtDateShort(fromKey(pause.to))}: Was hier steht, zählt nicht für deine Streak.`}</p>` : ''}
       <button class="btn btn-secondary mt-16" type="button" data-edit>${$t`${icon('pencil')}Tag bearbeiten`}</button>`;
   };
   const off = db.subscribe(draw);

@@ -180,6 +180,35 @@ export function lastSessionOfTemplate(templateId) {
   return null;
 }
 
+// ---------- Freies Workout als Vorlage ----------
+/** Beendetes Workout ohne Vorlage (frei gestartet oder die Vorlage gibt es nicht mehr) */
+export const isFree = (s) => s.status === 'done' && s.items.length > 0 && !(s.templateId && db.template(s.templateId));
+
+/** Vorlage aus einem beendeten Workout: seine Uebungen mit der Zahl der Arbeitssaetze und der Spanne der geschafften Wdh. */
+export function templateFromSession(s, name) {
+  // Mitten in den Saetzen getauscht (splitFrom): Es zaehlt die angefangene Uebung, mit den Saetzen von beiden
+  const base = (it) => (it.splitFrom && s.items.find((x) => x.id === it.splitFrom)) || it;
+  const work = (it) => it.sets.filter((x) => x.type !== 'warmup');
+  const items = s.items.filter((it) => db.exercise(it.exerciseId) && base(it) === it).map((it) => {
+    const t = it.target || {};
+    const all = (f) => work(it).map((x) => x[f]).filter((v) => v > 0);
+    const reps = all('reps'), secs = all('seconds');
+    const timed = db.exercise(it.exerciseId).tracking === 'zeit';
+    const count = s.items.filter((x) => base(x) === it).reduce((n, x) => n + work(x).length, 0);
+    return {
+      exerciseId: it.exerciseId, sets: Math.max(1, Math.min(20, count)),
+      repsMin: t.repsMin ?? (reps.length ? Math.min(...reps) : null), repsMax: t.repsMax ?? (reps.length ? Math.max(...reps) : null),
+      seconds: t.seconds ?? (timed && secs.length ? Math.max(...secs) : null),
+      supersetGroup: it.supersetGroup ?? null, note: it.note || '', startKg: null,
+      ...(it.sets.some((x) => x.type === 'warmup') ? {} : { warmup: false }), // ohne Aufwaermsatz trainiert, also auch kuenftig ohne
+    };
+  });
+  return {
+    id: uid(), name, builtIn: false, order: Math.max(-1, ...db.state.templates.map((x) => x.order ?? 0)) + 1,
+    note: '', cardNote: '', warmup: '', mobility: '', days: [], eventDays: [], items: normalizeGroups(items),
+  };
+}
+
 // ---------- Ober- / Unterkoerper ----------
 const LOWER = new Set(['quadrizeps', 'beinbeuger', 'adduktoren', 'waden', 'gesaess']);
 const UPPER = new Set(['brust', 'schulter_vorne', 'schulter_seite', 'schulter_hinten', 'bizeps', 'trizeps', 'unterarme', 'trapez', 'latissimus']);

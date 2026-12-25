@@ -5,7 +5,7 @@
 // Antworten sammelt `a`; gespeichert wird erst am Ende (apply), und nur, was man beantwortet hat (touched).
 // Uebersprungene Fragen lassen alles, wie es ist. Sofort gelten nur Einheit, Modus und Hauptfarbe, weil man
 // sie gleich sehen soll. Auf der ersten Seite laesst sich statt der Umfrage ein Backup einspielen.
-// Die Wochentage duerfen offen bleiben (a.fixed): Dann zaehlt fuer die Serie nur, wie oft man trainieren will
+// Die Wochentage duerfen offen bleiben (a.fixed): Dann zaehlt fuer die Streak nur, wie oft man trainieren will
 // (settings.weekGoal), und der Startplan bekommt keine festen Tage.
 //
 // Aus Ziel, Erfahrung, Ausstattung, Tagen und Dauer entsteht der Startplan (data/plans.js), oft mit mehreren
@@ -131,7 +131,7 @@ export function render(root) {
       sum: null,
     },
     {
-      id: 'days', title: $t('Wie oft willst du pro Woche trainieren?'), sub: $t('Schaffst du alle Workouts einer Woche, wächst deine Serie. Nimm lieber etwas weniger, das du sicher schaffst.'),
+      id: 'days', title: $t('Wie oft willst du pro Woche trainieren?'), sub: $t('Schaffst du alle Workouts einer Woche, wächst deine Streak. Nimm lieber etwas weniger, das du sicher schaffst.'),
       html: () => {
         const slots = fresh || !a.fixed ? [] : distribute(a.days); // beim ersten Start zeigt die uebernaechste Seite den ganzen Plan
         return `<div class="ob-nums" role="radiogroup" aria-label="${$t('Workouts pro Woche')}">${[1, 2, 3, 4, 5, 6].map((n) => `<button class="chip ${a.count === n ? 'on' : ''}" type="button" data-num="${n}" role="radio" aria-checked="${a.count === n}" aria-label="${$t`${n}-mal pro Woche`}">${n}×</button>`).join('')}</div>
@@ -140,7 +140,7 @@ export function render(root) {
           ${a.fixed ? `<div class="day-chips mt-12">${WEEKDAYS_SHORT.map((l, i) => `<button class="chip ${a.days.includes(i) ? 'on' : ''}" type="button" data-day="${i}" aria-pressed="${a.days.includes(i)}" aria-label="${WEEKDAYS[i]}">${l}</button>`).join('')}</div>` : ''}
           ${slots.length ? `<div class="list mt-12">${slots.map((s) => `<div class="row ob-plan"><span class="ob-day">${WEEKDAYS_SHORT[s.day]}</span><span class="grow row-title">${esc(slotName(s.ts))}</span>${s.ts.length > 1 ? '<span class="row-value">' + $t('im Wechsel') + '</span>' : ''}</div>`).join('')}</div>` : ''}
           ${a.level === 'neu' && a.count > 4 ? `<div class="info-note mt-12">${icon('info')}<span>${$t('Für den Anfang reichen zwei bis vier Workouts pro Woche.')}</span></div>` : ''}
-          <p class="field-hint set-hint">${!a.fixed ? (oldDays.length && !fresh ? $t('Deine Workouts verlieren dann ihre festen Tage. Für deine Serie zählt nur noch, wie oft du trainierst.') : $t('Kein Problem: Trainier, wann es passt. Feste Tage kannst du später im Wochenplan eintragen.'))
+          <p class="field-hint set-hint">${!a.fixed ? (oldDays.length && !fresh ? $t('Deine Workouts verlieren dann ihre festen Tage. Für deine Streak zählt nur noch, wie oft du trainierst.') : $t('Kein Problem: Trainier, wann es passt. Feste Tage kannst du später im Wochenplan eintragen.'))
             : !fresh && oldDays.length ? $t('Änderst du hier etwas, verteile ich deinen Wochenplan neu.') : $t('Den Plan kannst du jederzeit im Wochenplan ändern.')}</p>`;
       },
       ok: () => (a.fixed ? a.days.length > 0 : a.count > 0),

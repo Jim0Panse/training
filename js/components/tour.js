@@ -9,11 +9,10 @@
 // mittendrin geschlossen, beginnt er beim naechsten Start von vorn (settings.onboarding = 'tour', app.js).
 //
 // Neuer Halt: Eintrag in STOPS. page: Hash der Seite, at: Selektor der Stelle (ohne: Karte in der Mitte),
-// also: weitere Stellen, die mit hell werden (nur, wenn die erste dazugehoert),
 // fixed: die Stelle haengt am Bildschirm und wird nicht hingescrollt, when: nur dann zeigen.
-// low: Karte unten, hell ist alles von der Stelle bis zur Karte.
+// low: Karte unten, hell ist alles von der Stelle bis zur Karte. plain: ohne farbigen Rahmen um die Stelle.
 // Zum Mitmachen: task ist die Aufgabe, dazu eins oder mehrere von
-//   tap: ein Tipp auf diese Stelle fuehrt zum naechsten Halt (die App selbst bekommt den Tipp nicht)
+//   tap: ein Tipp auf diese Stelle fuehrt zum naechsten Halt (die App selbst bekommt davon nichts, auch kein Druecken)
 //   use: diese Stelle laesst sich wirklich bedienen
 //   live(ctx): bei der Ankunft; ruft ctx.done(Lob), wenn die Aufgabe geschafft ist, und gibt das Aufraeumen zurueck
 
@@ -25,19 +24,15 @@ import { setupState, setSetupState, tracksWeight } from '../lib/setup.js';
 import { sport } from '../lib/sport.js';
 import { streak } from '../lib/streak.js';
 import { getBodyMode, setBodyMode } from './body-card.js';
-import { stopwatchBar } from './stopwatch.js';
-import { exerciseFigure } from './exercise-figure.js';
-import { wu, fmtKg, parseW, parseNum, stepKg, weightUnit, LB_KG } from '../lib/format.js';
+import { wu, fmtKg, parseNum, weightUnit, LB_KG } from '../lib/format.js';
 import { el, esc, on, flash } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate, currentHash } from '../router.js';
 
-const FIGURE = 'bankdruecken-lh'; // Uebung, deren 3D-Animation gezeigt wird, wenn man selbst keine antippt
-let figure = FIGURE;
+const FIGURE = 'bankdruecken-lh'; // Uebung, deren 3D-Animation gezeigt wird
 
 // ---------- Uebungssaetze: sehen aus und reagieren wie im Workout (active-workout.js), speichern aber nichts ----------
 const LAST = { get kg() { return weightUnit() === 'lb' ? 135 * LB_KG : 60; }, reps: 8 };
-const more = () => fmtKg(LAST.kg + stepKg());
 const setRow = (n) => `<div class="set-row${n === 1 ? ' next' : ''}" data-n="${n}"><div class="set-main">
     <span class="set-no">${n}</span><span class="set-prev">${fmtKg(LAST.kg)} × ${LAST.reps}</span>
     <input class="set-in" data-f="kg" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="${fmtKg(LAST.kg)}" aria-label="${$t`${wu()}, Satz ${n}`}">
@@ -47,49 +42,29 @@ const setRow = (n) => `<div class="set-row${n === 1 ? ' next' : ''}" data-n="${n
 const setsHTML = () => `<div class="tour-sets">
     <div class="set-head"><span>${$t('Satz##Spalte')}</span><span>${$t('Vorher')}</span><span>${wu()}</span><span>${$t('Wdh.##Spalte')}</span><span></span></div>
     <div class="sets">${setRow(1)}${setRow(2)}</div>
-    <div class="sw-host"></div>
   </div>`;
 
+/** Nur abhaken: Ein Haken genuegt, mehr gibt es hier nicht zu tun */
 function trySets({ box, task, done }) {
-  const rest = { stopwatch: null }; // die Pause gehoert zu keinem Workout
-  const bar = stopwatchBar(box.querySelector('.sw-host'), { session: rest, save: () => {} });
   const rows = [...box.querySelectorAll('.set-row')];
-  const input = (row, f) => row.querySelector(`[data-f="${f}"]`);
   const isDone = (row) => row.classList.contains('done');
-  /** Mehr Gewicht oder bei gleichem Gewicht mehr Wiederholungen als beim letzten Mal */
-  const better = (row) => {
-    const kg = parseW(input(row, 'kg').value), reps = parseNum(input(row, 'reps').value);
-    return kg > LAST.kg + 0.05 || (Math.abs(kg - LAST.kg) <= 0.05 && reps > LAST.reps);
-  };
-  const update = () => {
+  const off = on(box, 'click', '[data-check]', (e, b) => {
+    const row = b.closest('.set-row');
+    const now = !isDone(row);
+    if (now) { // leere Felder uebernehmen die Werte vom letzten Mal, wie im Workout
+      row.querySelectorAll('.set-in').forEach((n) => { if (!n.value.trim() || parseNum(n.value) == null) n.value = n.placeholder; });
+      if (document.activeElement && box.contains(document.activeElement)) document.activeElement.blur();
+    }
+    row.classList.toggle('done', now);
+    row.classList.toggle('just-done', now);
+    b.setAttribute('aria-pressed', String(now));
     const open = rows.find((r) => !isDone(r));
-    rows.forEach((r) => {
-      r.classList.toggle('next', r === open);
-      r.classList.toggle('pr', isDone(r) && better(r));
-    });
-    if (!open) {
-      done(rows.some((r) => r.classList.contains('pr')) ? $t('Rekord! Der Pokal zeigt dir, dass du besser warst als je zuvor. Unten läuft schon deine Pause.') : $t('Beide Sätze sind geschafft. Unten läuft schon deine Pause.'));
-    } else if (open === rows[1]) task($t`Stark! Jetzt schaffst du mehr: Trag ${more()} ${wu()} ein und hak den Satz ab.`);
+    rows.forEach((r) => r.classList.toggle('next', r === open));
+    if (rows.some(isDone)) done($t('Geschafft! So hakst du jeden Satz ab.'));
     else task($t('Tippe beim ersten Satz auf den Haken.'));
-  };
-  const offs = [
-    on(box, 'click', '[data-check]', (e, b) => {
-      const row = b.closest('.set-row');
-      const now = !isDone(row);
-      if (now) { // leere Felder uebernehmen die Werte vom letzten Mal, wie im Workout
-        ['kg', 'reps'].forEach((f) => { const n = input(row, f); if (!n.value.trim() || parseNum(n.value) == null) n.value = n.placeholder; });
-        if (document.activeElement && box.contains(document.activeElement)) document.activeElement.blur();
-        bar.restart();
-      }
-      row.classList.toggle('done', now);
-      row.classList.toggle('just-done', now);
-      b.setAttribute('aria-pressed', String(now));
-      update();
-    }),
-    on(box, 'input', '.set-in', (e, n) => { if (isDone(n.closest('.set-row'))) update(); }),
-    on(box, 'keydown', '.set-in', (e, n) => { if (e.key === 'Enter') n.blur(); }),
-  ];
-  return () => { offs.forEach((f) => f()); bar.destroy(); };
+  });
+  const offKey = on(box, 'keydown', '.set-in', (e, n) => { if (e.key === 'Enter') n.blur(); });
+  return () => { off(); offKey(); };
 }
 
 /** Umschalter auf der Muskelkarte: einmal zur anderen Ansicht wechseln. Danach steht wieder die alte da. */
@@ -101,17 +76,6 @@ function tryBody({ target, done }) {
   });
   target?.addEventListener('click', onClick);
   return () => { target?.removeEventListener('click', onClick); setBodyMode(before); };
-}
-
-/** Uebungsliste: Beim Weitergehen die Suche leeren, damit spaeter wieder alle Uebungen dastehen */
-function trySearch({ target }) {
-  figure = FIGURE;
-  const input = target?.querySelector('input');
-  return () => {
-    if (!input || !input.value) return;
-    input.value = '';
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-  };
 }
 
 /** 3D-Figur: einmal ein Stueck gedreht */
@@ -127,28 +91,27 @@ function tryTurn({ target, done }) {
 }
 
 const STOPS = [
-  { page: '#/start', title: $t('Komm mit, ich zeig dir alles'), text: $t('Der Rundgang dauert etwa drei Minuten. Manches probierst du gleich selbst aus.') },
-  { page: '#/start', at: '[data-tile="goal"] .dg-card', title: $t('Deine Serie'),
+  { page: '#/start', title: $t('Komm mit, ich zeig dir alles'), text: $t('Der Rundgang dauert etwa eine Minute.') },
+  { page: '#/start', at: '[data-tile="goal"] .dg-card', title: $t('Deine Streak'),
     text: () => (streak().on ? $t('Jedes geplante Workout füllt den Bogen. Ist er am Sonntag voll, wächst die Flamme um eine Woche.') : $t('Gib deinen Workouts im Wochenplan feste Tage. Dann zählt die Flamme, wie viele Wochen in Folge du ihn schaffst.')) },
-  { page: '#/start', at: '[data-tile="bw"], [data-tile="week"]', also: '.home-tile.half', title: $t('Die Woche auf einen Blick'),
-    text: () => (tracksWeight() ? $t('Hier trägst du dein Körpergewicht ein und siehst, was du diese Woche geschafft hast. Hältst du eine Kachel gedrückt, kannst du sie verschieben.') : $t('Hier steht, wie viele Workouts du diese Woche geschafft und wie viel du bewegt hast. Hältst du eine Kachel gedrückt, kannst du sie verschieben.')) },
+  { page: '#/start', at: '[data-tile="bw"]', when: tracksWeight, title: $t('Dein Körpergewicht'),
+    text: $t('Hier trägst du dein Gewicht ein. Hältst du eine Kachel gedrückt, kannst du sie verschieben.') },
+  { page: '#/start', at: '[data-tile="week"]', when: () => !tracksWeight(), title: $t('Deine Kacheln'),
+    text: $t('Hältst du eine Kachel gedrückt, kannst du sie verschieben.') },
   { page: '#/start', at: '.sport-card', when: () => !!sport(), title: () => sport().name,
     text: $t('Hier hältst du dein Training mit einem Tipp fest. Es zählt dann bei der Erholung deiner Muskeln mit.') },
   { page: '#/start', at: '#body-card', title: $t('Deine Muskeln'), text: $t('„Woche“ zeigt, was du trainiert hast. „Erholung“ zeigt, was wieder bereit ist.'),
     task: () => $t`Tippe oben auf „${otherMode()}“.`, use: '#body-card [data-bodymode]', live: tryBody },
   { page: '#/start', at: '.tab-play', fixed: true, title: $t('Hier startet jedes Workout'), text: $t('Mit diesem Knopf geht es los, egal in welchem Menü du gerade bist. Hältst du ihn gedrückt, startet das heutige Workout sofort.'),
     task: $t('Tippe auf den Knopf.'), tap: '.tab-play' },
-  { page: '#/workout-auswahl', at: '.tpl-pick', title: $t('Such dir ein Workout aus'), text: $t('Über die drei Punkte passt du es an, mit dem Plus oben baust du ein eigenes.'),
-    task: $t('Tippe auf die Karte. Wir üben nur, gespeichert wird nichts.'), tap: '.tpl-pick' },
-  { page: '#/workout-auswahl', title: $t('So läuft ein Workout'), html: setsHTML, text: $t('Grau stehen dein Gewicht vom letzten Mal und die Wiederholungen, die du schaffen willst. Lässt du ein Feld leer, gelten sie.'),
+  { page: '#/workout-auswahl', at: '.tpl-pick', title: $t('Such dir ein Workout aus'), text: $t('Hier wählst du aus, was du heute trainierst.') },
+  { page: '#/workout-auswahl', title: $t('So läuft ein Workout'), html: setsHTML, text: $t('Hast du einen Satz geschafft, hakst du ihn ab. Grau steht, was du beim letzten Mal geschafft hast.'),
     task: $t('Tippe beim ersten Satz auf den Haken.'), live: trySets },
-  { page: '#/wochenplan', at: '.plan-week', title: $t('Dein Wochenplan'), text: $t('Tippe auf einen Tag, um Workouts hinzuzufügen oder zu verschieben. Du kommst über die Serie auf Start hierher.') },
-  { page: '#/verlauf', at: '#cal', title: $t('Verlauf'), text: $t('Jedes Workout landet hier im Kalender und darunter in der Liste. Du kannst es öffnen, nachbessern und als Bild teilen.') },
+  { page: '#/wochenplan', at: '.plan-week', title: $t('Dein Wochenplan'), text: $t('Tippe auf einen Tag, um Workouts hinzuzufügen oder zu verschieben. Du kommst über deine Streak auf Start hierher.') },
+  { page: '#/verlauf', at: '#cal', title: $t('Verlauf'), text: $t('Jedes Workout landet hier im Kalender und darunter in der Liste.') },
   { page: '#/statistik', at: '#view .grid-2', title: $t('Statistik'), text: $t('Sieh nach, wie du dich über Wochen und Monate steigerst. Weiter unten zeigt die Muskelbalance, welche Muskeln zu kurz kommen.') },
-  { page: '#/uebungen', at: '.search', title: $t('Alle Übungen'), text: () => $t`${db.state.exercises.length} Übungen warten hier. Fehlt eine, legst du sie mit dem Plus an.`, low: true,
-    task: $t('Such eine Übung, zum Beispiel „Bank“, und tippe sie an.'), use: '.search', tap: '#ex-list a[href^="#/uebung/"]', live: trySearch,
-    tapped: (a) => { const id = decodeURIComponent(a.getAttribute('href').split('/')[2]); if (exerciseFigure(id)) figure = id; } },
-  { page: () => `#/uebung/${figure}`, at: '.exfig-stage', when: () => !!db.exercise(FIGURE), title: $t('So geht die Übung'), text: $t('Die Figur macht dir jede Übung vor, mit Atmung und Tipps.'),
+  { page: '#/uebungen', at: '.search', title: $t('Alle Übungen'), text: () => $t`${db.state.exercises.length} Übungen warten hier. Fehlt eine, legst du sie mit dem Plus an.`, low: true, plain: true },
+  { page: `#/uebung/${FIGURE}`, at: '.exfig-stage', when: () => !!db.exercise(FIGURE), title: $t('So geht die Übung'), text: $t('Die Figur macht dir jede Übung vor, mit Atmung und Tipps.'),
     task: $t('Dreh die Figur mit dem Finger.'), use: '.exfig-stage canvas', live: tryTurn },
   { page: '#/einstellungen', at: '[data-export]', title: $t('Sichere deine Daten'), text: $t('Alles liegt nur auf diesem Gerät. Exportiere hier ab und zu ein Backup. Auch Farben, Hauptsport und Einheit änderst du in den Einstellungen.') },
   { page: '#/start', last: true, title: $t('Jetzt bist du dran'), text: $t('Mehr musst du nicht wissen. Tippst du mich irgendwo an, habe ich immer einen Spruch für dich.') },
@@ -192,16 +155,6 @@ export function startTour() {
   const safe = (name) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
   const topEdge = () => (document.querySelector('.statusbar-scrim')?.offsetHeight || 0) + 10;
 
-  /** Lage der hellen Stelle, mit also: alle zusammen */
-  function spot() {
-    const r = target.getBoundingClientRect();
-    const all = stop?.also ? [...document.querySelectorAll(stop.also)] : [];
-    if (!all.includes(target)) return r;
-    const b = all.map((n) => n.getBoundingClientRect());
-    const left = Math.min(...b.map((x) => x.left)), top = Math.min(...b.map((x) => x.top)), right = Math.max(...b.map((x) => x.right)), bottom = Math.max(...b.map((x) => x.bottom));
-    return { left, top, right, bottom, width: right - left, height: bottom - top };
-  }
-
   function place(force = false) {
     const vh = window.innerHeight, vw = document.documentElement.clientWidth;
     const h = card.offsetHeight;
@@ -210,7 +163,7 @@ export function startTour() {
     const keys = vv && vh - vv.height > 120 ? vv : null;
     const bottom = keys ? keys.offsetTop + keys.height - 10 : vh - 14 - safe('--safe-bottom');
     const head = topEdge() + (keys ? keys.offsetTop : 0);
-    const r = target && target.isConnected ? spot() : null;
+    const r = target && target.isConnected ? target.getBoundingClientRect() : null;
     const now = `${vh}|${vw}|${h}|${Math.round(bottom)}|${Math.round(head)}|${r ? [r.left, r.top, r.width, r.height].map(Math.round).join() : ''}`;
     if (!force && now === key) return;
     key = now;
@@ -280,6 +233,7 @@ export function startTour() {
     const startLabel = hadWorkouts ? $t('Fertig') : $t('Erstes Workout starten');
     wrap.querySelector('.tour-sit').innerHTML = first || last ? sloth('lift', { quotes: 'motivate' }) : sloth('sit');
     wrap.classList.toggle('big', first || last);
+    wrap.classList.toggle('plain', !!stop.plain);
     inner.innerHTML = `
       <h2 id="tour-title" tabindex="-1">${esc(val(stop.title))}</h2>
       ${stop.html ? stop.html() : ''}
@@ -318,21 +272,21 @@ export function startTour() {
   }
 
   // ---------- Bedienung ----------
-  /** Beim Mitmachen: Nur die gemeinte Stelle nimmt Tipps an, der Rest der App nicht */
+  /** Die App nimmt keine Tipps an, beim Mitmachen nur die gemeinte Stelle */
   function guard(e) {
-    if (!wrap.classList.contains('live')) return;
     const t = e.target instanceof Element ? e.target : null;
     if (t && wrap.contains(t)) return;
+    if (!wrap.classList.contains('live') && !behind.some((n) => n.contains(t))) return;
     const moving = wrap.classList.contains('moving');
     const hit = !moving && t && stop.tap ? t.closest(stop.tap) : null;
-    if (hit && e.type === 'click') {
-      e.preventDefault();
+    if (hit) {
+      // Auch das Druecken bleibt hier: Langes Halten oeffnete sonst das Menue des Workouts hinter dem Rundgang oder
+      // startete am Play-Knopf wirklich ein Workout. Kein preventDefault, sonst kaeme der Klick nicht.
       e.stopImmediatePropagation();
-      if (stop.tapped) stop.tapped(hit);
-      act('next');
+      if (e.type === 'click') { e.preventDefault(); act('next'); }
       return;
     }
-    if (hit || (!moving && t && stop.use && t.closest(stop.use))) return;
+    if (!moving && t && stop.use && t.closest(stop.use)) return;
     e.stopImmediatePropagation();
     if (e.cancelable) e.preventDefault();
   }
@@ -369,7 +323,7 @@ export function startTour() {
     if (document.querySelector('.sheet-wrap')) return;
     if (e.key === 'Escape') act('end');
     else if (e.target instanceof Element && e.target.closest('input')) return; // Tippen, nicht blaettern
-    else if (e.key === 'Enter' && stop.tap && !wrap.contains(e.target) && e.target.closest?.(stop.tap)) { stop.tapped?.(e.target.closest(stop.tap)); act('next'); }
+    else if (e.key === 'Enter' && stop.tap && !wrap.contains(e.target) && e.target.closest?.(stop.tap)) act('next');
     else if (e.key === 'ArrowRight' && !stops[i].last) act('next');
     else if (e.key === 'ArrowLeft') act('prev');
     else return;
