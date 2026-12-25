@@ -119,14 +119,31 @@ export function daysSinceBackup(now = new Date()) {
   return Math.floor((now - new Date(t)) / 864e5);
 }
 
-/** Soll die Erinnerung auf der Startseite erscheinen? */
+const FIRST = 5;  // so viele Workouts braucht es fuer die erste Erinnerung
+const EVERY = 30; // Tage bis zur naechsten
+
+/** Abgeschlossene Workouts, die in keiner Sicherung stecken */
+export function unsavedWorkouts() {
+  const t = db.state.settings.lastBackupAt;
+  return db.doneSessions().filter((s) => !t || new Date(s.endedAt || s.startedAt) > new Date(t)).length;
+}
+
+/**
+ * Soll die Erinnerung auf der Startseite erscheinen? Erst, wenn wirklich etwas verloren ginge: nach ein paar
+ * Workouts, spaeter alle 30 Tage, wenn seit der letzten Sicherung eins dazugekommen ist.
+ */
 export function backupDue(now = new Date()) {
-  if (!db.hasUserData()) return false;
   const snooze = db.state.settings.backupSnoozeUntil;
   if (snooze && new Date(snooze) > now) return false;
-  const days = daysSinceBackup(now);
-  // Gleich nach der Einrichtung gibt es nur das eine Gewicht aus der Umfrage: noch nicht mahnen
-  if (days == null && db.state.bodyweight.length < 2 && !db.state.sessions.some((s) => s.status === 'done')) return false;
-  return days == null || days >= 30;
+  const days = daysSinceBackup(now), n = unsavedWorkouts();
+  return days == null ? n >= FIRST : days >= EVERY && n > 0;
+}
+
+/** Der Grund dazu: „Deine 12 Workouts liegen nur auf diesem iPhone.“ */
+export function backupReason() {
+  const n = unsavedWorkouts();
+  const where = /iPhone/.test(navigator.userAgent) ? 'iPhone' : $t('Gerät##Sicherung');
+  if (!db.state.settings.lastBackupAt) return $t`Deine ${n} Workouts liegen nur auf diesem ${where}.`;
+  return n === 1 ? $t`Dein letztes Workout liegt nur auf diesem ${where}.` : $t`Deine letzten ${n} Workouts liegen nur auf diesem ${where}.`;
 }
 

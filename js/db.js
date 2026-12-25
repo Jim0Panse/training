@@ -56,6 +56,7 @@ export const DEFAULT_SETTINGS = {
   gear: null, // Ausstattung: 'studio' | 'kurzhanteln' | 'koerper'
   minutes: null, // gewuenschte Dauer eines Workouts: 45 | 60 | 75 | 90 | 120
   trackWeight: true,
+  homeOrder: null, // eigene Reihenfolge der Kacheln auf Start (views/home.js), null = ab Werk
   seedVersion: SEED_VERSION,
   createdAt: null,
 };

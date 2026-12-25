@@ -13,6 +13,7 @@ import { openShareSheet } from '../components/share-sheet.js';
 import { sessionVolume, sessionWorkSets, sessionDuration, sessionRecords, setLabel, isPlyo } from '../lib/stats.js';
 import { groupInfo, newSet, sessionItem, normalizeGroups, takeItem } from '../lib/workout.js';
 import { undoBar } from '../components/undo.js';
+import { dropSession } from './history.js';
 import { fmtDuration, fmtVolume, fmtDateFull, fmtTimeOf, fmtTimeSpan } from '../lib/format.js';
 import { on, esc, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
@@ -171,10 +172,8 @@ export function render(root, { id }) {
   }
   /** Das ganze Workout loeschen; die Leiste bleibt auch im Verlauf stehen */
   async function deleteWorkout() {
-    const old = session();
-    await db.deleteSession(id);
+    await dropSession(id);
     goBack('#/verlauf');
-    if (old) undoBar($t('Workout gelöscht'), () => db.putSession(old));
   }
 
   function startEdit() {

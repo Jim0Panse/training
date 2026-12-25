@@ -5,7 +5,12 @@
 // Zeile und Pille liegen immer nebeneinander, nie uebereinander: Die Kacheln sind aus Glas, sonst schiene Rot durch.
 // Alles bewegt ein einziger Ablauf je Bild (tick), auch das Zurueckfedern nimmt das Tempo des Fingers mit.
 //
+// Nach rechts wischen (nur mit onAlt) wechselt etwas um, z. B. die Satzart: Links waechst eine zweite Pille, die sagt,
+// was daraus wird. Erst nur das Symbol; weit genug gezogen springt sie auf, faerbt sich und nennt die neue Art.
+// Loslassen wechselt dann, die Zeile federt immer zurueck.
+//
 // Aufbau je Zeile: <div class="ROW sw-row">${delButton()}<div class="MAIN">…</div></div>; Karten zusaetzlich sw-card.
+// Mit onAlt dazu ${altHint(symbol, text)} neben delButton().
 
 import { $t } from './i18n.js';
 import { clamp } from './dom.js';
@@ -15,6 +20,8 @@ const SLOP = 8;       // ab so vielen px zur Seite ist es ein Wischen
 const SOFT = 0.55;    // so viel vom Fingerweg kommt jenseits der offenen Stellung noch an
 const ARM = 0.56;     // Fingerweg, ab dem Loslassen loescht (Anteil der Zeilenbreite)
 const BACK = 28;      // px: so weit zurueck, und es loescht doch nicht
+const ALT_ARM = 84;   // Fingerweg nach rechts, ab dem Loslassen umwechselt
+const LEFT_EDGE = 28; // px: links davon gehoert der Finger dem Zurueckwischen (router.js)
 const FLICK = 0.35;   // px/ms: schnelles Wischen oeffnet oder schliesst, egal wie weit
 const LAG_MS = 55;    // Ausgleich, wenn der Widerstand nachgibt
 const FOLD_MS = 240;
@@ -23,6 +30,9 @@ const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 /** Die rote Pille; steht vor dem Inhalt der Zeile */
 export const delButton = () => `<button class="sw-del" type="button" data-del tabindex="-1"><span class="sw-lab">${icon('trash')}<span>${$t('Löschen')}</span></span></button>`;
+
+/** Die Pille fuers Wischen nach rechts. Nur ein Hinweis: Denselben Wechsel gibt es immer auch im Menue */
+export const altHint = (sym, text) => `<span class="sw-del sw-alt" aria-hidden="true"><span class="sw-lab">${icon(sym)}<span>${text}</span></span></span>`;
 
 /** Element klappt auf Hoehe 0 zusammen (samt Abstand zum naechsten), danach fn */
 export function foldAway(el, fn, ms = FOLD_MS) {
@@ -48,25 +58,40 @@ export function foldAway(el, fn, ms = FOLD_MS) {
  * onDelete(row): gleich beim Loeschen gerufen; gibt die Funktion zurueck, die es nach der Bewegung ausfuehrt
  *   (bis dahin kann sich die Liste schon veraendert haben).
  * fold(row): was zusammenklappt, wenn es mehr ist als die Zeile (z. B. eine Gruppe samt Ueberschrift).
+ * onAlt(row): weit genug nach rechts gewischt; gibt die Funktion zurueck, die laeuft, sobald die Zeile wieder liegt.
  * -> { close(), forget(), destroy() }
  */
-export function swipeRows(root, { row: rowSel, main: mainSel, open = 104, gap = 6, inset = 6, onDelete, fold } = {}) {
+export function swipeRows(root, { row: rowSel, main: mainSel, open = 104, gap = 6, inset = 6, onDelete, fold, onAlt } = {}) {
   const states = new WeakMap();
-  const leaving = new Set(); // Zeilen, die gerade hinausfliegen
+  const leaving = new Set(); // Zeilen, die gerade hinausfliegen oder nach dem Umwechseln zurueckfedern
   let drag = null, openRow = null, swallow = false, tapClose = false;
 
   const stateOf = (r) => {
     let s = states.get(r);
     if (!s) {
-      s = { row: r, main: r.querySelector(mainSel), del: r.querySelector('.sw-del'), x: 0, v: 0, to: 0, lag: 0, arm: 0, armed: false, mode: '', raf: 0, t: 0 };
+      s = { row: r, main: r.querySelector(mainSel), del: r.querySelector('.sw-del:not(.sw-alt)'), alt: onAlt ? r.querySelector('.sw-alt') : null, side: 1, x: 0, v: 0, to: 0, lag: 0, arm: 0, armed: false, mode: '', raf: 0, t: 0 };
       s.lab = s.del.firstElementChild;
       states.set(r, s);
     }
     return s;
   };
 
-  // ---------- Zeichnen: x = Weg nach links (positiv) ----------
+  // ---------- Zeichnen: x = Weg nach links (positiv), beim Umwechseln nach rechts (negativ, side -1) ----------
+  function paintAlt(s) {
+    const x = Math.max(0, -s.x);
+    s.main.style.transform = x ? `translate3d(${x.toFixed(2)}px,0,0)` : '';
+    s.row.classList.toggle('sw-right', x > 0);
+    const w = Math.max(0, x - gap - inset);
+    s.alt.style.width = `${w.toFixed(2)}px`;
+    s.alt.classList.toggle('armed', s.armed);
+    // Symbol in der Mitte; springt die Pille auf, rueckt es zur Seite und der Text erscheint
+    const k = clamp((w - 22) / 24, 0, 1), lab = s.alt.firstElementChild;
+    lab.style.transform = `translate(${(w / 2 - 8.5 + (8.5 - s.altW / 2) * s.arm).toFixed(2)}px, -50%)`;
+    lab.style.opacity = k.toFixed(2);
+    lab.lastElementChild.style.opacity = s.arm.toFixed(2);
+  }
   function paint(s) {
+    if (s.side < 0) { paintAlt(s); return; }
     const x = Math.max(0, s.x);
     s.main.style.transform = x ? `translate3d(${(-x).toFixed(2)}px,0,0)` : '';
     s.row.classList.toggle('sw-on', x > 0);
@@ -113,6 +138,7 @@ export function swipeRows(root, { row: rowSel, main: mainSel, open = 104, gap = 
   function measure(s) {
     s.w = s.row.offsetWidth;
     s.half = s.lab.offsetWidth / 2;
+    if (s.alt) { s.altW = s.alt.firstElementChild.offsetWidth; s.altOpen = s.altW + 28 + gap + inset; }
   }
   function spring(s, to, { v = 0, k = 420, c = to ? 33 : 41 } = {}) {
     Object.assign(s, { to, v, k, c, lag: 0, mode: 'spring' });
@@ -121,6 +147,18 @@ export function swipeRows(root, { row: rowSel, main: mainSel, open = 104, gap = 
   }
 
   // ---------- Oeffnen, schliessen, loeschen ----------
+  /** Nach rechts losgelassen: zurueckfedern, dann umwechseln */
+  function change(s, v) {
+    const run = onAlt(s.row);
+    s.armed = false;
+    if (!run) { spring(s, 0, { v }); return; }
+    const commit = () => { if (leaving.delete(s)) { s.end = null; run(); } };
+    leaving.add(s);
+    s.commit = commit;
+    spring(s, 0, { v });
+    if (reduced.matches) { commit(); return; }
+    setTimeout(commit, 230); // die Zeile liegt dann fast; im Hintergrund laufen keine Bilder
+  }
   const shut = (r, v) => { r.classList.remove('open'); if (openRow === r) openRow = null; const s = stateOf(r); s.armed = false; if (s.x) spring(s, 0, { v }); };
   const close = () => { if (openRow) shut(openRow, 0); };
 
@@ -156,6 +194,7 @@ export function swipeRows(root, { row: rowSel, main: mainSel, open = 104, gap = 
   // ---------- Finger ----------
   /** Fingerweg -> Weg der Zeile */
   const pull = (s, d) => {
+    if (s.side < 0) return d >= 0 ? 0 : s.armed ? -(s.altOpen + (-d - ALT_ARM) * 0.25) : d;
     if (d <= 0) return 0;
     if (s.armed) return s.w - (s.w - Math.min(d, s.w)) * 0.35;
     return d <= open ? d : open + (d - open) * SOFT;
@@ -184,7 +223,8 @@ export function swipeRows(root, { row: rowSel, main: mainSel, open = 104, gap = 
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       if (Math.abs(dy) > SLOP && Math.abs(dy) >= Math.abs(dx)) { drag = null; return; }
       if (Math.abs(dx) < SLOP) return;
-      if (dx > 0 && !s.x) { drag = null; return; } // nach rechts gibt es nichts
+      if (dx > 0 && !s.x && (!s.alt || drag.x < LEFT_EDGE || leaving.has(s))) { drag = null; return; } // nach rechts gibt es nichts
+      if (!s.x) s.side = dx > 0 ? -1 : 1; // eine Zeile in Bewegung bleibt auf ihrer Seite
       drag.on = true;
       drag.x = e.clientX; // von hier an ohne Sprung
       drag.base = Math.min(s.x, open);
@@ -199,8 +239,8 @@ export function swipeRows(root, { row: rowSel, main: mainSel, open = 104, gap = 
       drag.t = performance.now();
     }
     const d = drag.base + drag.x - e.clientX;
-    const at = Math.max(open + 60, s.w * ARM);
-    const armed = d >= (s.armed ? at - BACK : at);
+    const at = s.side < 0 ? ALT_ARM : Math.max(open + 60, s.w * ARM);
+    const armed = (s.side < 0 ? -d : d) >= (s.armed ? at - (s.side < 0 ? BACK / 2 : BACK) : at);
     if (armed !== s.armed) {
       const was = pull(s, d);
       s.armed = armed;
@@ -224,6 +264,11 @@ export function swipeRows(root, { row: rowSel, main: mainSel, open = 104, gap = 
     swallow = true;
     setTimeout(() => { swallow = false; }, 60);
     const px = clamp(v, -3, 3) * 1000;
+    if (s.side < 0) {
+      if (s.armed && e.type !== 'pointercancel') change(s, px);
+      else { s.armed = false; spring(s, 0, { v: px }); }
+      return;
+    }
     if (e.type === 'pointercancel') { s.armed = false; if (r === openRow) spring(s, open); else shut(r, 0); return; }
     if (s.armed) { remove(r, px); return; }
     if (v > FLICK || (v > -FLICK && s.x > open / 2)) {
@@ -235,7 +280,7 @@ export function swipeRows(root, { row: rowSel, main: mainSel, open = 104, gap = 
   };
   // Nach einem Wisch keinen Klick ausloesen; der Tipp auf die Pille loescht
   const onClick = (e) => {
-    const b = e.target.closest('.sw-del');
+    const b = e.target.closest('.sw-del:not(.sw-alt)');
     const r = b && b.closest(rowSel);
     if (!swallow && !tapClose && !r) return;
     e.stopPropagation();

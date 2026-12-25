@@ -7,6 +7,7 @@ import { topbar } from '../components/header.js';
 import { applyTheme } from '../lib/theme.js';
 import { accent, setAccent, ACCENTS } from '../lib/skin.js';
 import { on, esc } from '../lib/dom.js';
+import { undoBar } from '../components/undo.js';
 import { icon } from '../lib/icons.js';
 
 export const THEMES = [['system', $t('System')], ['light', $t('Hell')], ['dark', $t('Dunkel')]];
@@ -28,7 +29,9 @@ export function render(root) {
       </div>
       <p class="field-hint set-hint">${$t('„System“ folgt der Einstellung des iPhones.')}</p>
 
-      ${accentHTML()}`;
+      ${accentHTML()}
+      <h2 class="section-title">${$t('Startseite')}</h2>
+      <div id="home-order">${orderHTML()}</div>`;
   };
 
   draw();
@@ -43,7 +46,13 @@ export function render(root) {
     on(root, 'click', '[data-accent]', (e, b) => { setAccent(b.dataset.accent); markAccent(root); }),
     on(root, 'input', '#accent-custom', (e, inp) => { setAccent(inp.value); markAccent(root); }),
     on(root, 'change', '#accent-custom', (e, inp) => { setAccent(inp.value); markAccent(root); }),
+    on(root, 'click', '[data-home-reset]', async () => {
+      const old = db.state.settings.homeOrder;
+      await db.saveSettings({ homeOrder: null });
+      undoBar($t('Startseite zurückgesetzt'), () => db.saveSettings({ homeOrder: old }));
+    }),
     db.subscribe(() => {
+      root.querySelector('#home-order').innerHTML = orderHTML();
       // Nur der Modus kann sich hier von aussen aendern; die Farbauswahl bleibt stehen
       const v = db.state.settings.theme;
       root.querySelectorAll('[data-theme-set]').forEach((b) => { const on = b.dataset.themeSet === v; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
@@ -51,6 +60,10 @@ export function render(root) {
   ];
   return () => offs.forEach((f) => f());
 }
+
+/** Startseite: wie man die Kacheln verschiebt, und zurueck zur Reihenfolge ab Werk */
+const orderHTML = () => `${db.state.settings.homeOrder ? `<div class="list"><button class="row add-row" type="button" data-home-reset>${icon('undo')}<span class="grow">${$t('Reihenfolge der Kacheln zurücksetzen')}</span></button></div>` : ''}
+  <p class="field-hint set-hint">${$t('Halte auf der Startseite eine Kachel gedrückt, um sie zu verschieben.')}</p>`;
 
 /** Hauptfarbe waehlen: Vorgaben als runde Felder, dazu eine freie Farbe */
 function accentHTML() {

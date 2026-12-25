@@ -5,11 +5,17 @@
 // naechsten Tab ein und oeffnet ihn. Wechselt der Tab, dehnt sich die Linse unterwegs wie ein Tropfen
 // (app.css, lens-stretch). Die Beruehrung auf dem aktiven Tab gehoert der Leiste: Das Zurueckwischen
 // vom Rand (router.js) beginnt dort nicht.
+//
+// Der Play-Knopf fuehrt mit einem Tipp zur Auswahl. Haelt man ihn gedrueckt (ein Ring laeuft um), startet sofort das
+// Workout, das laut Wochenplan heute dran ist; steht heute nichts an, geht es zur Auswahl.
 
 import { $t } from '../lib/i18n.js';
 import { icon } from '../lib/icons.js';
 import * as db from '../db.js';
-import { navigate } from '../router.js';
+import { navigate, zoomNext } from '../router.js';
+import { todayPlan } from '../lib/plan.js';
+import { startWorkout } from '../lib/workout.js';
+import { toast } from '../lib/dom.js';
 
 export const TABS = [
   { id: 'start', label: $t('Start##Tab'), href: '#/start', icon: 'grid' },
@@ -20,7 +26,50 @@ export const TABS = [
 
 const MIN_PRESS = 160; // so lange bleibt der Tab mindestens gross, auch bei einem schnellen Tipp
 const DRAG = 6;        // ab so vielen px zur Seite folgt die Linse dem Finger
+const HOLD_MS = 520;   // so lange haelt man den Play-Knopf bis zum Sofortstart
 const stretch = (v) => 12 * Math.tanh(v / 30); // ueber die Enden hinaus nur gebremst
+
+/** Play-Knopf gehalten: das heutige Workout, ein laufendes geht vor */
+function startToday() {
+  if (db.activeSession()) { navigate('#/workout'); return; }
+  const { open, items } = todayPlan();
+  zoomNext('workout-auswahl'); // die Seite geht aus dem Knopf auf
+  if (open) { startWorkout(open); return; }
+  navigate('#/workout-auswahl');
+  toast(items.length ? $t('Für heute ist schon alles erledigt') : $t('Heute steht kein Workout im Plan'));
+}
+
+function bindPlay(btn) {
+  let hold = null; // { pid, x, y, timer }
+  let until = 0;   // bis dahin loest das Loslassen nach dem Halten nichts mehr aus, auch nicht auf der neuen Seite
+  const cancel = () => { if (hold) clearTimeout(hold.timer); hold = null; btn.classList.remove('holding'); };
+  btn.addEventListener('pointerdown', (e) => {
+    until = 0;
+    if (e.button > 0 || !e.isPrimary || document.querySelector('.guide')) return; // im Rundgang wird nur getippt
+    hold = {
+      pid: e.pointerId, x: e.clientX, y: e.clientY,
+      timer: setTimeout(() => {
+        cancel();
+        until = Infinity;
+        try { if (navigator.vibrate) navigator.vibrate(12); } catch (err) { /* egal */ }
+        startToday();
+      }, HOLD_MS),
+    };
+    btn.classList.add('holding');
+  });
+  window.addEventListener('pointermove', (e) => { if (hold && e.pointerId === hold.pid && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 14) cancel(); });
+  const up = () => { cancel(); if (until) until = Date.now() + 400; };
+  window.addEventListener('pointerup', up);
+  window.addEventListener('pointercancel', up);
+  btn.addEventListener('touchend', (e) => { if (until && e.cancelable) e.preventDefault(); }, { passive: false });
+  document.addEventListener('click', (e) => {
+    if (!e.isTrusted || Date.now() > until) return;
+    until = 0;
+    e.preventDefault(); e.stopPropagation();
+  }, true);
+  btn.addEventListener('contextmenu', (e) => e.preventDefault());
+  btn.addEventListener('dragstart', (e) => e.preventDefault());
+}
 
 export function renderTabbar(nav) {
   nav.style.setProperty('--tab-n', TABS.length);
@@ -29,7 +78,8 @@ export function renderTabbar(nav) {
   // Test-Design „Glut“: runder Play-Knopf mittig am oberen Rand der Leiste, die dort rund ausgespart ist (CSS
   // blendet ihn sonst aus). Er liegt neben der Leiste, nicht in ihr: Sonst schnitte die Maske der Aussparung ihn
   // mit ab. Er fuehrt zur Auswahl, in der das heutige Workout oben steht; laeuft schon eines, direkt dorthin.
-  nav.insertAdjacentHTML('afterend', `<a class="tab-play" href="#/workout-auswahl" data-zoom="workout-auswahl" aria-label="${$t('Workout starten')}">${icon('play')}</a>`);
+  nav.insertAdjacentHTML('afterend', `<a class="tab-play" href="#/workout-auswahl" data-zoom="workout-auswahl" aria-label="${$t('Workout starten')}">${icon('play')}<svg class="tp-ring" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="34" pathLength="1"/></svg></a>`);
+  bindPlay(nav.nextElementSibling);
   nav.nextElementSibling.addEventListener('click', (e) => {
     if (!db.activeSession()) return;
     e.preventDefault(); e.stopPropagation();

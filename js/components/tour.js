@@ -9,6 +9,7 @@
 // mittendrin geschlossen, beginnt er beim naechsten Start von vorn (settings.onboarding = 'tour', app.js).
 //
 // Neuer Halt: Eintrag in STOPS. page: Hash der Seite, at: Selektor der Stelle (ohne: Karte in der Mitte),
+// also: weitere Stellen, die mit hell werden (nur, wenn die erste dazugehoert),
 // fixed: die Stelle haengt am Bildschirm und wird nicht hingescrollt, when: nur dann zeigen.
 // low: Karte unten, hell ist alles von der Stelle bis zur Karte.
 // Zum Mitmachen: task ist die Aufgabe, dazu eins oder mehrere von
@@ -127,19 +128,19 @@ function tryTurn({ target, done }) {
 
 const STOPS = [
   { page: '#/start', title: $t('Komm mit, ich zeig dir alles'), text: $t('Der Rundgang dauert etwa drei Minuten. Manches probierst du gleich selbst aus.') },
-  { page: '#/start', at: '#home-goal .dg-card', title: $t('Deine Serie'),
+  { page: '#/start', at: '[data-tile="goal"] .dg-card', title: $t('Deine Serie'),
     text: () => (streak().on ? $t('Jedes geplante Workout füllt den Bogen. Ist er am Sonntag voll, wächst die Flamme um eine Woche.') : $t('Gib deinen Workouts im Wochenplan feste Tage. Dann zählt die Flamme, wie viele Wochen in Folge du ihn schaffst.')) },
-  { page: '#/start', at: '#home-tiles', title: $t('Die Woche auf einen Blick'),
-    text: () => (tracksWeight() ? $t('Links trägst du dein Körpergewicht ein. Ein Tipp auf die Kachel zeigt Verlauf und Zielgewicht. Rechts steht, was du diese Woche geschafft hast.') : $t('Hier steht, wie viele Workouts du diese Woche geschafft und wie viel du bewegt hast.')) },
+  { page: '#/start', at: '[data-tile="bw"], [data-tile="week"]', also: '.home-tile.half', title: $t('Die Woche auf einen Blick'),
+    text: () => (tracksWeight() ? $t('Hier trägst du dein Körpergewicht ein und siehst, was du diese Woche geschafft hast. Hältst du eine Kachel gedrückt, kannst du sie verschieben.') : $t('Hier steht, wie viele Workouts du diese Woche geschafft und wie viel du bewegt hast. Hältst du eine Kachel gedrückt, kannst du sie verschieben.')) },
   { page: '#/start', at: '.sport-card', when: () => !!sport(), title: () => sport().name,
     text: $t('Hier hältst du dein Training mit einem Tipp fest. Es zählt dann bei der Erholung deiner Muskeln mit.') },
   { page: '#/start', at: '#body-card', title: $t('Deine Muskeln'), text: $t('„Woche“ zeigt, was du trainiert hast. „Erholung“ zeigt, was wieder bereit ist.'),
     task: () => $t`Tippe oben auf „${otherMode()}“.`, use: '#body-card [data-bodymode]', live: tryBody },
-  { page: '#/start', at: '.tab-play', fixed: true, title: $t('Hier startet jedes Workout'), text: $t('Mit diesem Knopf geht es los, egal in welchem Menü du gerade bist.'),
+  { page: '#/start', at: '.tab-play', fixed: true, title: $t('Hier startet jedes Workout'), text: $t('Mit diesem Knopf geht es los, egal in welchem Menü du gerade bist. Hältst du ihn gedrückt, startet das heutige Workout sofort.'),
     task: $t('Tippe auf den Knopf.'), tap: '.tab-play' },
   { page: '#/workout-auswahl', at: '.tpl-pick', title: $t('Such dir ein Workout aus'), text: $t('Über die drei Punkte passt du es an, mit dem Plus oben baust du ein eigenes.'),
     task: $t('Tippe auf die Karte. Wir üben nur, gespeichert wird nichts.'), tap: '.tpl-pick' },
-  { page: '#/workout-auswahl', title: $t('So läuft ein Workout'), html: setsHTML, text: $t('Grau stehen die Werte vom letzten Mal. Lässt du ein Feld leer, gelten sie wieder.'),
+  { page: '#/workout-auswahl', title: $t('So läuft ein Workout'), html: setsHTML, text: $t('Grau stehen dein Gewicht vom letzten Mal und die Wiederholungen, die du schaffen willst. Lässt du ein Feld leer, gelten sie.'),
     task: $t('Tippe beim ersten Satz auf den Haken.'), live: trySets },
   { page: '#/wochenplan', at: '.plan-week', title: $t('Dein Wochenplan'), text: $t('Tippe auf einen Tag, um Workouts hinzuzufügen oder zu verschieben. Du kommst über die Serie auf Start hierher.') },
   { page: '#/verlauf', at: '#cal', title: $t('Verlauf'), text: $t('Jedes Workout landet hier im Kalender und darunter in der Liste. Du kannst es öffnen, nachbessern und als Bild teilen.') },
@@ -191,6 +192,16 @@ export function startTour() {
   const safe = (name) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
   const topEdge = () => (document.querySelector('.statusbar-scrim')?.offsetHeight || 0) + 10;
 
+  /** Lage der hellen Stelle, mit also: alle zusammen */
+  function spot() {
+    const r = target.getBoundingClientRect();
+    const all = stop?.also ? [...document.querySelectorAll(stop.also)] : [];
+    if (!all.includes(target)) return r;
+    const b = all.map((n) => n.getBoundingClientRect());
+    const left = Math.min(...b.map((x) => x.left)), top = Math.min(...b.map((x) => x.top)), right = Math.max(...b.map((x) => x.right)), bottom = Math.max(...b.map((x) => x.bottom));
+    return { left, top, right, bottom, width: right - left, height: bottom - top };
+  }
+
   function place(force = false) {
     const vh = window.innerHeight, vw = document.documentElement.clientWidth;
     const h = card.offsetHeight;
@@ -199,7 +210,7 @@ export function startTour() {
     const keys = vv && vh - vv.height > 120 ? vv : null;
     const bottom = keys ? keys.offsetTop + keys.height - 10 : vh - 14 - safe('--safe-bottom');
     const head = topEdge() + (keys ? keys.offsetTop : 0);
-    const r = target && target.isConnected ? target.getBoundingClientRect() : null;
+    const r = target && target.isConnected ? spot() : null;
     const now = `${vh}|${vw}|${h}|${Math.round(bottom)}|${Math.round(head)}|${r ? [r.left, r.top, r.width, r.height].map(Math.round).join() : ''}`;
     if (!force && now === key) return;
     key = now;

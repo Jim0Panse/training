@@ -33,7 +33,7 @@ import { markFresh } from './summary.js';
 import { fmtClock, fmtKg, parseNum, numToInput, wu, wInput, parseW, stepKg, roundKg } from '../lib/format.js';
 import { remainingMinutes, totalMinutes } from '../lib/estimate.js';
 import { on, esc, debounce, toast } from '../lib/dom.js';
-import { swipeRows, delButton, foldAway } from '../lib/swipe.js';
+import { swipeRows, delButton, altHint, foldAway } from '../lib/swipe.js';
 import { rollTo } from '../lib/roll.js';
 import { holdSort, glide } from '../lib/hold-sort.js';
 import { icon } from '../lib/icons.js';
@@ -326,7 +326,7 @@ export function render(root, params, { isBack = false } = {}) {
         value="${esc(fieldText(fieldValue(set, f), f))}" placeholder="${esc(phv || colLabel(label))}" aria-label="${esc(colLabel(label))}">`;
     };
     return `<div class="set-row sw-row ${set.done ? 'done' : ''} ${warm ? 'warm' : ''} ${ctx.prs.has(set) ? 'pr' : ''} ${ctx.next === set ? 'next' : ''} ${ctx.final === set ? 'final' : ''}" ${ctx.next === set ? 'aria-current="step" ' : ''}data-item="${item.id}" data-idx="${idx}">
-      ${delButton()}
+      ${delButton()}${altHint(warm ? 'dumbbell' : 'flame', warm ? $t('Arbeitssatz') : $t('Aufwärmsatz'))}
       <div class="set-main">
         <button class="set-no" type="button" data-type aria-label="${$t('Satz-Optionen: Satzart wechseln oder löschen')}">${badge ? `<small>${badge}</small>` : ''}${no}</button>
         <span class="set-prev">${ctx.final === set ? finalTag() : ''}${esc(prevText(item, idx, ex))}</span>
@@ -914,6 +914,9 @@ export function render(root, params, { isBack = false } = {}) {
     const k = item.sets.indexOf(set);
     if (!v || k < 0) return;
     if (v === 'del') { removeSet(item, k); return; }
+    setType(set, v);
+  }
+  function setType(set, v) {
     set.type = v;
     swiper.forget();
     save();
@@ -1116,12 +1119,16 @@ export function render(root, params, { isBack = false } = {}) {
     } else save.flush();
   };
   document.addEventListener('visibilitychange', onVis);
-  // Satz nach links wischen -> „Löschen“
+  // Satz nach links wischen -> „Löschen“, nach rechts -> Aufwaermsatz oder wieder Arbeitssatz
   const swiper = swipeRows(root, {
     row: '.set-row', main: '.set-main', inset: 8,
     onDelete: (row) => {
       const item = itemById(row.dataset.item), set = item && item.sets[Number(row.dataset.idx)];
       return set ? () => dropSet(item, set) : null;
+    },
+    onAlt: (row) => {
+      const item = itemById(row.dataset.item), set = item && item.sets[Number(row.dataset.idx)];
+      return set ? () => { if (item.sets.includes(set)) setType(set, isWarm(set) ? 'work' : 'warmup'); } : null;
     },
   });
   root.addEventListener('focusin', onFocusIn);

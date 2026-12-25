@@ -7,6 +7,7 @@ import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { topbar } from '../components/header.js';
 import { flameHTML, streakHint, weekDotsHTML } from '../components/dot-gauge.js';
+import { openDayPlan } from '../components/plan-parts.js';
 import { openPauseSheet } from '../components/pause-sheet.js';
 import { undoBar } from '../components/undo.js';
 import { streak, streakHistory, weekGoal, pauses, deletePause, PAUSE_WHY } from '../lib/streak.js';
@@ -78,6 +79,7 @@ export function render(root) {
   draw();
   const offs = [
     db.subscribe(draw),
+    on(root, 'click', '[data-plan-day]', (e, b) => openDayPlan(Number(b.dataset.planDay))),
     on(root, 'click', '[data-add]', () => openPauseSheet()),
     on(root, 'click', '[data-del]', async (e, b) => {
       const p = pauses().find((x) => x.id === b.dataset.del);

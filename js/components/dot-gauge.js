@@ -76,7 +76,8 @@ function gaugeSVG(frac) {
 const workouts = (n) => `${n} ${n === 1 ? $t('Workout##klein') : $t('Workouts##klein')}`;
 const weeks = (n) => `${n} ${n === 1 ? $t('Woche##klein') : $t('Wochen##klein')}`;
 
-/** Wochenplan als Punkte: je Tag ein Punkt pro Einheit */
+/** Wochenplan als Punkte: je Tag ein Punkt pro Einheit. Ein Tipp auf den Tag (data-plan-day) zeigt, was dort steht:
+ *  Die Ansicht oeffnet dafuer openDayPlan() aus plan-parts.js */
 export function weekDotsHTML(now = new Date()) {
   const sp = sport();
   const wp = weekPlan(now, now);
@@ -94,11 +95,11 @@ export function weekDotsHTML(now = new Date()) {
     ].join('');
     const text = [...d.slots.map((s) => `${s.t.name}${s.done ? $t(', erledigt') : ''}`),
       ...d.units.map((u) => `${u.s.event ? eventTitle(u.s.event) : (sp ? sp.name : $t('Sport'))}${u.done ? $t(', erledigt') : ''}`)].join(', ') || $t('frei');
-    return `<li class="sw-d ${i === today ? 'today' : ''} ${i < today ? 'past' : ''} ${paused ? 'paused' : ''}">
+    return `<li><button class="sw-d ${i === today ? 'today' : ''} ${i < today ? 'past' : ''} ${paused ? 'paused' : ''}" type="button" data-plan-day="${i}">
         <span class="sw-l" aria-hidden="true">${l}</span>
         <span class="sw-dots" aria-hidden="true">${dots}</span>
         <span class="sr-only">${WEEKDAYS[i]}: ${esc(text)}${paused ? $t(', Pause##Serie') : ''}</span>
-      </li>`;
+      </button></li>`;
   }).join('');
   return `<ul class="sw-week">${cells}</ul>
     <div class="sw-legend"><span><i class="sd gym done"></i>${$t('Krafttraining')}</span>${sp ? `<span><i class="sd sport done"></i>${esc(sp.name)}</span>` : ''}</div>

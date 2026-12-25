@@ -10,8 +10,10 @@ import { planDays, workoutsOn, sportUnitsOn, isAlt, setAlt, hasEventPlan, weekPl
 import { sport, sportIcon, eventsOn, eventTitle, eventKind, eventWords, sportEvents, eventEnd, WEEKDAYS, WEEKDAYS_SHORT } from '../lib/sport.js';
 import { templateKind, KIND_LABEL } from '../lib/workout.js';
 import { templateMinutes, fmtEstimate } from '../lib/estimate.js';
+import { pauseOn, weekGoal } from '../lib/streak.js';
+import { sessionDuration } from '../lib/stats.js';
 import { listText } from '../lib/i18n.js';
-import { addDays, dateKey, fromKey, dayDiff, startOfWeek, isoWeek, fmtNum, fmtDayMonth, fmtDateShort, fmtDM, fmtSpan } from '../lib/format.js';
+import { addDays, dateKey, fromKey, dayDiff, startOfWeek, isoWeek, fmtNum, fmtDayMonth, fmtDateShort, fmtDM, fmtSpan, fmtDuration } from '../lib/format.js';
 import { esc, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
@@ -54,7 +56,48 @@ export const dayRowHTML = (i, items, { date = null, today = false } = {}) => `<b
       ${icon('chevronRight', 'chev')}
     </button>`;
 
-// ---------- Blatt eines Tages ----------
+// ---------- Blatt eines Tages, zum Ansehen ----------
+/**
+ * Was steht an diesem Tag der laufenden Woche an? Workouts mit ihren Uebungen, Training des Hauptsports, Spiele und
+ * Turniere. Offene Workouts fuehren zu ihrer Seite, erledigte in den Verlauf; „Tag bearbeiten“ oeffnet openDaySheet().
+ */
+export function openDayPlan(day, now = new Date()) {
+  const week = startOfWeek(now), date = addDays(week, day), key = dateKey(date);
+  const s = openSheet({ title: `${WEEKDAYS[day]}, ${fmtDayMonth(date)}`, cls: 'plan-sheet', onClose: () => off() });
+  const row = (attr, html, ex = '') => `<button class="row" type="button" ${attr}><span class="grow">${html}${ex ? `<span class="dp-ex">${esc(ex)}</span>` : ''}</span>${icon('chevronRight', 'chev')}</button>`;
+  const exNames = (items) => (items || []).map((it) => (db.exercise(it.exerciseId) || {}).name).filter(Boolean).join(', ');
+  const doneOn = (d) => db.doneSessions().filter((x) => dateKey(new Date(x.startedAt)) === dateKey(d));
+  const draw = () => {
+    if (s.closed) return;
+    const wp = weekPlan(now, now), d = wp.days[day], pause = pauseOn(key);
+    // Ohne feste Tage (nur ein Ziel je Woche) steht da, was man an dem Tag gemacht hat
+    const gym = weekGoal() ? doneOn(date).map((x) => row(`data-sess="${esc(x.id)}"`, itemHTML('gym', x.name, esc(fmtDuration(sessionDuration(x))), true), exNames(x.items)))
+      : d.slots.map((x) => {
+        const sess = x.done && doneOn(addDays(week, x.on ?? day)).find((y) => y.templateId === x.t.id);
+        return row(sess ? `data-sess="${esc(sess.id)}"` : `data-tpl="${esc(x.t.id)}"`, slotHTML(x), exNames(sess ? sess.items : x.t.items));
+      });
+    const units = d.units.map((u) => row(u.s.event ? `data-event="${esc(u.s.event.id)}"` : `data-unit="${esc(u.s.id)}"`, unitHTML(u)));
+    const rows = [...gym, ...units];
+    s.body.innerHTML = `
+      ${rows.length ? `<div class="list">${rows.join('')}</div>` : `<p class="dp-free">${weekGoal() ? $t('Kein Workout an diesem Tag.') : $t('Frei. Für diesen Tag steht nichts im Wochenplan.')}</p>`}
+      ${pause ? `<p class="field-hint mt-12">${$t`Pause bis ${fmtDateShort(fromKey(pause.to))}: Was hier steht, zählt nicht für deine Serie.`}</p>` : ''}
+      <button class="btn btn-secondary mt-16" type="button" data-edit>${$t`${icon('pencil')}Tag bearbeiten`}</button>`;
+  };
+  const off = db.subscribe(draw);
+  draw();
+  s.body.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const { tpl, sess, event, unit } = b.dataset;
+    if (tpl) { s.close(); navigate(`#/workouts/${tpl}`); }
+    else if (sess) { s.close(); navigate(`#/verlauf/${sess}`); }
+    else if (event) openEventSheet({ id: event });
+    else if (unit) openUnitSheet(unit);
+    else if (b.hasAttribute('data-edit')) openDaySheet(day, { mode: weekPlan(now, now).mode, date });
+  });
+}
+
+// ---------- Blatt eines Tages, zum Aendern ----------
 const weekLabel = (start, inSentence = false) => { const n = dayDiff(startOfWeek(new Date()), start); return n === 0 ? $t('Diese Woche') : n === 7 ? (inSentence ? $t('nächste Woche##klein') : $t('Nächste Woche')) : $t`KW ${isoWeek(start).week}`; };
 
 /** Wer ist bei einem Wechsel dran? „Diese Woche: Lower B, nächste Woche: Lower A.“ */

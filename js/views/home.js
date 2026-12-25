@@ -1,6 +1,8 @@
-// Startseite: Hinweisleisten (laufendes Workout, Backup-Erinnerung), Kachel „Serie“ mit aufklappbarem Wochenplan,
-// Kacheln Koerpergewicht und Diese Woche (mit haengendem Faultier), Karte des Hauptsports (an Trainingstagen oben
-// mit Frage, sonst unten), Muskel-Mensch (Woche | Erholung). Gestartet wird ueber den Play-Knopf in der Tab-Leiste.
+// Startseite: Hinweisleisten (laufendes Workout, Backup-Erinnerung), darunter die Kacheln (TILES): „Serie“ mit
+// aufklappbarem Wochenplan, Koerpergewicht, Diese Woche (mit haengendem Faultier), Hauptsport und Muskel-Mensch
+// (Woche | Erholung). Gestartet wird ueber den Play-Knopf in der Tab-Leiste.
+// Gedrueckt halten und ziehen aendert die Reihenfolge (lib/tile-sort.js, settings.homeOrder). Ohne eigene Reihenfolge
+// steht der Hauptsport an Trainingstagen oben, weil er dann etwas fragt, sonst ganz unten.
 // Kacheln mit data-zoom gehen in ihre Seite auf und schrumpfen beim Zurueck wieder hinein (router.js).
 
 import { $t } from '../lib/i18n.js';
@@ -12,16 +14,18 @@ import { openBodyweight, openQuickWeight } from '../components/bodyweight-sheet.
 import { sportCard, bindSportCard } from '../components/sport-card.js';
 import { wishForEvent } from '../components/sloth-wish.js';
 import { streakCard, togglePlan, playStreak } from '../components/dot-gauge.js';
+import { openDayPlan } from '../components/plan-parts.js';
+import { tileSort, layoutTiles } from '../lib/tile-sort.js';
 import { hasPlan, weekPlan } from '../lib/plan.js';
 import { streak } from '../lib/streak.js';
 import { tracksWeight, setupState } from '../lib/setup.js';
 import { runningIcon, runningText } from '../lib/workout.js';
-import { sport, doneEntries } from '../lib/sport.js';
+import { sport, sportIcon, doneEntries } from '../lib/sport.js';
 import * as db from '../db.js';
 import { latest, avgChange, weightGoal, goalBase } from '../lib/bodyweight.js';
 import { rollSwap } from '../lib/roll.js';
 import { sessionVolume, sessionWorkSets, sessionDuration } from '../lib/stats.js';
-import { exportBackup, backupDue, daysSinceBackup } from '../lib/backup.js';
+import { exportBackup, backupDue, backupReason, daysSinceBackup } from '../lib/backup.js';
 import { icon } from '../lib/icons.js';
 import { on, esc, toast } from '../lib/dom.js';
 import { fmtDayMonthShort, fmtKg, fmtW, wu, fmtVolume, fmtClock, dateKey, startOfWeek, addDays } from '../lib/format.js';
@@ -61,7 +65,7 @@ function bannersHTML() {
     const d = daysSinceBackup();
     out += `<div class="banner banner-soft backup-banner" id="backup-banner">
       <span class="icon-disc sm">${icon('download')}</span>
-      <button class="grow" type="button" data-backup>${d == null ? $t('Noch keine Sicherung') : $t`Letzte Sicherung vor ${d} Tagen`}<span class="banner-sub">${$t('Jetzt sichern')}</span></button>
+      <button class="grow" type="button" data-backup>${backupReason()}<span class="banner-sub">${d == null ? $t('Jetzt sichern') : $t`Letzte Sicherung vor ${d} Tagen. Jetzt sichern`}</span></button>
       <button class="icon-btn plain sm" type="button" data-snooze aria-label="${$t('Erinnerung für 7 Tage ausblenden')}">${icon('close')}</button>
     </div>`;
   }
@@ -88,7 +92,9 @@ function firstDone(now = new Date()) {
   return true;
 }
 
-function tilesHTML() {
+/** Kachel Koerpergewicht. Gewicht verfolgen ist abschaltbar (Einrichtung, Einstellungen), dann gibt es sie nicht */
+function bwHTML() {
+  if (!tracksWeight()) return '';
   const l = latest();
   const ch = avgChange(7);
   let enter = ''; // heute noch nichts eingetragen: eigener Knopf in der Kachel, ohne Umweg ueber das Menue
@@ -104,7 +110,16 @@ function tilesHTML() {
     delta = `<span class="bw-delta ${tone}"><span class="bw-d-num"><span data-roll="bw-ch">${sign}${esc(fmtW(Math.abs(r), 1))}</span> ${wu()}</span><span>${$t('7 Tage')}</span></span>`;
   }
   if (!l || l.date !== dateKey(new Date())) enter = `<button class="bw-today" type="button" data-bw-today>${$t`${icon('plus')}Heute eintragen`}</button>`;
+  return `<div class="card tile bw-tile${enter ? '' : ' entered'}">
+      <button class="stretch-link" type="button" data-bw aria-label="${$t('Körpergewicht öffnen')}"></button>
+      <span class="tile-head">${icon('scale')}<span>${$t('Körpergewicht')}</span></span>
+      <span class="bw-row"><span class="big-md"><span data-roll="bw-kg">${l ? esc(fmtKg(l.kg)) : '–'}</span><span class="unit">${wu()}</span></span>${delta}</span>
+      ${enter}
+    </div>`;
+}
 
+/** Kachel „Diese Woche“ mit dem haengenden Faultier */
+function weekHTML() {
   const w = weekSummary();
   // Unter der Zahl der Workouts nur das Volumen der Woche, etwas groesser (Zahl gross, Einheit klein)
   const vol = w.volume > 0 ? fmtVolume(w.volume).split(' ') : null;
@@ -121,16 +136,7 @@ function tilesHTML() {
   const fill = done && firstDone() ? 'fill-anim' : '';
 
   // Das Faultier liegt neben dem Link (Antippen = Spruch, nicht Statistik); ab 10 Workouts braucht die Zahl den Platz.
-  // Gewicht verfolgen ist abschaltbar (Einrichtung, Einstellungen): Dann fuellt „Diese Woche“ die ganze Breite
-  const bw = !tracksWeight() ? '' : `
-    <div class="card tile bw-tile${enter ? '' : ' entered'}">
-      <button class="stretch-link" type="button" data-bw aria-label="${$t('Körpergewicht öffnen')}"></button>
-      <span class="tile-head">${icon('scale')}<span>${$t('Körpergewicht')}</span></span>
-      <span class="bw-row"><span class="big-md"><span data-roll="bw-kg">${l ? esc(fmtKg(l.kg)) : '–'}</span><span class="unit">${wu()}</span></span>${delta}</span>
-      ${enter}
-    </div>`;
-  return `${bw}
-    <div class="tile-wrap${bw ? '' : ' wide'}">
+  return `<div class="tile-wrap">
       <a class="card card-tap tile ${done ? 'week-done' : ''} ${fill}" href="#/statistik/woche" data-zoom="woche"${fill ? ' data-once="fill-anim"' : ''}>
         ${done ? '<span class="tile-fill" aria-hidden="true"></span>' : ''}
         <span class="tile-head">${icon(done ? 'check' : 'calendar')}<span>${$t('Diese Woche')}</span>${done ? '<span class="sr-only">' + $t(': Woche geschafft') + '</span>' : ''}</span>
@@ -142,11 +148,28 @@ function tilesHTML() {
     </div>`;
 }
 
+// Kacheln in der Reihenfolge ab Werk: Name und Symbol fuer das Sortieren, half: teilt sich die Zeile mit der naechsten
+const TILES = {
+  goal: { name: () => $t('Serie'), icon: 'flame' },
+  bw: { name: () => $t('Körpergewicht'), icon: 'scale', half: true },
+  week: { name: () => $t('Diese Woche'), icon: 'calendar', half: true },
+  sport: { name: () => sport()?.name || '', icon: () => sportIcon() },
+  body: { name: () => $t('Muskeln'), icon: 'body' },
+};
+function tileOrder(sportTop) {
+  const own = db.state.settings.homeOrder;
+  if (!own) return sportTop ? ['goal', 'bw', 'week', 'sport', 'body'] : ['goal', 'bw', 'week', 'body', 'sport'];
+  const ids = Object.keys(TILES);
+  return [...own.filter((id) => ids.includes(id)), ...ids.filter((id) => !own.includes(id))];
+}
+const nameHTML = (t) => `<span class="tile-name" aria-hidden="true">${icon(typeof t.icon === 'function' ? t.icon() : t.icon)}<span class="grow">${esc(t.name())}</span>${icon('grip')}</span>`;
+
 export function render(root) {
   const now = new Date();
   let mode = getBodyMode();
   const active = db.activeSession();
-  let sportKey = ''; // zuletzt gezeigte Karte (Lage + HTML), neu zeichnen nur bei Aenderung
+  let sorting = false; // Kacheln werden gerade verschoben: erst danach neu zeichnen
+  let waiting = false;
   root.innerHTML = `
     ${pageHead({
       title: greeting(now),
@@ -156,45 +179,65 @@ export function render(root) {
     })}
     <div class="stack">
       <div class="contents" id="home-banners">${bannersHTML()}</div>
-      <div class="contents" id="home-goal"></div>
-      <div class="grid-2" id="home-tiles">${tilesHTML()}</div>
-      <div class="contents" id="home-sport"></div>
-      <section class="card body-card" id="body-card" data-zoom="muskeln">${bodyCardInner(mode)}</section>
-      <div class="contents" id="home-sport-low"></div>
+      <div class="home-grid" id="home-grid"></div>
       <div class="contents" id="home-new">${newHTML(active)}</div>
     </div>`;
 
-  const card = root.querySelector('#body-card');
-  // Sport-Karte oben (fragt heute etwas) oder unten unter der Muskelfigur
-  const drawSport = () => {
+  const grid = root.querySelector('#home-grid');
+  const boxes = {}; // id -> { el, html }: Kachel und was zuletzt darin stand
+  const card = document.createElement('section');
+  Object.assign(card, { className: 'card body-card', id: 'body-card' });
+  card.dataset.zoom = 'muskeln';
+
+  /** Eine Kachel zeichnen, nur bei Aenderung: sonst bricht ihre Bewegung ab. Leer (kein Hauptsport) = keine Kachel */
+  const drawTile = (id, html) => {
+    const t = TILES[id];
+    let b = boxes[id];
+    if (!html) { if (b) b.el.remove(); delete boxes[id]; return; }
+    if (b && b.html === html) return;
+    const fill = (box) => { box.innerHTML = nameHTML(t) + (id === 'body' ? '' : html); if (id === 'body') { card.innerHTML = html; box.append(card); } };
+    if (b) { b.html = html; rollSwap(b.el, fill); } else {
+      b = boxes[id] = { html, el: document.createElement('div') };
+      b.el.className = 'home-tile';
+      b.el.dataset.tile = id;
+      if (t.half) b.el.dataset.half = '';
+      fill(b.el);
+    }
+    if (id === 'goal') playStreak(b.el);
+  };
+  const drawTiles = () => {
     const c = sportCard();
-    const key = `${c.top}|${c.html}`;
-    if (key === sportKey) return;
-    sportKey = key;
-    root.querySelector('#home-sport').innerHTML = c.top ? c.html : '';
-    root.querySelector('#home-sport-low').innerHTML = c.top ? '' : c.html;
+
+    drawTile('bw', bwHTML());
+    drawTile('week', weekHTML());
+    drawTile('sport', c.html);
+    drawTile('body', bodyCardInner(mode));
+    drawTile('goal', streakCard());
+    const want = tileOrder(c.top).filter((id) => boxes[id]).map((id) => boxes[id].el);
+    if (want.some((n, i) => grid.children[i] !== n)) grid.append(...want);
+    layoutTiles(grid);
   };
-  drawSport();
-  // Kachel „Serie“ nur bei Aenderung neu zeichnen, sonst bricht ihre Bewegung ab (dot-gauge.js, playStreak)
-  let goalKey = null;
-  const drawGoal = () => {
-    const html = goalHTML();
-    if (html === goalKey) return;
-    goalKey = html;
-    const box = root.querySelector('#home-goal');
-    box.innerHTML = html;
-    playStreak(box);
-  };
-  drawGoal();
+  drawTiles();
   const redraw = () => {
-    const a = db.activeSession();
+    if (sorting) { waiting = true; return; }
     root.querySelector('#home-banners').innerHTML = bannersHTML();
-    drawGoal();
-    rollSwap(root.querySelector('#home-tiles'), (box) => { box.innerHTML = tilesHTML(); });
-    drawSport();
-    root.querySelector('#home-new').innerHTML = newHTML(a);
-    card.innerHTML = bodyCardInner(mode);
+    drawTiles();
+    root.querySelector('#home-new').innerHTML = newHTML(db.activeSession());
   };
+  const offSort = tileSort(grid, {
+    onLift: () => { sorting = true; },
+    onDrop: (ids, changed) => {
+      sorting = false;
+      grid.append(...ids.map((id) => boxes[id].el));
+      if (changed) {
+        // Kacheln, die es gerade nicht gibt (kein Hauptsport), behalten ihren Platz hinter ihrer Vorgaengerin
+        const all = tileOrder(false), order = [...ids];
+        all.forEach((id, i) => { if (!order.includes(id)) order.splice(i ? order.indexOf(all[i - 1]) + 1 : 0, 0, id); });
+        db.saveSettings({ homeOrder: order });
+      } else if (waiting) redraw();
+      waiting = false;
+    },
+  });
 
   // Am Tag eines Spiels oder Turniers wuenscht das Faultier viel Erfolg, sobald Start ruhig dasteht
   let gone = false;
@@ -213,7 +256,7 @@ export function render(root) {
     // Die Sport-Karte wechselt mit der Uhr (Training beginnt, ist vorbei, neuer Tag): einmal pro Minute pruefen
     if (Math.floor(Date.now() / 60000) !== sportMin) {
       sportMin = Math.floor(Date.now() / 60000);
-      drawSport();
+      if (!sorting) drawTiles();
     }
     const d = new Date();
     const key = `${dateKey(d)} ${d.getHours()}`;
@@ -278,18 +321,20 @@ export function render(root) {
       e.stopPropagation();
       mode = b.dataset.bodymode;
       setBodyMode(mode);
-      card.innerHTML = bodyCardInner(mode);
+      card.innerHTML = boxes.body.html = bodyCardInner(mode);
       if (mode === 'recovery') breathe(card); // erholte Muskeln atmen einmal
     }),
     on(root, 'click', '[data-bw]', () => openBodyweight()),
     on(root, 'click', '[data-bw-today]', () => openQuickWeight()),
     on(root, 'click', '[data-plan-toggle]', (e, b) => togglePlan(b)),
+    on(root, 'click', '[data-plan-day]', (e, b) => openDayPlan(Number(b.dataset.planDay))),
     on(root, 'click', '[data-snooze]', snooze),
     on(root, 'click', '[data-backup]', async () => {
       const r = await exportBackup();
       if (r.ok) toast(r.shared ? $t('Backup erstellt') : $t`Backup gespeichert: ${r.name}`);
     }),
     bindSportCard(root),
+    offSort,
     db.subscribe(redraw),
   ];
   return () => {
@@ -303,11 +348,6 @@ export function render(root) {
   };
 }
 
-/** Serie mit Punkt-Bogen und aufklappbarem Wochenplan oben auf Start (components/dot-gauge.js).
- *  Der Startknopf sitzt dort als Play-Knopf in der Tab-Leiste (components/tabbar.js), der Wochenplan in der Kachel. */
-function goalHTML() {
-  return streakCard();
-}
 
 function newHTML(active) {
   return `<div class="btn-row start-more">${active ? '' : `<a class="btn btn-text" href="#/vorlage/neu">${$t`${icon('plus')}Neues Workout`}</a>`}<a class="btn btn-text" href="#/timer" data-zoom="timer">${$t`${icon('timer')}Timer`}</a></div>`;
