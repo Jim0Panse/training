@@ -4,7 +4,7 @@ import { Mesh } from './formen.js';
 import { J } from './koerper.js';
 import { figur, amRumpf, amKoerper, rumpfLage, ballen, kippe, strecke, RUMPF, X, Y, Z } from './haltung.js';
 import { DEHNEN, WECHSELN, kreisen, eigenerTakt, ziehen, TRAPEZ_VORN } from './uebung.js';
-import { matte, MATTE, wand, seitenwand, tuerrahmen, gummiband, querbank, BANK } from './geraete.js';
+import { matte, MATTE, SEITE, KNIE_Y, SPANN, wand, seitenwand, tuerrahmen, gummiband, querbank, BANK } from './geraete.js';
 import { STEH } from './frei.js';
 import { mitRuhe, OHNE } from './rumpf.js';
 import { stuetz } from './stuetz.js';
@@ -79,20 +79,20 @@ export function bizepsWand() {
 }
 /** Kniend, die Ellbogen auf der Bank, die Brust sinkt zwischen den Armen nach unten */
 export function latBank() {
-  const E = [0.15, BANK + 0.048, 0.62], K = [0.09, MATTE + 0.056, -0.21];
+  const E = [0.15, BANK + 0.03, 0.62], K = [0.09, KNIE_Y, -0.21];
   const pose = (k) => {
     const y = mix(0.55, 0.405, k), S = [J.schulter[0], y, E[2] - Math.sqrt(0.322 ** 2 - (E[1] - y) ** 2 - 0.0028)], g = Math.asin((y - 0.492) / RUMPF) * 180 / Math.PI, H = sub([0, S[1], S[2]], mul(dirDeg(g), RUMPF));
-    return figur({ huefte: H, rumpf: g + 4 * k, beuge: 0.01 - 8 * k, kopf: mix(8, 34, k), bein: { ober: sub(K, [0.09, H[1], H[2]]), unter: [0, 0, -1], vorn: Z, streck: 74 }, arm: ueber(S, E, add(E, mul(norm([-0.42, 0.95, -0.62]), 0.232)), { oben: [1, 0.1, 0.2], finger: [-0.3, 0.8, -0.75] }) });
+    return figur({ huefte: H, rumpf: g + 4 * k, beuge: 0.01 - 8 * k, kopf: mix(8, 34, k), bein: { ober: sub(K, [0.09, H[1], H[2]]), unter: [0, 0, -1], vorn: Z, streck: SPANN }, arm: ueber(S, E, add(E, mul(norm([-0.42, 0.95, -0.62]), 0.232)), { oben: [1, 0.1, 0.2], finger: [-0.3, 0.8, -0.75] }) });
   };
   return { ...DEHNEN, ...mitRuhe(pose, { hueft: 40, knie: 45, heb: 140 }), PLATZ: 0, ...fest((m) => { matte(m, -0.78, 0.2, 0.36); querbank(m, E[2] + 0.115); }), KAMERA: { az: 16, el: 12, ziel: [0, 0.42, 0.04], breite: 2.0, hoehe: 1.35 } };
 }
 /** Auf der linken Seite liegend: der Unterarm sinkt Richtung Boden, die rechte Hand hilft nach */
 export function sleeper() {
-  const H = [0, MATTE + 0.172, 0.05], o = { huefte: H, rumpf: 173, wende: 90, kopf: { neige: 26 }, einseitig: true }, V = [-0.055, 0, 0.02], b = amKoerper(rumpfLage(o).rumpf), S = b.p(add(J.schulter, V)), E = [S[0] + 0.28, MATTE + 0.05, S[2] + 0.03];
+  const H = [0, SEITE, 0.05], o = { huefte: H, liegt: true, rumpf: 173, wende: 90, kopf: { neige: 26 }, einseitig: true }, V = [-0.055, 0, 0.02], b = amKoerper(rumpfLage(o).rumpf), S = b.p(add(J.schulter, V)), E = [S[0] + 0.28, MATTE + 0.04, S[2] + 0.03];
   const pose = (k) => {
     const w = mix(0, 56, k) * Math.PI / 180, d = [0, Math.cos(w), Math.sin(w)], W = add(E, mul(d, 0.232)), R = add(W, add([-0.085, 0, 0], mul([0, Math.sin(w), -Math.cos(w)], 0.052)));
     return figur({
-      ...o, bein: { ober: [0.75, -0.02, 0.62], unter: [-0.62, 0, 0.78], streck: 30 }, beinRe: { ober: [-0.75, -0.1, 0.62], unter: [0.62, -0.12, 0.78], streck: 30 },
+      ...o, bein: { ober: [0.75, -0.04, 0.62], unter: [-0.62, 0, 0.78], streck: 30 }, beinRe: { ober: [-0.75, -0.16, 0.62], unter: [0.62, -0.14, 0.78], streck: 30 },
       arm: { ...ueber(S, E, W, { oben: [0, Math.sin(w), -Math.cos(w)], finger: d }), schulter: V }, armRe: { ort: [-R[0], R[1], R[2]], oben: [0, Math.sin(w), -Math.cos(w)], finger: [-1, 0, 0], pol: [0.2, 1, -0.4] },
     });
   };

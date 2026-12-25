@@ -5,7 +5,7 @@ import { Mesh } from './formen.js';
 import { figur, amRumpf, beine, RUMPF, X, Y, Z } from './haltung.js';
 import { ziehen } from './uebung.js';
 import { blockturm, dreh, schiebe, KOPF } from './maschine.js';
-import { stufe, STUFE, POLSTER } from './geraete.js';
+import { stufe, STUFE, polster } from './geraete.js';
 import { fuss } from './wade.js';
 import * as presse from './beinpresse.js';
 import * as strecker from './leg-extension.js';
@@ -35,7 +35,7 @@ export function beugerLiegend() {
     pose, REST: 0.4, ablauf: ziehen, PLATZ: 0, LOGO: { ort: [0.15, KOPF, TZ], r: 0.05 },
     bewegt: (k) => [dreh(K, X, AUS - g(k)), schiebe([0, 0.32 * k, 0])],
     geraet: () => {
-      const m = new Mesh(), hebel = new Mesh(), stapel = new Mesh(), o = H[1] - 0.125, d = dirDeg(AUS), r = add(K, add(mul(d, 0.36), mul(dirDeg(AUS - 90), 0.094)));
+      const m = new Mesh(), hebel = new Mesh(), stapel = new Mesh(), o = H[1] - polster() - 0.002, d = dirDeg(AUS), r = add(K, add(mul(d, 0.36), mul(dirDeg(AUS - 90), 0.094)));
       // Liegepolster in zwei Teilen, die Knie stehen ueber
       const zv = S[2] + 0.02, zh = K[2] + 0.085;
       m.box([0, o - 0.037, (zv + H[2] + 0.02) / 2 + 0.01], [0.2, 0.037, (zv - H[2] - 0.02) / 2], 0.028, [X, Y, Z], 2);
@@ -75,7 +75,7 @@ export function wadeSitzend() {
     geraet: () => {
       const m = new Mesh(), hebel = new Mesh(), a = g0() * Math.PI / 180, d = [0, Math.sin(a), -Math.cos(a)], n = lang(), r = add(A, mul(d, n)), bei = (p, x) => [x, p[1], p[2]];
       stufe(m, B[2] - 0.055);
-      const y = H[1] - POLSTER; m.box([0, y - 0.035, H[2] + 0.02], [0.2, 0.035, 0.17], 0.028, [X, Y, Z], 2); m.box([0, y - 0.076, H[2] + 0.02], [0.15, 0.008, 0.14], 0.004, [X, Y, Z], 0);
+      const y = H[1] - polster(); m.box([0, y - 0.035, H[2] + 0.02], [0.2, 0.035, 0.17], 0.028, [X, Y, Z], 2); m.box([0, y - 0.076, H[2] + 0.02], [0.15, 0.008, 0.14], 0.004, [X, Y, Z], 0);
       m.beam([0, 0.05, H[2]], [0, y - 0.08, H[2]], 0.032, 0); m.beam([0, 0.05, H[2] - 0.15], [0, 0.05, A[2]], 0.03, 0);
       for (const z of [H[2] - 0.12, A[2]]) { m.box([0, 0.036, z], [0.27, 0.026, 0.034], 0.012, [X, Y, Z], 0); for (const s of [1, -1]) m.box([0.24 * s, 0.006, z], [0.04, 0.006, 0.045], 0.004, [X, Y, Z], 5); }
       m.beam([0, 0.05, A[2]], [0, A[1] - 0.02, A[2]], 0.032, 0); m.cyl(bei(A, -SEITE - 0.02), bei(A, SEITE + 0.02), 0.022, 1);

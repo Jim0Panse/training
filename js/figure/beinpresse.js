@@ -3,6 +3,7 @@ import { add, sub, mul, dirDeg, frame, frameYZ, toWorld, ik, mix, smooth, norm, 
 import { J, L } from './koerper.js';
 import { Mesh } from './formen.js';
 import { schiebe } from './maschine.js';
+import { polster } from './geraete.js';
 
 const HIP = [0, 0.5, 0];
 const u = dirDeg(45), v = dirDeg(135);          // Schiene und quer dazu
@@ -118,14 +119,14 @@ export function geraet() {
   schlitten.box(add(add(sole, mul(TOE, 0.06)), mul(SOLE, -0.017)), [0.33, 0.25, 0.017], 0.012, [X, TOE, SOLE], 3);
   for (let i = -4; i <= 4; i++) schlitten.box(add(add(sole, mul(TOE, 0.06 + i * 0.05)), mul(SOLE, 0.0005)), [0.29, 0.006, 0.002], 0.0015, [X, TOE, SOLE], 5);
   // Polster: Lehne, Kopf, Sitz
-  fest.box(add(add(HIP, mul(back, 0.29)), mul(front, -0.163)), [0.2, 0.335, 0.04], 0.03, [X, back, front], 2);
-  fest.box(add(add(HIP, mul(back, 0.29)), mul(front, -0.211)), [0.15, 0.3, 0.008], 0.004, [X, back, front], 0);
+  fest.box(add(add(HIP, mul(back, 0.29)), mul(front, -polster() - 0.04)), [0.2, 0.335, 0.04], 0.03, [X, back, front], 2);
+  fest.box(add(add(HIP, mul(back, 0.29)), mul(front, -polster() - 0.088)), [0.15, 0.3, 0.008], 0.004, [X, back, front], 0);
   const K = pose(REST).kopf;
   fest.box(toWorld(K, [0, 1.71, -0.146]), [0.125, 0.09, 0.035], 0.028, [X, K.Y, K.Z], 2);
   fest.beam(toWorld(K, [0, 1.71, -0.182]), add(add(HIP, mul(back, 0.5)), mul(front, -0.225)), 0.018, 1);
   const se = dirDeg(30), sn = dirDeg(120);
-  fest.box(add(add(HIP, mul(se, 0.13)), mul(sn, -0.143)), [0.2, 0.15, 0.04], 0.03, [X, se, sn], 2);
-  fest.box(add(add(HIP, mul(se, 0.12)), mul(sn, -0.19)), [0.15, 0.12, 0.008], 0.004, [X, se, sn], 0);
+  fest.box(add(add(HIP, mul(se, 0.13)), mul(sn, -polster() - 0.03)), [0.2, 0.15, 0.04], 0.03, [X, se, sn], 2);
+  fest.box(add(add(HIP, mul(se, 0.12)), mul(sn, -polster() - 0.077)), [0.15, 0.12, 0.008], 0.004, [X, se, sn], 0);
   // Gestell unter Lehne und Sitz
   const p1 = add(add(HIP, mul(back, 0.45)), mul(front, -0.235));
   fest.beam([0, 0.05, p1[2] - 0.05], p1, 0.026, 0);

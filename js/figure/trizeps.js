@@ -28,11 +28,11 @@ export function ueberKopfKabel() {
 }
 /** Ueber Kopf mit einer Kurzhantel: beide Handflaechen tragen die obere Scheibe, die Hantel haengt senkrecht */
 export function ueberKopfKH() {
-  const H = [0, 0.565, 0], w = 96, S = amRumpf(H, w, RUMPF), bein = { knoechel: [0.2, 0.075, 0.42], vorn: [0.25, 1, 0.5] };
+  const H = [0, 0.505, 0], w = 96, S = amRumpf(H, w, RUMPF), bein = { knoechel: [0.2, 0.075, 0.42], vorn: [0.25, 1, 0.5] };
   // Handgelenk am Ende des Unterarms, die Hantel haengt zwischen den Haenden
   const g = (k) => { const u = mix(222, 97, k), E = add([J.schulter[0] - 0.035, S[1] + 0.045, S[2]], mul(dirDeg(mix(84, 93, k)), 0.28)); return { u, E, ort: add([0.075, E[1], E[2]], mul(dirDeg(u), 0.2)) }; };
   const pose = (k) => { const { E, ort } = g(k); return figur({ huefte: H, rumpf: w, kopf: 4, bein, arm: { ort, oben: [0, -1, 0], finger: [-0.8, 0, -0.45], pol: add(sub(E, mul(add([J.schulter[0], S[1], S[2]], ort), 0.5)), [0.03, 0, 0]) } }); };
-  const o = mitHanteln({ ...O, pose, KAMERA: { az: -22, el: 12, ziel: [0, 0.93, -0.02], breite: 2.1, hoehe: 2.2 } }, { nur: 'links', dazu: (m) => bank(m, { huefte: H, lehne: 98, sitz: 6, kopf: 0.52 }) });
+  const o = mitHanteln({ ...O, pose, KAMERA: { az: -22, el: 12, ziel: [0, 0.93, -0.02], breite: 2.1, hoehe: 2.2 } }, { nur: 'links', dazu: (m) => bank(m, { huefte: H, lehne: 98, sitz: 2, kopf: 0.52 }) });
   return { ...o, bewegt: (k) => { const p = g(k).ort, f = J.faust; return [lage(X, [0, 0, 1], [0, -1, 0], [-f[0], p[1] - 0.041, p[2] - 0.045 - f[1]])]; } };
 }
 /** Stirndruecken mit der SZ-Stange im Liegen */

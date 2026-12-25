@@ -3,7 +3,7 @@ import { add, mix, sub } from './mathe.js';
 import { Mesh } from './formen.js';
 import { block, KOPF, schiebe } from './maschine.js';
 import { figur, amRumpf, strecke, X, Y, Z } from './haltung.js';
-import { seil, rolle, handgriff, breiteStange, engerGriff, STANGE_BREIT, POLSTER } from './geraete.js';
+import { seil, rolle, handgriff, breiteStange, engerGriff, STANGE_BREIT, polster } from './geraete.js';
 import { ziehen } from './uebung.js';
 import { einhand } from './kabelturm.js';
 
@@ -49,9 +49,9 @@ export function latzug(art) {
       block(m, stapel, { z: TZ, stift: -1 });
       for (const z of [TZ, PZ]) { rolle(m, [0, OBEN - 0.07, z + (z === TZ ? -0.042 : 0.042)]); m.box([0, OBEN - 0.045, z + (z === TZ ? -0.042 : 0.042)], [0.018, 0.035, 0.012], 0.004, [X, Y, Z], 0); }
       // Sitz mit Stuetze, Stiel der Beinrolle zwischen den Knien
-      m.box([0, H[1] - POLSTER - 0.035, H[2] + 0.08], [0.19, 0.035, 0.19], 0.028, [X, Y, Z], 2);
-      m.box([0, H[1] - POLSTER - 0.076, H[2] + 0.08], [0.145, 0.008, 0.16], 0.004, [X, Y, Z], 0);
-      m.beam([0, 0.05, H[2] + 0.06], [0, H[1] - POLSTER - 0.08, H[2] + 0.06], 0.03, 0);
+      m.box([0, H[1] - polster() - 0.035, H[2] + 0.08], [0.19, 0.035, 0.19], 0.028, [X, Y, Z], 2);
+      m.box([0, H[1] - polster() - 0.076, H[2] + 0.08], [0.145, 0.008, 0.16], 0.004, [X, Y, Z], 0);
+      m.beam([0, 0.05, H[2] + 0.06], [0, H[1] - polster() - 0.08, H[2] + 0.06], 0.03, 0);
       m.beam([0, 0.05, 0.3], [0, H[1] + 0.128, 0.27], 0.022, 0);
       m.cyl([-0.225, H[1] + 0.128, 0.27], [0.225, H[1] + 0.128, 0.27], 0.013, 1);
       return { fest: m.done(), teile: [(ein ? handgriff() : art === 'eng' ? engerGriff() : breiteStange()).done(), stapel.done(), seil().done(), seil().done()] };

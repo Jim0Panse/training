@@ -52,7 +52,7 @@ export class Mesh {
       const d = norm(sub(p[zu ? (i + 1) % N : Math.min(N - 1, i + 1)], p[zu ? (i + N - 1) % N : Math.max(0, i - 1)]));
       const h = X || (Math.abs(d[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]); X = norm(sub(h, mul(d, h[0] * d[0] + h[1] * d[1] + h[2] * d[2]))); // Richtung mitnehmen, damit sich das Rohr nicht verdreht
       const Y = cross(d, X);
-      for (let j = 0; j <= n; j++) { const w = j / n * 2 * Math.PI, e = add(mul(X, Math.cos(w)), mul(Y, Math.sin(w))); this.vert(add(p[i], mul(e, rad(i))), e, m); }
+      for (let j = 0; j <= n; j++) { const w = j / n * 2 * Math.PI, c = Math.cos(w), s = Math.sin(w), q = rad(i), [a, b] = Array.isArray(q) ? q : [q, q]; this.vert(add(p[i], add(mul(X, a * c), mul(Y, b * s))), norm(add(mul(X, b * c), mul(Y, a * s))), m); }
     }
     for (let i = 0; i < (zu ? N : N - 1); i++) for (let j = 0; j < n; j++) { const a = base + i * (n + 1) + j, b = base + ((i + 1) % N) * (n + 1) + j; this.i.push(a, a + 1, b + 1, a, b + 1, b); }
   }

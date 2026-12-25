@@ -1,14 +1,14 @@
 // Raeder: Ergometer, Liegeergometer, Indoor Bike, Fahrrad, Air Bike. Die Fuesse stehen auf den Pedalen und drehen die Kurbel.
 import { add, sub, mul, norm, dirDeg } from './mathe.js';
 import { Mesh } from './formen.js';
-import { figur, ballen, lage, an, rechts, X, Y, Z } from './haltung.js';
+import { figur, ballen, lage, an, X, Y, Z } from './haltung.js';
 import { eigenerTakt } from './uebung.js';
 import { dreh, sitzUndLehne } from './maschine.js';
 import { quer } from './rudersitz.js';
 import { mitRuhe } from './rumpf.js';
 import { atmen } from './laufen.js';
 import { bodenlinien } from './sprung.js';
-import { sattel, kurbel, pedal, KURBEL, PEDAL_X, gehaeuse, LAUFRAD, bildschirm, rennsattel, rennlaufrad, fahrradhelm, radschuh } from './geraete.js';
+import { sattel, kurbel, pedal, KURBEL, PEDAL_X, gehaeuse, LAUFRAD, bildschirm, rennsattel, rennlaufrad, fahrradhelm, rennlenker, GRIFFHOERNCHEN } from './geraete.js';
 
 /**
  * C: Tretlager, H: Huefte, fuss: Neigung der Sohle (Grad), wenn das Pedal oben steht; D: Dauer einer Umdrehung.
@@ -58,10 +58,10 @@ export function indoorBike() {
     KAMERA: { ziel: [0, 0.87, 0.08], hoehe: 2.0 },
   });
 }
-/** Rennrad: tiefer Oberkoerper, Haende auf den Bremsgriffen, dazu Helm und Radschuhe */
+/** Rennrad: tiefer Oberkoerper, Haende auf den Bremsgriffen eines echten Rennlenkers, dazu ein Helm */
 export function fahrrad() {
-  const C = [0, 0.285, 0.02], H = [0, 0.99, -0.21], G = [0.2, 0.93, 0.545], A = norm([-0.05, 0.42, 1]), HI = [0, LAUFRAD, -0.405], VO = [0, LAUFRAD, 0.565], D = 1, U = 2 * Math.PI * LAUFRAD;
-  const linien = bodenlinien((t) => U * t / D, U / 3), KU = [0, 0.71, 0.4], KO = [0, 0.845, 0.36], LE = [0, 0.878, 0.447]; // Steuerrohr unten und oben, Mitte des Lenkers
+  const C = [0, 0.285, 0.02], H = [0, 0.99, -0.21], HI = [0, LAUFRAD, -0.405], VO = [0, LAUFRAD, 0.565], D = 1, U = 2 * Math.PI * LAUFRAD;
+  const linien = bodenlinien((t) => U * t / D, U / 3), KU = [0, 0.71, 0.4], KO = [0, 0.845, 0.36], LE = [0, 0.885, 0.43], G = add(LE, GRIFFHOERNCHEN.ort), A = GRIFFHOERNCHEN.achse; // Steuerrohr unten und oben, Mitte des Lenkers
   return rad({
     C, H, rumpf: 47, beuge: 12, kopf: -32, D, arm: halte(G, A, [0.55, -1, -0.25], { fest: true }), ruhe: { helm: true },
     bauen: (m) => {
@@ -76,16 +76,10 @@ export function fahrrad() {
       for (const [y0, y1] of [[0.098, 0.045], [-0.098, -0.045]]) m.cyl([0.0475, C[1] + y0, C[2]], [0.042, HI[1] + y1, HI[2]], 0.003, 4); // Kette
       rennsattel(m, H);
       m.cyl(KO, add(KO, [0, 0.03, -0.009]), 0.0185, 0); m.cyl(add(KO, [0, 0.018, -0.004]), LE, 0.0145, 0);
-      for (const s of [1, -1]) {
-        const q = (p) => [p[0] * s, p[1], p[2]], l = (P, d, w) => m.rohr(P.map(q), d, w);
-        l([[0, 0.878, 0.447], [0.1, 0.878, 0.447], [0.155, 0.879, 0.45], [0.186, 0.881, 0.463], [0.198, 0.882, 0.487], [0.2, 0.874, 0.523], [0.201, 0.848, 0.546], [0.203, 0.812, 0.545], [0.205, 0.781, 0.522], [0.207, 0.766, 0.482], [0.208, 0.762, 0.425]], 0.0142, 5);
-        const v = (t, x = 0) => add(add([0.2, G[1], G[2]], mul(A, t)), [x, 0, 0]);
-        l([[0.199, 0.884, 0.482], v(-0.045), v(0), v(0.04), add(v(0.058), [0, 0.012, 0]), add(v(0.064), [0, 0.028, 0])], [0.013, 0.0165, 0.0165, 0.017, 0.0165, 0.008], 5);
-        l([add(v(0.05), [0, -0.012, 0]), add(v(0.058), [0.004, -0.05, 0.004]), add(v(0.036), [0.007, -0.1, 0.0]), add(v(0.018), [0.012, -0.125, 0])], [0.005, 0.0062, 0.006, 0.004], 1);
-      }
+      rennlenker(m, LE);
     },
-    teile: () => [rennlaufrad(), rennlaufrad(), fahrradhelm(), radschuh(), radschuh(), ...linien.teile().map((q) => ({ done: () => q }))],
-    lagen: (t, a, p) => { const g = -360 * t / D; return [HI, VO].map((o) => { const q = dreh([0, 0, 0], X, -g); return [...q.slice(0, 12), ...o, 1]; }).concat([an(p.kopf), an(p.fuss), rechts(an(p.re.fuss))], linien.lage(t)); },
+    teile: () => [rennlaufrad(), rennlaufrad(), fahrradhelm(), ...linien.teile().map((q) => ({ done: () => q }))],
+    lagen: (t, a, p) => { const g = -360 * t / D; return [HI, VO].map((o) => { const q = dreh([0, 0, 0], X, -g); return [...q.slice(0, 12), ...o, 1]; }).concat([an(p.kopf)], linien.lage(t)); },
     KAMERA: { az: 20, ziel: [0, 0.77, 0.08], breite: 2.2, hoehe: 1.8 },
   });
 }

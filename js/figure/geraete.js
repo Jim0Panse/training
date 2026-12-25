@@ -6,7 +6,8 @@ import { Mesh } from './formen.js';
 import { X, Y, Z } from './haltung.js';
 
 const SEITEN = [1, -1];
-export const POLSTER = 0.123; // Abstand der Polsterflaeche von der Koerperachse
+/** Abstand der Polsterflaeche von der Koerperachse, je nach Koerper. Der Ruecken sinkt etwas ein, sonst schweben Gesaess und Kopf darueber */
+export const polster = () => (art === 'w' ? 0.093 : 0.102);
 const fuesse = (m, x, z) => { for (const s of SEITEN) m.box([x * s, 0.006, z], [0.04, 0.006, 0.045], 0.004, [X, Y, Z], 5); };
 
 // ---------- Freie Gewichte ----------
@@ -37,15 +38,15 @@ export function kurzhantel(m = new Mesh()) {
 // ---------- Baenke ----------
 /** Verstellbare Bank. huefte: Hueftgelenk des Liegenden, lehne und sitz in Grad (flach: 180 und 0) */
 export function bank(m, { huefte: H, lehne = 180, sitz = 0, kopf = 0.93, sitzLang = 0.32 }) {
-  const back = dirDeg(lehne), front = dirDeg(lehne - 90), se = dirDeg(sitz), sn = dirDeg(sitz + 90), d = POLSTER + 0.035;
+  const back = dirDeg(lehne), front = dirDeg(lehne - 90), se = dirDeg(sitz), sn = dirDeg(sitz + 90), d = polster() + 0.035, ds = d - (lehne < 170 ? 0.012 : 0);
   const ab = 0.008 - d * Math.tan((180 - lehne + sitz) * Math.PI / 360); // beide Polster treffen sich in der Falte
-  const pad = (a, b, von, bis, br = 0.145) => {
+  const pad = (a, b, von, bis, d, br = 0.145) => {
     const at = (s, t) => add(H, add(mul(a, s), mul(b, t))), l = (bis - von) / 2;
     m.box(at((von + bis) / 2, -d), [br, l, 0.035], 0.028, [X, a, b], 2);
     m.box(at((von + bis) / 2, -d - 0.041), [br - 0.045, l - 0.03, 0.008], 0.004, [X, a, b], 0);
     return at;
   };
-  const r = pad(back, front, ab, kopf), s = pad(se, sn, ab, sitzLang);
+  const r = pad(back, front, ab, kopf, d), s = pad(se, sn, ab, sitzLang, ds);
   const vorn = [0, 0.05, 0.2], hinten = [0, 0.05, Math.max(r(kopf - 0.12, 0)[2], -0.72)];
   m.beam(vorn, hinten, 0.03, 0);
   m.beam([0, 0.05, 0.08], s(0.1, -d - 0.045), 0.03, 0);
@@ -94,6 +95,13 @@ export function multistange(leer = false) {
 }
 /** Trainingsmatte, Oberflaeche bei MATTE */
 export const MATTE = 0.014;
+// So hoch liegen die Gelenke, wenn der Koerper satt auf der Matte liegt (bei der Frau mit liegt: true noch etwas tiefer, siehe figur())
+/** Hueftgelenk in Ruecken- und Seitenlage und im Sitz mit langen Beinen, im Sitz mit angestellten Beinen */
+export const LIEGE = MATTE + 0.1, SEITE = MATTE + 0.178, SITZ = MATTE + 0.094, SITZ_KNIE = MATTE + 0.07;
+/** Kniegelenk beim Knien, Handgelenk der flachen Hand */
+export const KNIE_Y = MATTE + 0.047, HAND_Y = MATTE + 0.02;
+/** So weit ist der Fuss gestreckt, wenn der Spann beim Knien aufliegt (Grad) */
+export const SPANN = 62;
 export function matte(m, von, bis, breit = 0.34) { m.box([0, MATTE / 2, (von + bis) / 2], [breit, MATTE / 2, (bis - von) / 2], 0.006, [X, Y, Z], 2); }
 
 // ---------- Stangen ----------
@@ -283,7 +291,7 @@ export function schlaufe() {
 }
 /** Flache Bank quer zum Sportler, Mitte bei z, Oberflaeche in Hoehe BANK. x verschiebt sie zur Seite */
 export const BANK = 0.442;
-export function querbank(m, z, x = 0) { m.versetzt([0, 0, 1, 0, 0, 1, 0, 0, -1, 0, 0, 0, x - 0.305, 0, z, 1], () => bank(m, { huefte: [0, BANK + POLSTER, 0] })); }
+export function querbank(m, z, x = 0) { m.versetzt([0, 0, 1, 0, 0, 1, 0, 0, -1, 0, 0, 0, x - 0.305, 0, z, 1], () => bank(m, { huefte: [0, BANK + polster(), 0] })); }
 
 // ---------- Kleingeraete zum Dehnen und fuer den Rumpf ----------
 /** Bauchroller: Rad mit zwei Griffen laengs x, Mitte im Ursprung */
@@ -363,7 +371,7 @@ export function laufband(m, steigung = 0) {
 // ---------- Raeder und Ausdauergeraete ----------
 /** Fahrradsattel unter der Huefte h */
 export function sattel(m, h) {
-  const y = h[1] - 0.118, z = h[2];
+  const y = h[1] - (art === 'w' ? 0.094 : 0.104), z = h[2];
   m.box([0, y, z - 0.045], [0.085, 0.028, 0.07], 0.026, [X, Y, Z], 2); m.box([0, y - 0.004, z + 0.07], [0.028, 0.024, 0.11], 0.022, [X, Y, Z], 2);
   m.box([0, y - 0.034, z], [0.035, 0.01, 0.07], 0.006, [X, Y, Z], 0);
 }
@@ -386,7 +394,7 @@ export function bildschirm(m, c, b = 0.12) {
 export const LAUFRAD = 0.335;
 /** Schmaler Sattel fuer das Rennrad unter der Huefte h */
 export function rennsattel(m, h) {
-  const y = h[1] - 0.112, z = h[2], v0 = m.v.length, n = 16;
+  const y = h[1] - (art === 'w' ? 0.077 : 0.09), z = h[2], v0 = m.v.length, n = 16;
   for (let i = 0; i <= n; i++) for (let j = 0; j <= 12; j++) { // von hinten (breit) zur Nase
     const u = i / n, w = j / 12 * 2 * Math.PI, b = 0.068 * (1 - smooth(0.12, 0.62, u)) + 0.019, e = Math.sqrt(Math.max(0, 1 - (2 * u - 1) ** 6)), c = Math.cos(w), s = Math.sin(w), k = 0.0135;
     m.vert([b * e * c, y - 0.004 + 0.008 * (1 - u) ** 3 + k * e * (s > 0 ? s ** 0.6 : -(Math.abs(s) ** 0.6)) - 0.1 * (b * e * c) ** 2 / 0.1, z - 0.105 + 0.265 * u], norm([c / b * 0.03, s, (2 * u - 1) ** 5 * 0.6]), 2);
@@ -443,13 +451,29 @@ export function fahrradhelm() {
   for (const s of SEITEN) { const g = (l) => l.map(([a, b, c]) => [a * s * x, b + (art === 'w' ? 0.004 : 0), c]); m.rohr(g([[0.08, 1.752, 0.024], [0.0745, 1.715, 0.018], [0.071, 1.676, 0.012], [0.0645, 1.636, 0.018], [0.047, 1.611, 0.03], [0.02, 1.597, 0.04], [0, 1.593, 0.042]]), 0.0024, 5, { n: 6 }); m.rohr(g([[0.082, 1.748, -0.05], [0.0835, 1.7, -0.044], [0.0745, 1.668, -0.012], [0.0705, 1.674, 0.012]]), 0.0022, 5, { n: 6 }); }
   return m;
 }
-/** Flacher Radschuh, am linken Fuss im Stand gemessen */
-export function radschuh() {
-  const m = new Mesh(), [x] = J.knoechel, v0 = m.v.length; m.kugel([0, 0, 0], 1, 6, 36);
-  for (let i = v0; i < m.v.length; i += 7) { const p = m.v.slice(i, i + 3), n = m.v.slice(i + 3, i + 6), k = [0.051 - 0.006 * Math.max(0, -p[2]), 0.056 - 0.018 * Math.max(0, p[2]), 0.149]; m.v[i] = x + 0.004 + p[0] * k[0] + 0.006 * Math.max(0, p[2]); m.v[i + 1] = Math.max(-0.004, 0.032 + p[1] * k[1]); m.v[i + 2] = 0.058 + p[2] * k[2]; m.v.splice(i + 3, 3, ...norm(n.map((q, j) => q / k[j]))); if (p[1] < -0.45) m.v[i + 6] = 5; }
-  m.lathe([x, 0.03, -0.01], norm([0, 1, -0.05]), [[0, 0.05], [0.045, 0.0465], [0.075, 0.0455], [0.08, 0.042], [0.076, 0.036]], 6, 36);
-  for (const z of [0.052, 0.086]) { const t = Math.max(0, (z - 0.058) / 0.149), r = Math.sqrt(1 - t * t); m.rohr([-60, -30, 0, 30, 60].map((g) => { const w = g * Math.PI / 180; return [x + 0.004 + 0.006 * t + 0.0525 * r * Math.sin(w), 0.032 + (0.0575 - 0.018 * t) * r * Math.cos(w), z]; }), 0.0042, 5, { n: 8 }); }
-  return m;
+/** Lenker des Rennrads um die Klemmung c: Oberlenker, Bogen und Unterlenker mit Lenkerband, Bremsgriffe mit Hebeln. GRIFFHOERNCHEN: dort greift die linke Hand, vom Lenker aus */
+export const GRIFFHOERNCHEN = { ort: [0.212, 0.016, 0.119], achse: norm([-0.03, 0.27, 1]) };
+export function rennlenker(m, c) {
+  const S = [[0, 0, 0], [0.07, 0, 0], [0.13, 0, 0.001], [0.172, -0.001, 0.009], [0.197, -0.003, 0.032], [0.206, -0.007, 0.062], [0.209, -0.022, 0.086], [0.211, -0.05, 0.094], [0.213, -0.083, 0.083], [0.215, -0.11, 0.057], [0.217, -0.122, 0.022], [0.218, -0.127, -0.02], [0.219, -0.13, -0.06]];
+  for (const s of SEITEN) {
+    const q = (p) => [c[0] + p[0] * s, c[1] + p[1], c[2] + p[2]], zug = (P, r, w) => m.rohr(weich(P.map(q)), weich(r), w, { n: 14 });
+    zug(S.slice(0, 3), [[0.0158, 0.0158], [0.0152, 0.0152], [0.013, 0.013]], 0);
+    zug(S.slice(1), S.slice(1).map(() => [0.0148, 0.0148]), 5); m.cyl(q([0.07, 0, 0]), q([0.076, 0, 0]), 0.0156, 1);
+    m.cyl(q([0.219, -0.129, -0.056]), q([0.219, -0.1305, -0.064]), 0.0155, 1);
+    // Griffkoerper: schliesst flach an den Bogen an und endet vorn in einem Hoecker
+    zug([[0.207, -0.006, 0.048], [0.208, -0.004, 0.066], [0.21, 0.003, 0.09], [0.212, 0.014, 0.119], [0.211, 0.024, 0.146], [0.21, 0.036, 0.163], [0.208, 0.054, 0.172], [0.207, 0.066, 0.172], [0.207, 0.0685, 0.172]],
+      [[0.013, 0.013], [0.0178, 0.0162], [0.0205, 0.0165], [0.0185, 0.0158], [0.0205, 0.0168], [0.0215, 0.0165], [0.017, 0.0145], [0.0095, 0.009], [0.001, 0.001]], 5);
+    // Bremshebel vor dem Lenker, dahinter die Schaltwippe
+    zug([[0.21, 0.022, 0.166], [0.211, 0.004, 0.176], [0.213, -0.03, 0.174], [0.217, -0.064, 0.159], [0.222, -0.09, 0.147], [0.225, -0.104, 0.146], [0.2255, -0.107, 0.1465]], [[0.006, 0.011], [0.0065, 0.0125], [0.005, 0.0105], [0.0045, 0.0092], [0.0042, 0.0088], [0.0035, 0.007], [0.001, 0.002]], 1);
+    zug([[0.206, 0.004, 0.158], [0.206, -0.022, 0.16], [0.207, -0.05, 0.151], [0.209, -0.066, 0.143], [0.209, -0.068, 0.142]], [[0.003, 0.008], [0.0035, 0.011], [0.0035, 0.0125], [0.003, 0.009], [0.001, 0.002]], 0);
+  }
+  m.cyl(add(c, [-0.021, 0, 0]), add(c, [0.021, 0, 0]), 0.0215, 0);
+}
+/** Punkte oder Masse durch eine weiche Kurve verbinden */
+function weich(P, n = 5) {
+  const o = [], p = (i) => P[Math.max(0, Math.min(P.length - 1, i))];
+  for (let i = 0; i < P.length - 1; i++) for (let j = 0; j < n; j++) { const t = j / n, [a, b, c, d] = [p(i - 1), p(i), p(i + 1), p(i + 2)]; o.push(b.map((v, k) => v + 0.5 * t * (c[k] - a[k] + t * (2 * a[k] - 5 * v + 4 * c[k] - d[k] + t * (3 * (v - c[k]) + d[k] - a[k]))))); }
+  return [...o, p(P.length - 1)];
 }
 /** Treppenstufe als Einheitsblock: y und z von 0 bis 1, wird auf ihre Groesse gestreckt */
 export function stufenblock(halb) { const m = new Mesh(); m.box([0, 0.5, 0.5], [halb, 0.5, 0.5], 0.002, [X, Y, Z], 6); return m; }
@@ -629,25 +653,6 @@ export function golfschlaeger() {
   return m;
 }
 export function tee(m, [x, , z], h = 0.035) { m.lathe([x, 0, z], Y, [[0, 0.002], [h - 0.008, 0.0025], [h, 0.007]], 6, 16); }
-/** Eishockeyschlaeger: obere Hand im Ursprung, y zeigt zur Kelle, z = Schlagrichtung */
-export const HOCKEY = 1.22;
-export function hockeyschlaeger() {
-  const m = new Mesh();
-  m.box([0, HOCKEY / 2 - 0.05, 0], [0.0145, HOCKEY / 2, 0.0095], 0.004, [X, Y, Z], 0); m.box([0, -0.02, 0], [0.0155, 0.075, 0.0105], 0.004, [X, Y, Z], 5);
-  const d = norm([1, 0.72, 0]), h = norm([-0.72, 1, 0]); m.box(add([0, HOCKEY - 0.035, 0], mul(d, 0.13)), [0.15, 0.034, 0.0055], 0.005, [d, h, [0, 0, -1]], 5);
-  return m;
-}
-export function puck() { const m = new Mesh(); m.lathe([0, 0, 0], Y, [[-0.0127, 0], [-0.0127, 0.036], [-0.0107, 0.038], [0.0107, 0.038], [0.0127, 0.036], [0.0127, 0]], 5, 36); return m; }
-/** Schlittschuh, am linken Fuss im Stand gemessen. KUFE: so hoch steht der Fuss ueber dem Eis */
-export const KUFE = 0.075;
-export function schlittschuh() {
-  const m = new Mesh(), [x] = J.knoechel, v0 = m.v.length; m.kugel([0, 0, 0], 1, 4, 32);
-  for (let i = v0; i < m.v.length; i += 7) { const p = m.v.slice(i, i + 3), n = m.v.slice(i + 3, i + 6), k = [0.052, 0.062, 0.148]; m.v[i] = x + 0.002 + p[0] * k[0]; m.v[i + 1] = Math.max(-0.006, 0.036 + p[1] * k[1]); m.v[i + 2] = 0.058 + p[2] * k[2]; m.v.splice(i + 3, 3, ...norm(n.map((q, j) => q / k[j]))); }
-  m.lathe([x, 0.03, -0.008], norm([0, 1, -0.06]), [[0, 0.056], [0.09, 0.055], [0.17, 0.061], [0.178, 0.057], [0.178, 0.04]], 4, 32); m.lathe([x, 0.03, -0.008], norm([0, 1, -0.06]), [[0.13, 0.0588], [0.132, 0.0615], [0.158, 0.0635], [0.16, 0.0608]], 1, 32);
-  m.box([x, -0.02, -0.03], [0.014, 0.022, 0.03], 0.006, [X, Y, Z], 6); m.box([x, -0.02, 0.13], [0.014, 0.022, 0.03], 0.006, [X, Y, Z], 6);
-  m.rohr([[x, -0.045, -0.095], [x, -0.058, -0.075], [x, -0.06, 0.05], [x, -0.058, 0.17], [x, -0.04, 0.198]], 0.0075, 6); m.box([x, -0.0665, 0.045], [0.0018, 0.0085, 0.125], 0.001, [X, Y, Z], 1);
-  return m;
-}
 /** Skischuh mit Ski, am linken Fuss im Stand gemessen, SKI: Hoehe des Fusses ueber dem Schnee */
 export const SKI = 0.05;
 export function ski() {

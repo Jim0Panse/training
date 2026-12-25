@@ -4,12 +4,12 @@ import { Mesh } from './formen.js';
 import { J, L } from './koerper.js';
 import { figur, amKoerper, amRumpf, rumpfLage, ballen, strecke, lage, RUMPF, X, Y, Z } from './haltung.js';
 import { DEHNEN, WECHSELN, kreisen, eigenerTakt, ziehen } from './uebung.js';
-import { matte, MATTE, wand, seitenwand, kasten, kettlebell, gummiband } from './geraete.js';
+import { matte, MATTE, LIEGE, SITZ, SEITE, KNIE_Y, HAND_Y, SPANN, wand, seitenwand, kasten, kettlebell, gummiband } from './geraete.js';
 import { STEH } from './frei.js';
-import { mitRuhe, OHNE, LIEGE, VIER, matteVon } from './rumpf.js';
+import { mitRuhe, OHNE, VIER, matteVon } from './rumpf.js';
 import { anHuefte } from './schulter.js';
 
-const KNIE_Y = MATTE + 0.056, HAND_Y = MATTE + 0.021, SITZ = MATTE + 0.116, SEITE = MATTE + 0.172, BEIN = 0.852;
+const BEIN = 0.852;
 const N = (x, y, z) => [-x, y, z];
 const fest = (bau) => ({ bewegt: () => [], geraet: () => { const m = new Mesh(); bau(m); return { fest: m.done(), teile: [] }; } });
 const aufMatte = (z0, z1, breit) => ({ bewegt: () => [], geraet: matteVon(z0, z1, breit) });
@@ -18,7 +18,7 @@ const schulter = (o, s = 1) => amKoerper(rumpfLage(o).rumpf).p([J.schulter[0] * 
 const aufHoehe = (o, y, von = -60, bis = 90) => ({ ...o, rumpf: loese((w) => schulter({ ...o, rumpf: w }, 0)[1] - y, von, bis) });
 /** Punkt auf dem Weg von S nach P, hoechstens l entfernt */
 const bis = (S, P, l = 0.5) => { const d = sub(P, S), n = len(d); return n <= l ? P : add(S, mul(d, l / n)); };
-const kniet = (K, H, unter = [0, 0, -1], streck = 78) => ({ ober: sub(K, [J.huefte[0], H[1], H[2]]), unter, streck, vorn: [0, -0.2, 1] });
+const kniet = (K, H, unter = [0, 0, -1], streck = SPANN) => ({ ober: sub(K, [J.huefte[0], H[1], H[2]]), unter, streck, vorn: [0, -0.2, 1] });
 const ueberKnie = (K, g) => [0, K[1] + L.oberschenkel * Math.cos(g * Math.PI / 180), K[2] + L.oberschenkel * Math.sin(g * Math.PI / 180)];
 /** Fuss auf der Ferse, die Spitze um g Grad angehoben */
 const ferse = (g) => { const r = g * Math.PI / 180; return { sohle: [0, Math.cos(r), -Math.sin(r)], spitze: [0.05, Math.sin(r), Math.cos(r)] }; };
@@ -96,8 +96,8 @@ export function schaukeln() {
 /** Sitz mit weit gegraetschten Beinen, der Oberkoerper neigt sich nach vorn */
 export function graetsche() {
   const H = [0, SITZ, -0.24], pose = (k) => {
-    const o = { huefte: H, rumpf: mix(88, 58, k), beuge: mix(6, 26, k), kopf: mix(0, -4, k) }, S = schulter(o), h = smooth(0.1, 0.9, k);
-    return figur({ ...o, bein: { winkel: [-3.5, -4.5, 4], x: 0.86, xu: 0.86 }, arm: { ort: bis(S, [mix(0.27, 0.15, h), mix(0.2, HAND_Y, h), mix(-0.01, S[2] + 0.24, h)], 0.495), oben: norm([0.25 * (1 - h), 1, 0]), finger: [mix(0.45, -0.05, h), -0.12 * (1 - h), 1], pol: [1, 0.15, -0.6] } });
+    const o = { huefte: H, liegt: true, rumpf: mix(88, 58, k), beuge: mix(6, 26, k), kopf: mix(0, -4, k) }, S = schulter(o), h = smooth(0.1, 0.9, k);
+    return figur({ ...o, bein: { winkel: [-2, -2.6, 4], x: 0.86, xu: 0.86 }, arm: { ort: bis(S, [mix(0.27, 0.15, h), mix(0.2, HAND_Y, h), mix(-0.01, S[2] + 0.24, h)], 0.495), oben: norm([0.25 * (1 - h), 1, 0]), finger: [mix(0.45, -0.05, h), -0.12 * (1 - h), 1], pol: [1, 0.15, -0.6] } });
   };
   return { ...DEHNEN, ...mitRuhe(pose, { hueft: 45, knie: 20, heb: 45 }), PLATZ: [1, 0], ...aufMatte(-0.58, 0.62, 0.72), KAMERA: { az: 58, el: 17, ziel: [0, 0.32, 0.04], breite: 1.85, hoehe: 1.25 } };
 }
@@ -118,8 +118,8 @@ export function fersenDehnung() {
 /** Sitz mit gestreckten Beinen, die Haende wandern zu den Fuessen */
 export function vorbeugeSitz() {
   const H = [0, SITZ, -0.4], pose = (k) => {
-    const o = { huefte: H, rumpf: mix(90, 57, k), beuge: mix(5, 44, k), kopf: mix(0, 8, k) }, S = schulter(o);
-    return figur({ ...o, bein: { winkel: [-3, -3.5, 2], x: 0.01, xu: 0.01 }, arm: { ort: bis(S, [0.15, mix(0.2, 0.185, k), mix(-0.04, 0.42, k)], 0.5), oben: [0.45, 1, 0], finger: [-0.12, -0.12, 1], pol: [1, 0.1, -0.5] } });
+    const o = { huefte: H, liegt: true, rumpf: mix(90, 57, k), beuge: mix(5, 44, k), kopf: mix(0, 8, k) }, S = schulter(o);
+    return figur({ ...o, bein: { winkel: [-1.8, -2.2, 2], x: 0.01, xu: 0.01 }, arm: { ort: bis(S, [0.15, mix(0.2, 0.185, k), mix(-0.04, 0.42, k)], 0.5), oben: [0.45, 1, 0], finger: [-0.12, -0.12, 1], pol: [1, 0.1, -0.5] } });
   };
   return { ...DEHNEN, ...mitRuhe(pose, { hueft: 45, knie: 15, heb: 55 }), PLATZ: 1, ...aufMatte(-0.72, 0.72), KAMERA: { az: 14, el: 12, ziel: [0, 0.34, 0.02], breite: 1.75, hoehe: 1.2 } };
 }
@@ -127,7 +127,7 @@ export function vorbeugeSitz() {
 export function bandBein() {
   const H = [0, LIEGE, 0.1], S = amRumpf(H, 180, RUMPF);
   const teil = (k) => {
-    const g = mix(58, 93, k), o = { huefte: H, rumpf: 180, kopf: 4, einseitig: true, bein: { winkel: [g, g - 2.5, -4], x: 0, xu: 0 }, beinRe: { winkel: [-3, -3, 14], x: 0.02, xu: 0.02 } }, G = [0.075, S[1] + mix(0.3, 0.26, k), S[2] + mix(0.26, 0.2, k)];
+    const g = mix(58, 93, k), o = { huefte: H, liegt: true, rumpf: 180, kopf: 4, einseitig: true, bein: { winkel: [g, g - 2.5, -4], x: 0, xu: 0 }, beinRe: { winkel: [-1.4, -1.8, 14], x: 0.02, xu: 0.02 } }, G = [0.075, S[1] + mix(0.3, 0.26, k), S[2] + mix(0.26, 0.2, k)];
     return { o: { ...o, arm: { griff: [G[0] + 0.03, G[1], G[2]], achse: [-0.2, 0.75, -0.55], pol: [1, -0.7, -0.1] } }, G };
   };
   const pose = (k) => figur(teil(k).o);
@@ -162,11 +162,11 @@ export function quadStand() {
   return { ...DEHNEN, ...mitRuhe(pose, { hueft: 5, knie: 50, heb: 20, flach: false, flachRe: true, einseitig: true }), PLATZ: 1, ...neben, KAMERA: { ...WKAMERA, az: 24 } };
 }
 export function quadSeite() {
-  const V = [-0.05, 0, 0.02], pose = (k) => {
-    const o = { huefte: [0.02, SEITE, 0], rumpf: 0, wende: 90, kopf: { neige: -22 } }, l = rumpfLage(o), b = amKoerper(l.becken), R = amKoerper(l.rumpf).p([-J.schulter[0] - V[0], J.schulter[1], V[2]]), w = (g) => b.v(dirDeg(g)), g = mix(-70, -101, k);
-    return fussHalten(o, { ober: add(w(g), [0, -0.02, 0]), unter: w(g - mix(141, 137, k)), streck: 52 }, { ober: [-0.62, -0.02, -1], unter: [0.25, 0, -1], streck: 20 }, { ort: N(R[0] + 0.12, HAND_Y + 0.012, R[2] + 0.45), oben: [0, -1, 0], finger: [-0.25, 0, 1], pol: [-1, 0, 0.3], schulter: V }, b.v([0.6, 0.1, -1]));
+  const V = [-0.06, 0, 0.02], pose = (k) => {
+    const o = { huefte: [0.02, SEITE, 0], liegt: true, rumpf: 2, wende: 90, kopf: { neige: -22 } }, l = rumpfLage(o), b = amKoerper(l.becken), R = amKoerper(l.rumpf).p([-J.schulter[0] - V[0], J.schulter[1], V[2]]), w = (g) => b.v(dirDeg(g)), g = mix(-70, -101, k);
+    return fussHalten(o, { ober: add(w(g), [0, -0.02, 0]), unter: w(g - mix(141, 137, k)), streck: 52 }, { ober: [-0.62, -0.07, -1], unter: [0.25, -0.02, -1], streck: 20 }, { ort: N(R[0] + 0.12, HAND_Y + 0.012, R[2] + 0.45), oben: [0, -1, 0], finger: [-0.25, 0, 1], pol: [-1, 0, 0.3], schulter: V }, b.v([0.6, 0.1, -1]));
   };
-  return { ...DEHNEN, ...mitRuhe(pose, { hueft: 5, knie: 50, heb: 40, flach: false, flachRe: true, einseitig: true }), PLATZ: 1, ...aufMatte(-0.98, 1.02, 0.46), KAMERA: { az: 32, el: 24, ziel: [0, 0.22, 0], breite: 2.2, hoehe: 1.35 } };
+  return { ...DEHNEN, ...mitRuhe(pose, { hueft: 5, knie: 50, heb: 88, flach: false, flachRe: true, einseitig: true }), PLATZ: 1, ...aufMatte(-0.98, 1.02, 0.46), KAMERA: { az: 32, el: 24, ziel: [0, 0.22, 0], breite: 2.2, hoehe: 1.35 } };
 }
 /** Das linke Bein kreuzt hinter dem rechten, der Oberkoerper neigt sich nach rechts, die Huefte schiebt nach links */
 export function aussenseite() {
@@ -200,7 +200,7 @@ export function knieWand() {
 }
 /** Kniend mit aufgestellten Zehen: das Gesaess sinkt auf die Fersen und dehnt die Fusssohlen */
 export function fusssohle() {
-  const f = ballen([0.1, MATTE + 0.018, -0.36], Y, Z, 82), K = [0.1, KNIE_Y, f.knoechel[2] + 0.416];
+  const f = ballen([0.1, MATTE + 0.018, -0.36], Y, Z, 82), K = [0.1, KNIE_Y - 0.008, f.knoechel[2] + 0.416];
   const pose = (k) => {
     const H = ueberKnie(K, mix(-26, -60, k)), o = { huefte: H, rumpf: mix(84, 92, k), kopf: 4 }, S = schulter(o), d = norm([0, K[1] - H[1], K[2] - H[2]]), n = [0, d[2], -d[1]];
     return figur({ ...o, bein: { knoechel: f.knoechel, vorn: [0, -0.5, 1], fuss: f.fuss, zehen: f.zehen }, arm: { ort: bis(S, add([0.13, H[1], H[2]], add(mul(d, 0.2), mul(n, 0.07))), 0.5), oben: n, finger: add(d, [-0.12, 0, 0]), pol: [1, 0.1, -0.7] } });

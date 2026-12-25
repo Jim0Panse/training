@@ -53,9 +53,9 @@ export function curlKH(art = 'curl') {
 
 // ---------- Curls auf der Bank ----------
 export function curlSchraegbank() {
-  const H = [0, 0.57, 0], w = 124, S = amRumpf(H, w, RUMPF);
+  const H = [0, 0.505, 0], w = 124, S = amRumpf(H, w, RUMPF);
   const pose = (k) => { const u = mix(-84, 46, k), b = beuge(S, mix(-93, -86, k), u, J.schulter[0] + 0.045, J.schulter[0] + 0.035); return figur({ huefte: H, rumpf: w, kopf: 8, bein: { knoechel: [0.2, 0.075, 0.42], vorn: [0.25, 1, 0.5] }, arm: { griff: b.griff, achse: griffachse(mix(55, 90, k), u), pol: b.pol } }); };
-  return mitHanteln({ ...O, pose, KAMERA: { az: 42, el: 11, ziel: [0, 0.68, -0.04], breite: 2.0, hoehe: 1.75 } }, { dazu: (m) => bank(m, { huefte: H, lehne: w, sitz: 12 }) });
+  return mitHanteln({ ...O, pose, KAMERA: { az: 42, el: 11, ziel: [0, 0.68, -0.04], breite: 2.0, hoehe: 1.75 } }, { dazu: (m) => bank(m, { huefte: H, lehne: w, sitz: 4 }) });
 }
 const VORNSITZ = [0, 0.565, 0], sitzbank = (m) => m.versetzt(lage(X, Y, Z, [0, 0, -0.2]), () => bank(m, { huefte: VORNSITZ }));
 export function curlKonzentration() {

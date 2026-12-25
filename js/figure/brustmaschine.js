@@ -7,7 +7,7 @@ import { ziehen } from './uebung.js';
 
 const HOCH = 0.5;
 const rahmen = (lehne, sitz) => ({ HIP: [0, HOCH, 0], back: dirDeg(lehne), front: dirDeg(lehne - 90), se: dirDeg(sitz), sn: dirDeg(sitz + 90) });
-const BEIN = { knoechel: [0.17, 0.075, 0.42], vorn: [0.2, 1, 0.8] };
+const BEIN = { knoechel: [0.17, 0.075, 0.46], vorn: [0.2, 1, 0.8] };
 
 /** Presse: zwei Hebel drehen sich um eine Achse unten vor dem Sitz */
 export function presse({ lehne, sitz, start, ende, achse, kamera }) {

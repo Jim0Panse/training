@@ -1,7 +1,8 @@
 // Netz der Figur: aus den Muskeln und Knochen in anatomie.js wird einmal je Uebung, in einer mittleren Haltung, eine
 // glatte Oberflaeche berechnet (Abstandsfunktionen + Surface Nets). Danach bewegen sie nur noch die Knochen.
-import { add, sub, mul, dot, norm, len, clamp, smooth, toBone, toWorld } from './mathe.js';
+import { add, sub, mul, dot, norm, len, clamp, smooth, toBone, toWorld, HALS } from './mathe.js';
 import { ACHSE, BAU, FIX, FORM, GRUPPE, J, KARTE, L, art, waehle } from './anatomie.js';
+import { halsGerade } from './haltung.js';
 
 export { J, L, art, waehle };
 // je Ecke 20 Werte: Ort 3, Normale 3, Gewichte 3, Seite, Zielmuskeln 3, Furche, Nische, Zehen (am Kopf: Haar), Oberarm, Unterarm, Hand, Kopf
@@ -177,8 +178,12 @@ function abstand(o, x, y, z) {
   return best;
 }
 
+/** Anteil des Halses: 0 am Ansatz (HALS.n), 1 am Schaedel, an der Laengsachse gleichmaessig verteilt */
+const halsanteil = (q) => { const h = q[1] + 0.55 * (q[2] - HALS.n[2]) - HALS.n[1]; return 0.6 * clamp(h / HALS.l) + 0.4 * smooth(0, HALS.l, h); };
+
 /** ziele: die drei Farben einer Uebung oder 'karte': jede Ecke kennt ihren Muskel, die Farbe kommt spaeter aus der Belastung */
 export function buildBody(pose, ziele) {
+  pose = halsGerade(pose);
   const karte = ziele === 'karte', WERTE = karte ? 24 : 20;
   if (karte) ziele = [];
   const targets = [0, 1, 2].map((i) => (ziele[i] || '-').split('+')); // je Ecke drei Farben: zwei fuer Hauptmuskeln, eine fuer Nebenmuskeln ('a+b' = beide)
@@ -355,7 +360,7 @@ export function buildBody(pose, ziele) {
     }
     if (arm > rest - 0.002) {
       // Der Hals dreht ueber seine ganze Laenge: vorn endet er unter dem Kinn, hinten hoeher am Nacken
-      const q = toBone(pose.kopf, p); kf = smooth(1.485, 1.592, q[1] + 0.55 * q[2]) * (1 - oa) * (1 - smooth(0.075, 0.13, p[0]) * (1 - smooth(1.56, 1.6, q[1])));
+      const q = toBone(pose.kopf, p); kf = halsanteil(q) * (1 - oa) * (1 - smooth(0.075, 0.13, p[0]) * (1 - smooth(1.56, 1.6, q[1])));
       const hip = smooth(-0.05, 0.05, kern(rumpfkern) - kern(beinkern));
       const kn = smooth(-0.05, 0.05, dot(sub(p, eKnie[0]), eKnie[1]));
       // Knoechel: vom Schienbein weich in den Fuss. Vor dem Knoechel zaehlt alles zum Fuss, sonst blieben die Zehen am Unterschenkel haengen
@@ -376,20 +381,23 @@ export function buildBody(pose, ziele) {
     return werte;
   }
 
+  // Der Kopf gehoert ganz ins feine Netz, auch der Nackenansatz: Bei geneigtem Kopf liegt der ausserhalb der Kopfteile, und dort klaffte sonst ein Loch
+  const kopfRaum = () => { const l = kiste(teile.filter((o) => o.b === 'kopf'), 0.04), e = [-0.125, 0.125].flatMap((x) => [-0.13, 0.1].map((z) => toWorld(pose.kopf, [x, 1.555, z]))); return l.map((v, i) => (i < 3 ? Math.min(v, ...e.map((p) => p[i])) : Math.max(v, ...e.map((p) => p[i - 3])))); };
   // Grenzen aus der Haltung: grobes Netz fuer den Koerper, feine Netze fuer Kopf, Hand und Fuss
   const kiste = (l, r) => [0, 1, 2].map((q) => Math.min(...l.map((o) => o.mitte[q] - o.R)) - r).concat([0, 1, 2].map((q) => Math.max(...l.map((o) => o.mitte[q] + o.R)) + r));
-  const alle = kiste(teile, 0.01), kopf = kiste(teile.filter((o) => o.b === 'kopf'), 0.04), handKiste = () => kiste(teile.filter((o) => o.b === 'hand' && !o.m && o.R < 0.08), 0.012), fuss = kiste(teile.filter((o) => o.b === 'fuss'), 0.012);
-  let hand = handKiste();
+  const alle = kiste(teile, 0.01), kopf = kopfRaum(), handKiste = (l) => kiste(l.filter((o) => o.b === 'hand' && !o.m && o.R < 0.08), 0.012), fuss = kiste(teile.filter((o) => o.b === 'fuss'), 0.012);
+  // Zwei Handformen teilen sich einen Ausschnitt, sonst klafft an der rechten Hand ein Spalt zum groben Netz
+  const teileRe = formRe === form ? null : stelle(pose, formRe), h0 = handKiste(teile), h1 = teileRe ? handKiste(teileRe) : h0, hand = h0.map((v, i) => (i < 3 ? Math.min : Math.max)(v, h1[i]));
   const naechst = (p, arm) => teile.reduce((m, o) => ((o.g === 2) === arm ? Math.min(m, abstand(o, ...p)) : m), 1e3);
   const armRaum = kiste(teile.filter((o) => o.g === 2), 0.02); // Haende vor dem Gesicht gehoeren nicht zum Kopf
   const inKopf = (p) => kopfHoehe(p) > 1.572 && p[0] < 0.12 && !([0, 1, 2].every((q) => p[q] > armRaum[q] && p[q] < armRaum[q + 3]) && naechst(p, true) < naechst(p, false));
-  const inHand = (p) => handHoehe(p) < 0.905 && [0, 1, 2].every((q) => p[q] > hand[q] && p[q] < hand[q + 3]) && naechst(p, true) < naechst(p, false);
+  const inHand = (p) => handHoehe(p) < 0.936 && /* ueber dem Daumenballen, dort sind alle Handformen gleich */ [0, 1, 2].every((q) => p[q] > hand[q] && p[q] < hand[q + 3]) && naechst(p, true) < naechst(p, false);
   const inFuss = (p) => fussHoehe(p) < 0.088 && [0, 1, 2].every((q) => p[q] > fuss[q] && p[q] < fuss[q + 3]);
   netz([0, alle[1], alle[2]], [alle[3], alle[4], alle[5]], 0.0085, (p) => inKopf(p) || inHand(p) || inFuss(p));
   netz([0, kopf[1], kopf[2]], [kopf[3], kopf[4], kopf[5]], 0.0029, (p) => !inKopf(p) || kopfHoehe(p) < 1.567, 0, 1); // wenig glaetten, sonst verschwimmt das Gesicht
   const handnetz = (seite) => netz([hand[0], hand[1], hand[2]], [hand[3], hand[4], hand[5]], 0.0045, (p) => !inHand(p), seite);
   handnetz(formRe === form ? 0 : 1);
   netz([fuss[0], fuss[1], fuss[2]], [fuss[3], fuss[4], fuss[5]], 0.0048, (p) => !inFuss(p));
-  if (formRe !== form) { teile = stelle(pose, formRe); hand = handKiste(); handnetz(-1); }
+  if (teileRe) { teile = teileRe; handnetz(-1); }
   return { V: new Float32Array(V), I: new Uint32Array(I), stride: WERTE };
 }

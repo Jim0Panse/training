@@ -205,7 +205,7 @@ export function schwerpunkt(p) {
   return mul(o, 1 / m);
 }
 /** Alle Zahlen der Haltungen als Tabelle im Abstand DT.
- *  gleitet: die Fuesse duerfen rutschen und haengen nicht am Boden (Schlittschuh, Wand), mit: Orte in der Welt, die im Flug mitfliegen,
+ *  gleitet: die Fuesse duerfen rutschen und haengen nicht am Boden (Wand), mit: Orte in der Welt, die im Flug mitfliegen,
  *  folge: eigene Vorlaufzeiten, leben: wie stark Atmen und Ausgleichen zu sehen sind */
 function fluss(roh, alle, T, { gleitet = false, mit = [], folge = {}, leben = 1, unten }, haltung) {
   const n = Math.ceil(T / DT), eins = roh(0), wege = [];

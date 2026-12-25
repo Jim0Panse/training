@@ -3,6 +3,7 @@
 import { add, sub, mul, dirDeg, frame, frameYZ, toWorld, ik, mix, smooth, norm, cross, dot } from './mathe.js';
 import { J, L, art } from './koerper.js';
 import { Mesh } from './formen.js';
+import { polster } from './geraete.js';
 
 const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
 
@@ -49,10 +50,11 @@ const PL = 0.0275, FEST = 6;         // Abstand der Platten, so viele bleiben li
 /** Polster von Sitz und Lehne */
 export function sitzUndLehne(fest, { HIP, back, front, se, sn }, { sitzLang = 0.185, sitzMitte = 0.145 } = {}) {
   const at = (a, s, b, t) => add(HIP, add(mul(a, s), mul(b, t)));
-  fest.box(at(se, sitzMitte, sn, -0.143), [0.2, sitzLang, 0.04], 0.03, [X, se, sn], 2);
-  fest.box(at(se, sitzMitte, sn, -0.19), [0.15, sitzLang - 0.03, 0.008], 0.004, [X, se, sn], 0);
-  fest.box(at(back, 0.31, front, -0.163), [0.19, 0.32, 0.04], 0.03, [X, back, front], 2);
-  fest.box(at(back, 0.31, front, -0.211), [0.14, 0.28, 0.008], 0.004, [X, back, front], 0);
+  const s = polster() + 0.027, l = polster() + 0.04; // Mitte der Polster
+  fest.box(at(se, sitzMitte, sn, -s), [0.2, sitzLang, 0.04], 0.03, [X, se, sn], 2);
+  fest.box(at(se, sitzMitte, sn, -s - 0.047), [0.15, sitzLang - 0.03, 0.008], 0.004, [X, se, sn], 0);
+  fest.box(at(back, 0.31, front, -l), [0.19, 0.32, 0.04], 0.03, [X, back, front], 2);
+  fest.box(at(back, 0.31, front, -l - 0.048), [0.14, 0.28, 0.008], 0.004, [X, back, front], 0);
 }
 /** Sitz, Lehne, Griffe, Rahmen und Gewichtsblock. Liefert zwei Netze: fest und stapel (faehrt hoch) */
 export function gestell(S, { sitzLang = 0.185, sitzMitte = 0.145, vorn = 0.3, stiel = -0.02, griffe = true } = {}) {
@@ -60,9 +62,9 @@ export function gestell(S, { sitzLang = 0.185, sitzMitte = 0.145, vorn = 0.3, st
   const at = (a, s, b, t) => add(HIP, add(mul(a, s), mul(b, t)));
   sitzUndLehne(fest, S, { sitzLang, sitzMitte });
   // Rahmen
-  const unten = [0, 0.05, 0.06], lp = at(back, 0.36, front, -0.235);
+  const unten = [0, 0.05, 0.06], lp = at(back, 0.36, front, -0.216);
   fest.beam([0, 0.05, TURM], [0, 0.05, vorn], 0.03, 0);
-  fest.beam(unten, at(se, 0.08, sn, -0.2), 0.032, 0);
+  fest.beam(unten, at(se, 0.08, sn, -0.175), 0.032, 0);
   fest.beam([0, 0.05, -0.36], lp, 0.028, 0);
   fest.beam([0, HIP[1] - 0.215, 0.05], [0, HIP[1] - 0.215, -0.31], 0.022, 0);
   for (const [z, b] of [[vorn, 0.27], [TURM, 0.27]]) {

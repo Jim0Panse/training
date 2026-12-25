@@ -91,6 +91,7 @@ const P = {
   sp_golf: '<path d="M10.5 18.5V3.5l7.5 3.7-7.5 3.7"/><path d="M6.8 16.6c-2 .4-3.3 1-3.3 1.8 0 1.3 3.8 2.3 8.5 2.3s8.5-1 8.5-2.3c0-.9-1.8-1.7-4.5-2.1"/>',
   sp_rudern: '<path d="M4.5 19.5L16 8M19.5 19.5L8 8"/><path d="M14.7 6.9l2.4-2.9a1.7 1.7 0 0 1 2.4-.1l.6.6a1.7 1.7 0 0 1-.1 2.4l-2.9 2.4zM9.3 6.9L6.9 4a1.7 1.7 0 0 0-2.4-.1l-.6.6A1.7 1.7 0 0 0 4 6.9l2.9 2.4z"/>',
   sp_ski: '<path d="M8.2 20.5V6.8c0-1.7-.5-2.6-1.6-3.3v17zM12.2 20.5V6.8c0-1.7-.5-2.6-1.6-3.3v17z"/><path d="M17.3 5.5v15M15.4 17.8h3.8M16.2 4.2h2.2"/>',
+  // Eishockey gibt es seit 1.66 nicht mehr zur Auswahl; das Bild bleibt fuer alle, die es vorher gewaehlt haben
   sp_eishockey: '<path d="M16.8 3.5l-5.2 13.1a2 2 0 0 1-1.9 1.3H4.8a1.3 1.3 0 0 0 0 2.6h6a3.6 3.6 0 0 0 3.3-2.3l5.5-13.8z"/><path d="M16.8 18.3c0-.6 1-1 2.2-1s2.2.4 2.2 1v1.3c0 .6-1 1-2.2 1s-2.2-.4-2.2-1z"/>',
   sp_turnen: '<path d="M7 3v8M17 3v8"/><circle cx="7" cy="15.2" r="4.2"/><circle cx="17" cy="15.2" r="4.2"/>',
   // Bewegung zerlegt: ein Bogen aus einzelnen Augenblicken

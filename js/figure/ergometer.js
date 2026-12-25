@@ -58,7 +58,7 @@ export function skiErgometer() {
     bewegt: (t) => { const p = pose(t), m = an(p.griff), g = arm(t).griff, l = add(g, mul(norm(sub(OBEN, g)), 0.02)); return [m, rechts(an((p.re || p).griff)), strecke(l, OBEN), strecke([-l[0], l[1], l[2]], [-OBEN[0], OBEN[1], OBEN[2]])]; },
     geraet: () => {
       const m = new Mesh();
-      m.box([0, 0.02, 0.17], [0.32, 0.02, 0.69], 0.012, [X, Y, Z], 3); m.box([0, 1.08, ZT + 0.03], [0.055, 1.06, 0.04], 0.012, [X, Y, Z], 0);
+      m.box([0, 0, 0.17], [0.32, 0.006, 0.69], 0.004, [X, Y, Z], 3); m.box([0, 1.08, ZT + 0.03], [0.055, 1.06, 0.04], 0.012, [X, Y, Z], 0);
       gehaeuse(m, [0, 0.62, ZT + 0.03], 0.25, 0.075); m.box([0, 2.14, ZT - 0.02], [0.18, 0.04, 0.11], 0.016, [X, Y, Z], 0);
       for (const s of [1, -1]) m.cyl([OBEN[0] * s, OBEN[1] - 0.03, OBEN[2]], [OBEN[0] * s, OBEN[1] + 0.02, OBEN[2]], 0.02, 1);
       m.beam([0, 1.32, ZT], [0, 1.36, ZT - 0.08], 0.016, 0); bildschirm(m, [0, 1.38, ZT - 0.1], 0.1);

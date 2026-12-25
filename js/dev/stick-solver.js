@@ -1,4 +1,4 @@
-// Sucht zu einer Bewegung mit fuehrt (Golf, Eishockey) Haende und Ellbogen, bei denen beide Handgelenke in ihren Grenzen bleiben. Nur fuer die Entwicklung:
+// Sucht zu einer Bewegung mit fuehrt (Golf) Haende und Ellbogen, bei denen beide Handgelenke in ihren Grenzen bleiben. Nur fuer die Entwicklung:
 //   (await import('/js/dev/stick-solver.js')).loese(f, [{ t: 1.14, d: [-0.36, -0.72, 0.58], el: 40, er: 14, g: 0.42, y: 0.04, lang: 1.3 }], 26)
 // f: Ergebnis von haltungen() (die Datei der Bewegung muss es exportieren), t: Zeit, d: gewuenschte Richtung des Schlaegers, el und er: so weit sind linker und rechter Ellbogen gebeugt, g: Abstand der Haende,
 // y: Hoehe des Schlaegerkopfs, lang: Laenge bis dorthin, p: gewuenschter Ort der oberen Hand. Liefert a, l, d, vl und vr fuer die Schluesselhaltung.

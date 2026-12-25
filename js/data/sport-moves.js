@@ -20,7 +20,6 @@ export const SPORT_MOVES = {
   golf: { file: 'golf-abschlag', name: $t('Abschlag'), hand: true },
   rudern: { file: 'rudern-schlag', name: $t('Ruderschlag') },
   skifahren: { file: 'ski-schwung', name: $t('Carvingschwung') },
-  eishockey: { file: 'eishockey-schuss', name: $t('Schlagschuss'), hand: true },
   turnen: { file: 'turnen-salto', name: $t('Rückwärtssalto') },
 };
 export const sportMove = (presetId) => (Object.hasOwn(SPORT_MOVES, presetId) ? SPORT_MOVES[presetId] : null);

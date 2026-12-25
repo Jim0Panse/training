@@ -3,6 +3,7 @@ import { add, sub, mul, dirDeg, frame, frameYZ, toWorld, ik, mix } from './mathe
 import { J, L } from './koerper.js';
 import { Mesh } from './formen.js';
 import { schiebe } from './maschine.js';
+import { polster } from './geraete.js';
 export { ablauf, DAUER } from './beinpresse.js';
 
 const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
@@ -102,8 +103,8 @@ export function geraet() {
   fest.box(add(platte(0.07), mul(SOLE, -0.017)), [0.3, 0.21, 0.017], 0.012, [X, TOE, SOLE], 3);
   for (let i = -3; i <= 3; i++) fest.box(add(platte(0.07 + i * 0.055), mul(SOLE, 0.0005)), [0.26, 0.006, 0.002], 0.0015, [X, TOE, SOLE], 5);
   // Polster: Ruecken und Kopf
-  schlitten.box(at(0.2, -0.163), [0.19, 0.36, 0.04], 0.03, [X, u, v], 2);
-  schlitten.box(at(0.2, -0.21), [0.15, 0.33, 0.008], 0.004, [X, u, v], 0);
+  schlitten.box(at(0.2, -polster() - 0.04), [0.19, 0.36, 0.04], 0.03, [X, u, v], 2);
+  schlitten.box(at(0.2, -polster() - 0.087), [0.15, 0.33, 0.008], 0.004, [X, u, v], 0);
   const K = pose(0).kopf;
   schlitten.box(toWorld(K, [0, 1.71, -0.146]), [0.115, 0.085, 0.033], 0.028, [X, K.Y, K.Z], 2);
   schlitten.beam(toWorld(K, [0, 1.71, -0.18]), at(0.6, -0.235), 0.017, 1);

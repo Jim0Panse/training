@@ -7,7 +7,7 @@ import { figur, amRumpf, RUMPF, X, Y, Z } from './haltung.js';
 import { ziehen } from './uebung.js';
 
 const HOCH = 0.5, rahmen = (lehne, sitz) => ({ HIP: [0, HOCH, 0], back: dirDeg(lehne), front: dirDeg(lehne - 90), se: dirDeg(sitz), sn: dirDeg(sitz + 90) });
-const BEIN = { knoechel: [0.17, 0.075, 0.42], vorn: [0.2, 1, 0.8] };
+const BEIN = { knoechel: [0.17, 0.075, 0.46], vorn: [0.2, 1, 0.8] };
 const PZ = -0.735; // Pfosten am Turm
 const pfosten = (m, h) => { for (const q of [1, -1]) m.box([0.2 * q, h / 2, PZ], [0.022, h / 2, 0.022], 0.008, [X, Y, Z], 0); m.box([0, h - 0.024, PZ], [0.2, 0.024, 0.024], 0.01, [X, Y, Z], 0); };
 

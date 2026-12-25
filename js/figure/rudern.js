@@ -4,7 +4,7 @@ import { Mesh } from './formen.js';
 import { dreh } from './maschine.js';
 import { figur, amRumpf, RUMPF, lage, umgedreht, X, Y, Z } from './haltung.js';
 import { ziehen } from './uebung.js';
-import { bank, multipresse, multistange, landminestange, landminefuss, LANDMINE, POLSTER } from './geraete.js';
+import { bank, multipresse, multistange, landminestange, landminefuss, LANDMINE, BANK, polster } from './geraete.js';
 import { mitHanteln, mitStange, stand } from './frei.js';
 import { schiebe } from './maschine.js';
 
@@ -25,7 +25,6 @@ export function vorgebeugt(art) {
   return mitStange({ ...O, pose, KAMERA: { az: -34, el: 13, ziel: [0, 0.6, -0.06], breite: 2.25, hoehe: 1.6 } }, mitte);
 }
 
-const BANK = 0.565 - POLSTER; // Oberkante der flachen Bank
 /** Einarmig mit der Kurzhantel, rechtes Knie und rechte Hand auf der Bank */
 export function einarmig() {
   const H = [0, BANK + 0.475, -0.28], w = 4, S = amRumpf(H, w, RUMPF);
@@ -33,9 +32,9 @@ export function einarmig() {
     huefte: H, rumpf: w, kopf: -12,
     bein: { knoechel: [0.2, 0.075, -0.2], vorn: [0.15, 0, 1] }, beinRe: { winkel: [-87, -178, 60], x: 0.12, xu: 0 },
     arm: { griff: [mix(0.25, 0.235, k), mix(S[1] - 0.57, H[1] - 0.13, k), mix(S[2], S[2] - 0.27, k)], achse: [-0.15, 0, 1], pol: [0.25, 1, -0.6], schulter: [0, 0, 0.02 * (1 - 2 * k)] },
-    armRe: { ort: [0.2, BANK + 0.021, S[2] + 0.05], oben: Y, finger: [0, 0, 1], pol: [0.6, 0, -0.9] },
+    armRe: { ort: [0.2, BANK + 0.026, S[2] + 0.05], oben: Y, finger: [0, 0, 1], pol: [0.6, 0, -0.9] },
   });
-  return mitHanteln({ ...O, pose, KAMERA: { az: -30, el: 14, ziel: [0, 0.6, 0.04], breite: 2.05, hoehe: 1.5 } }, { nur: 'links', dazu: (m) => m.versetzt(lage(X, Y, Z, [-0.2, 0, 0.33]), () => bank(m, { huefte: [0, 0.565, 0] })) });
+  return mitHanteln({ ...O, pose, KAMERA: { az: -30, el: 14, ziel: [0, 0.6, 0.04], breite: 2.05, hoehe: 1.5 } }, { nur: 'links', dazu: (m) => m.versetzt(lage(X, Y, Z, [-0.2, 0, 0.33]), () => bank(m, { huefte: [0, BANK + polster(), 0] })) });
 }
 
 /** Baeuchlings auf der Schraegbank: Haltung und Bank, auch fuer den Spider Curl */
@@ -43,7 +42,7 @@ export function baeuchlings(w = 42) {
   const HB = [0, 0.57, 0], hoch = 0.43, H = add(HB, mul(dirDeg(w), hoch));
   return {
     H, w, S: amRumpf(H, w, RUMPF), bein: { knoechel: [0.33, 0.075, 0.02], vorn: [0.3, 0, 1] },
-    dazu: (m) => m.versetzt(umgedreht(), () => bank(m, { huefte: HB, lehne: 180 - w, sitz: 12 })),
+    dazu: (m) => m.versetzt(umgedreht(), () => bank(m, { huefte: HB, lehne: 180 - w, sitz: 4 })),
     KAMERA: { az: -34, el: 13, ziel: [0, 0.74, 0.22], breite: 2.0, hoehe: 1.75 },
   };
 }

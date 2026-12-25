@@ -386,7 +386,7 @@ export async function chooseSport(key) {
   let custom = keepCustom(customSports(), sp);
   // Ein frei benannter Sport ohne Vorlage (aus 1.13.0) bleibt als eigene Sportart erhalten
   if (sp && !sp.customId && !presetOf(sp) && (sp.name || '').trim()) {
-    custom = [...custom, { id: uid(), name: sp.name.trim(), icon: 'sp_eigene', primary: [...(sp.primary || [])], secondary: [...(sp.secondary || [])], intensity: sp.intensity || 'mittel' }];
+    custom = [...custom, { id: uid(), name: sp.name.trim(), icon: sp.icon || 'sp_eigene', primary: [...(sp.primary || [])], secondary: [...(sp.secondary || [])], intensity: sp.intensity || 'mittel' }];
   }
   let base = null;
   if (key.startsWith('p:')) {

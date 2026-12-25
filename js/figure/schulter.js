@@ -28,8 +28,8 @@ export function schwungKH() {
   const pose = (k) => { const u = an(k), S = amRumpf(H(k), rumpf(k), RUMPF); return figur({ huefte: H(k), rumpf: rumpf(k), kopf: -2, bein: stand(-0.01, 0.15), arm: { griff: [mix(0.265, 0.2, u), S[1] + mix(0.04, 0.6, u), S[2] + mix(0.125, 0.015, u)], achse: [mix(-0.25, -0.35, u), 0, -1], pol: [mix(0.45, 0.85, u), -1, mix(0.5, 0.15, u)] } }); };
   return mitHanteln({ ...O, pose, KAMERA: { az: 48, el: 6, ziel: [0, 1.13, 0], breite: 2.2, hoehe: 2.55 } });
 }
-const SITZ = { H: [0, 0.565, 0], w: 101, bein: { knoechel: [0.2, 0.075, 0.42], vorn: [0.25, 1, 0.5] } };
-const hoheBank = (m) => bank(m, { huefte: SITZ.H, lehne: SITZ.w, sitz: 6, kopf: 0.8 });
+const SITZ = { H: [0, 0.505, 0], w: 101, bein: { knoechel: [0.2, 0.075, 0.42], vorn: [0.25, 1, 0.5] } };
+const hoheBank = (m) => bank(m, { huefte: SITZ.H, lehne: SITZ.w, sitz: 2, kopf: 0.8 });
 const SITZKAMERA = { az: 46, el: 9, ziel: [0, 0.86, 0], breite: 2.1, hoehe: 2.05 };
 /** Kurzhanteln im Sitzen. arnold: die Haende drehen sich auf dem Weg nach oben */
 export function drueckenKH({ arnold = false } = {}) {
@@ -83,7 +83,7 @@ export function pike() {
 export function handstand() {
   const WZ = 0.24, ZF = WZ - 0.062, b = RUMPF + L.oberschenkel + L.unterschenkel;
   const pose = (k) => {
-    const S = [0, mix(MATTE + 0.545, 0.345, k), mix(0.0, 0.035, k)], g = Math.asin((ZF - S[2]) / b), w = 90 - g * 180 / Math.PI;
+    const S = [0, mix(MATTE + 0.545, 0.385, k), mix(0.0, 0.035, k)], g = Math.asin((ZF - S[2]) / b), w = 90 - g * 180 / Math.PI;
     const H = add(S, mul(dirDeg(w), RUMPF));
     return figur({ huefte: H, rumpf: w + 180, kopf: 4, bein: { winkel: [w, w, 40] }, arm: { ort: [0.29, MATTE + 0.021, 0], oben: Y, finger: [-0.12, 0, 1], pol: [0.8, 0.35, -0.75] } });
   };

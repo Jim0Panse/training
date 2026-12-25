@@ -120,3 +120,24 @@ export function lookAt(eye, at, up = [0, 1, 0]) {
 export const persp = (fov, asp, n, f) => { const t = 1 / Math.tan(fov / 2); return [t / asp, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0]; };
 export const orthoM = (w, h, n, f) => [1 / w, 0, 0, 0, 0, 1 / h, 0, 0, 0, 0, -2 / (f - n), 0, 0, 0, -(f + n) / (f - n), 1];
 export const project = (m, p) => { const w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15]; return [0, 1].map((i) => (m[i] * p[0] + m[4 + i] * p[1] + m[8 + i] * p[2] + m[12 + i]) / w); };
+
+// Hals: die Wirbel zwischen Halsansatz n und Schaedel (Laenge l) teilen sich jede Drehung des Kopfs, der Hals biegt sich als Bogen.
+// Drehte der Kopf um einen einzigen Punkt, kaeme er zu weit nach vorn oder hinten, und am Nacken staende eine Beule
+export const HALS = { n: [0, 1.497, -0.028], l: 0.11 };
+/** Weg entlang des Halses bis zum Anteil v. a, w: Achse und Winkel (Bogenmass) der Kopfdrehung gegen den Rumpf, y: Laengsachse des Rumpfs. render.js rechnet dasselbe je Ecke */
+export function halsbogen(a, w, y, v = 1) {
+  const l = HALS.l, laengs = mul(a, dot(a, y)), q = sub(y, laengs);
+  if (w < 1e-4) return mul(y, l * v);
+  return add(add(mul(laengs, l * v), mul(q, l * Math.sin(w * v) / w)), mul(cross(a, y), l * (1 - Math.cos(w * v)) / w));
+}
+/** Achse und Winkel, die den Knochen r in die Richtungen von k drehen */
+export function drehachse(r, k) {
+  let q = quat(delta({ ...r, o: r.j }, { ...k, j: r.j, o: r.j })); if (q[3] < 0) q = q.map((v) => -v);
+  const s = Math.hypot(q[0], q[1], q[2]);
+  return s < 1e-6 ? [[1, 0, 0], 0] : [[q[0] / s, q[1] / s, q[2] / s], 2 * Math.atan2(s, q[3])];
+}
+/** Ort des Punkts j (Halsgelenk am Kopf) bei gebogenem Hals: r = Brustkorb, k = Knochen mit den Richtungen des Kopfs */
+export function halsende(r, k, j) {
+  const [a, w] = drehachse(r, k), c = Math.cos(w), s = Math.sin(w), q = sub(j, add(HALS.n, [0, HALS.l, 0])), v = add(add(mul(r.X, q[0]), mul(r.Y, q[1])), mul(r.Z, q[2]));
+  return add(add(toWorld(r, HALS.n), halsbogen(a, w, r.Y)), add(add(mul(v, c), mul(cross(a, v), s)), mul(a, dot(a, v) * (1 - c))));
+}

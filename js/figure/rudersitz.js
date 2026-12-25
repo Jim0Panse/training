@@ -1,18 +1,19 @@
 // Rudern im Sitzen: am Kabelzug (enger Griff, breite Stange, einarmig) und an der Maschine mit Brustpolster.
 import { add, mix, mul, norm, sub } from './mathe.js';
 import { Mesh } from './formen.js';
+import { art } from './koerper.js';
 import { blockturm, dreh, schiebe, KOPF } from './maschine.js';
 import { figur, amRumpf, X, Y, Z } from './haltung.js';
 import { ziehen } from './uebung.js';
-import { breiteStange, engerGriff, STANGE_BREIT, POLSTER } from './geraete.js';
+import { breiteStange, engerGriff, STANGE_BREIT, polster } from './geraete.js';
 import { kabelturm, amTurm, einhand, zugstange } from './kabelturm.js';
 
 const H = [0, 0.5, -0.12];
 /** pfosten: false, wenn der Sitz rollt */
 export const sitzpolster = (m, h = H, pfosten = true) => {
-  m.box([0, h[1] - POLSTER - 0.04, h[2] + 0.04], [0.2, 0.04, 0.2], 0.03, [X, Y, Z], 2);
-  m.box([0, h[1] - POLSTER - 0.087, h[2] + 0.04], [0.15, 0.008, 0.17], 0.004, [X, Y, Z], 0);
-  if (pfosten) m.beam([0, 0.05, h[2]], [0, h[1] - POLSTER - 0.09, h[2]], 0.032, 0);
+  m.box([0, h[1] - polster() - 0.04, h[2] + 0.04], [0.2, 0.04, 0.2], 0.03, [X, Y, Z], 2);
+  m.box([0, h[1] - polster() - 0.087, h[2] + 0.04], [0.15, 0.008, 0.17], 0.004, [X, Y, Z], 0);
+  if (pfosten) m.beam([0, 0.05, h[2]], [0, h[1] - polster() - 0.09, h[2]], 0.032, 0);
 };
 export const quer = (m, z, b = 0.27) => { m.box([0, 0.036, z], [b, 0.026, 0.034], 0.012, [X, Y, Z], 0); for (const s of [1, -1]) m.box([(b - 0.03) * s, 0.006, z], [0.04, 0.006, 0.045], 0.004, [X, Y, Z], 5); };
 
@@ -65,7 +66,7 @@ export function rudermaschine() {
       const m = new Mesh(), stapel = new Mesh(), b = new Mesh(), g = griff(0);
       sitzpolster(m, h); quer(m, h[2] - 0.12); quer(m, TZ);
       m.box([0, 0.05, 0.37], [0.03, 0.03, 0.55], 0.01, [X, Y, Z], 0);
-      const c = [0, S[1] - 0.17, S[2] + POLSTER + 0.045];
+      const c = [0, S[1] - 0.17, S[2] + (art === 'w' ? 0.12 : 0.102) + 0.04];
       m.box(c, [0.13, 0.17, 0.04], 0.03, [X, Y, Z], 2); m.box(add(c, [0, 0, 0.046]), [0.09, 0.13, 0.008], 0.004, [X, Y, Z], 0);
       m.beam([0, 0.06, 0.42], add(c, [0, -0.02, 0.055]), 0.028, 0);
       blockturm(m, stapel, TZ, -1);

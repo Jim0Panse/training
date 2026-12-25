@@ -1081,7 +1081,6 @@ export const EN = {
   'Schaffst du alle Workouts einer Woche, wächst deine Serie. Nimm lieber etwas weniger, das du sicher schaffst.': 'Complete all workouts in a week and your streak grows. Better to pick a little less and be sure you’ll make it.',
   'Schaltest du ihn oben ein, zählt jedes Training je nach Dauer und Belastung wie einige Sätze für die Muskeln, die du beim Hauptsport gewählt hast. Bei 4 und 12 Wochen zählen die eingetragenen Trainings, im Wochenplan die festen Trainingszeiten. Das ist nur grob mit Kraftsätzen vergleichbar.': 'If you switch it on above, each practice counts as a few sets for the muscles you chose for your main sport, depending on duration and intensity. For 4 and 12 weeks, logged practices count, and in the weekly plan your fixed practice times. This is only roughly comparable to strength sets.',
   'Schienbein': 'Shins',
-  'Schlagschuss': 'Slap shot',
   'Schließen': 'Close',
   'Schon im Plan: {0}. Teilen sich zwei Workouts einen Tag, wechseln sie sich Woche für Woche ab.': 'Already planned: {0}. If two workouts share a day, they alternate week by week.',
   'Schreib dir etwas für den Tag, an dem du dein Zielgewicht schaffst. Vorher kommst du nicht mehr heran.': 'Write yourself something for the day you hit your target weight. Until then you can’t get to it.',

@@ -3,10 +3,10 @@ import { add, mul, mix, norm, ortho, cross, smooth, schluessel } from './mathe.j
 import { Mesh } from './formen.js';
 import { figur, amRumpf, amKoerper, rumpfLage, ballen, lage, RUMPF, Y, Z } from './haltung.js';
 import { kreisen, eigenerTakt, TRAPEZ_VORN } from './uebung.js';
-import { kettlebell, matte, MATTE } from './geraete.js';
+import { kettlebell, matte, MATTE, LIEGE } from './geraete.js';
 import { mitHanteln, STEH } from './frei.js';
 import { J } from './koerper.js';
-import { mitRuhe, LIEGE } from './rumpf.js';
+import { mitRuhe } from './rumpf.js';
 import { bodenlinien } from './sprung.js';
 
 const BODENZEIT = 0.56, SCHRITT = 0.24; // Anteil am Boden; so weit vor und hinter der Huefte steht der Fuss

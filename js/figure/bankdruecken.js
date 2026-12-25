@@ -4,13 +4,13 @@ import { add, mul, dirDeg, mix } from './mathe.js';
 import { Mesh } from './formen.js';
 import { schiebe } from './maschine.js';
 import { X, amRumpf, RUMPF, figur, an, rechts } from './haltung.js';
-import { bank, beinrollen, ablage, multipresse, multistange, langhantel, LOGO_LANGHANTEL, kurzhantel, matte, MATTE, POLSTER } from './geraete.js';
+import { bank, beinrollen, ablage, multipresse, multistange, langhantel, LOGO_LANGHANTEL, kurzhantel, matte, MATTE, LIEGE } from './geraete.js';
 
 const LAGEN = {
   flach: { huefte: [0, 0.565, 0], lehne: 180, sitz: 0, brust: 0.4, kamera: { az: 56, el: 19, ziel: [0, 0.62, -0.16], breite: 2.1, hoehe: 1.75 } },
-  schraeg: { huefte: [0, 0.57, 0], lehne: 150, sitz: 12, brust: 0.455, kamera: { az: 56, el: 14, ziel: [0, 0.74, -0.08], breite: 2.1, hoehe: 1.85 } },
+  schraeg: { huefte: [0, 0.505, 0], lehne: 150, sitz: 4, brust: 0.455, kamera: { az: 56, el: 14, ziel: [0, 0.74, -0.08], breite: 2.1, hoehe: 1.85 } },
   negativ: { huefte: [0, 0.66, 0], lehne: 196, sitz: 16, brust: 0.375, kamera: { az: 48, el: 24, ziel: [0, 0.6, -0.1], breite: 2.15, hoehe: 1.75 } },
-  boden: { huefte: [0, POLSTER + MATTE, 0], lehne: 180, sitz: 0, brust: 0.4, kamera: { az: 48, el: 22, ziel: [0, 0.32, -0.14], breite: 1.85, hoehe: 1.6 } },
+  boden: { huefte: [0, LIEGE, 0], lehne: 180, sitz: 0, brust: 0.4, kamera: { az: 48, el: 22, ziel: [0, 0.32, -0.14], breite: 1.85, hoehe: 1.6 } },
 };
 const BEINE = {
   boden: { knoechel: [0.2, 0.075, 0.42], vorn: [0.25, 1, 0.5] },
@@ -38,7 +38,7 @@ export function liegen({ lage = 'flach', mit = 'langhantel', art = 'druecken', e
   };
   const pol = eng ? add(add(mul(X, 0.35), mul(front, -0.75)), mul(back, -0.75)) : art === 'fliegen' ? add(add(mul(X, 0.75), mul(front, -0.8)), mul(back, -0.25)) : add(add(mul(X, 0.75), mul(front, -0.75)), mul(back, lage === 'boden' ? -0.55 : -0.42));
   const pose = (k) => figur({
-    huefte: H, rumpf: O.lehne, kopf: lage === 'schraeg' ? 4 : 0, bein,
+    huefte: H, liegt: lage === 'boden', rumpf: O.lehne, kopf: lage === 'schraeg' ? 4 : 0, bein,
     arm: art === 'fliegen' ? { griff: griff(k), achse: back, pol } : { griff: griff(k), achse: kh ? add([-1, 0, 0], mul(back, 0.25)) : [-1, 0, 0], pol, fest: !kh },
   });
   return {

@@ -1,12 +1,14 @@
 // Haltung der Figur aus wenigen Angaben: Huefte, Neigung des Rumpfs, Ziel der Fuesse und der Haende.
 // Fuer alle Uebungen, bei denen sich die Arme bewegen (js/figure/uebungen/). Ohne beinRe und armRe sind beide Seiten gespiegelt.
-import { add, sub, mul, dot, cross, norm, ortho, dirDeg, frame, frameYZ, toWorld, ik, weichStrecken, smooth, clamp, spiegel, drehV, biege } from './mathe.js';
-import { J, L } from './koerper.js';
+import { add, sub, mul, dot, cross, norm, ortho, dirDeg, frame, frameYZ, toWorld, ik, weichStrecken, smooth, clamp, spiegel, drehV, biege, halsende } from './mathe.js';
+import { J, L, art } from './koerper.js';
 
 export const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
 
 /** Punkt am Rumpf: s entlang des Rueckens ab der Huefte, f nach vorn, x zur Seite */
 export const amRumpf = (huefte, grad, s, f = 0, x = 0) => add([x, huefte[1], huefte[2]], add(mul(dirDeg(grad), s), mul(dirDeg(grad - 90), f)));
+/** So viel naeher liegt bei der Frau die Haut an den Knochen, hinten und unten: im Liegen und Sitzen kommt sie so viel tiefer */
+export const DUENNER = 0.009;
 /** So weit liegt das Schultergelenk ueber dem Hueftgelenk */
 export const RUMPF = J.schulter[1] - J.huefte[1];
 
@@ -26,6 +28,7 @@ export const RUMPF = J.schulter[1] - J.huefte[1];
  * beinRe, armRe: eigene Haltung der rechten Seite, Orte gespiegelt angegeben (x positiv = rechts)
  * einseitig: nur die linke Seite arbeitet und leuchtet (mit armRe von selbst)
  * beuge: Ruecken nach vorn gerundet (Grad, negativ = gestreckt). rumpf ist dann die Richtung des Beckens, der Brustkorb steht bei rumpf - beuge.
+ * liegt: der Rumpf liegt oder sitzt auf (huefte gilt fuer den Mann, die Frau kommt etwas tiefer)
  * neige, dreh, kipp, wende: siehe rumpfLage()
  *   In der Ruhehaltung (REST) muss der Ruecken gerade sein
  */
@@ -36,7 +39,8 @@ export function figur(o) {
 }
 /** Becken und Brustkorb als Knochen. kipp: der ganze Rumpf zur linken Seite geneigt, wende: um die eigene Laengsachse nach links gedreht,
  *  neige und dreh: dasselbe nur zwischen Becken und Brustkorb. Alles in Grad */
-export function rumpfLage({ huefte, rumpf: grad, kipp = 0, wende = 0, beuge = 0, neige = 0, dreh = 0 }) {
+export function rumpfLage({ huefte, rumpf: grad, kipp = 0, wende = 0, beuge = 0, neige = 0, dreh = 0, liegt = false }) {
+  if (liegt && art === 'w') huefte = [huefte[0], huefte[1] - DUENNER, huefte[2]];
   let x = X, y = dirDeg(grad), z = dirDeg(grad - 90);
   if (kipp) { x = drehV(x, z, -kipp); y = drehV(y, z, -kipp); }
   if (wende) { x = drehV(x, y, wende); z = drehV(z, y, wende); }
@@ -54,8 +58,11 @@ function kopfLage(r, n) {
   if (dreh) { x = drehV(x, y, dreh); z = drehV(z, y, dreh); }
   if (nick) { y = drehV(y, x, nick); z = drehV(z, x, nick); }
   if (neige) [x, y, z] = [x, y, z].map((v) => drehV(v, r.Z, -neige));
-  return frame(x, y, z, J.hals, add(toWorld(r, J.hals), mul(r.Z, vor)));
+  const k = frame(x, y, z, J.hals, J.hals);
+  return { ...k, o: add(halsende(r, k, J.hals), mul(r.Z, vor)) };
 }
+/** Ruhehaltung fuer das Netz: immer mit geradem Hals, sonst stuende er bei geneigtem Kopf wie ein Stumpf am Nacken heraus */
+export const halsGerade = (p) => ({ ...p, kopf: frame(p.rumpf.X, p.rumpf.Y, p.rumpf.Z, J.hals, toWorld(p.rumpf, J.hals)) });
 /** Punkte und Richtungen am Brustkorb (im Stand gemessen) in der Welt. re: dieselben Stellen auf der rechten Seite (x positiv = rechts), Ergebnis wie armRe es braucht */
 export function amKoerper(f) {
   const s = (v) => [-v[0], v[1], v[2]], p = (q) => toWorld(f, q), v = (q) => add(add(mul(f.X, q[0]), mul(f.Y, q[1])), mul(f.Z, q[2]));

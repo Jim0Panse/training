@@ -4,7 +4,7 @@ import { Mesh } from './formen.js';
 import { J } from './koerper.js';
 import { figur, amRumpf, RUMPF, lage, umgedreht, X, Y, Z } from './haltung.js';
 import { ziehen, senken } from './uebung.js';
-import { ablage, bank, kurzhantel, kurzstange, matte, MATTE, POLSTER } from './geraete.js';
+import { ablage, bank, kurzhantel, kurzstange, matte, MATTE } from './geraete.js';
 import { kabelturm, amTurm, zugstange } from './kabelturm.js';
 import { mitHanteln, mitStange, stand, STEH } from './frei.js';
 
@@ -72,10 +72,10 @@ export function strecker() {
 }
 
 export function superman() {
-  const H = [0, MATTE + 0.108, 0];
+  const H = [0, MATTE + 0.1, 0];
   const pose = (k) => {
-    const w = mix(1, 15, k), S = amRumpf(H, w, RUMPF), d = dirDeg(mix(0, 15, k)), b = mix(180, 165, k);
-    return figur({ huefte: [0, H[1] + 0.01 * k, 0], rumpf: w, kopf: mix(-4, -10, k), bein: { winkel: [b, b, 62], x: 0.09, xu: 0.09 }, arm: { ort: add([0.24, S[1] - 0.03 * (1 - k), S[2]], mul(d, 0.5)), oben: dirDeg(mix(90, 105, k)), finger: d, pol: [1, 0.3, 0] } });
+    const w = mix(1, 15, k), S = amRumpf(H, w, RUMPF), d = dirDeg(mix(0, 15, k)), b = mix(183, 165, k);
+    return figur({ huefte: [0, H[1] - 0.018 * k, 0], liegt: true, rumpf: w, kopf: mix(-4, -10, k), bein: { winkel: [b, b, 62], x: 0.09, xu: 0.09 }, arm: { ort: add([0.24, S[1] - 0.066 * (1 - k), S[2]], mul(d, 0.5)), oben: dirDeg(mix(90, 105, k)), finger: d, pol: [1, 0.3, 0] } });
   };
   return { pose, REST: 0.4, ablauf: ziehen, bewegt: () => [], geraet: () => { const m = new Mesh(); matte(m, -1.05, 1.25); return { fest: m.done(), teile: [] }; }, KAMERA: { az: -28, el: 16, ziel: [0, 0.18, 0.1], breite: 2.35, hoehe: 1.3 } };
 }
