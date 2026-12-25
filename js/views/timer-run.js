@@ -98,7 +98,8 @@ export function render(root) {
       shown.i = s.i; shown.paused = s.paused;
     }
     // Der Ring laeuft leer; bei der Stoppuhr fuellt er sich jede Minute einmal
-    setRing(box, step.ms === Infinity ? (s.gone % 60000) / 60000 : s.left / step.ms);
+    if (step.ms === Infinity) setRing(box, (s.gone % 60000) / 60000, true);
+    else setRing(box, s.left / step.ms);
     const big = bigTime(s);
     if (put('big', '.tm-digits', big)) box.querySelector('.tm-digits').dataset.len = big.length;
     box.classList.toggle('last', !s.paused && step.ms !== Infinity && s.left <= 3000);

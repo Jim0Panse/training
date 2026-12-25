@@ -1,6 +1,6 @@
 // Ring aus Punkten um die grosse Zeit des Timers (views/timer-run.js, components/hold-timer.js), im selben Bild wie der
 // Bogen der Streak-Kachel (dot-gauge.js): 60 Striche aus 5 x 3 Punkten. Die leuchtenden zeigen, wie viel von der Phase noch
-// uebrig ist, und erloeschen einer nach dem anderen zurueck bis oben. Farbe und Staerke kommen aus dem CSS (--tm).
+// uebrig ist: Sie erloeschen im Uhrzeigersinn, von oben an, wie ein Zeiger, der sie wegwischt. Farbe und Staerke kommen aus dem CSS (--tm).
 
 const N = 60, DEEP = 5, C = 150;
 
@@ -19,12 +19,14 @@ export function ringHTML() {
     <svg viewBox="0 0 300 300">${ticks}</svg></span>`;
 }
 
-/** p: Anteil, der leuchtet (0 bis 1). Fasst nur an, was sich geaendert hat */
-export function setRing(box, p) {
+/** p: Anteil, der leuchtet (0 bis 1); fill: Der Ring fuellt sich (Stoppuhr), statt abzulaufen. Fasst nur an, was sich geaendert hat */
+export function setRing(box, p, fill = false) {
   const ring = box.querySelector('.tm-ring');
   const f = Math.max(0, Math.min(N, Math.ceil(p * N - 0.001)));
-  if (ring._f === f) return;
-  ring._f = f;
-  ring.lastElementChild.querySelectorAll('g').forEach((g, k) => { g.classList.toggle('on', k < f); g.classList.toggle('head', k === f - 1); });
-  ring.querySelector('.tm-ring-glow circle').style.strokeDasharray = `${f} ${N}`;
+  const key = fill ? -f : f;
+  if (ring._f === key) return;
+  ring._f = key;
+  const from = fill ? 0 : N - f, head = fill ? f - 1 : N - f; // leuchtet von from an, head ist der Strich am Zeiger
+  ring.lastElementChild.querySelectorAll('g').forEach((g, k) => { g.classList.toggle('on', k >= from && k < from + f); g.classList.toggle('head', k === head); });
+  ring.querySelector('.tm-ring-glow circle').style.strokeDasharray = `0 ${from} ${f} ${N}`;
 }

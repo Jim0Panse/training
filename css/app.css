@@ -1475,17 +1475,17 @@ body.typing .sw-dock { transform: translateY(170%); }
 .icon-disc.good { background: var(--accent-soft); color: var(--accent); }
 .icon-disc.gold { width: 38px; height: 38px; background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn-ink); }
 .icon-disc.gold svg { width: 19px; height: 19px; --ic-w: 2.4; }
-/* Meilenstein (10., 25., 50., 100. Workout): Die Karte leuchtet golden, dahinter atmet ein Schein (::before am Rahmen,
-   die Karte selbst ist Glas). Frisch beendet springt die Zahl auf und ein Glanz zieht darueber. */
+/* Meilenstein (10., 25., 50., 100. Workout): Die Karte glueht in der Hauptfarbe wie die Flamme der Streak, dahinter
+   atmet ein Schein (::before am Rahmen, die Karte selbst ist Glas). Frisch beendet springt die Zahl auf und ein Glanz zieht darueber. */
 .ms-wrap { position: relative; margin-bottom: 16px; }
 .ms-wrap::before {
-  content: ""; position: absolute; inset: -3px; border-radius: calc(var(--radius) + 3px); pointer-events: none;
-  background: var(--goal); filter: blur(12px);
+  content: ""; position: absolute; inset: -5px; border-radius: calc(var(--radius) + 5px); pointer-events: none;
+  background: var(--gym); filter: blur(15px);
   animation: ms-breathe 3.2s ease-in-out infinite alternate;
 }
 .ms-glow.card {
-  position: relative; display: flex; align-items: center; gap: 14px; padding: 16px; overflow: hidden; color: #2A1E00;
-  background: linear-gradient(115deg, #F5DE9A, #E5BF58 60%, #EFD27C); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5);
+  position: relative; display: flex; align-items: center; gap: 14px; padding: 16px; overflow: hidden; color: #15110E;
+  background: radial-gradient(120% 170% at 12% 50%, color-mix(in srgb, var(--gym) 34%, #FFF), color-mix(in srgb, var(--gym) 74%, #FFF) 58%, color-mix(in srgb, var(--gym) 90%, #FFF)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5);
 }
 .ms-glow strong, .ms-glow small { display: block; }
 .ms-glow strong { font-size: 20px; font-weight: 700; letter-spacing: -.01em; line-height: 1.2; }
@@ -1498,10 +1498,10 @@ body.typing .sw-dock { transform: translateY(170%); }
   background-size: 300% 100%; background-position: 100% 0; opacity: 0;
   animation: rec-sheen 1100ms cubic-bezier(.3, .1, .3, 1) 800ms both;
 }
-@keyframes ms-breathe { from { opacity: .12; } to { opacity: .36; } }
+@keyframes ms-breathe { from { opacity: .26; } to { opacity: .62; } }
 @keyframes ms-pop { 0% { scale: .4; } 55% { scale: 1.2; } 100% { scale: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  .ms-wrap::before { animation: none; opacity: .24; }
+  .ms-wrap::before { animation: none; opacity: .44; }
   .sum-fresh .ms-glow .ms-num { animation: none; }
   .sum-fresh .ms-glow::after { display: none; }
 }
@@ -3056,7 +3056,8 @@ html[data-theme="light"] .body-defs { --good-glow: #74E392; }
 @keyframes fw-fall { 0% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), 105vh) rotate(var(--rot)); } }
 /* Karte in der Zusammenfassung, oeffnet die Feier wieder */
 .ms-first { width: 100%; text-align: left; }
-[data-tpl] .tpl-save, .detail-head ~ .tpl-save { margin: 12px 0 0; }
+.detail-head ~ .tpl-save { margin: 12px 0 0; }
+[data-tpl] .tpl-save { margin: 24px 0 0; } /* Ende der Zusammenfassung */
 .ms-first strong, .ms-first small { display: block; }
 .ms-first small { margin-top: 1px; color: var(--text-2); font-size: 14px; }
 .ms-first .chev { width: 18px; height: 18px; --ic-w: 2.5; color: var(--text-2); }

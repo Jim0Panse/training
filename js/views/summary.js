@@ -147,7 +147,6 @@ export function render(root, { id }) {
       <div class="card"><span class="l">${$t('Arbeitssätze')}</span><span class="v" data-count="sets">${sets}</span>${setBadge}</div>
       ${volume > 0 ? `<button class="card" type="button" data-vol>${volumeCardHTML(volume, volBadge, asAt)}<span class="sr-only">${$t('Tippen für einen anderen Vergleich')}</span></button>` : ''}
     </div>
-    <div data-tpl class="sum-in" style="--i:1">${saveTemplateHTML(s)}</div>
 
     ${recs.length ? `<h2 class="section-title sum-in" style="--i:2">${$t('Neue Rekorde')} <span class="count">${recs.length}</span></h2>
     <div class="list sum-in" style="--i:2">${recs.map((r, i) => {
@@ -170,6 +169,7 @@ export function render(root, { id }) {
         <span class="row-value">${work} ${work === 1 ? $t('Satz##Anzahl') : $t('Sätze##Anzahl')}</span></div>`;
     }).join('')}</div>
     ${s.note ? `<div class="info-note mt-12">${icon('note')}<span>${esc(s.note)}</span></div>` : ''}
+    <div data-tpl class="sum-in" style="--i:4">${saveTemplateHTML(s)}</div>
     <div class="sticky-actions btn-row">
       ${sets ? `<button class="btn btn-card" type="button" data-share>${$t`${icon('share')}Teilen`}</button>` : ''}
       <button class="btn" type="button" data-done>${$t`${icon('check')}Fertig`}</button>
