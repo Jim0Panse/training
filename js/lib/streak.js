@@ -4,7 +4,7 @@
 // ist egal). Gerechnet wird mit dem heutigen Plan (lib/plan.js, plannedSlots), auch fuer vergangene Wochen;
 // nichts davon wird gespeichert.
 //
-// Pausen (Urlaub, krank) liegen in settings.streakPauses = [{ id, from, to, why: 'urlaub' | 'krank' }] mit
+// Pausen (Urlaub, krank) liegen in settings.streakPauses = [{ id, from, to, why: 'urlaub' | 'krank' | 'reise' }] mit
 // from/to als 'YYYY-MM-DD' (beide eingeschlossen). Geplante Workouts an Pausentagen fallen weg. Bleibt in
 // einer Woche nichts uebrig, zaehlt sie gar nicht: Die Serie waechst nicht, reisst aber auch nicht ab.
 // Die laufende Woche reisst die Serie nie, sie kann sie nur verlaengern.
@@ -15,7 +15,7 @@ import { plannedSlots, hasPlan } from './plan.js';
 import { addDays, dateKey, startOfWeek, fromKey } from './format.js';
 
 const MAX_WEEKS = 520;
-export const PAUSE_WHY = { urlaub: $t('Urlaub'), krank: $t('Krank') };
+export const PAUSE_WHY = { urlaub: $t('Urlaub'), krank: $t('Krank'), reise: $t('Dienstreise') };
 
 /** Alle Pausen, nach Beginn sortiert */
 export function pauses() {

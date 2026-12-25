@@ -219,7 +219,6 @@ function chartData(p, now) {
 function balanceHTML(now) {
   const res = analyzeBalance({ weeks: 4, now, trends: false });
   const head = (sub) => `<div class="bal-head">
-      <span class="icon-disc">${icon('balance')}</span>
       <span class="grow"><span class="card-title">${$t('Muskelbalance')}</span><span class="card-sub">${esc(sub)}</span></span>
       ${icon('chevronRight', 'chev')}
     </div>`;

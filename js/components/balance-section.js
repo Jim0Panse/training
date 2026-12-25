@@ -171,7 +171,7 @@ function emptyHTML(res) {
       <a class="btn btn-secondary mt-16" href="#/wochenplan">${$t('Wochenplan öffnen')}</a></div>`;
   }
   const title = !res.first ? $t('Noch keine Workouts') : !res.sessions ? $t('Kein Training im Zeitraum') : $t('Noch zu wenig Daten');
-  return `<div class="empty bal-empty">${icon('balance')}<strong>${title}</strong>${esc(waitText(res))}
+  return `<div class="empty bal-empty"><strong>${title}</strong>${esc(waitText(res))}
     ${res.sessions ? '<span class="bal-empty-sub">' + $t('Bei einem Plan mit mehreren Workouts im Wechsel wäre eine kürzere Zeitspanne nicht aussagekräftig.') + '</span>' : ''}</div>`;
 }
 

@@ -9,7 +9,7 @@ import * as db from '../db.js';
 import { openSheet } from '../components/sheet.js';
 import { MUSCLE_GROUPS } from '../data/muscles.js';
 import { CATEGORIES } from '../data/exercises.js';
-import { filterExercises, exerciseMeta, firstLetter } from '../lib/exercise-search.js';
+import { filterExercises, firstLetter } from '../lib/exercise-search.js';
 import { on, esc } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
@@ -30,7 +30,7 @@ function filterSummary() {
 }
 
 const rowHTML = (ex) => `<a class="row" href="#/uebung/${esc(ex.id)}">
-    <span class="grow"><span class="row-title ellipsis">${esc(ex.name)}</span><span class="row-sub ellipsis">${esc(exerciseMeta(ex))}</span></span>
+    <span class="grow"><span class="row-title ellipsis">${esc(ex.name)}</span><span class="row-sub ellipsis">${esc(CATEGORIES[ex.category] || '')}</span></span>
     ${ex.archived ? '<span class="chip-sm">' + $t('Archiviert') + '</span>' : ''}${icon('chevronRight', 'chev')}
   </a>`;
 

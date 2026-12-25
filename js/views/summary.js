@@ -13,6 +13,7 @@ import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { bodyMapHTML } from '../components/body-map.js';
 import { sloth } from '../components/sloth.js';
+import { pressSloth, readySloth } from '../components/sloth-motion.js';
 import { openShareSheet } from '../components/share-sheet.js';
 import { pileCardHTML, mountPile } from '../components/pile.js';
 import { thingFor, thingsFor } from '../lib/compare.js';
@@ -176,9 +177,15 @@ export function render(root, { id }) {
   let heapWait = 0;
   if (heap && !isFresh) heap.show(thing, false);
 
+  // Das Faultier drueckt die Hantel hoch, die Sterne spritzen weg; frisch beendet erst nach den Feiern
+  const hero = root.querySelector('.sloth-hero');
+  readySloth(hero);
+  let heroWait = isFresh ? 0 : setTimeout(() => pressSloth(hero), 350);
+
   // Frisch beendet: Abschnitte steigen nacheinander auf, Kennzahlen zaehlen hoch, danach blitzen die Rekorde
   const playFresh = () => {
     root.classList.add('sum-fresh');
+    heroWait = setTimeout(() => pressSloth(hero), 450);
     const $ = (k) => root.querySelector(`[data-count="${k}"]`);
     const opt = { duration: 900, delay: 180 };
     countUp($('dur'), dur, (v) => fmtDuration(v), opt);
@@ -215,6 +222,7 @@ export function render(root, { id }) {
   return () => {
     offs.forEach((f) => f());
     clearTimeout(heapWait);
+    clearTimeout(heroWait);
     if (heap) heap.stop();
     root.classList.remove('sum-fresh');
   };

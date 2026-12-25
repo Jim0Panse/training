@@ -95,12 +95,12 @@ function loadText(sp) {
 const sameSet = (a = [], b = []) => a.length === b.length && a.every((x) => b.includes(x));
 const ICON_NAME = { sp_eigene: $t('Allgemein'), ...Object.fromEntries(SPORT_PRESETS.map((p) => [p.icon, p.name])) };
 
-/** Sportart-Karte: Bild, Name und „Anpassen“ */
+/** Sportart-Karte: Bild, Name und „Anpassen“; die ganze Karte ist der Knopf */
 function kindHTML(sp) {
   return `<span class="icon-disc sport">${icon(sportIcon(sp))}</span>
     <span class="grow"><span class="row-title">${esc(sp.name)}</span>
       <span class="row-sub">${sp.customId ? $t('Eigene Sportart') : presetOf(sp) ? $t('Aus den Vorlagen') : $t('Sportart')}</span></span>
-    <button class="btn btn-secondary btn-sm" type="button" data-sport-change>${$t('Anpassen')}</button>`;
+    <span class="sport-edit">${$t('Anpassen')}</span>${icon('chevronRight', 'chev')}`;
 }
 
 /** Liste zum Waehlen: Vorlagen, eigene Sportarten, „Eigene Sportart hinzufügen“ */
@@ -245,7 +245,7 @@ export function render(root) {
       <div id="sp-stats">${statsHTML()}</div>
 
       <h2 class="section-title">${$t('Sportart')}</h2>
-      <section class="card sport-kind" id="sp-kind">${kindHTML(sp)}</section>
+      <button class="card card-tap sport-kind" type="button" id="sp-kind" data-sport-change>${kindHTML(sp)}</button>
       <div class="list mt-12" id="sp-timer">${moveHTML(sp)}${timerHTML(sp)}</div>
 
       <h2 class="section-title">${$t('Trainingszeiten')}<a class="link" href="#/wochenplan">${$t('Wochenplan')}</a></h2>

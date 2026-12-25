@@ -74,7 +74,6 @@ const P = {
   skipBack: '<path d="M18 6v12l-9-6zM6 6v12"/>',
   shortcut: '<rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="M9 9l6 6M15 9v6H9"/>',
   expand: '<path d="M4.5 9.5v-5h5M19.5 9.5v-5h-5M4.5 14.5v5h5M19.5 14.5v5h-5"/>',
-  balance: '<path d="M12 4.5v15M8 19.5h8M4.5 7.5h15"/><path d="M4.5 7.5L2.5 13a2 2 0 0 0 4 0zM19.5 7.5L17.5 13a2 2 0 0 0 4 0zM2.5 13h4M17.5 13h4"/>',
   sport: '<circle cx="12" cy="12" r="8.5"/><path d="M5.6 6.2c2.6 3.3 2.6 8.3 0 11.6M18.4 6.2c-2.6 3.3-2.6 8.3 0 11.6"/>',
   // Hauptsport: ein schlichtes Bild je Sportart (data/sports.js), sp_eigene fuer alles andere
   sp_badminton: '<path d="M9.2 16.2L6 4.6M14.8 16.2L18 4.6M6 4.6c3.9-1.1 8.1-1.1 12 0M10.7 16.2L9.9 4M13.3 16.2l.8-12.2M7.3 9.6h9.4"/><path d="M9.2 16.2h5.6v.9a2.8 2.8 0 0 1-5.6 0z"/>',

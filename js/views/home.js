@@ -10,9 +10,10 @@ import { bodyCardInner, getBodyMode, setBodyMode } from '../components/body-card
 import { breathe } from '../components/body-map.js';
 import { openBodyweight, openQuickWeight } from '../components/bodyweight-sheet.js';
 import { sportCard, bindSportCard } from '../components/sport-card.js';
+import { wishForEvent } from '../components/sloth-wish.js';
 import { streakCard, togglePlan, playStreak } from '../components/dot-gauge.js';
 import { hasPlan, weekPlan } from '../lib/plan.js';
-import { tracksWeight } from '../lib/setup.js';
+import { tracksWeight, setupState } from '../lib/setup.js';
 import { runningIcon, runningText } from '../lib/workout.js';
 import { sport, doneEntries } from '../lib/sport.js';
 import * as db from '../db.js';
@@ -194,6 +195,11 @@ export function render(root) {
     card.innerHTML = bodyCardInner(mode);
   };
 
+  // Am Tag eines Spiels oder Turniers wuenscht das Faultier viel Erfolg, sobald Start ruhig dasteht
+  let gone = false;
+  const wish = () => setTimeout(() => { if (!gone && !setupState()) wishForEvent(); }, 900);
+  window.splashDone.then(wish);
+
   // Laufende Dauer im Banner. Begruessung und Datum ziehen mit, wenn die Seite lange offen war
   // oder die App aus dem Hintergrund zurueckkommt (iOS laedt sie dann nicht neu).
   const head = root.querySelector('.page-head');
@@ -211,7 +217,7 @@ export function render(root) {
     const d = new Date();
     const key = `${dateKey(d)} ${d.getHours()}`;
     if (key === headKey || !head) return;
-    if (key.split(' ')[0] !== headKey.split(' ')[0]) redraw(); // neuer Tag: anderes Workout dran
+    if (key.split(' ')[0] !== headKey.split(' ')[0]) { redraw(); wish(); } // neuer Tag: anderes Workout dran
     headKey = key;
     head.querySelector('h1').textContent = greeting(d);
     head.querySelector('.subtitle').textContent = headSub(d);
@@ -288,6 +294,7 @@ export function render(root) {
   return () => {
     offs.forEach((f) => f());
     clearInterval(clock);
+    gone = true;
     root.removeEventListener('pointerdown', onDown);
     root.removeEventListener('pointermove', onMove);
     root.removeEventListener('pointerup', onUp);

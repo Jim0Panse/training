@@ -1,9 +1,11 @@
 // Maskottchen: ein Faultier mit blauem Schweissband – immer dasselbe, nur in anderer Haltung.
 // Reine Inline-SVGs ohne IDs (mehrere Faultiere auf einer Seite stoeren sich nicht).
 //
-// sloth(pose, { cls, quotes }) -> SVG-String; antippbar (data-sloth, data-quotes -> sloth-talk.js)
+// sloth(pose, { cls, quotes, wear }) -> SVG-String; antippbar (data-sloth, data-quotes -> sloth-talk.js).
+//   wear: 'summer', 'sick' oder 'trip' zieht ihm etwas an, statt der Jahreszeit (Gruesse, sloth-wish.js)
 //   hang   haengt mit beiden Armen an einer Kante (Startseite, Kachel „Diese Woche“; Griffhoehe y = 0)
-//   lift   steht und stemmt eine kleine Hantel (Zusammenfassung nach dem Workout; belohnende Sprueche)
+//   lift   steht und stemmt eine kleine Hantel (Zusammenfassung nach dem Workout; belohnende Sprueche);
+//          drueckt sie beim Erscheinen und beim Antippen hoch (sloth-motion.js ueber liftPose), Sterne funkeln (CSS)
 //   sleep  schlaeft auf dem Bauch (leere Zustaende); schnarcht dauerhaft (CSS), hebt
 //          verschlafen den Kopf, solange die Sprechblase steht, und schlaeft danach wieder ein
 //   sit    sitzt auf einer Kante, Beine baumeln (Verlauf, oben rechts auf dem Kalender; Sitzhoehe y = 0);
@@ -16,7 +18,7 @@
 // Solange ein Faultier spricht, traegt es die Klasse .speaking (sloth-talk.js); CSS blendet dann
 // das zweite Gesicht (.sl-face-alt) ein.
 // slothHead(el) -> Kopfmitte auf dem Bildschirm (fuer die Sprechblase)
-// logoSVG({ maskable }) -> App-Icon (Faultier mit Hantel), Vorlage fuer icons/logo.svg
+// logoSVG({ maskable, light }) -> App-Icon (Faultier mit Hantel), Vorlage fuer icons/logo.svg und icons/logo-hell.svg
 
 import { $t } from '../lib/i18n.js';
 
@@ -88,6 +90,16 @@ const ACC = {
       ${[-1, 1].map((s) => `<path d="M${s * 1.6} -1.6 Q${s * 8.4} -3.4 ${s * 14.8} -1.8 Q${s * 15.4} 4.6 ${s * 9.4} 6.4 Q${s * 3.2} 7 ${s * 1.8} 2.2 Z" fill="${ink}"/>
         <path d="M${s * 5.4} 0.2 Q${s * 7.6} -1.4 ${s * 10.6} -1.2" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1" stroke-linecap="round"/>`).join('')}`,
   },
+  // Nur zu Gruessen (sloth-wish.js), nicht nach Datum: Schal und Fieberthermometer, Krawatte
+  sick: {
+    front: `<path d="M9.2 20.4 L15.6 18.2 L18.6 33.4 L11.8 35 Z" fill="#B93C33"/><path d="M-17.6 11.6 Q0 22.4 17.6 11.6 L18.8 17.6 Q0 29 -18.8 17.6 Z" fill="#D24A40"/>
+      <path d="M-15.4 16.4 Q0 25.2 15.4 16.4" fill="none" stroke="#F4EEE4" stroke-width="1.3" stroke-opacity=".7"/>
+      <path d="M1.6 10.9 L14.8 5.2" stroke="#F7FAFC" stroke-width="3" stroke-linecap="round"/><path d="M5 9.4 L10.6 7" stroke="#E4505E" stroke-width="1.1" stroke-linecap="round"/><circle cx="15.4" cy="4.9" r="2.2" fill="#E4505E"/>`,
+  },
+  trip: {
+    front: `<path d="M-3 17.6 L3 17.6 L1.9 21.6 L-1.9 21.6 Z" fill="#24507F"/><path d="M-1.9 21.6 L1.9 21.6 L4 35 L0 39.4 L-4 35 Z" fill="#2F6BAA"/>
+      <path d="M-2.8 28.4 L2.7 25.2 M-3.6 32.8 L3.5 28.8" stroke="#F4EEE4" stroke-width="1.1" stroke-opacity=".7"/>`,
+  },
 };
 export const SEASONS = [['', $t('Nach Datum')], ['xmas', $t('Dezember')], ['newyear', $t('Silvester')], ['easter', $t('Ostern')], ['summer', $t('Sommer')], ['none', $t('Ohne')]];
 let seasonOverride = '';
@@ -156,6 +168,37 @@ function hands(hx) {
     + claws([[-hx - 2.6, -1.6, 0.4, 4.2], [-hx, -2.2, 0.4, 4.6], [-hx + 2.6, -1.6, 0.4, 4.2],
       [hx - 2.6, -1.6, -0.4, 4.2], [hx, -2.2, -0.4, 4.6], [hx + 2.6, -1.6, -0.4, 4.2]]);
 }
+
+// ---------- Hantel stemmen ----------
+// up: 0 = Hantel vor dem Bauch, 1 = ueber dem Kopf; dip: in die Knie; tip: auf den Zehenspitzen.
+// Dieselbe Bewegung wie im Ladebildschirm (js/splash.js). Beim Hochdruecken liegen die Arme vor dem Bauch
+// (Kopie .sl-front), oben hinter dem Kopf.
+const LIFT_HX = 15.5;
+function liftGeo(up, dip, tip) {
+  const by = dip * 6 - tip * 6, m = (a, b) => a + (b - a) * up, r3 = (n) => Math.round(n * 1000) / 1000;
+  const bar = m(55, 0) + by;
+  return {
+    bar: `translate(0 ${r1(bar)})`,
+    arms: [-1, 1].map((s) => `M${s * 12} ${r1(50 + by)} C${r1(s * m(25, 26))} ${r1(m(60, 40) + by)} ${r1(s * m(27, 22))} ${r1(m(74, 14) + by)} ${s * LIFT_HX} ${r1(bar + 3)}`),
+    trunk: `translate(0 ${r1(81 + by)}) scale(${r3(1 + dip * 0.09 - tip * 0.05)} ${r3(1 - dip * 0.09 + tip * 0.05)}) translate(0 -81)`,
+    head: `translate(0 ${r1(by + dip * 1.5)})`,
+    front: r1(1 - Math.max(0, Math.min(1, (up - 0.82) / 0.18))),
+  };
+}
+/** Stellt das stemmende Faultier ein (sloth-motion.js) */
+export function liftPose(el, up, dip = 0, tip = 0) {
+  const g = liftGeo(up, dip, tip);
+  el.querySelectorAll('.sl-bar').forEach((n) => n.setAttribute('transform', g.bar));
+  el.querySelectorAll('.sl-lift-arm').forEach((n, i) => n.setAttribute('d', g.arms[i % 2]));
+  el.querySelector('.sl-trunk')?.setAttribute('transform', g.trunk);
+  el.querySelector('.sl-lift-head')?.setAttribute('transform', g.head);
+  el.querySelector('.sl-front')?.setAttribute('opacity', g.front);
+  el.classList.toggle('sl-strain', g.front > 0); // beim Druecken angestrengt, oben strahlt es
+}
+// Sterne: [x, y, Groesse, Flugrichtung x, y]; jeder funkelt in seinem Takt (app.css, .sl-star)
+const STARS = [[-32, 21, 4.2, -9, -5], [31, 27, 3.4, 9, -3], [-35, 43, 2.7, -8, 3], [36, 9, 2.9, 9, -8], [-22, -14, 3, -5, -9], [20, -17, 3.6, 5, -10], [34, 52, 2.4, 8, 4]];
+const starPath = (x, y, s) => `<path d="M${x} ${r1(y - s)} Q${x} ${y} ${r1(x + s)} ${y} Q${x} ${y} ${x} ${r1(y + s)} Q${x} ${y} ${r1(x - s)} ${y} Q${x} ${y} ${x} ${r1(y - s)} Z" fill="#F2AD45"/>`;
+const starsHTML = () => `<g class="sl-stars">${STARS.map(([x, y, s, dx, dy], i) => `<g class="sl-star" style="--dx:${dx}px;--dy:${dy}px;--i:${i}">${starPath(x, y, s)}</g>`).join('')}</g>`;
 
 // ---------- Klimmzug von hinten ----------
 // Die Haende greifen fest die Unterkante der Leiste (y = 0) bei x = ±hx, die Schultern sitzen bei
@@ -231,19 +274,23 @@ const POSES = {
   lift: {
     box: '-36 -12 72 104',
     head: [0, 30], top: -7, // ueber dem Kopf liegt die Hantel
-    draw: () => {
-      const hx = 15.5;
+    draw: (live) => {
+      const hx = LIFT_HX;
       const plate = (x, h, w) => `<rect x="${r1(x - w / 2)}" y="${r1(2 - h / 2)}" width="${w}" height="${h}" rx="${r1(w / 2)}" class="sl-iron" fill="${C.band}"/>`;
-      const spark = (x, y, s) => `<path d="M${x} ${r1(y - s)} Q${x} ${y} ${r1(x + s)} ${y} Q${x} ${y} ${x} ${r1(y + s)} Q${x} ${y} ${r1(x - s)} ${y} Q${x} ${y} ${x} ${r1(y - s)} Z" fill="#F2AD45"/>`;
-      return `<rect x="-30" y="0.6" width="60" height="2.8" rx="1.4" fill="#9AA3B0"/>`
-        + plate(-23.5, 16, 5) + plate(-28.6, 11, 4) + plate(23.5, 16, 5) + plate(28.6, 11, 4)
-        + armsUp(hx)
-        + `<ellipse cx="-10" cy="81" rx="7.4" ry="4.8" fill="${C.furD}"/><ellipse cx="10" cy="81" rx="7.4" ry="4.8" fill="${C.furD}"/>`
-        + bodyFront(0, 62, 17, 19)
-        + claws([[-14.4, 80.6, -1.4, 3], [-11.4, 82.4, -0.6, 3], [14.4, 80.6, 1.4, 3], [11.4, 82.4, 0.6, 3]])
-        + head(0, 30, 0, { eye: 'happy', mouth: 'open' })
-        + hands(hx)
-        + spark(-31, 20, 3.4) + spark(30, 26, 2.6);
+      const iron = `<rect x="-30" y="0.6" width="60" height="2.8" rx="1.4" fill="#9AA3B0"/>`
+        + plate(-23.5, 16, 5) + plate(-28.6, 11, 4) + plate(23.5, 16, 5) + plate(28.6, 11, 4);
+      const feet = `<ellipse cx="-10" cy="81" rx="7.4" ry="4.8" fill="${C.furD}"/><ellipse cx="10" cy="81" rx="7.4" ry="4.8" fill="${C.furD}"/>`;
+      const toes = claws([[-14.4, 80.6, -1.4, 3], [-11.4, 82.4, -0.6, 3], [14.4, 80.6, 1.4, 3], [11.4, 82.4, 0.6, 3]]);
+      const glad = { eye: 'happy', mouth: 'open' };
+      // Fuer App-Icon und Bild zum Teilen: die fertige Haltung ohne bewegliche Gruppen
+      if (!live) return iron + armsUp(hx) + feet + bodyFront(0, 62, 17, 19) + toes + head(0, 30, 0, glad) + hands(hx) + starPath(-31, 20, 3.4) + starPath(30, 26, 2.6);
+      const g = liftGeo(1, 0, 0);
+      const bar = (inner) => `<g class="sl-bar" transform="${g.bar}">${inner}</g>`;
+      const arms = g.arms.map((d) => limb(d).replace('<path ', '<path class="sl-lift-arm" ')).join('');
+      return starsHTML() + bar(iron) + arms + feet
+        + `<g class="sl-trunk">${bodyFront(0, 62, 17, 19)}</g>${toes}`
+        + `<g class="sl-lift-head">${head(0, 30, 0, { ...glad, alt: { eye: 'closed', mouth: 'calm' } })}</g>`
+        + `<g class="sl-front" opacity="0">${bar(iron)}${arms}</g>${bar(hands(hx))}`;
     },
   },
   sleep: {
@@ -301,11 +348,11 @@ const POSES = {
   },
 };
 
-export function sloth(pose = 'hang', { cls = '', quotes = pose === 'lift' ? 'reward' : 'motivate' } = {}) {
+export function sloth(pose = 'hang', { cls = '', quotes = pose === 'lift' ? 'reward' : 'motivate', wear = '' } = {}) {
   const p = POSES[pose] || POSES.hang;
-  acc = season();
+  acc = wear || season();
   if (acc === 'xmas') acc = ''; // Design „Glut“: ohne Weihnachtsmuetze
-  const art = p.draw();
+  const art = p.draw(true);
   acc = '';
   return `<svg class="sloth sloth-${pose}${cls ? ` ${cls}` : ''}" viewBox="${p.box}" role="button" tabindex="0"
     aria-label="${$t('Faultier – antippen für einen Spruch')}" data-sloth="${pose}" data-quotes="${quotes}">${art}</svg>`;
@@ -362,8 +409,10 @@ export function glutArt(art, band = ICON_ORANGE) {
 }
 
 /** App-Icon (SlothyCoach), 512 × 512. Alle IDs beginnen mit „logo-“, ausser „bg“ (Grund, share-image.js tauscht ihn).
- *  maskable: alles ausser dem Grund in der sicheren Mitte (80 %) */
-export function logoSVG({ maskable = false } = {}) {
+ *  maskable: alles ausser dem Grund in der sicheren Mitte (80 %)
+ *  light: fuer das helle Design, cremefarbener Grund und dunkle Hantel */
+export function logoSVG({ maskable = false, light = false } = {}) {
+  const [top, low, plate, plate2, rod] = light ? ['#FFFCF7', '#F3E2CD', '#1B1511', '#4A413A', '#8B8178'] : ['#000', '#000', '#FFFFFF', '#D4D4D4', '#8E8E8E'];
   const k = maskable ? 0.8 : 1;
   let art = slothArt('lift', { band: ICON_ORANGE })
     .replace(/<rect x="-30"[^>]*\/>/, '') // eigene, groessere Hantel statt der kleinen
@@ -372,13 +421,13 @@ export function logoSVG({ maskable = false } = {}) {
     .replaceAll('#F09B92', ICON_ORANGE); // Baeckchen in der Hauptfarbe wie in Glut
   for (const [from, to] of Object.entries(ICON_GLUT)) art = art.replaceAll(from, to);
   const rr = (x, y, w, h, f) => `<rect x="${r1(x)}" y="${r1(y)}" width="${w}" height="${h}" rx="${r1(Math.min(w, h) / 2.4)}" fill="${f}"/>`;
-  const dumbbell = rr(-40, 0.3, 80, 3.4, '#8E8E8E')
-    + [-1, 1].map((s) => rr(s * 27 - 3.2, -9, 6.4, 22, '#FFFFFF') + rr(s * 33.6 - 2.6, -5.5, 5.2, 15, '#D4D4D4')
-      + rr(s * 22.4 - 1.2, -1.6, 2.4, 7.2, '#8E8E8E')).join('');
+  const dumbbell = rr(-40, 0.3, 80, 3.4, rod)
+    + [-1, 1].map((s) => rr(s * 27 - 3.2, -9, 6.4, 22, plate) + rr(s * 33.6 - 2.6, -5.5, 5.2, 15, plate2)
+      + rr(s * 22.4 - 1.2, -1.6, 2.4, 7.2, rod)).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-  <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#000"/></linearGradient>
-    <radialGradient id="logo-glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFB27A" stop-opacity=".55"/>
-      <stop offset=".45" stop-color="${ICON_ORANGE}" stop-opacity=".3"/><stop offset="1" stop-color="${ICON_ORANGE}" stop-opacity="0"/></radialGradient></defs>
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${low}"/></linearGradient>
+    <radialGradient id="logo-glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="${light ? '#FF9A55' : '#FFB27A'}" stop-opacity="${light ? '.7' : '.55'}"/>
+      <stop offset=".45" stop-color="${ICON_ORANGE}" stop-opacity="${light ? '.36' : '.3'}"/><stop offset="1" stop-color="${ICON_ORANGE}" stop-opacity="0"/></radialGradient></defs>
   <rect width="512" height="512" fill="url(#bg)"/>
   <g transform="translate(256 260) scale(${k}) translate(-256 -260)"><ellipse cx="256" cy="252" rx="235" ry="250" fill="url(#logo-glow)"/>
     <g transform="translate(256 257) scale(3.7) translate(0 -39)">${dumbbell}${art}</g></g>

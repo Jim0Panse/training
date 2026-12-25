@@ -1,5 +1,6 @@
 // Ladebildschirm: Das Faultier stemmt eine Hantel, das SC-Logo erscheint, und vor dem Satz zur
-// Datensicherheit rastet ein Schloss ein.
+// Datensicherheit rastet ein Schloss ein. Alles laeuft gleichzeitig, damit es nach gut einer Sekunde vorbei ist
+// (Nutzerwunsch: nacheinander war es auf Dauer zu lang).
 //
 // Klassisches Skript ganz oben im body, damit es schon laeuft, waehrend die Module noch laden. Darum steht der
 // Satz hier in beiden Sprachen und nicht in js/i18n/en.js.
@@ -15,7 +16,8 @@
     if (seen || localStorage.getItem('training-running')) return;
   } catch (e) { return; /* privat-Modus: lieber ohne */ }
 
-  const DAUER = 2.6, MAX = 8000, FADE = 280;
+  const DAUER = 1.15, MAX = 8000, FADE = 220;
+  const TEMPO = 1.6; // so viel schneller als frueher stemmt das Faultier
   const W = 375, H = 812;
 
   // Sprache wie in lib/i18n.js (resolveLang)
@@ -79,12 +81,12 @@
     + [[37.5,7,21],[50,2,21],[62.5,9,18]].map(([y,a,b]) => `<path d="M${r(b-(b-a)*run)} ${y} H${b}" stroke="${line}" stroke-width="4.5"/>`).join('') + '</g>';
   const logo = (cx, cy, size, fg, line, run) => g(cx - size * .46, cy - size / 2, size / 100, sc(fg, line, run));
 
-  // ---- Satz mit Schloss: erst offen, dann faellt der Buegel und rastet ein (ab a + .4) ----
+  // ---- Satz mit Schloss: erst offen, dann faellt der Buegel und rastet ein (ab a + .5) ----
   const cx2 = document.createElement('canvas').getContext('2d'); cx2.font = '600 16px ' + getComputedStyle(document.body).fontFamily;
   const breite = s => cx2.measureText(s).width;
   const say = (t, a, text, th) => {
-    const o = io(seg(t, a, a + .3)), y = 716 + (1 - out(seg(t, a, a + .35))) * 12;
-    const k = a + .55, shut = seg(t, k - .15, k) ** 2, s = Math.max(0, t - k), hit = t > k ? Math.exp(-7 * s) : 0;
+    const o = io(seg(t, a, a + .18)), y = 716 + (1 - out(seg(t, a, a + .25))) * 12;
+    const k = a + .64, shut = seg(t, k - .15, k) ** 2, s = Math.max(0, t - k), hit = t > k ? Math.exp(-7 * s) : 0;
     const lift = 5.5 * (1 - shut), sq = hit * Math.cos(24 * s) * .13, sweep = seg(t, k + .05, k + .5), ring = seg(t, k, k + .4);
     const lw = 29, gap = 11, x = W/2 - (breite(text) + lw + gap) / 2;
     const lock = `<path d="M-5.6 2 V${r(-4.6-lift)} a5.6 5.6 0 0 1 11.2 0 V${r(mix(-5.6, 2, shut))}" fill="none" stroke="${th.steel}" stroke-width="2.7" stroke-linecap="round"/>
@@ -99,7 +101,8 @@
   const rr = (x, y, w, h, f) => `<rect x="${r(x)}" y="${r(y)}" width="${w}" height="${h}" rx="${r(Math.min(w,h)/2.4)}" fill="${f}"/>`;
 
   // ---- Stemmen: in die Knie (dip), aus den Fuessen druecken (tip = Zehenspitzen), dann strecken die Arme (up) ----
-  function stemmen(t, th) {
+  function stemmen(zeit, th) {
+    const t = zeit * TEMPO;
     const dip = io(seg(t, .12, .42)) * (1 - io(seg(t, .42, .6)));
     const tip = io(seg(t, .46, .68)) * (1 - io(seg(t, .98, 1.22)));
     const e = seg(t, .54, 1.02), up = e < 1 ? mix(io(e), back(e), e) : 1;
@@ -118,12 +121,12 @@
     const hd = head(30 + by0 + dip * 1.5, 0, top ? 'happy' : t < .2 ? 'open' : 'shut', top ? 'open' : t < .2 ? 'smile' : 'calm');
     const front = 1 - seg(up, .82, 1);                     // Arme liegen beim Hochdruecken vorn, oben hinter dem Kopf
     const shadow = `<ellipse cy="86.5" rx="${r(24 + dip*3 - tip*4)}" ry="2.2" fill="#000" opacity="${th.dark ? .5 : .16}"/>`;
-    const flare = out(seg(t, .95, 1.2)), settle = io(seg(t, 1.2, 1.8)), lg = back(seg(t, 1.12, 1.5));
+    const flare = out(seg(t, .95, 1.2)), settle = io(seg(t, 1.2, 1.8)), lg = back(seg(zeit, 0, .5));
     return glow(330, mix(130, 215, flare), mix(.25, 1, flare) - settle * .25)
       + g(W/2, 200, 3, shadow + (front < 1 ? iron : '') + arm(-1) + arm(1) + feet + trunk + hd
         + (front > 0 ? iron + fade(front, arm(-1) + arm(1)) : '') + hand(-hx, bar+1.4, -1) + hand(hx, bar+1.4, 1))
-      + fade(seg(t, 1.12, 1.27), logo(W/2, 560, 170 * mix(.7, 1, lg), th.fg, th.acc, out(seg(t, 1.2, 1.65))))
-      + say(t, 1.35, SATZ, th);
+      + fade(seg(zeit, 0, .15), logo(W/2, 560, 170 * mix(.7, 1, lg), th.fg, th.acc, out(seg(zeit, .1, .64))))
+      + say(zeit, 0, SATZ, th);
   }
 
   const DEF = `<defs><radialGradient id="spl-gl"><stop offset="0" stop-color="${tint(OR, .4)}" stop-opacity=".6"/><stop offset=".45" stop-color="${OR}" stop-opacity=".3"/><stop offset="1" stop-color="${OR}" stop-opacity="0"/></radialGradient>

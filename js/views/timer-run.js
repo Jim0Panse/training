@@ -9,6 +9,7 @@ import { timerState, onTimer, pauseTimer, resumeTimer, skipStep, addLap, undoLap
 import { soundMode, wakeSound, hasVoice } from '../lib/timer-sound.js';
 import { totals } from '../lib/timer.js';
 import { sloth } from '../components/sloth.js';
+import { pressSloth, readySloth } from '../components/sloth-motion.js';
 import { fmtStopwatch } from '../lib/format.js';
 import { on, esc, toast, flash } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
@@ -146,6 +147,10 @@ export function render(root) {
       ${n > 1 && free(c) ? `<div class="list tm-laps">${s.laps.map((x, i) => `<div class="row"><span class="grow">${$t`Runde ${i + 1}`}</span><span class="row-value num">${fmtStopwatch(x - (s.laps[i - 1] || 0))}</span></div>`).join('')}</div>` : ''}
       <div class="tm-done-foot"><button class="btn btn-secondary" type="button" data-again>${$t`${icon('repeat')}Noch einmal`}</button><button class="btn" type="button" data-finish>${$t('Fertig')}</button></div>
     </div>`;
+    // Wie in der Zusammenfassung: Das Faultier drueckt die Hantel hoch, die Sterne spritzen weg
+    const hero = root.querySelector('.tm-sloth');
+    readySloth(hero);
+    setTimeout(() => pressSloth(hero), 250);
   }
 
   const draw = () => {

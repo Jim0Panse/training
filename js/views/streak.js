@@ -71,7 +71,7 @@ export function render(root) {
 
       <h2 class="section-title">${$t('Pausen')}</h2>
       ${pausesHTML()}
-      <p class="field-hint mt-8">${$t('Im Urlaub oder krank? Trag eine Pause ein. Workouts aus dem Plan, die in die Pause fallen, zählen nicht. Ist eine ganze Woche pausiert, wächst die Serie nicht, reißt aber auch nicht ab.')}</p>
+      <p class="field-hint mt-8">${$t('Im Urlaub, krank oder auf Dienstreise? Trag eine Pause ein. Workouts aus dem Plan, die in die Pause fallen, zählen nicht. Ist eine ganze Woche pausiert, wächst die Serie nicht, reißt aber auch nicht ab.')}</p>
       <p class="field-hint mt-8">${$t('So zählt die Serie: Eine Woche ist geschafft, wenn du jedes Workout gemacht hast, das dein Wochenplan für sie vorsieht. An welchem Tag, ist egal. Die laufende Woche kann die Serie nur verlängern.')}</p>`;
   };
   draw();

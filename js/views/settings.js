@@ -184,7 +184,7 @@ export function render(root) {
       ${infoTitle($t('Info'), 'info')}
       ${infoHTML('info', `<div class="info-note">${icon('shortcut')}<span><strong>${$t('Erinnerung ans Training:')}</strong> ${$t('In der Kurzbefehle-App unter „Automation“ eine neue Automation mit „Tageszeit“ anlegen (z. B. 7:00 an Trainingstagen) und als Aktion „App öffnen“ → „SlothyCoach“ wählen.')}</span></div>`)}
       <div class="list">
-        <div class="row"><img class="sloth app-logo" src="icons/icon-180.png" alt="" width="44" height="44"
+        <div class="row"><img class="sloth app-logo" src="icons/icon-${isDark() ? '' : 'hell-'}180.png" alt="" width="44" height="44"
             role="button" tabindex="0" aria-label="${$t('Faultier – antippen für einen Spruch')}" data-sloth="logo" data-quotes="motivate">
           <span class="grow"><span class="row-title">SlothyCoach</span><span class="row-sub">${$t`Version ${esc(APP_VERSION)}`}</span></span></div>
       </div>

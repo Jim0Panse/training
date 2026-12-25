@@ -1,10 +1,12 @@
-// Blatt „Serie pausieren“ (Test-Design „Glut“, Kachel „Serie“ auf Start): Urlaub oder krank, von bis.
+// Blatt „Serie pausieren“ (Test-Design „Glut“, Kachel „Serie“ auf Start): Urlaub, krank oder Dienstreise, von bis.
+// Nach dem Eintragen taucht das Faultier auf und wuenscht etwas Passendes (sloth-wish.js).
 // Geplante Workouts an Pausentagen fallen weg (lib/streak.js); der Kalender im Verlauf zeigt die Tage.
 // Darunter laufende und kommende Pausen, jede loeschbar (mit Rueckgaengig).
 
 import { $t } from '../lib/i18n.js';
 import { openSheet } from './sheet.js';
 import { undoBar } from './undo.js';
+import { slothWish } from './sloth-wish.js';
 import { openPauses, savePause, deletePause, PAUSE_WHY } from '../lib/streak.js';
 import { dateKey, addDays, fromKey, fmtDateShort } from '../lib/format.js';
 import { esc, uid, toast } from '../lib/dom.js';
@@ -21,7 +23,7 @@ export function openPauseSheet() {
     if (s.closed) return;
     const list = openPauses();
     s.body.innerHTML = `<div class="stack">
-      <p class="field-hint">${$t('Im Urlaub oder krank? In der Pause zählt kein Workout aus dem Plan. Deine Serie wächst nicht, reißt aber auch nicht ab.')}</p>
+      <p class="field-hint">${$t('Im Urlaub, krank oder auf Dienstreise? In der Pause zählt kein Workout aus dem Plan. Deine Serie wächst nicht, reißt aber auch nicht ab.')}</p>
       <div class="seg" role="tablist" aria-label="${$t('Grund')}">${Object.entries(PAUSE_WHY).map(([k, l]) => `<button type="button" data-why="${k}" class="${why === k ? 'on' : ''}" role="tab" aria-selected="${why === k}">${l}</button>`).join('')}</div>
       <div class="pause-dates">
         <label class="field"><span class="field-label">${$t('Von##Datum')}</span><input class="input" type="date" id="ps-from" value="${today}"></label>
@@ -46,7 +48,7 @@ export function openPauseSheet() {
       const p = from <= to ? { from, to } : { from: to, to: from };
       await savePause({ id: uid(), why, ...p });
       s.close();
-      toast($t`Pause eingetragen: ${range(p)}`);
+      slothWish(why, $t`Pause eingetragen: ${range(p)}`);
     } else if (t('[data-ps-del]')) {
       const id = t('[data-ps-del]').dataset.psDel;
       const p = openPauses().find((x) => x.id === id);

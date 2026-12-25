@@ -15,10 +15,12 @@
 // Die rAF-Schleife laeuft nur, solange gescrollt wird, etwas nachschwingt oder ein Klimmzug laeuft;
 // „Bewegung reduzieren“ schaltet alles ab. Das schlafende Faultier bleibt liegen;
 // es schnarcht dauerhaft, allein ueber app.css.
+// Das stemmende drueckt die Hantel vom Bauch nach oben (pressSloth): in der Zusammenfassung und am Ende eines
+// Timers beim Erscheinen, ueberall beim Antippen. Oben angekommen spritzen die Sterne weg und funkeln weiter.
 // An Silvester (Partyhut, .sl-fw in sloth.js) zuendet ein Faultier beim Schwingen und beim Antippen
 // ein kleines Feuerwerk ueber dem Kopf, hoechstens alle 2,4 s (Klasse .fw-go, Animation in app.css).
 
-import { pullupPose } from './sloth.js';
+import { pullupPose, liftPose } from './sloth.js';
 
 // gain: Grad je 1000 px/s, max: Zielwinkel, dem sich schnelles Scrollen weich naehert (beim
 // Nachschwingen etwas mehr), k: Federhaerte, c: Daempfung.
@@ -64,6 +66,49 @@ function firework(el) {
   fwAt.set(el, now);
   el.classList.add('fw-go');
   setTimeout(() => el.classList.remove('fw-go'), 1900);
+}
+
+// ---------- Hantel hochdruecken ----------
+const PRESS_MS = 1250, TOP = 0.72; // Dauer; ab TOP ist die Hantel oben
+const clamp1 = (x) => Math.max(0, Math.min(1, x));
+const seg = (t, a, b) => clamp1((t - a) / (b - a));
+const io = (x) => x * x * (3 - 2 * x);
+const back = (x) => 1 + 2.4 * (x - 1) ** 3 + 1.4 * (x - 1) ** 2; // federt leicht ueber das Ziel
+const pressing = new WeakMap(); // Faultier -> laufende Bewegung
+
+/** Hantel unten: Ausgangslage, bis pressSloth laeuft */
+export function readySloth(el) { if (el && !reduced.matches) liftPose(el, 0); }
+/** Das stemmende Faultier drueckt die Hantel einmal hoch; ist sie schon oben, laesst es sie vorher ab */
+export function pressSloth(el) {
+  if (!el || reduced.matches || !el.querySelector('.sl-bar') || pressing.has(el)) return;
+  const up0 = el.classList.contains('sl-strain') ? 0 : 1; // sl-strain: Hantel ist unten
+  const down = up0 ? 420 : 0;
+  const t0 = performance.now();
+  let burst = false;
+  const frame = (now) => {
+    if (!el.isConnected) { pressing.delete(el); return; }
+    const past = now - t0;
+    if (past < down) liftPose(el, 1 - io(past / down), 0.5 * io(past / down));
+    else {
+      const t = clamp1((past - down) / PRESS_MS);
+      const dip = (down ? Math.max(0.5 * (1 - seg(t, 0, 0.1)), io(seg(t, 0.04, 0.24))) : io(seg(t, 0.04, 0.24))) * (1 - io(seg(t, 0.24, 0.4)));
+      const tip = io(seg(t, 0.28, 0.46)) * (1 - io(seg(t, 0.74, 0.96)));
+      const e = seg(t, 0.34, TOP);
+      liftPose(el, e < 1 ? io(e) + (back(e) - io(e)) * e : 1, dip, tip);
+      if (e >= 1 && !burst) { burst = true; sparkle(el); }
+      if (t >= 1) { liftPose(el, 1); pressing.delete(el); return; }
+    }
+    requestAnimationFrame(frame);
+  };
+  pressing.set(el, true);
+  requestAnimationFrame(frame);
+}
+/** Sterne einmal wegspritzen lassen; danach funkeln sie weiter */
+function sparkle(el) {
+  el.classList.remove('sl-burst');
+  el.getBoundingClientRect(); // Animation neu beginnen
+  el.classList.add('sl-burst');
+  setTimeout(() => el.classList.remove('sl-burst'), 1300);
 }
 
 const blank = (y) => ({ y, v: 0, a: 0, w: 0, l: 0, lw: 0, act: false, last: 0, moved: 0, did: false, rep: 0 });
@@ -142,6 +187,7 @@ function onScroll() {
 function onTap(e) {
   const any = e.target.closest && e.target.closest('.sloth');
   if (any) firework(any);
+  if (any && any.classList.contains('sloth-lift')) pressSloth(any);
   const el = e.target.closest && e.target.closest('.sloth-pullup');
   if (!el || !el.parentElement || reduced.matches) return;
   let s = state.get(el);

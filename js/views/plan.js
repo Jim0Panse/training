@@ -70,7 +70,6 @@ function ratingHTML(res) {
   const conf = conflictsHTML(res);
   return `<a class="card card-tap bal-card" href="#/muskelbalance/plan" data-zoom="balance">
       <div class="bal-head">
-        <span class="icon-disc">${icon('balance')}</span>
         <span class="grow"><span class="card-title">${esc(res.verdict.title)}</span><span class="card-sub">${$t('Muskelbalance deines Plans')}</span></span>
         ${icon('chevronRight', 'chev')}
       </div>
