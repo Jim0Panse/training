@@ -11,49 +11,15 @@
 import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { openSheet } from './sheet.js';
-import { exerciseFigure } from './exercise-figure.js';
-import { bodyMapHTML } from './body-map.js';
+import { openExercise, lastText } from './exercise-sheet.js';
 import { EQUIPMENT } from '../data/exercises.js';
 import { muscleName } from '../data/muscles.js';
 import { substitutes, EQUAL } from '../lib/substitutes.js';
 import { filterExercises, exerciseMeta } from '../lib/exercise-search.js';
-import { lastPerformance, setLabel } from '../lib/stats.js';
 import { esc, on } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 
 const FIRST = 5; // so viele Vorschlaege stehen zuerst da
-
-const lastText = (e) => {
-  const last = lastPerformance(e.id);
-  return last && last.work.length ? $t`zuletzt ${setLabel(last.work[0], e)}##Satz` : '';
-};
-
-/** Vorschau: So geht die Uebung. onTake laeuft beim Tipp auf den Knopf. */
-function preview(ex, note, onTake) {
-  const figure = exerciseFigure(ex.id, { howto: true });
-  const last = lastText(ex);
-  const secondary = ex.secondary.filter((m) => !ex.primary.includes(m));
-  const classes = Object.fromEntries([...secondary.map((m) => [m, 'sec']), ...ex.primary.map((m) => [m, 'pri'])]);
-  const s = openSheet({
-    title: ex.name,
-    full: true,
-    cls: 'picker-sheet swap-preview',
-    body: `<p class="swap-meta">${esc(exerciseMeta(ex))}${last ? `<span class="swap-last">${esc(last)}</span>` : ''}</p>
-      ${note ? `<div class="info-note mb-12 swap-note">${icon('info')}<span>${esc(note)}</span></div>` : ''}
-      ${figure ? '<div data-figure></div>' : `<section class="card ex-muscles">
-        <div class="ex-fig">${bodyMapHTML({ classes, cls: 'small', labels: false })}</div>
-        <div class="ex-muscle-text">
-          <div class="field-label">${$t('Hauptmuskeln')}</div><div class="mt-2">${esc(ex.primary.map(muscleName).join(', ')) || '–'}</div>
-          <div class="field-label mt-12">${$t('Nebenmuskeln')}</div><div class="mt-2">${esc(secondary.map(muscleName).join(', ')) || '–'}</div>
-        </div>
-      </section>`}
-      ${ex.note ? `<div class="info-note mt-12">${icon('note')}<span>${esc(ex.note)}</span></div>` : ''}
-      <div class="picker-foot"><button class="btn" data-take>${$t`${icon('swap')}Zu dieser Übung wechseln`}</button></div>`,
-    onClose: () => { if (figure) figure.destroy(); },
-  });
-  if (figure) s.body.querySelector('[data-figure]').replaceWith(figure.node);
-  on(s.body, 'click', '[data-take]', () => { onTake(); s.close(); });
-}
 
 export function pickSwap({ ex, current = ex, back = false, skip = new Set(), keep = false }) {
   return new Promise((resolve) => {
@@ -124,7 +90,10 @@ export function pickSwap({ ex, current = ex, back = false, skip = new Set(), kee
       const pick = db.exercise(b.dataset.pick);
       if (!pick) return;
       input.blur();
-      preview(pick, keep ? $t`Deine abgehakten Sätze bleiben bei „${current.name}“.` : '', () => s.close({ id: pick.id }));
+      openExercise(pick, {
+        note: keep ? $t`Deine abgehakten Sätze bleiben bei „${current.name}“.` : '',
+        take: { label: $t`${icon('swap')}Zu dieser Übung wechseln`, run: () => s.close({ id: pick.id }) },
+      });
     });
     on(s.body, 'click', '[data-create]', () => s.close({ create: ui.q.trim() }));
   });

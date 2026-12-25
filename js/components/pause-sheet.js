@@ -2,18 +2,35 @@
 // Nach dem Eintragen taucht das Faultier auf und wuenscht etwas Passendes (sloth-wish.js).
 // Geplante Workouts an Pausentagen fallen weg (lib/streak.js); der Kalender im Verlauf zeigt die Tage.
 // Darunter laufende und kommende Pausen, jede loeschbar (mit Rueckgaengig).
+// openPauseInfo(id): kleines Blatt zu einer Pause, nach einem Tipp auf ihr Band im Kalender.
 
 import { $t } from '../lib/i18n.js';
 import { openSheet } from './sheet.js';
 import { undoBar } from './undo.js';
 import { slothWish } from './sloth-wish.js';
-import { openPauses, savePause, deletePause, PAUSE_WHY } from '../lib/streak.js';
-import { dateKey, addDays, fromKey, fmtDateShort } from '../lib/format.js';
+import { openPauses, pauses, savePause, deletePause, PAUSE_WHY } from '../lib/streak.js';
+import { dateKey, addDays, fromKey, fmtDateShort, fmtDateFull, dayDiff } from '../lib/format.js';
+import { navigate } from '../router.js';
 import { esc, uid, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import * as db from '../db.js';
 
 const range = (p) => (p.from === p.to ? fmtDateShort(fromKey(p.from)) : `${fmtDateShort(fromKey(p.from))} – ${fmtDateShort(fromKey(p.to))}`);
+
+export function openPauseInfo(id) {
+  const p = pauses().find((x) => x.id === id);
+  if (!p) return;
+  const from = fromKey(p.from), to = fromKey(p.to), n = dayDiff(from, to) + 1;
+  const row = (label, value) => `<div class="row"><span class="grow row-title">${label}</span><span class="row-value">${esc(value)}</span></div>`;
+  const s = openSheet({
+    title: PAUSE_WHY[p.why] || $t('Pause##Serie'),
+    body: `<div class="list">${n === 1 ? row($t('Tag##Datum'), fmtDateFull(from))
+      : row($t('Von##Datum'), fmtDateFull(from)) + row($t('Bis##Datum'), fmtDateFull(to)) + row($t('Dauer'), $t`${n} Tage`)}</div>
+      <p class="field-hint mt-12">${$t('In dieser Zeit zählt kein Workout aus dem Plan für deine Serie.')}</p>
+      <button class="btn btn-secondary mt-16" type="button" data-streak>${$t('Zur Serie')}</button>`,
+  });
+  s.body.querySelector('[data-streak]').addEventListener('click', () => { s.close(); navigate('#/serie'); });
+}
 
 export function openPauseSheet() {
   let why = 'urlaub';

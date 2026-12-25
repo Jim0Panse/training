@@ -1,8 +1,8 @@
 // Zusammenfassung nach „Beenden“: soll belohnen und in zehn Sekunden gelesen sein.
-// Dauer und Arbeitssaetze flach nebeneinander, darunter die Kachel „Volumen“ mit der Marke „±x %“ gegenueber dem letzten
-// Mal derselben Vorlage, umgerechnet in Faultiere, Kleinwagen, Blauwale … (components/volume-card.js),
+// Dauer, Arbeitssaetze und Volumen nebeneinander; das Volumen mit der Marke „±x %“ gegenueber dem letzten Mal derselben
+// Vorlage und umgerechnet in Faultiere, Kleinwagen oder Blauwale, jedes Mal in etwas anderes (components/volume-card.js),
 // neue Rekorde (nur wenn es welche gibt), Mini-Figur der trainierten Muskeln, Uebungen.
-// Beim 10., 25., 50. und 100. Workout steht oben eine kleine Karte „Dein 50. Workout“.
+// Beim 10., 25., 50. und 100. Workout leuchtet oben eine goldene Karte „Dein 50. Workout“.
 // Beim allerersten legt sich vorher einmal die Feier darueber (components/first-workout.js); eine Karte oeffnet sie wieder.
 // Direkt nach dem Beenden (markFresh) zaehlen die Kennzahlen hoch und die Rekorde blitzen golden auf.
 // Der Pfeil oben links oeffnet das Workout wieder (lib/workout.js, reopenWorkout), solange kein anderes laeuft.
@@ -15,14 +15,15 @@ import { bodyMapHTML } from '../components/body-map.js';
 import { sloth } from '../components/sloth.js';
 import { pressSloth, readySloth } from '../components/sloth-motion.js';
 import { openShareSheet } from '../components/share-sheet.js';
-import { volumeCardHTML } from '../components/volume-card.js';
+import { volumeCardHTML, volumeAsHTML } from '../components/volume-card.js';
+import { asIndex } from '../lib/compare.js';
 import { cheerFirstWorkout, isFirstWorkout, shouldCheer } from '../components/first-workout.js';
 import { sessionVolume, sessionWorkSets, sessionDuration, sessionRecords, setLabel, fmtSec, RECORD_LABEL, doneWorkSets } from '../lib/stats.js';
 import { sessionMuscleSets } from '../lib/muscle-load.js';
 import { canReopen, reopenWorkout, IDLE_MS } from '../lib/workout.js';
 import { countUp } from '../lib/roll.js';
 import { fmtDuration, fmtVolume, fmtInt, fmtKg, fmtW, fmtNum, wu, fmtPct, PCT, fmtDateShort, fmtTimeOf, fmtDayMonthShort } from '../lib/format.js';
-import { esc, on, toast } from '../lib/dom.js';
+import { esc, on, toast, flash } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
 import { dueIn, openedIn, capsule, goalText } from '../lib/capsules.js';
@@ -56,8 +57,11 @@ function sessionLevel(sets) {
   return 'l1';
 }
 
-// Meilensteine: Beim 10., 25., 50. und 100. Workout zeigt die Zusammenfassung eine eigene kleine Karte
+// Meilensteine: Beim 10., 25., 50. und 100. Workout zeigt die Zusammenfassung eine eigene, leuchtende Karte
 const MILESTONES = [10, 25, 50, 100];
+/** Dauer fuer die schmale Kachel: bricht nur zwischen Stunden und Minuten um */
+const durTile = (ms) => fmtDuration(ms).replace(/(\d) /g, '$1\u00a0');
+
 /** Das wievielte abgeschlossene Workout ist s? (0, wenn es kein Meilenstein ist) */
 function milestoneOf(s) {
   if (s.status !== 'done') return 0;
@@ -120,6 +124,7 @@ export function render(root, { id }) {
   }
 
   const milestone = milestoneOf(s);
+  let asAt = asIndex(s); // welcher Vergleich gerade unter dem Volumen steht
   const reopen = canReopen(s);
   const lastDone = s.autoEnded && s.endedAt ? fmtTimeOf(new Date(s.endedAt)) : '';
   root.innerHTML = `
@@ -132,14 +137,14 @@ export function render(root, { id }) {
       <h2 class="title-lg">${$t('Workout beendet')}</h2>
       <p class="subtitle">${esc(s.name)}\u2003${esc(fmtDateShort(start))}, ${esc(fmtTimeOf(start))}</p>
     </section>
-    ${milestone ? `<section class="card milestone sum-in" style="--i:1"><span class="ms-num" aria-hidden="true">${milestone}</span><strong>${$t`Dein ${milestone}. Workout`}</strong></section>` : ''}
+    ${milestone ? `<div class="ms-wrap sum-in" style="--i:1"><section class="card ms-glow"><span class="ms-num" aria-hidden="true">${milestone}</span><span class="grow"><strong>${$t`Dein ${milestone}. Workout`}</strong><small>${$t('Ein Meilenstein. Stark, dass du dranbleibst!')}</small></span></section></div>` : ''}
     ${isFirstWorkout(s) && sets ? `<button class="card milestone ms-first sum-in" style="--i:1" type="button" data-first><span class="ms-num" aria-hidden="true">1</span><span class="grow"><strong>${$t('Dein erstes Workout')}</strong><small>${$t('Was jetzt alles möglich ist')}</small></span>${icon('chevronRight', 'chev')}</button>` : ''}
     <div data-capsules class="sum-in" style="--i:1">${capsuleCards(s)}</div>
-    <div class="sum-facts sum-in" style="--i:1">
-      <div class="card"><span class="l">${$t('Dauer')}</span><span class="v" data-count="dur">${esc(fmtDuration(dur))}</span></div>
-      <div class="card"><span class="l">${$t('Arbeitssätze')}</span>${setBadge}<span class="v" data-count="sets">${sets}</span></div>
+    <div class="sum-facts ${volume > 0 ? 'three' : ''} sum-in" style="--i:1">
+      <div class="card"><span class="l">${$t('Dauer')}</span><span class="v" data-count="dur">${esc(durTile(dur))}</span></div>
+      <div class="card"><span class="l">${$t('Arbeitssätze')}</span><span class="v" data-count="sets">${sets}</span>${setBadge}</div>
+      ${volume > 0 ? `<button class="card" type="button" data-vol>${volumeCardHTML(volume, volBadge, asAt)}<span class="sr-only">${$t('Tippen für einen anderen Vergleich')}</span></button>` : ''}
     </div>
-    ${volume > 0 ? `<section class="card vol-card sum-in" style="--i:2">${volumeCardHTML(volume, volBadge)}</section>` : ''}
 
     ${recs.length ? `<h2 class="section-title sum-in" style="--i:2">${$t('Neue Rekorde')} <span class="count">${recs.length}</span></h2>
     <div class="list sum-in" style="--i:2">${recs.map((r, i) => {
@@ -178,7 +183,7 @@ export function render(root, { id }) {
     heroWait = setTimeout(() => pressSloth(hero), 450);
     const $ = (k) => root.querySelector(`[data-count="${k}"]`);
     const opt = { duration: 900, delay: 180 };
-    countUp($('dur'), dur, (v) => fmtDuration(v), opt);
+    countUp($('dur'), dur, durTile, opt);
     countUp($('sets'), sets, (v) => String(Math.round(v)), opt);
     countUp($('vol'), volume, (v) => fmtVolume(Math.round(v)), opt);
     setTimeout(() => root.querySelectorAll('.rec-row').forEach((r) => r.classList.add('rec-flash')), 950);
@@ -197,6 +202,11 @@ export function render(root, { id }) {
   const offs = [
     on(root, 'click', '[data-done]', () => navigate('#/start', { replace: true })),
     on(root, 'click', '[data-share]', () => openShareSheet(s)),
+    on(root, 'click', '[data-vol]', (e, b) => {
+      const box = b.querySelector('[data-vol-as]');
+      box.innerHTML = volumeAsHTML(volume, ++asAt);
+      flash(box, 'next', 320);
+    }),
     on(root, 'click', '[data-first]', () => cheerFirstWorkout(s)),
     on(root, 'click', '[data-cap-read]', (e, b) => { const c = capsule(b.dataset.capRead); if (c) playCapsule(c); }),
     db.subscribe((store) => { const box = store === 'capsules' && root.querySelector('[data-capsules]'); if (box) box.innerHTML = capsuleCards(s); }),

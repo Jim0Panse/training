@@ -12,7 +12,7 @@ import { unlockAudio, beep } from '../components/stopwatch.js';
 import { applyTheme, isDark } from '../lib/theme.js';
 import { exportBackup, readBackupFile, summaryText } from '../lib/backup.js';
 import { fmtDateNum, fmtRelDay, fmtKg, fmtSigned, toW, weightUnit, wu } from '../lib/format.js';
-import { on, esc, toast } from '../lib/dom.js';
+import { on, esc, toast, debounce, clamp } from '../lib/dom.js';
 import { undoBar } from '../components/undo.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
@@ -22,6 +22,7 @@ import { sport, sportIcon, WEEKDAYS_SHORT } from '../lib/sport.js';
 import { THEMES, accentName } from './appearance.js';
 import { startTour } from '../components/tour.js';
 import { tracksWeight } from '../lib/setup.js';
+import { timeSliderHTML, bindTimeSlider, REST } from '../components/time-slider.js';
 import { latest, avgChange, weightGoal } from '../lib/bodyweight.js';
 import { openBodyweight } from '../components/bodyweight-sheet.js';
 import { langPref, setLangPref } from '../lib/i18n.js';
@@ -29,7 +30,6 @@ import { langPref, setLangPref } from '../lib/i18n.js';
 const UNITS = [['kg', $t('Kilogramm (kg)')], ['lb', $t('Pfund (lbs)')]];
 const LANGS = [['system', 'System'], ['de', 'Deutsch'], ['en', 'English']]; // jede Sprache in ihrer eigenen
 const SEXES = [['m', $t('Männlich')], ['w', $t('Weiblich')]];
-const INTERVALS = [[30, '30 s'], [60, '60 s'], [90, '90 s'], [120, '120 s'], [0, $t('Aus')]];
 
 /** Entwicklungsmodus: einmal mit ?dev=1 aufrufen (bleibt gemerkt), ?dev=0 schaltet ab. */
 function devMode() {
@@ -112,6 +112,17 @@ export function render(root) {
     </div>`;
   };
 
+  // Pausenzeit: Der Regler zeigt sie sofort, gespeichert wird kurz nach dem Loslassen und ohne neu zu zeichnen
+  let quiet = false;
+  let restSec = null; // noch nicht gespeicherter Wert
+  const saveRest = debounce(async () => {
+    const v = restSec;
+    quiet = true;
+    await db.saveSettings({ stopwatchIntervalSec: v });
+    quiet = false;
+    if (restSec === v) restSec = null;
+  }, 250);
+
   const draw = () => {
     const st = db.state.settings;
     const devS = db.state.sessions.filter((s) => s.dev).length;
@@ -161,17 +172,16 @@ export function render(root) {
       </div>
 
       ${infoTitle($t('Pausen-Stoppuhr'), 'sw')}
-      ${infoHTML('sw', `<div class="info-note">${icon('timer')}<span>${$t('Die Stoppuhr zählt die Pause hoch. Im gewählten Abstand läuft ein Rahmen einmal um den Knopf, dann ertönt ein kurzes Startsignal.')}</span></div>`)}
+      ${infoHTML('sw', `<div class="info-note">${icon('timer')}<span>${$t('Die Stoppuhr zählt die Pause hoch. Nach der gewählten Zeit ist der Rahmen um den Knopf voll und ein kurzes Startsignal ertönt. Pausierst du länger, beginnt er von vorn.')}</span></div>`)}
       <div class="card set-card">
-        <div class="set-label">${$t('Ton alle')}</div>
-        <div class="seg sm mt-8" role="tablist" aria-label="${$t('Signalton-Abstand')}">
-          ${INTERVALS.map(([v, l]) => `<button type="button" data-interval="${v}" class="${Number(st.stopwatchIntervalSec) === v ? 'on' : ''}" role="tab" aria-selected="${Number(st.stopwatchIntervalSec) === v}">${l}</button>`).join('')}
-        </div>
+        <div class="set-label">${$t('Pausenzeit')}</div>
+        ${timeSliderHTML(restSec ?? clamp(Number(st.stopwatchIntervalSec) || 0, REST.min, REST.max), REST)}
         <div class="set-line">
-          <label class="grow" for="sw-auto"><span class="row-title">${$t('Automatisch starten')}</span><span class="row-sub">${$t('beim Abhaken eines Satzes')}</span></label>
+          <label class="grow" for="sw-auto"><span class="row-title">${$t('Automatisch starten')}</span><span class="row-sub">${$t('beim Abhaken eines Satzes, im Supersatz nach der ganzen Runde')}</span></label>
           <label class="switch"><input type="checkbox" id="sw-auto" ${st.stopwatchAutoStart ? 'checked' : ''}><span></span></label>
         </div>
-        <button class="btn btn-secondary mt-12" type="button" data-test-tone>${$t`${icon('volume')}Testton abspielen`}</button>
+        <button class="btn btn-secondary mt-12" type="button" data-test-tone>${$t`${icon('volume')}Probe hören`}</button>
+        <p class="field-hint tone-hint">${icon('mute')}<span>${$t('Nichts zu hören? Schalte am iPhone den Stummmodus aus und stell es lauter.')}</span></p>
       </div>
 
       <h2 class="section-title">${$t('Körpergewicht')}</h2>
@@ -271,7 +281,6 @@ export function render(root) {
     undoBar($t('Alle Daten gelöscht'), () => db.replaceAll(before), { ms: 12000 });
   }
 
-  let quiet = false;
   draw();
   const offs = [
     on(root, 'click', '[data-sandbox]', () => (db.inSandbox ? navigate('#/testbereich') : enterSandbox())),
@@ -283,7 +292,7 @@ export function render(root) {
     }),
     on(root, 'click', '[data-unit]', (e, b) => db.saveSettings({ unit: b.dataset.unit })),
     on(root, 'click', '[data-sex]', (e, b) => db.saveSettings({ sex: b.dataset.sex })),
-    on(root, 'click', '[data-interval]', (e, b) => db.saveSettings({ stopwatchIntervalSec: Number(b.dataset.interval) })),
+    bindTimeSlider(root, (v) => { restSec = v; saveRest(); }, REST),
     // Ohne Neuzeichnen, sonst waere der Schalter ausgetauscht, bevor sein Knopf drueben ist
     on(root, 'change', '#sw-auto', async (e, inp) => { quiet = true; await db.saveSettings({ stopwatchAutoStart: inp.checked }); quiet = false; }),
     on(root, 'change', '#bw-track', async (e, inp) => {
@@ -326,6 +335,6 @@ export function render(root) {
     }),
     db.subscribe(() => { if (!quiet) draw(); }),
   ];
-  return () => offs.forEach((f) => f());
+  return () => { saveRest.flush(); offs.forEach((f) => f()); };
 }
 

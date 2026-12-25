@@ -5,6 +5,7 @@ import * as db from '../db.js';
 import { uid } from './dom.js';
 import { navigate } from '../router.js';
 import { MOBILITY } from '../data/mobility.js';
+import { fmtSec } from './stats.js';
 
 export const newSet = (type = 'work') => ({ type, kg: null, reps: null, seconds: null, km: null, done: false, doneAt: null });
 
@@ -35,7 +36,7 @@ export function sessionWarmup(t) {
 }
 
 /**
- * Uebung in einer Session; t = Vorlagen-Eintrag (Saetze, Wdh.-Bereich, Notiz, Startgewicht).
+ * Uebung in einer Session; t = Vorlagen-Eintrag (Saetze, Wdh.-Bereich oder Zielzeit in Sekunden, Notiz, Startgewicht).
  * warmup: true -> bei Kraftuebungen mit Gewicht steht ein Aufwaermsatz vor den Arbeitssaetzen.
  */
 export function sessionItem(exerciseId, t = {}, setCount = null, { warmup = false } = {}) {
@@ -46,7 +47,7 @@ export function sessionItem(exerciseId, t = {}, setCount = null, { warmup = fals
     exerciseId,
     supersetGroup: t.supersetGroup ?? null,
     note: t.note || '',
-    target: { sets: t.sets ?? null, repsMin: t.repsMin ?? null, repsMax: t.repsMax ?? null, startKg: t.startKg ?? null },
+    target: { sets: t.sets ?? null, repsMin: t.repsMin ?? null, repsMax: t.repsMax ?? null, seconds: t.seconds ?? null, startKg: t.startKg ?? null },
     sets: [...(warm ? [newSet('warmup')] : []), ...Array.from({ length: n }, () => newSet())],
   };
 }
@@ -216,10 +217,11 @@ export function templateGroups(list = db.state.templates) {
   return groups.sort((a, b) => (a.kind ? 0 : 1) - (b.kind ? 0 : 1));
 }
 
-/** Vorgabe einer Uebung in der Vorlage: „3 × 8–10 Wdh.“ oder „3 Sätze“ */
+/** Vorgabe einer Uebung in der Vorlage: „3 × 8–10 Wdh.“, „3 × 45 s“ oder „3 Sätze“ */
 export function targetText(it) {
   const n = it.sets || 0;
   const lo = it.repsMin, hi = it.repsMax;
+  if (it.seconds > 0 && (db.exercise(it.exerciseId) || {}).tracking === 'zeit') return `${n} × ${fmtSec(it.seconds)}`;
   if (lo == null) return `${n} ${n === 1 ? $t('Satz##Anzahl') : $t('Sätze##Anzahl')}`;
   return $t`${n} × ${hi != null && hi !== lo ? `${lo}–${hi}` : lo} Wdh.`;
 }

@@ -1,5 +1,6 @@
 // Das bewegte Gewicht eines Workouts in Dingen, die man sich vorstellen kann.
-// - volumeAs(): alle Vergleiche fuer die Kachel „Volumen“ der Zusammenfassung (components/volume-card.js)
+// - volumeAs(), asIndex(): der Vergleich in der Kachel „Volumen“ der Zusammenfassung (components/volume-card.js),
+//   mit jedem Workout ein anderer
 // - THINGS, thingFor(), weighIn(): der eine Vergleich fuer den Stapel auf dem Bild zum Teilen (lib/share-image.js).
 //   Meist Faultiere, zur Abwechslung Waschmaschinen oder Kleinwagen. Ein Bild zeigt hoechstens MAX Stueck;
 //   sind es mehr, steht jedes fuer mehrere (per).
@@ -34,7 +35,7 @@ export function weighIn(kg, id) {
   return { id, n, text: n < 10 ? fmtNum(n, 1) : fmtInt(n), per, count: Math.max(1, Math.round(n / per)) };
 }
 
-// Reihenfolge der Kachel: [Ding, kg, Einzahl, Mehrzahl]. Ungefaehre Gewichte: Elefant = grosser Bulle, Klavier ohne Fluegel
+// Reihenfolge des Wechsels: [Ding, kg, Einzahl, Mehrzahl]. Ungefaehre Gewichte: Elefant = grosser Bulle, Klavier ohne Fluegel
 const AS = [
   ['faultier', THINGS.faultier.kg, $t('Faultier'), $t('Faultiere')],
   ['kleinwagen', THINGS.kleinwagen.kg, $t('Kleinwagen##eins'), $t('Kleinwagen')],
@@ -45,10 +46,14 @@ const AS = [
   ['fahrrad', 15, $t('Fahrrad'), $t('Fahrräder')],
 ];
 
-/** „1.130 Faultiere“, „5,7 Kleinwagen“, „4 % Blauwal“ -> [{ id, num, name }] */
-export const volumeAs = (kg) => AS.map(([id, w, one, many]) => {
+/** Welcher Vergleich ist bei diesem Workout dran? Reihum, je Workout immer derselbe */
+export const asIndex = (s) => db.doneSessions().filter((x) => x.startedAt < s.startedAt).length % AS.length;
+
+/** „1.130 Faultiere“, „5,7 Kleinwagen“, „4 % Blauwal“ -> { id, num, name }; i zaehlt reihum weiter */
+export const volumeAs = (kg, i) => {
+  const [id, w, one, many] = AS[i % AS.length];
   const n = kg / w;
   if (n < 0.95) return { id, num: `${fmtNum(n * 100, n < 0.01 ? 2 : n < 0.095 ? 1 : 0)}${PCT}`, name: one };
   const num = fmtNum(n, n < 9.95 ? 1 : 0);
   return { id, num, name: num === '1' ? one : many };
-});
+};

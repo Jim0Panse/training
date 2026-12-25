@@ -1,5 +1,5 @@
-// Kachel „Volumen“ der Zusammenfassung: die Zahl mit der Marke zum letzten Mal, darunter umgerechnet in Dinge, die man
-// sich vorstellen kann (lib/compare.js, volumeAs). Bewusst flach: eine Reihe kleiner Bilder, die zur Seite gleitet.
+// Kachel „Volumen“ der Zusammenfassung: die Zahl mit der Marke zum letzten Mal, darunter umgerechnet in ein Ding, das
+// man sich vorstellen kann (lib/compare.js, volumeAs). Mit jedem Workout ist ein anderes dran, ein Tipp zeigt das naechste.
 
 import { $t } from '../lib/i18n.js';
 import { slothTumble } from './sloth.js';
@@ -48,10 +48,12 @@ const ART = {
   },
 };
 
-/** badge: Marke „±x %“ zum letzten Mal, schon als HTML */
-export function volumeCardHTML(kg, badge = '') {
-  const c = accent();
-  return `<div class="vol-head"><span class="l">${$t('Volumen')}</span><span class="v" data-count="vol">${esc(fmtVolume(kg))}</span>${badge}</div>
-    <ul class="vol-as" aria-label="${$t('So schwer wie')}">${volumeAs(kg).map(({ id, num, name }) => `<li>
-      <svg viewBox="${ART[id].box}" aria-hidden="true">${ART[id].draw(c)}</svg><strong>${esc(num)}</strong> <span>${esc(name)}</span></li>`).join('')}</ul>`;
+/** Der Vergleich unter der Zahl: kleines Bild, daneben „24 Waschmaschinen“ */
+export function volumeAsHTML(kg, i) {
+  const { id, num, name } = volumeAs(kg, i);
+  return `<svg viewBox="${ART[id].box}" aria-hidden="true">${ART[id].draw(accent())}</svg><span><strong>${esc(num)}</strong> ${esc(name)}</span>`;
 }
+
+/** Inhalt der Kachel; badge: Marke „±x %“ zum letzten Mal, schon als HTML; i: welcher Vergleich dran ist (asIndex) */
+export const volumeCardHTML = (kg, badge, i) => `<span class="l">${$t('Volumen')}</span><span class="v" data-count="vol">${esc(fmtVolume(kg))}</span>${badge}
+    <span class="vol-as" data-vol-as>${volumeAsHTML(kg, i)}</span>`;

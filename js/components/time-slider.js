@@ -1,78 +1,104 @@
-// Schieberegler fuer eine Dauer in Minuten (Einrichtung, „Wie lange soll ein Workout dauern?“): ein Strich je fuenf
-// Minuten, links vom Wert leuchten sie, und unter dem Finger hebt sich eine Welle. Die Zahl darueber rollt mit.
-// Ziehen und Tippen geht auf der ganzen Flaeche, mit der Tastatur per Pfeil, Bild auf/ab, Pos1 und Ende.
+// Schieberegler fuer eine Dauer: Workout-Laenge in der Einrichtung (MINUTES) und Pausenzeit in den Einstellungen (REST).
+// Links vom Wert leuchten die Striche, und unter dem Finger hebt sich eine Welle. Die Zahl darueber rollt mit.
+// Ziehen und Tippen geht auf der ganzen Flaeche, mit der Tastatur per Pfeil, Bild auf/ab, Pos1 und Ende. Beginnt der
+// Finger auf den Strichen zu scrollen, bleibt der Wert, wie er ist.
 //
-// timeSliderHTML(v) liefert das Bild, bindTimeSlider(root, set) haengt die Bedienung einmal an die Seite.
+// timeSliderHTML(v, o) liefert das Bild, bindTimeSlider(root, set, o) haengt die Bedienung einmal an die Seite.
+// o: min, max, step (Schritt des Werts), bar (ein Strich steht fuer so viel), unit, name, label(v), text(v), cls ('card' = eigene Karte, 'sm' = klein in einer Karte)
 
 import { $t } from '../lib/i18n.js';
 import { rollTo } from '../lib/roll.js';
 import { clamp } from '../lib/dom.js';
 import { PLAN_RANGE } from '../data/plans.js';
 
-const [MIN, MAX] = PLAN_RANGE;
-const STEP = 5;
-const N = (MAX - MIN) / STEP + 1;
+export const MINUTES = {
+  min: PLAN_RANGE[0], max: PLAN_RANGE[1], step: 5, bar: 5, unit: 'min', cls: 'card',
+  name: $t('Dauer eines Workouts'),
+  label: (v) => $t`${v} Minuten`,
+  /** Ein Satz dazu, was sich in der Zeit ausgeht */
+  text: (v) => (v < 40 ? $t('Kurz und knackig: ein paar große Übungen, mehr nicht.')
+    : v < 60 ? $t('Nur das Wichtigste, gut für volle Tage')
+      : v < 75 ? $t('Für die meisten genau richtig')
+        : v < 90 ? $t('Mehr Übungen und Sätze für einzelne Muskeln')
+          : v < 120 ? $t('Viel Umfang, sinnvoll vor allem bei wenigen Tagen')
+            : v < 150 ? $t('Für Geübte mit ein bis drei Workouts pro Woche')
+              : $t('Viel Zeit mit langen Pausen. Mehr Übungen kommen kaum noch dazu.')),
+};
+export const REST = {
+  min: 0, max: 300, step: 5, bar: 10, unit: 's', cls: 'sm',
+  name: $t('Pausenzeit'),
+  label: (v) => (v ? $t`${v} Sekunden` : $t('Ohne Ton')),
+  text: (v) => (!v ? $t('Ohne Ton. Die Stoppuhr zählt trotzdem.')
+    : v < 45 ? $t('Kurz, für Zirkel und Ausdauer')
+      : v < 90 ? $t('Gut für leichte Übungen und viele Wiederholungen')
+        : v < 150 ? $t('Gut für Muskelaufbau')
+          : v < 240 ? $t('Gut für schwere Grundübungen')
+            : $t('Viel Erholung, für maximale Kraft')),
+};
 
+const bars = (o) => (o.max - o.min) / o.bar + 1;
 /** Hoehe eines Strichs in Prozent: Welle um den Wert, sonst flach */
 const height = (i, at) => 30 + 70 * Math.exp(-(((i - at) / 2.6) ** 2));
-const label = (v) => $t`${v} Minuten`;
-/** Ein Satz dazu, was sich in der Zeit ausgeht */
-const textOf = (v) => (v < 40 ? $t('Kurz und knackig: ein paar große Übungen, mehr nicht.')
-  : v < 60 ? $t('Nur das Wichtigste, gut für volle Tage')
-    : v < 75 ? $t('Für die meisten genau richtig')
-      : v < 90 ? $t('Mehr Übungen und Sätze für einzelne Muskeln')
-        : v < 120 ? $t('Viel Umfang, sinnvoll vor allem bei wenigen Tagen')
-          : v < 150 ? $t('Für Geübte mit ein bis drei Workouts pro Woche')
-            : $t('Viel Zeit mit langen Pausen. Mehr Übungen kommen kaum noch dazu.'));
 
-export function timeSliderHTML(v) {
-  const at = (v - MIN) / STEP;
-  return `<div class="card ts">
-      <div class="ts-num" aria-hidden="true"><span data-roll="ts">${v}</span><small>min</small></div>
-      <div class="ts-bars" role="slider" tabindex="0" aria-label="${$t('Dauer eines Workouts')}" aria-valuemin="${MIN}" aria-valuemax="${MAX}" aria-valuenow="${v}" aria-valuetext="${label(v)}">
-        ${Array.from({ length: N }, (_, i) => `<i class="${i <= at ? 'on' : ''}" style="--h:${height(i, at).toFixed(1)}%;--g:${(i / (N - 1) * 100).toFixed(0)}%"></i>`).join('')}</div>
-      <div class="ts-ends" aria-hidden="true"><span>${MIN}</span><span>${MAX}</span></div>
-      <p class="ts-text" aria-live="polite">${textOf(v)}</p>
+export function timeSliderHTML(v, o = MINUTES) {
+  const at = (v - o.min) / o.bar, n = bars(o);
+  return `<div class="ts ${o.cls}">
+      <div class="ts-num" aria-hidden="true"><span data-roll="ts">${v}</span><small>${o.unit}</small></div>
+      <div class="ts-bars" role="slider" tabindex="0" aria-label="${o.name}" aria-valuemin="${o.min}" aria-valuemax="${o.max}" aria-valuenow="${v}" aria-valuetext="${o.label(v)}">
+        ${Array.from({ length: n }, (_, i) => `<i class="${i <= at ? 'on' : ''}" style="--h:${height(i, at).toFixed(1)}%;--g:${(i / (n - 1) * 100).toFixed(0)}%"></i>`).join('')}</div>
+      <div class="ts-ends" aria-hidden="true"><span>${o.min}</span><span>${o.max}</span></div>
+      <p class="ts-text" aria-live="polite">${o.text(v)}</p>
     </div>`;
 }
 
-export function bindTimeSlider(root, set) {
-  let drag = null;
-  const bars = () => root.querySelector('.ts-bars');
+const SLOP = 4; // px zur Seite, ab denen ein Finger zieht statt scrollt
+
+export function bindTimeSlider(root, set, o = MINUTES) {
+  let drag = null; // { id, x, live }
   const show = (box, v) => {
     if (Number(box.getAttribute('aria-valuenow')) === v) return;
-    const at = (v - MIN) / STEP;
+    const at = (v - o.min) / o.bar;
     [...box.children].forEach((b, i) => { b.classList.toggle('on', i <= at); b.style.setProperty('--h', `${height(i, at).toFixed(1)}%`); });
     box.setAttribute('aria-valuenow', v);
-    box.setAttribute('aria-valuetext', label(v));
+    box.setAttribute('aria-valuetext', o.label(v));
     const card = box.closest('.ts'), num = card.querySelector('[data-roll]');
     rollTo(num, String(v), num.querySelector('.sr-only')?.textContent ?? num.textContent);
-    const p = card.querySelector('.ts-text'), text = textOf(v);
+    const p = card.querySelector('.ts-text'), text = o.text(v);
     if (p.textContent !== text) p.textContent = text;
     set(v);
   };
   const at = (box, x) => {
-    const r = box.getBoundingClientRect(), w = r.width / N;
-    return clamp(Math.round((x - r.left - w / 2) / w), 0, N - 1) * STEP + MIN;
+    const r = box.getBoundingClientRect(), w = r.width / bars(o);
+    return clamp(Math.round((x - r.left - w / 2) / w * o.bar / o.step) * o.step + o.min, o.min, o.max);
   };
+  const grab = (box) => { drag.live = true; box.classList.add('drag'); };
   const down = (e) => {
     const box = e.target.closest('.ts-bars');
     if (!box || e.button > 0) return;
-    drag = e.pointerId;
-    try { box.setPointerCapture(drag); } catch (err) { /* geht auch ohne */ }
-    box.classList.add('drag');
-    show(box, at(box, e.clientX));
+    drag = { id: e.pointerId, box, x: e.clientX, live: false };
+    try { box.setPointerCapture(drag.id); } catch (err) { /* geht auch ohne */ }
+    if (e.pointerType !== 'touch') { grab(box); show(box, at(box, e.clientX)); }
   };
-  const move = (e) => { const box = bars(); if (box && e.pointerId === drag) show(box, at(box, e.clientX)); };
-  const up = (e) => { if (e.pointerId !== drag) return; drag = null; const box = bars(); if (box) box.classList.remove('drag'); };
+  const move = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!drag.live && Math.abs(e.clientX - drag.x) > SLOP) grab(drag.box);
+    if (drag.live) show(drag.box, at(drag.box, e.clientX));
+  };
+  const up = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const { box, live } = drag;
+    drag = null;
+    box.classList.remove('drag');
+    if (!live && e.type === 'pointerup') show(box, at(box, e.clientX)); // nur getippt
+  };
   const key = (e) => {
     const box = e.target.closest('.ts-bars');
     if (!box) return;
     const v = Number(box.getAttribute('aria-valuenow'));
-    const to = { ArrowRight: v + STEP, ArrowUp: v + STEP, ArrowLeft: v - STEP, ArrowDown: v - STEP, PageUp: v + 30, PageDown: v - 30, Home: MIN, End: MAX }[e.key];
+    const to = { ArrowRight: v + o.step, ArrowUp: v + o.step, ArrowLeft: v - o.step, ArrowDown: v - o.step, PageUp: v + 30, PageDown: v - 30, Home: o.min, End: o.max }[e.key];
     if (to == null) return;
     e.preventDefault();
-    show(box, clamp(to, MIN, MAX));
+    show(box, clamp(to, o.min, o.max));
   };
   const list = [['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', up], ['keydown', key]];
   list.forEach(([t, f]) => root.addEventListener(t, f));

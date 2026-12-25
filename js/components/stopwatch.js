@@ -75,7 +75,7 @@ export function playNotes(notes, { at = 0.03, gain = 0.26 } = {}) {
 
 /**
  * Schwebende Leiste unten. host: Element, session: laufende Session, save(): speichern.
- * -> { restart(), running(), destroy() }
+ * -> { restart(), running(), stop() -> Beginn der Pause, resume(Beginn), destroy() }
  */
 export function stopwatchBar(host, { session, save }) {
   let timer = null, lastN = 0, lastCycle = 0;
@@ -217,6 +217,14 @@ export function stopwatchBar(host, { session, save }) {
   return {
     restart() { unlockAudio(); start(); },
     running: () => elapsed() != null,
+    stop() { const at = session.stopwatch && session.stopwatch.startedAt; if (at) stop(); return at || null; },
+    resume(at) {
+      session.stopwatch = { startedAt: at };
+      lastCycle = cycle(); lastN = Math.floor(elapsed() / lastCycle);
+      save();
+      render();
+      run();
+    },
     destroy() {
       clearInterval(timer);
       clearTimeout(releaseTimer);

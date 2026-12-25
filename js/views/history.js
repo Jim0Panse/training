@@ -13,6 +13,7 @@ import { fmtDuration, fmtVolume, fmtMonthShort, fmtMonthYear, fmtDateShort, fmtT
 import { on, esc } from '../lib/dom.js';
 import { swipeRows, delButton } from '../lib/swipe.js';
 import { undoBar } from '../components/undo.js';
+import { openPauseInfo } from '../components/pause-sheet.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
 
@@ -142,6 +143,7 @@ export function render(root) {
 
   const offs = [
     on(root, 'click', '[data-cal]', (e, b) => shift(Number(b.dataset.cal) * 3)),
+    on(root, 'click', '[data-pause]', (e, b) => openPauseInfo(b.dataset.pause)),
     on(root, 'click', '[data-day]', async (e, b) => {
       const list = sessionsByDay().get(b.dataset.day) || [];
       if (list.length === 1) { navigate('#/verlauf/' + list[0].id); return; }

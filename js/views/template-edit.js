@@ -1,6 +1,7 @@
 // Workout-Vorlage anlegen / bearbeiten: Name, Hinweis, feste Wochentage (Wochenplan), Uebungen (Karte gedrueckt halten
 // und ziehen zum Sortieren, wie im laufenden Workout: lib/hold-sort.js),
-// pro Uebung Saetze, Wdh. von–bis, Notiz; Supersatz zwischen zwei Uebungen verbinden/loesen.
+// pro Uebung Saetze, Wdh. von–bis (bei Zeituebungen wie Planks die Zielzeit), Notiz; Supersatz zwischen zwei Uebungen
+// verbinden/loesen.
 
 import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
@@ -30,6 +31,7 @@ function newItem(exerciseId) {
     exerciseId, sets: 3,
     repsMin: reps ? (plyo ? 5 : 8) : null,
     repsMax: reps ? (plyo ? 5 : 10) : null,
+    seconds: null,
     supersetGroup: null, note: '', startKg: null,
   };
 }
@@ -107,6 +109,8 @@ export function render(root, params, { isBack } = {}) {
               <span>–</span>
               <input class="input input-sm" data-reps="repsMax" data-i="${i}" type="text" inputmode="numeric" pattern="[0-9]*" value="${it.repsMax ?? ''}" placeholder="–" aria-label="${$t('Wiederholungen bis')}">
             </div></div>` : ''}
+          ${ex && ex.tracking === 'zeit' ? `<label class="tpl-field"><span class="field-label">${$t('Zielzeit')}</span>
+            <span class="reps-range"><input class="input input-sm" data-secs data-i="${i}" type="text" inputmode="numeric" pattern="[0-9]*" value="${it.seconds ?? ''}" placeholder="–" aria-label="${$t('Zielzeit in Sekunden')}"><span>${$t('Sek.')}</span></span></label>` : ''}
         </div>
         <input class="input input-sm tpl-note" data-note="${i}" type="text" value="${esc(it.note)}" placeholder="${$t('Notiz (optional)')}" aria-label="${$t('Notiz')}" enterkeyhint="done">
       </div>
@@ -316,6 +320,11 @@ export function render(root, params, { isBack } = {}) {
         wrap.querySelector('[data-reps="repsMin"]').value = it.repsMin;
         wrap.querySelector('[data-reps="repsMax"]').value = it.repsMax;
       }
+    }),
+    on(root, 'input', '[data-secs]', (e, inp) => {
+      const clean = inp.value.replace(/\D/g, '').slice(0, 4);
+      if (clean !== inp.value) inp.value = clean;
+      t.items[Number(inp.dataset.i)].seconds = parseInt(clean, 10) || null;
     }),
     on(root, 'input', '[data-note]', (e, inp) => { t.items[Number(inp.dataset.note)].note = inp.value; }),
     on(root, 'keydown', 'input', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } }),

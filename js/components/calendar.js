@@ -1,6 +1,8 @@
 // Punkte-Kalender, gemeinsam fuer Verlauf (3 Monate) und Jahresansicht (12 Monate):
 // Trainingstage mit Workout als grosser blauer Punkt (antippbar -> Workout), Tage mit dem Hauptsport
 // hellblau, beides am selben Tag halb und halb. Heute hat einen Ring, kommende Tage sind blass.
+// Pausen der Serie (Urlaub, krank) sind ein Band; ein Tipp darauf nennt Grund und Zeitraum (data-pause ->
+// openPauseInfo in components/pause-sheet.js). Tage mit Workout oeffnen auch darin das Workout.
 
 import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
@@ -44,10 +46,10 @@ export function monthHTML(m, { byDay, sportDays, todayKey, pauses: pl = [] }, { 
       count += list.length;
       const names = list.map((s) => s.name).concat(played && sp ? [sp.name] : []);
       cells += `<button class="cal-d ${cls}" type="button" data-day="${key}" aria-label="${esc(fmtDateShort(fromKey(key)))}: ${esc(names.join(', '))}"><i></i></button>`;
+    } else if (pause) {
+      cells += `<button class="cal-d ${cls}" type="button" data-pause="${esc(pause.id)}" aria-label="${$t`${esc(fmtDateShort(fromKey(key)))}: Pause (${esc(PAUSE_WHY[pause.why] || $t('Pause##Serie'))})`}"><i></i></button>`;
     } else if (played) {
       cells += `<span class="cal-d ${cls}" role="img" aria-label="${esc(fmtDateShort(fromKey(key)))}: ${esc(sp ? sp.name : $t('Sport'))}"><i></i></span>`;
-    } else if (pause) {
-      cells += `<span class="cal-d ${cls}" role="img" aria-label="${$t`${esc(fmtDateShort(fromKey(key)))}: Pause (${esc(PAUSE_WHY[pause.why] || $t('Pause##Serie'))})`}"><i></i></span>`;
     } else cells += `<span class="cal-d ${cls}"><i></i></span>`;
   }
   const label = fmtMonthShort(m) + (!yearInTitle && year !== new Date().getFullYear() ? ` ’${String(year).slice(2)}` : '');

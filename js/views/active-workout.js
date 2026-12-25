@@ -9,6 +9,10 @@
 // Nach einer fertigen Uebung rueckt die naechste offene sanft nach oben (bringNextUp).
 // Der naechste offene Satz ist zart blau hinterlegt (nextSet).
 // Der allerletzte offene Satz traegt die kleine Marke „Letzter Satz“ (finalSet).
+// Uebungen auf Zeit (Planks): Zielzeit ins Feld, der Play-Knopf laesst sie herunterlaufen (components/hold-timer.js) und
+// hakt den Satz danach ab. Ohne Play traegt der Haken die Zeit direkt ein.
+// Im Supersatz beginnt die Pause erst, wenn alle Uebungen der Runde abgehakt sind (startRest).
+// Ein Tipp auf den Namen einer Uebung zeigt, wie sie geht (components/exercise-sheet.js).
 // Neben dem Namen fuehrt „Workouts“ zu allen Vorlagen (templates.js), um die anderen nachzuschlagen.
 // Fertige Uebungen klappen zu einer gruen getoenten Zeile zusammen; Antippen klappt sie wieder auf.
 // „Übung tauschen“ im Menue einer Uebung schlaegt Ersatz vor und zeigt ihn erst (components/swap-sheet.js, exchange).
@@ -26,6 +30,8 @@ import { openSheet, confirmSheet, actionSheet } from '../components/sheet.js';
 import { undoBar } from '../components/undo.js';
 import { pickExercises } from '../components/exercise-picker.js';
 import { pickSwap } from '../components/swap-sheet.js';
+import { openExercise } from '../components/exercise-sheet.js';
+import { holdTimer } from '../components/hold-timer.js';
 import { stopwatchBar, unlockAudio } from '../components/stopwatch.js';
 import { lastPerformance, progressionHint, sessionRecords, sessionDuration, setLabel, isPlyo } from '../lib/stats.js';
 import { sessionItem, newSet, groupInfo, normalizeGroups, takeItem, presetWarmup, pauseWorkout, resumeWorkout, closeSession } from '../lib/workout.js';
@@ -176,14 +182,16 @@ function placeholderFor(item, idx, last) {
 
 /**
  * Vorschlag je Satz. Gewicht passt sich an (letztes Mal / vorheriger Satz / gesteigertes Gewicht),
- * Wiederholungen zeigen immer das Ziel aus der Vorlage, auch beim Aufwaermsatz.
+ * Wiederholungen und Haltezeiten zeigen immer das Ziel aus der Vorlage, Wiederholungen auch beim Aufwaermsatz.
  */
 function suggestionFor(item, idx, last) {
   if (isWarm(item.sets[idx])) return warmSuggestion(item, idx, last);
   const prev = previousValues(item, idx, last);
   const reps = targetReps(item);
-  if (reps == null) return prev;
-  return { ...(prev || { kg: null, seconds: null, km: null }), reps };
+  if (reps != null) return { ...(prev || { kg: null, seconds: null, km: null }), reps };
+  const secs = item.target?.seconds;
+  if (secs > 0 && db.exercise(item.exerciseId)?.tracking === 'zeit') return { kg: null, reps: null, km: null, ...prev, seconds: secs };
+  return prev;
 }
 
 // Scrollposition je Workout (eigener Scrollbereich, s. u.)
@@ -318,7 +326,7 @@ export function render(root, params, { isBack = false } = {}) {
     const inputs = cols.filter(([f]) => f).length;
     let n = 0;
     const cell = ([f, label]) => {
-      if (!f) return '<span></span>';
+      if (!f) return ex.tracking === 'zeit' ? `<button class="set-play" type="button" data-hold aria-label="${$t('Zeit ablaufen lassen')}"><i>${icon('play')}</i></button>` : '<span></span>';
       n += 1;
       const phv = fieldText(fieldValue(ph, f), f);
       const mode = f === 'reps' || f === 'seconds' ? 'numeric' : 'decimal';
@@ -344,7 +352,7 @@ export function render(root, params, { isBack = false } = {}) {
     return `<div class="ex-head" data-item="${item.id}">
       <div class="ex-title">
         <div class="grow">
-          <h3 class="ex-name">${badge ? `<span class="ss-badge">${badge}</span>` : ''}${esc(ex.name)}</h3>
+          <h3 class="ex-name">${ex.id ? `<button class="ex-open" type="button" data-ex-open aria-label="${$t`So geht ${esc(ex.name)}`}">` : ''}${badge ? `<span class="ss-badge">${badge}</span>` : ''}${esc(ex.name)}${ex.id ? `${icon('info')}</button>` : ''}</h3>
         </div>
         ${badge ? '' : foldBtnHTML()}
         <button class="icon-btn plain sm" type="button" data-ex-menu aria-label="${$t`Optionen für ${esc(ex.name)}`}">${icon('more')}</button>
@@ -754,7 +762,7 @@ export function render(root, params, { isBack = false } = {}) {
       set.done = true;
       set.doneAt = new Date().toISOString();
       unlockAudio();
-      if (sw && (db.state.settings.stopwatchAutoStart || sw.running())) sw.restart();
+      startRest(item, idx);
     }
     refreshRow(item, idx);
     if (set.done) drawCheck(root.querySelector(`.set-row[data-item="${item.id}"][data-idx="${idx}"]`));
@@ -765,6 +773,55 @@ export function render(root, params, { isBack = false } = {}) {
     refreshPlaceholders(item, idx);
     refreshWarmHint(item);
     return true;
+  }
+
+  /**
+   * Pause nach einem Haken. Im Supersatz erst, wenn die ganze Runde (dieselbe Satz-Zeile aller Uebungen) abgehakt ist;
+   * bis dahin ruht auch eine Pause, die noch von der Runde davor laeuft, sonst klingelte sie mitten in den Satz.
+   */
+  let restDue = false; // die ruhende Pause war von Hand gestartet und geht nach der Runde weiter
+  function startRest(item, idx) {
+    if (!sw) return;
+    const want = db.state.settings.stopwatchAutoStart || sw.running() || restDue;
+    restDue = false;
+    if (!want) return;
+    const block = blockOf(item) || [item];
+    if (block.some((it) => it.sets[idx] && isOpen(it, it.sets[idx]))) { restDue = true; sw.stop(); } else sw.restart();
+  }
+
+  /** Play-Knopf einer Zeituebung: die eingetragene (sonst vorgeschlagene) Zeit laeuft ab, danach ist der Satz abgehakt */
+  let hold = null;
+  function startHold(item, idx, row) {
+    const set = item.sets[idx], ex = exOf(item);
+    if (hold || !set || set.done) return;
+    const seconds = set.seconds ?? placeholderFor(item, idx, ctx.last.get(item.id))?.seconds;
+    if (!(seconds > 0)) {
+      row.querySelector('.set-in')?.focus();
+      toast($t('Trag zuerst deine Zielzeit ein'));
+      return;
+    }
+    const a = document.activeElement;
+    if (a && a.matches && a.matches('input, textarea')) a.blur();
+    const rest = sw && sw.stop(); // die Pause ist vorbei; nach dem Abbrechen laeuft sie weiter
+    if (rest) restDue = true;
+    const nr = item.sets.slice(0, idx + 1).filter((x) => !isWarm(x)).length;
+    hold = holdTimer({
+      name: ex.name,
+      sub: isWarm(set) ? $t('Aufwärmsatz') : $t`Satz ${nr} von ${item.sets.filter((x) => !isWarm(x)).length}`,
+      seconds,
+      onEnd: (sec) => {
+        hold = null;
+        if (gone || finished) return;
+        if (sec == null) { if (rest && sw) { sw.resume(rest); restDue = false; } return; }
+        const k = item.sets.indexOf(set);
+        if (k < 0 || set.done) return;
+        set.seconds = sec;
+        // Frueher aufgehoert: das selbst eingetippte Ziel bleibt fuer die naechsten Saetze stehen
+        if (sec < seconds && !item.target?.seconds) item.target = { ...(item.target || {}), seconds };
+        check(item, k);
+        if (sec < seconds) toast($t`${sec} s eingetragen`);
+      },
+    });
   }
 
   /**
@@ -994,7 +1051,7 @@ export function render(root, params, { isBack = false } = {}) {
       return {
         exerciseId: it.exerciseId,
         sets: t.sets || Math.max(1, it.sets.filter((x) => !isWarm(x)).length) || 3,
-        repsMin: t.repsMin ?? null, repsMax: t.repsMax ?? null,
+        repsMin: t.repsMin ?? null, repsMax: t.repsMax ?? null, seconds: t.seconds ?? null,
         supersetGroup: it.supersetGroup, note: it.note || '', startKg: null,
       };
     });
@@ -1206,6 +1263,13 @@ export function render(root, params, { isBack = false } = {}) {
       if (i >= 0 && next[i + 1]) next[i + 1].focus(); else inp.blur();
     }),
     on(root, 'click', '[data-check]', (e, b) => { const { item, idx } = locate(b); if (item) check(item, idx); }),
+    on(root, 'click', '[data-hold]', (e, b) => { const { item, idx, row } = locate(b); if (item) startHold(item, idx, row); }),
+    // Vor dem Aufklappen angemeldet: Auf einer eingeklappten Karte klappt der Tipp auf den Namen sie nur auf
+    on(root, 'click', '[data-ex-open]', (e, b) => {
+      const it = b.closest('.ex-card.folded') ? null : itemById(b.closest('[data-item]').dataset.item);
+      const ex = it && db.exercise(it.exerciseId);
+      if (ex) openExercise(ex);
+    }),
     on(root, 'click', '[data-check-all]', (e, b) => {
       const card = b.closest('.ex-card');
       const block = card && blocks().find((bl) => bl[0].id === card.dataset.block);
@@ -1304,6 +1368,7 @@ export function render(root, params, { isBack = false } = {}) {
   return () => {
     swiper.destroy(); // zuerst: Ein Satz, der gerade hinausfliegt, wird noch geloescht
     gone = true;
+    if (hold) hold.close();
     if (scroller()) scrollMemory.set(s.id, scroller().scrollTop);
     offs.forEach((f) => f());
     offHold();

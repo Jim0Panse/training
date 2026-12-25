@@ -12,6 +12,7 @@ import { on, esc } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
 import { pager } from '../lib/pager.js';
+import { openPauseInfo } from '../components/pause-sheet.js';
 
 /** Fruehestes Jahr mit Daten (Workout oder Hauptsport), sonst das laufende */
 function firstYear() {
@@ -84,6 +85,7 @@ export function render(root, params) {
 
   const offs = [
     on(root, 'click', '[data-year]', (e, b) => pg.slide(Number(b.dataset.year))),
+    on(root, 'click', '[data-pause]', (e, b) => openPauseInfo(b.dataset.pause)),
     on(root, 'click', '[data-day]', async (e, b) => {
       const list = sessionsByDay().get(b.dataset.day) || [];
       if (!list.length) return;

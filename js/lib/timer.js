@@ -45,7 +45,7 @@ export function totals(c) {
 }
 
 /** Toene und Ansagen zum Ablauf, nach Zeit sortiert: [{ at, tone, text }] */
-function cuesOf(c, steps) {
+export function cuesOf(c, steps) {
   const out = [];
   const cue = (at, tone, text = '') => out.push({ at, tone, text });
   steps.forEach((s, i) => {
