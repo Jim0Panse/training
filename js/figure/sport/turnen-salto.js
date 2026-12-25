@@ -8,9 +8,11 @@ const T = 2.9, beide = (x, y, z, w, a = 5) => ({ li: [x, y, z, w, a], re: [x, y,
 const luft = (h, x, runter, vor, w) => ({ h, ...beide(x, h[0] - runter, h[1] + vor, w) });
 const f = haltungen([
   [0, { h: [0.92, 0.06, 0], w: 90, kopf: [0, 0, 0], ...beide(0.1, B, 0.02, 0), ...arme([0.25, 0.95, 0.25], [0.05, 1, 0.1]) }], [0.25, {}],
-  // Ausholen: setzen, die Arme schwingen nach hinten
-  [0.66, { h: [0.69, -0.2, 0], w: 60, beuge: 4, kopf: [-22, 0, 0], ...arme([0.38, -0.68, -0.62], [0.2, -0.55, -0.8]) }], [0.72, {}],
-  // Absprung, die Arme reissen hoch
+  // Ausholen: setzen, die Arme schwingen vorn herunter und nach hinten
+  [0.42, arme([0.25, 0.15, 0.97], [0.05, 0.3, 0.95])], [0.54, arme([0.28, -0.88, 0.35], [0.22, -0.85, 0.5])],
+  [0.66, { h: [0.69, -0.2, 0], w: 60, beuge: 4, kopf: [-22, 0, 0], ...arme([0.34, -0.48, -0.8], [0.3, -0.7, -0.64]) }], [0.72, {}],
+  // Absprung, die Arme reissen vorn hoch
+  [0.82, { ...beide(0.1, B, 0.02, 6), ...arme([0.26, -0.9, 0.3], [0.18, -0.86, 0.48]) }], [0.89, { ...beide(0.1, B, 0.02, 26), ...arme([0.24, 0.1, 0.97], [0.05, 0.22, 0.97]) }],
   [0.96, { h: [1.03, -0.02, 0], w: 95, beuge: -8, kopf: [-8, 0, 0], ...beide(0.1, B, 0.02, 58), ...arme([0.22, 0.95, 0.35], [0.0, 1, 0.15]) }],
   [1.1, { ...luft([1.32, -0.06, 0], 0.08, 0.92, 0.0, 66), rolle: 16, w: 92, beuge: -2, kopf: [0, 0, 0] }],
   // Hocken: die Knie zur Brust, die Haende an die Schienbeine

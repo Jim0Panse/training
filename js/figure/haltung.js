@@ -104,14 +104,18 @@ export const blatt = (hoch, vor) => { const h = smooth(-0.1, 1, hoch), v = smoot
 function arme(rumpf, hoch, a) {
   const l2 = J.ellbogen[1] - J.handgelenk[1], lh = J.handgelenk[1] - J.faust[1], flach = !!a.ort;
   const s0 = add(J.schulter, a.schulter || [0, 0, 0]);
-  let s = s0, sw, m, yg = null, zg, W, u;
-  for (let i = 0; i < 8; i++) {
+  let s = s0, sw, m, yg = null, zg, W, u, yh = null, w = 0; // zg: Stange, yh: Hand, w: so schraeg liegt die Stange in ihr
+  const N = a.griff && !flach ? 14 : 8;
+  for (let i = 0; i < N; i++) {
     sw = toWorld(rumpf, s);
-    W = flach ? a.ort : a.gelenk ? a.gelenk : add(a.griff, mul(yg || norm(sub(sw, a.griff)), lh));
+    W = flach ? a.ort : a.gelenk ? a.gelenk : add(a.griff, mul(yh || norm(sub(sw, a.griff)), lh));
     if (a.blatt) { const d = sub(W, sw), l = Math.hypot(...d); W = add(sw, mul(d, weichStrecken(l, 0.49, 0.513) / l)); }
-    m = ik(sw, W, L.oberarm, l2, a.pol);
+    m = ik(sw, W, L.oberarm, l2, a.schwenk ? drehV(a.pol, norm(sub(W, sw)), a.schwenk) : a.pol);
     u = norm(sub(m.mid, m.end));
-    if (!flach) { const alt = yg; zg = a.fest ? norm(a.achse) : ortho(a.achse, u); yg = a.quer ? ortho(a.quer, zg) : a.fest ? ortho(u, zg) : u; if (a.knick) yg = drehV(yg, zg, -a.knick); if (a.genau && alt && !a.quer) yg = i === 7 ? alt : norm(add(alt, yg)); }
+    if (!flach) { const alt = yg; zg = a.fest ? norm(a.achse) : ortho(a.achse, u); yg = a.quer ? ortho(a.quer, zg) : a.fest ? ortho(u, zg) : u; if (a.knick) yg = drehV(yg, zg, -a.knick); if (a.genau && alt && !a.quer) yg = i === N - 1 ? alt : norm(add(alt, yg));
+      // Eine Stange darf etwas schraeg in der Faust liegen, bevor das Handgelenk ueber seine Grenze knickt
+      const q = Math.asin(clamp(dot(u, zg), -1, 1)) * 57.3, soll = Math.sign(q) * clamp(Math.abs(q) - 32, 0, a.schief ?? 14);
+      if (i < N - 1) w = a.griff ? w + 0.4 * (soll - w) : soll; yh = w ? drehV(yg, cross(yg, zg), w) : yg; }
     // Schulterblatt: ueber Kopf geht die Schulter mit nach oben
     const h = smooth(-0.1, 1, dot(norm(sub(m.mid, sw)), hoch));
     s = add(s0, a.blatt ? blatt(dot(norm(sub(m.mid, sw)), hoch), dot(norm(sub(m.mid, sw)), rumpf.Z)) : [-0.014 * h, 0.045 * h, 0]);
@@ -127,9 +131,7 @@ function arme(rumpf, hoch, a) {
     if (auf > 0 && auf < 92) { const w = Math.min(auf, 14); y = drehV(y, z, -w); oben = drehV(oben, z, -w); }
     griff = frame(oben, y, z, J.handgelenk, m.end);
   } else {
-    // Eine Stange darf etwas schraeg in der Faust liegen, bevor das Handgelenk ueber seine Grenze knickt
-    const quer = Math.asin(clamp(dot(u, zg), -1, 1)) * 57.3, x = cross(yg, zg), w = Math.sign(quer) * clamp(Math.abs(quer) - 32, 0, 14);
-    griff = w ? frame(x, drehV(yg, x, w), drehV(zg, x, w), J.handgelenk, m.end) : frame(x, yg, zg, J.handgelenk, m.end);
+    const x = norm(cross(yg, zg)); griff = { ...frame(x, yh, cross(x, yh), J.handgelenk, m.end), stab: zg };
   }
   // Die Drehung der Hand verteilt sich: der Unterarm macht die Haelfte mit
   const z0 = cross(arm.X, u), z1 = ortho(griff.Z, u);

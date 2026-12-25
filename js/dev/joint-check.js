@@ -19,6 +19,11 @@ const RUMPF = [[[0, 1.31, -0.004], [0.15, 0.19, 0.105]], [[0, 1.1, 0.004], [0.13
 /** wie tief ein Punkt in einem der Ellipsoide steckt (Meter) */
 const drin = (l, p) => Math.max(...l.map(([c, r]) => { const q = p.map((v, i) => (v - c[i]) / r[i]), k = len(q); return (1 - k) * Math.min(...r) * (k > 1e-3 ? 1 : 1); }));
 
+/** Verlauf der Arme einer Bewegung, zum Suchen der Stelle: je Zeit [ellbogen, hand (+ zum Handruecken), kante, drall] links | rechts */
+export async function verlauf(datei, zeiten, art = 'm') {
+  waehle(art); const M = await import(`../figure/${datei}.js`), U = M.default || M;
+  return zeiten.map((t) => { const P = U.pose(U.ablauf(t).k); return `${t.toFixed(2)}  ${[P, P.re || P].map((s) => { const g = s.griff || s.hand, u = s.hand.Y, z0 = cross(s.arm.X, u), z1 = sub(g.Z, mul(u, dot(g.Z, u))); return [w3(s.arm.Y, u), Math.atan2(dot(u, g.X), dot(u, g.Y)) * G, Math.asin(clamp(dot(u, g.Z), -1, 1)) * G, Math.atan2(dot(cross(z0, z1), u), dot(z0, z1)) * G].map((v) => String(Math.round(v)).padStart(5)).join(''); }).join('  |')}`; });
+}
 export async function gelenke(dateien, art = 'm', n = 48) {
   waehle(art); const aus = [];
   for (const datei of dateien) {

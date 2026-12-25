@@ -21,7 +21,7 @@ function lagen(s) {
 }
 const pose = (t) => {
   const s = bei(t), g = lagen(s), H = [0, HY, s.z];
-  const arm = (r) => ({ griff: add(g.G, [0, r ? 0.012 : -0.0, r ? 0.02 : 0]), achse: mul(g.y, -1), pol: [0.8, -0.5, -0.7], fest: true, blatt: true });
+  const arm = (r) => ({ griff: add(g.G, [0, r ? 0.012 : -0.0, r ? 0.02 : 0]), achse: mul(g.y, -1), pol: [0.8, -0.5, -0.7], fest: true, blatt: true, schief: 28 });
   const bein = { knoechel: KN, vorn: [0.1, 1, 0], sohle: N, spitze: V };
   return figur({ huefte: H, rumpf: s.w, beuge: s.b, kopf: s.k, bein, beinRe: bein, arm: arm(false), armRe: arm(true), einseitig: false });
 };

@@ -1,7 +1,7 @@
 // Sprungwurf: Absprung vom linken Bein, das rechte Knie geht hoch, Wurf aus der Drehung.
 import { add } from '../mathe.js';
 import { haltungen, bewegung, inFlacher, rollt, BODEN as B, WEG } from '../sport.js';
-import { fussball, HANDBALL as R } from '../geraete.js';
+import { handball, HANDBALL as R } from '../geraete.js';
 
 const T = 2.4, LOS = 1.115, FREI = 1.082; // LOS: Schluesselhaltung am Ende der Beschleunigung, FREI: der Ball verlaesst die Hand, wenn sie am schnellsten ist
 const f = haltungen([
@@ -28,7 +28,7 @@ f.blick(() => [0.1, 1.3, 5]);
 
 export default bewegung({
   T, pose: f.pose, treff: FREI, schnitt: true, name: 'Sprungwurf', ausruestung: 'Handball',
-  teile: () => [fussball(R)], bewegt: (t) => [t < FREI + 0.16 ? rollt(ball(t), [1, 0, 0], 1200 * Math.max(0, t - FREI)) : WEG],
+  teile: () => [handball()], bewegt: (t) => [t < FREI + 0.16 ? rollt(ball(t), [1, 0, 0], 1200 * Math.max(0, t - FREI)) : WEG],
   spur: { dauer: 0.18, bahnen: (t) => { const b = ball(t); return [[add(b, [0, 0.06, 0]), add(b, [0, -0.06, 0])]]; }, kraft: (t) => (t > 0.98 && t < LOS + 0.16 ? 1 : 0) },
   ruhe: { hueft: 24, knie: 32, heb: 80 }, kamera: { az: 60, el: 5, ziel: [0, 1.28, 0.02], breite: 2.7, hoehe: 2.95 },
   phasen: [

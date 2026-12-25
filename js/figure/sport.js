@@ -25,7 +25,7 @@ export const STAND = {
   li: [0.13, BODEN, 0, 0, 7], re: [0.13, BODEN, 0, 0, 7], kl: [0, 0, 0], kr: [0, 0, 0],
   al: [[0.2, -1, 0.05], [0.1, -1, 0.3]], ar: [[0.2, -1, 0.05], [0.1, -1, 0.3]], rolle: 0,
 };
-const REICHT = 0.532; // so weit reicht die Faust von der Schulter
+const REICHT = 0.55; // so weit reicht die Faust von der Schulter
 const DAUMEN = [-0.3, 0.3, 1], RUECKEN = [1, 0.1, 0];
 
 /** Bein zum Fuss. Der Fuss darf nach aussen gedreht sein; in der Luft haengt er locker */
@@ -58,7 +58,7 @@ export function arm(b, [o, u, g], { faust = false, schraeg = 0 } = {}) {
 /** Ort und Richtungen eines Geraets in der Faust. p: Haltung (rechts: pose.re), gerichtet wie der Schlaeger in geraete.js: y = Stiel, z = Schlagflaeche */
 export function inHand(p, re, schraeg = 0) {
   const g = re ? p.re.griff : p.griff, q = add(g.o, [0, 1, 2].map((i) => [g.X, g.Y, g.Z].reduce((s, a, n) => s + a[i] * (J.faust[n] - g.j[n]), 0))), c = Math.cos(schraeg * GRAD), s = Math.sin(schraeg * GRAD);
-  const m = re ? spiegelx : (v) => v, y = norm(m(sub(mul(g.Z, c), mul(g.Y, s)))), z = norm(m(mul(g.X, -1)));
+  const m = re ? spiegelx : (v) => v, Z = g.stab || g.Z, q0 = cross(Z, g.X), y = norm(m(sub(mul(Z, c), mul(q0, s)))), z = norm(m(mul(g.X, -1)));
   return { o: m(q), y, z, x: cross(y, z) };
 }
 export const matrix = ({ o, x, y, z }) => lage(x, y, z, o);
@@ -82,23 +82,27 @@ export function amBall(B, r, n, f, pol, re) {
 }
 /** Ball in der offenen Hand: vor der Handflaeche */
 export function inFlacher(p, re, r) { const g = re ? p.re.griff : p.griff, o = add(g.o, add(mul(g.Y, -0.1), mul(g.X, -(r + 0.018)))); return re ? spiegelx(o) : o; }
-/** Beide Haende an einem Stiel. p: Mitte der oberen Hand, d: Richtung des Stiels, weg: Abstand der unteren Hand. oben: 'l' oder 'r' */
-export function amStiel(p, d, weg, { oben = 'l', pl = [0.6, -1, -0.2], pr = [0.6, -1, -0.2], b: brust } = {}) {
+/** Beide Haende an einem Stiel. p: Mitte der oberen Hand, d: Richtung des Stiels, weg: Abstand der unteren Hand. oben: 'l' oder 'r'.
+ *  schief: so weit (Grad) darf der Stiel schraeg durch die Finger laufen, wie beim Golfschlaeger */
+export function amStiel(p, d, weg, { oben = 'l', pl = [0.6, -1, -0.2], pr = [0.6, -1, -0.2], b: brust, schief = 14 } = {}) {
   const D = norm(d);
   // Mit dem Brustkorb b rueckt der Stiel so weit heran, dass beide Arme ihn erreichen
   const vorn = brust && brust.v([0, 0, 1]), hoch = brust && brust.v([0, 1, 0]), schulterZu = (b, z) => { const d = norm(sub(z, b.p(J.schulter))); return b.p(add(J.schulter, blatt(dot(d, hoch), dot(d, vorn)))); };
   if (brust) for (let i = 0, S = [schulterZu(brust, p), spiegelx(schulterZu({ p: brust.re.p }, spiegelx(p)))]; i < 14; i++) for (const [n, s] of [[oben === 'l' ? 0 : 1, 0], [oben === 'l' ? 1 : 0, weg]]) { const v = sub(S[n], add(p, mul(D, s))), l = len(v); if (l > REICHT) p = add(p, mul(v, 1 - REICHT / l)); }
   const a = p, b = add(p, mul(D, weg)), [L_, R_] = oben === 'l' ? [a, b] : [b, a];
-  return { arm: { griff: L_, achse: D, pol: mul(pl, 4), fest: true, genau: true, blatt: true }, armRe: { griff: spiegelx(R_), achse: spiegelx(D), pol: mul(pr, 4), fest: true, genau: true, blatt: true } };
+  return { arm: { griff: L_, achse: D, pol: mul(pl, 4), fest: true, genau: true, blatt: true, schief }, armRe: { griff: spiegelx(R_), achse: spiegelx(D), pol: mul(pr, 4), fest: true, genau: true, blatt: true, schief } };
 }
 /** Lage eines Stiels in der Welt: y zeigt von p weg, z (Schlagflaeche) moeglichst nach vorn */
 export function stiel(p, d, vorn = [0, 0, 1]) { const y = norm(d), z = norm(sub(vorn, mul(y, dot(vorn, y)))); return { o: p, y, z, x: cross(y, z) }; }
 /** Tretendes Bein: Richtungen von Ober- und Unterschenkel und des Knies in der Welt der jeweiligen Seite, v: 0 = Fuss aus li/re, 1 = Tritt. streck: Fuss gestreckt */
 export function tritt(hw, stand, { o, u, k, streck = 50 }, v) {
   if (v <= 0) return stand;
-  const q = beine(hw, { ober: o, unter: u, vorn: k, streck }), kn = add(add(hw, mul(norm(o), L.oberschenkel)), mul(norm(u), L.unterschenkel)), a = stand.fuss, b = q.fuss;
-  const P = m3(stand.knoechel, kn, v), y = norm(m3(a.Y, b.Y, v)), z0 = m3(a.Z, b.Z, v), z = norm(sub(z0, mul(y, dot(z0, y))));
-  return { knoechel: P, vorn: m3(norm(stand.vorn), norm(k), v), fuss: { X: cross(y, z), Y: y, Z: z, j: J.knoechel, o: P } };
+  const knie = add(hw, mul(norm(o), L.oberschenkel)), kn = add(knie, mul(norm(u), L.unterschenkel)), d = norm(sub(kn, hw)), aus = sub(sub(knie, hw), mul(d, dot(sub(knie, hw), d)));
+  // Das Knie ist ein Scharnier: gebeugt zeigt es dahin, wo es im Raum steht, nur fast gestreckt sagt k die Richtung an
+  const vorn = add(mul(aus, 1 / 0.12), mul(norm(sub(k, mul(d, dot(k, d)))), 1 - smooth(0.03, 0.14, len(aus)))), P = m3(stand.knoechel, kn, v), pol = m3(norm(stand.vorn), norm(vorn), v);
+  const s = beine(hw, { knoechel: P, vorn: pol }).unter, w = streck * GRAD, a = stand.fuss, b = { Y: add(mul(s.Y, Math.cos(w)), mul(s.Z, Math.sin(w))), Z: add(mul(s.Z, Math.cos(w)), mul(s.Y, -Math.sin(w))) };
+  const y = norm(m3(a.Y, b.Y, v)), z0 = m3(a.Z, b.Z, v), z = norm(sub(z0, mul(y, dot(z0, y))));
+  return { knoechel: P, vorn: pol, fuss: { X: cross(y, z), Y: y, Z: z, j: J.knoechel, o: P } };
 }
 
 /** Flugbahn aus Stuecken [von, bis, Start, Ziel, Bogenhoehe]; ausserhalb null */
@@ -138,6 +142,29 @@ function drall(holen, T) {
   const w = Array.from({ length: n + 1 }, (_, i) => { const s = holen(Math.min(T, i * DT)), u = s.hand.Y; return (alt = nah(winkel(s.griff.Z, u, cross(s.arm.X, u)), alt)); }), m = 2 * Math.PI * Math.round(w.reduce((a, b) => a + b, 0) / w.length / (2 * Math.PI));
   const g = w.map((_, i) => { let a = 0, b = 0; for (let j = Math.max(0, i - 15); j <= Math.min(n, i + 15); j++) { const k = Math.exp(-(((j - i) / 7) ** 2)); a += k * w[j]; b += k; } return a / b - m; });
   return (t) => { const i = Math.max(0, Math.min(n - 1, Math.floor(t / DT))); return mix(g[i], g[i + 1], clamp(t / DT - i)); };
+}
+
+/** Beide Haende an einem Stiel: der Ellbogen weicht zur Seite aus, bevor sich der Unterarm weiter verdreht oder das Handgelenk weiter knickt, als es ein Mensch
+ *  kann. kosten(t, g): wie schlecht ein um g Grad geschwenkter Ellbogen waere. Gesucht ist der ruhigste gute Weg durch die ganze Bewegung */
+function ruhigerEllbogen(kosten, T) {
+  const D = 0.025, n = Math.ceil(T / D), W = [-90, -75, -60, -45, -30, -15, 0, 15, 30, 45, 60, 75, 90], von = [];
+  let k = W.map((g) => kosten(0, g));
+  for (let i = 1; i <= n; i++) {
+    const v = []; k = W.map((g, j) => { let b = Infinity; k.forEach((x, q) => { const c = x + ((g - W[q]) / 15) ** 2 * 0.6; if (c < b) { b = c; v[j] = q; } }); return b + kosten(Math.min(T, i * D), g); }); von.push(v);
+  }
+  const w = []; for (let i = n, j = k.indexOf(Math.min(...k)); i >= 0; i--) { w[i] = W[j]; if (i) j = von[i - 1][j]; }
+  const g = w.map((_, i) => { let a = 0, b = 0; for (let j = -8; j <= 8; j++) { const q = Math.exp(-((j / 3.4) ** 2)); a += q * w[Math.max(0, Math.min(n, i + j))]; b += q; } return a / b; });
+  return (t) => { const x = Math.max(0, Math.min(T, t)) / D, i = Math.min(n - 1, Math.floor(x)); return mix(g[i], g[i + 1], x - i); };
+}
+/** Wie weit ein Arm ueber die Grenzen von Unterarm und Handgelenk hinausgeht */
+function verdreht(s) {
+  const u = s.hand.Y, z0 = cross(s.arm.X, u), z1 = sub(s.griff.Z, mul(u, dot(s.griff.Z, u))), d = Math.abs(Math.atan2(dot(cross(z0, z1), u), dot(z0, z1))) / GRAD, k = Math.abs(Math.asin(clamp(dot(u, s.griff.Z), -1, 1))) / GRAD;
+  return (Math.max(0, d - 45) / 22) ** 2 + (Math.max(0, k - 30) / 10) ** 2;
+}
+/** Ellbogen und Unterarm sollen vor dem Rumpf bleiben: 0 = frei. re: rechter Arm (gespiegelt) */
+function imKoerper(p, s, re) {
+  let k = 0; for (const u of [0, 0.35, 0.7]) { const o = add(mul(s.hand.o, 1 - u), mul(s.griff.o, u)), q = sub(re ? spiegelx(o) : o, p.rumpf.o), y = dot(q, p.rumpf.Y) + p.rumpf.j[1]; if (y > 1.0 && y < 1.45) k += Math.max(0, 1.25 - Math.hypot(dot(q, p.rumpf.X) / 0.17, (dot(q, p.rumpf.Z) + p.rumpf.j[2]) / 0.13)) * 12; }
+  return k;
 }
 
 // ---------- Vom Bild zur Bewegung ----------
@@ -276,25 +303,26 @@ export function haltungen(liste, { faust = [false, false], schraeg = [0, 0], arm
     if (!zeiten) return haltung(t);
     if (!haende) {
       const p = !arme ? {} : arme(roh(0), amKoerper(rumpfLage({ huefte: [0, 1, 0], rumpf: 90 }).rumpf), 0, amKoerper(rumpfLage({ huefte: [0, 1, 0], rumpf: 90 }).becken)), T = zeiten[zeiten.length - 1];
-      const holen = (q) => (t) => { const s = q(haltung(t)); return { z: s.griff.Z, y: s.griff.Y, u: s.hand.Y }; };
-      haende = [p.arm?.genau ? ruhigeHand(holen((p) => p), T) : null, p.armRe?.genau ? ruhigeHand(holen((p) => p.re), T) : null];
-      haende.push(...[(p) => p, (p) => p.re].map((q, i) => drall((t) => q(haltung(t, haende)), T)));
+      const seiten = [(p) => p, (p) => p.re], fest = [p.arm?.genau, p.armRe?.genau], weg = seiten.map((q, i) => (fest[i] ? ruhigerEllbogen((t, g) => { const p = haltung(t, [, , , , () => g, () => g]), s = q(p); return verdreht(s) + (g / 55) ** 2 + imKoerper(p, s, i); }, T) : null));
+      const holen = (q) => (t) => { const s = q(haltung(t, [, , , , ...weg])); return { z: s.griff.stab || s.griff.Z, y: s.griff.Y, u: s.hand.Y }; };
+      haende = [...seiten.map((q, i) => (fest[i] ? ruhigeHand(holen(q), T) : null)), null, null, ...weg];
+      haende = [haende[0], haende[1], ...seiten.map((q) => drall((t) => q(haltung(t, haende)), T)), ...weg];
     }
     return haltung(t, haende);
   };
-  const haltung = (t, [hl, hr, dl, dr] = [], s = los(t)) => {
+  const haltung = (t, [hl, hr, dl, dr, el, er] = [], s = los(t)) => {
     const k = kopf ? kopf(t) : s.kopf, o = { ...s, huefte: [s.h[2] || 0, s.h[0], s.h[1]], rumpf: s.w }, l = rumpfLage(o), b = amKoerper(l.rumpf), hw = amKoerper(l.becken), [ul, ur] = unten(t);
     const p = figur(mitHand({
       ...o, einseitig: false, kopf: { nick: k[0], dreh: k[1], neige: k[2] },
       bein: bein(hw.p(J.huefte), s.li, s.kl, { starr, unten: ul }), beinRe: bein(hw.re.p(J.huefte), s.re, s.kr, { starr, unten: ur }),
       arm: arm(b, s.al, { faust: faust[0], schraeg: schraeg[0] }), armRe: arm(b.re, s.ar, { faust: faust[1], schraeg: schraeg[1] }),
       ...(arme ? arme(s, b, t, hw) : {}),
-    }, t, hl, hr, dl, dr));
+    }, t, [hl, hr, dl, dr, el, er]));
     if (!s.rolle) return p;
     const w = -s.rolle * GRAD, c = Math.cos(w), n = Math.sin(w), H = o.huefte, d = (v) => [v[0], v[1] * c - v[2] * n, v[1] * n + v[2] * c];
     return kippe(p, [[1, 0, 0], d([0, 1, 0]), d([0, 0, 1])], sub(H, d(H)));
   };
-  const mitHand = (a, t, hl, hr, dl, dr) => { const eine = (q, h, d) => ({ ...q, ...(h ? { quer: h(t, norm(q.achse)) } : {}), ...(d ? { drall: d(t) } : {}) }); return { ...a, arm: eine(a.arm, hl, dl), armRe: eine(a.armRe, hr, dr) }; };
+  const mitHand = (a, t, [hl, hr, dl, dr, el, er]) => { const eine = (q, h, d, e) => ({ ...q, ...(h ? { quer: h(t, norm(q.achse)) } : {}), ...(d ? { drall: d(t) } : {}), ...(e ? { schwenk: e(t) } : {}) }); return { ...a, arm: eine(a.arm, hl, dl, el), armRe: eine(a.armRe, hr, dr, er) }; };
   // Wie weit die Haende von dem Ort weg sind, an dem sie zugreifen sollen (fuer figure-sheet.js)
   const pruefe = (t) => {
     if (!arme) return 0;

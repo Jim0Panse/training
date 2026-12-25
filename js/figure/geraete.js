@@ -522,7 +522,20 @@ export function tennisball() {
   m.rohr(p, 0.0011, 1, { zu: true, n: 5 }); return m;
 }
 const FLAECHEN = (() => { const g = (1 + Math.sqrt(5)) / 2, l = []; for (const a of [-1, 1]) for (const b of [-g, g]) l.push([0, a, b], [a, b, 0], [b, 0, a]); return l.map(norm); })();
-/** Fussball und Handball: dunkle Fuenfecke, dazwischen Naehte */
+/** Handball: kleiner als ein Fussball, dunkel und griffig, mit hellen geschwungenen Baendern von Pol zu Pol und feinen Naehten */
+export function handball(r = HANDBALL) {
+  const m = new Mesh(), n = 36, f = (w, h) => [Math.cos(h) * Math.cos(w), Math.sin(h), Math.cos(h) * Math.sin(w)], um = (k, u) => k * Math.PI / 3 + 0.55 * Math.sin(u * Math.PI);
+  m.kugel([0, 0, 0], r, 3, 48);
+  for (let k = 0; k < 6; k++) {
+    const breit = k % 2 ? 0.09 : 0.24, b0 = m.v.length / 7; // breite und schmale Baender im Wechsel
+    for (let i = 0; i <= n; i++) for (let j = 0; j <= 4; j++) { const u = i / n * 2 - 1, d = f(um(k, u) + (j / 2 - 1) * breit * (0.55 + 0.45 * Math.cos(u * Math.PI / 2)), u * 1.5); m.vert(mul(d, r * 1.006), d, 6); }
+    for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) { const a = b0 + i * 5 + j, b = a + 5; m.i.push(a, b, b + 1, a, b + 1, a + 1); }
+    m.rohr(Array.from({ length: n + 1 }, (_, i) => { const u = i / n * 2 - 1; return mul(f(um(k, u) + Math.PI / 6, u * 1.5), r); }), r * 0.008, 5, { n: 5 });
+  }
+  for (const h of [-0.62, 0.62]) m.rohr(Array.from({ length: 48 }, (_, i) => mul(f(i / 24 * Math.PI, h), r)), r * 0.008, 5, { zu: true, n: 5 });
+  return m;
+}
+/** Fussball: dunkle Fuenfecke, dazwischen Naehte */
 export function fussball(r = FUSSBALL) {
   const m = new Mesh(); m.kugel([0, 0, 0], r, 6, 48);
   for (const c of FLAECHEN) {
