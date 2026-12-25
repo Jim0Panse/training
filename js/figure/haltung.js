@@ -1,6 +1,6 @@
 // Haltung der Figur aus wenigen Angaben: Huefte, Neigung des Rumpfs, Ziel der Fuesse und der Haende.
 // Fuer alle Uebungen, bei denen sich die Arme bewegen (js/figure/uebungen/). Ohne beinRe und armRe sind beide Seiten gespiegelt.
-import { add, sub, mul, dot, cross, norm, ortho, dirDeg, frame, frameYZ, toWorld, ik, weichStrecken, smooth, clamp, spiegel, drehV, biege, halsende } from './mathe.js';
+import { add, sub, mul, dot, cross, norm, ortho, dirDeg, frame, frameYZ, toWorld, toBone, ik, weichStrecken, smooth, clamp, spiegel, drehV, biege, halsende } from './mathe.js';
 import { J, L, art } from './koerper.js';
 
 export const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
@@ -61,8 +61,42 @@ function kopfLage(r, n) {
   const k = frame(x, y, z, J.hals, J.hals);
   return { ...k, o: add(halsende(r, k, J.hals), mul(r.Z, vor)) };
 }
-/** Ruhehaltung fuer das Netz: immer mit geradem Hals, sonst stuende er bei geneigtem Kopf wie ein Stumpf am Nacken heraus */
-export const halsGerade = (p) => ({ ...p, kopf: frame(p.rumpf.X, p.rumpf.Y, p.rumpf.Z, J.hals, toWorld(p.rumpf, J.hals)) });
+/** So weit ist der Ellbogen im Netz hoechstens gebeugt (Grad). Staerker gebeugt verschmelzen Bizeps und Unterarm, und der gestreckte Arm wird dick wie eine Keule */
+export const NETZBEUGE = 60;
+/** Abstand eines Punkts zur Strecke von a nach b und die Stelle auf ihr (0 bis 1) */
+const zurStrecke = (q, a, b) => { const d = sub(b, a), s = clamp(dot(sub(q, a), d) / dot(d, d)); return [Math.hypot(...sub(q, add(a, mul(d, s)))), s]; };
+/** Luft (Meter) an fuenf Stellen des Unterarms vom Ellbogen e entlang u bis zu Rumpf, Kopf, Beinen und Koerpermitte, negativ = stoesst an */
+function armLuft(p, e, u) {
+  const B = p.gesaess || p.rumpf, huefte = toWorld(B, J.huefte), knie = p.unter.o, fuss = p.fuss.o, spitze = toWorld(p.fuss, [J.knoechel[0], 0.03, 0.17]);
+  return [[0.12, 0.055], [0.2, 0.05], [0.28, 0.06], [0.35, 0.065], [0.42, 0.05]].flatMap(([l, r]) => {
+    const q = add(e, mul(u, l)), k = toBone(p.kopf, q), rumpf = [p.rumpf, B].map((f) => { const t = toBone(f, q); return t[1] < 0.8 || t[1] > 1.5 ? 1 : (Math.hypot(t[0] / (0.18 + r), t[2] / (0.12 + r)) - 1) * 0.15; });
+    return [q[0] - r - 0.01, Math.hypot(k[0], k[1] - 1.7, k[2]) - 0.125 - r, ...rumpf, zurStrecke(q, huefte, knie)[0] - 0.12 - r, zurStrecke(q, knie, fuss)[0] - 0.09 - r, zurStrecke(q, fuss, spitze)[0] - 0.06 - r];
+  });
+}
+/** Luft (Meter) zwischen Hand und Bein. Unter 6 cm verwachsen beide im Netz und reissen in der Bewegung auf */
+function handAmBein(p) {
+  const g = p.griff || p.hand, h = toWorld(p.gesaess || p.rumpf, J.huefte);
+  return Math.min(...[toWorld(p.hand, [J.handgelenk[0], 1, 0]), toWorld(g, J.handgelenk), toWorld(g, J.faust), toWorld(g, [J.faust[0], 0.8, 0])].flatMap((q) => { const [d, s] = zurStrecke(q, h, p.unter.o); return [d - 0.085 + 0.03 * s, zurStrecke(q, p.unter.o, p.fuss.o)[0] - 0.055]; }));
+}
+/** Haltung, in der das Netz gebaut wird: die Ruhehaltung der Uebung mit geradem Hals, sonst stuende er bei geneigtem Kopf wie ein Stumpf am Nacken heraus,
+ *  und mit wenig gebeugtem Ellbogen. Stoesst der Unterarm dabei an (enger als in der Uebung selbst), schwenkt er etwas zur Seite, spreizt sich der Arm ab oder bleibt der Ellbogen staerker gebeugt */
+export function netzhaltung(p) {
+  p = { ...p, kopf: frame(p.rumpf.X, p.rumpf.Y, p.rumpf.Z, J.hals, toWorld(p.rumpf, J.hals)) };
+  if (!p.arm || !p.hand) return p;
+  const beuge = Math.acos(clamp(dot(p.arm.Y, p.hand.Y), -1, 1)) * 180 / Math.PI, k = cross(p.hand.Y, p.arm.Y), e = p.hand.o;
+  const nah = handAmBein(p) < 0.06;
+  if (!nah && beuge < NETZBEUGE + 4) return p;
+  const achse = Math.hypot(...k) < 0.05 ? p.arm.X : norm(k), vorher = armLuft(p, e, mul(p.hand.Y, -1)), S = p.arm.o;
+  // w: Ellbogen strecken, s: Unterarm zur Seite schwenken, a: ganzen Arm an der Schulter abspreizen. eng: so nah am Koerper wie in der Uebung selbst reicht auch
+  const versuch = (w, s, a, eng) => {
+    const um = (v) => drehV(drehV(drehV(v, achse, w), p.arm.Y, s), p.rumpf.Z, a), ab = (q) => add(S, drehV(sub(q, S), p.rumpf.Z, a)), e2 = ab(e);
+    if (!armLuft(p, e2, mul(um(p.hand.Y), -1)).every((l, i) => l >= (eng ? Math.min(0, vorher[i] - 0.003) : 0))) return null;
+    const neu = (f) => ({ ...f, X: um(f.X), Y: um(f.Y), Z: um(f.Z), o: add(e2, um(sub(f.o, e))) }), d = (v) => drehV(v, p.rumpf.Z, a);
+    return { ...p, arm: { ...p.arm, X: d(p.arm.X), Y: d(p.arm.Y), Z: d(p.arm.Z) }, hand: neu(p.hand), ...(p.griff ? { griff: neu(p.griff) } : {}) };
+  };
+  for (let w = Math.max(0, beuge - NETZBEUGE); w >= 0; w -= 10) for (const [a, eng] of [[0, false], [12, false], [24, false], [36, false], ...(nah ? [[48, false]] : [[0, true]])]) for (const s of [0, 15, -15, 30, -30]) { const q = versuch(w, s, a, eng); if (q) return q; }
+  return p;
+}
 /** Punkte und Richtungen am Brustkorb (im Stand gemessen) in der Welt. re: dieselben Stellen auf der rechten Seite (x positiv = rechts), Ergebnis wie armRe es braucht */
 export function amKoerper(f) {
   const s = (v) => [-v[0], v[1], v[2]], p = (q) => toWorld(f, q), v = (q) => add(add(mul(f.X, q[0]), mul(f.Y, q[1])), mul(f.Z, q[2]));

@@ -1,6 +1,6 @@
 // WebGL-2-Zeichner fuer die Uebungsfigur: Figur mit Muskelrelief und Geraet in weichem Studiolicht.
 import { matMul, lookAt, persp, orthoM, project, delta, halb, HALS, drehachse, halsende, mirrorM, toWorld, add, mul, norm, biege, BIEGE } from './mathe.js';
-import { an, halsGerade } from './haltung.js';
+import { an, netzhaltung } from './haltung.js';
 
 const HEAD = '#version 300 es\nprecision highp float;precision highp int;precision highp sampler2DShadow;\n';
 const VS_KOERPER = `${HEAD}
@@ -129,7 +129,7 @@ const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 export class Buehne {
   /** daten: { koerper, geraet, ruhe, pose(k), bewegt(k), kamera, wasser? (Hoehe der Oberflaeche), karte? (Belastung je Muskel, dann st.last mit 38 Werten), spur? }. geraet: { fest, teile }, bewegt(k) liefert je Teil eine Matrix */
   constructor(canvas, daten) {
-    this.c = canvas; this.d = daten = { ...daten, ruhe: halsGerade(daten.ruhe) }; this.az = daten.kamera.az; this.el = daten.kamera.el;
+    this.c = canvas; this.d = daten = { ...daten, ruhe: netzhaltung(daten.ruhe) }; this.az = daten.kamera.az; this.el = daten.kamera.el;
     const gl = this.gl = canvas.getContext('webgl2', { antialias: true, alpha: true, stencil: true, premultipliedAlpha: true });
     if (!gl) throw new Error('WebGL 2 fehlt');
     const prog = (v, f) => {

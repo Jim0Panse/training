@@ -2,7 +2,7 @@
 // glatte Oberflaeche berechnet (Abstandsfunktionen + Surface Nets). Danach bewegen sie nur noch die Knochen.
 import { add, sub, mul, dot, norm, len, clamp, smooth, toBone, toWorld, HALS } from './mathe.js';
 import { ACHSE, BAU, FIX, FORM, GRUPPE, J, KARTE, L, art, waehle } from './anatomie.js';
-import { halsGerade } from './haltung.js';
+import { netzhaltung } from './haltung.js';
 
 export { J, L, art, waehle };
 // je Ecke 20 Werte: Ort 3, Normale 3, Gewichte 3, Seite, Zielmuskeln 3, Furche, Nische, Zehen (am Kopf: Haar), Oberarm, Unterarm, Hand, Kopf
@@ -183,7 +183,7 @@ const halsanteil = (q) => { const h = q[1] + 0.55 * (q[2] - HALS.n[2]) - HALS.n[
 
 /** ziele: die drei Farben einer Uebung oder 'karte': jede Ecke kennt ihren Muskel, die Farbe kommt spaeter aus der Belastung */
 export function buildBody(pose, ziele) {
-  pose = halsGerade(pose);
+  pose = netzhaltung(pose);
   const karte = ziele === 'karte', WERTE = karte ? 24 : 20;
   if (karte) ziele = [];
   const targets = [0, 1, 2].map((i) => (ziele[i] || '-').split('+')); // je Ecke drei Farben: zwei fuer Hauptmuskeln, eine fuer Nebenmuskeln ('a+b' = beide)

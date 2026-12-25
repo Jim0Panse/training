@@ -4,7 +4,7 @@
 // ab: je Koerperteil und Augenblick der kleinste Abstand (cm) zur Flaeche darunter, negativ = steckt darin; offen() sucht Loecher im Netz
 import { waehle } from '../figure/koerper.js';
 import { toBone } from '../figure/mathe.js';
-import { halsGerade } from '../figure/haltung.js';
+import { netzhaltung } from '../figure/haltung.js';
 import { Buehne } from '../figure/render.js';
 
 const netzVon = (k, datei, art) => new Promise((ok, fail) => { k.onmessage = ({ data }) => (data.fehler ? fail(new Error(data.fehler)) : ok(data.koerper)); k.postMessage({ datei, art }); });
@@ -12,10 +12,10 @@ const lade = async (d) => { const M = await import(`../figure/${d}.js`); return 
 const PAL = { haut: '#CFC3B6', haupt: '#FF5F0F', ruhe: '#F0A67B', neben: '#FF9E57', stufen: ['#EFC4A2', '#FFA25E', '#FF6212', '#D92B00'], spur: '#FF8A3D', boden: '#4A2A14', bodenKraft: 0.4, wasser: '#7DB0BF', sonne: [0.6, 1, 0.2], geraet: Array(7).fill('#444444') };
 /** Ein Netz je Koerper und Handform fuer alle Uebungen: je Uebung eins zu rechnen, dauert vier Sekunden, und auf den Millimeter kommt es hier nicht an */
 const muster = {};
-async function musterVon(art, flach) {
-  const datei = flach ? 'uebungen/hip-circles' : 'uebungen/kabelrotation', key = art + datei;
+async function musterVon(art, flach, eigen) {
+  const datei = eigen || (flach ? 'uebungen/hip-circles' : 'uebungen/kabelrotation'), key = art + datei;
   return muster[key] ||= (async () => {
-    waehle(art); const U = await lade(datei), ruhe = halsGerade(U.pose(U.REST)), k = new Worker(new URL('../figure/worker.js', import.meta.url), { type: 'module' }), netz = await netzVon(k, datei, art); k.terminate();
+    waehle(art); const U = await lade(datei), ruhe = netzhaltung(U.pose(U.REST)), k = new Worker(new URL('../figure/worker.js', import.meta.url), { type: 'module' }), netz = await netzVon(k, datei, art); k.terminate();
     const c = document.createElement('canvas'); c.style.cssText = 'width:40px;height:40px;position:fixed;left:-9999px'; document.documentElement.append(c); // nicht in body: figure-sheet.js leert ihn
     const B = new Buehne(c, { koerper: netz, geraet: { fest: { V: new Float32Array(21), I: new Uint32Array([0, 1, 2]), stride: 7 }, teile: [] }, ruhe, pose: U.pose, bewegt: () => [], kamera: U.KAMERA }), gl = B.gl;
     const [vs, fs] = gl.getAttachedShaders(B.tK.p).map((s) => gl.getShaderSource(s)), p = gl.createProgram();
@@ -24,9 +24,9 @@ async function musterVon(art, flach) {
     return { B, gl, p, netz, ruhe, n: netz.V.length / netz.stride, T: teilVon(netz, ruhe), buf: gl.createBuffer(), tf: gl.createTransformFeedback() };
   })();
 }
-/** Ecken der Figur und des Geraets in der Welt: { n, T (Koerperteil je Ecke), netz, aus: [{ t, V (Ort und Normale je Ecke), teile: [{ P, I }] }] } je Zeitpunkt */
-export async function ecken(datei, art, zeiten) {
-  const U = await lade(datei); waehle(art); const m = await musterVon(art, !!U.pose(U.ablauf(0).k).flach), { B, gl, p, n, buf, tf } = m; waehle(art); const G = U.geraet(), aus = [];
+/** Ecken der Figur und des Geraets in der Welt: { n, T (Koerperteil je Ecke), netz, aus: [{ t, V (Ort und Normale je Ecke), teile: [{ P, I }] }] } je Zeitpunkt. eigen: mit dem echten Netz der Uebung statt eines Musters (dauert laenger), danach frei() rufen */
+export async function ecken(datei, art, zeiten, eigen) {
+  const U = await lade(datei); waehle(art); const m = await musterVon(art, !!U.pose(U.ablauf(0).k).flach, eigen && datei), { B, gl, p, n, buf, tf } = m; waehle(art); const G = U.geraet(), aus = [];
   B.d.pose = U.pose;
   for (const t of zeiten) {
     const st = U.ablauf(t); B.zeichne({ ...st, act: [0, 0, 0], kurz: [0, 0, 0] }, PAL); gl.useProgram(p);
@@ -35,7 +35,7 @@ export async function ecken(datei, art, zeiten) {
       for (let j = 0; j < a.size; j++) {
         const name = a.size > 1 || a.name.endsWith('[0]') ? `${basis}[${j}]` : basis, von = gl.getUniformLocation(B.tK.p, name), nach = gl.getUniformLocation(p, name); if (!von || !nach) continue;
         const v = gl.getUniform(B.tK.p, von);
-        if (a.type === gl.FLOAT_MAT4) gl.uniformMatrix4fv(nach, false, v); else if (a.type === gl.FLOAT_VEC4) gl.uniform4fv(nach, v); else if (a.type === gl.FLOAT_VEC3) gl.uniform3fv(nach, v); else if (a.type === gl.FLOAT) gl.uniform1f(nach, v); else gl.uniform1i(nach, v);
+        if (a.type === gl.FLOAT_MAT4) gl.uniformMatrix4fv(nach, false, v); else if (a.type === gl.FLOAT_VEC4) gl.uniform4fv(nach, v); else if (a.type === gl.FLOAT_VEC2) gl.uniform2fv(nach, v); else if (a.type === gl.FLOAT_VEC3) gl.uniform3fv(nach, v); else if (a.type === gl.FLOAT) gl.uniform1f(nach, v); else gl.uniform1i(nach, v);
       }
     }
     gl.bindVertexArray(B.vK.a); gl.bindBuffer(gl.ARRAY_BUFFER, null); gl.bindBuffer(gl.TRANSFORM_FEEDBACK_BUFFER, buf); gl.bufferData(gl.TRANSFORM_FEEDBACK_BUFFER, n * 24, gl.STATIC_READ);
@@ -47,6 +47,8 @@ export async function ecken(datei, art, zeiten) {
   }
   return { netz: m.netz, n, T: m.T, aus, U };
 }
+/** Netz einer Uebung wieder freigeben: Der Browser haelt nur rund 16 Zeichenflaechen zugleich */
+export async function frei(datei, art) { const m = await muster[art + datei]; if (m) { m.gl.getExtension('WEBGL_lose_context').loseContext(); m.B.c.remove(); delete muster[art + datei]; } }
 /** Koerperteil je Ecke aus den Gewichten */
 export function teilVon(netz, ruhe) {
   const S = netz.stride, n = netz.V.length / S, T = new Array(n);
