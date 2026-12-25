@@ -66,8 +66,8 @@ const VARIANTEN = {
 
 // haupt/neben: arbeitender Muskel, ruhe: derselbe fast entspannt. geraet: Rahmen, Stahl, Polster, Platte, Gewicht, Gummi, Nabe
 const FARBEN = {
-  hell: { haut: '#CFC3B6', haupt: '#FF5F0F', ruhe: '#F0A67B', neben: '#FF9E57', boden: '#4A2A14', bodenKraft: 0.42, wasser: '#7DB0BF', sonne: [0.62, 1, 0.22], geraet: ['#4B4642', '#C9C5C0', '#2B2623', '#6A645E', '#36312E', '#1C1917', '#B9B4AE'] },
-  dunkel: { haut: '#BDB1A5', haupt: '#FF6A1A', ruhe: '#D98A58', neben: '#FF9E57', boden: '#000000', bodenKraft: 0.75, wasser: '#4F8595', sonne: [0.62, 1, 0.22], geraet: ['#5C5650', '#CFCAC4', '#3A332F', '#7A736C', '#49433E', '#2A2623', '#C4BEB7'] },
+  hell: { haut: '#CFC3B6', haar: '#8B7A6B', haupt: '#FF5F0F', ruhe: '#F0A67B', neben: '#FF9E57', boden: '#4A2A14', bodenKraft: 0.42, wasser: '#7DB0BF', sonne: [0.62, 1, 0.22], geraet: ['#4B4642', '#C9C5C0', '#2B2623', '#6A645E', '#36312E', '#1C1917', '#B9B4AE'] },
+  dunkel: { haut: '#BDB1A5', haar: '#6E5F53', haupt: '#FF6A1A', ruhe: '#D98A58', neben: '#FF9E57', boden: '#000000', bodenKraft: 0.75, wasser: '#4F8595', sonne: [0.62, 1, 0.22], geraet: ['#5C5650', '#CFCAC4', '#3A332F', '#7A736C', '#49433E', '#2A2623', '#C4BEB7'] },
 };
 /** Farben zu Schema und Hauptfarbe (Orange ist von Hand abgestimmt) */
 export function palette() {

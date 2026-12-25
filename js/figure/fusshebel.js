@@ -15,7 +15,7 @@ export function wadeEinbeinig() {
     const f = fuss(k, B, Y, Z), H = [0, f.knoechel[1] + STRECK - 0.012, f.knoechel[2] * 0.5 + 0.01], S = amRumpf(H, w, RUMPF);
     return figur({
       huefte: H, rumpf: w, bein: { knoechel: f.knoechel, vorn: [0.05, 0, 1], fuss: f.fuss, zehen: f.zehen }, beinRe: { winkel: [-80, -158, 22] },
-      arm: { griff: [0.275, S[1] - 0.548, S[2] + 0.02], achse: [-0.12, 0, 1], pol: [0.2, 0, -1] }, armRe: { ort: [0.24, 1.42, ZW - 0.02], oben: [0, 0, -1], finger: [0, 1, 0], pol: [0.7, -1, -0.2] },
+      arm: { griff: [0.275, S[1] - 0.548, S[2] + 0.02], achse: [-0.12, 0, 1], pol: [0.2, 0, -1] }, armRe: { ort: [0.24, S[1] + 0.02, ZW - 0.02], oben: [0, 0, -1], finger: [0, 1, 0], pol: [0.7, -1, -0.2] },
     });
   };
   return mitHanteln({ pose, REST, ablauf: ziehen, PLATZ: 0, KAMERA: { az: -34, el: 8, ziel: [0, 1.08, 0.08], breite: 2.0, hoehe: 2.35 } }, { nur: 'links', dazu: (m) => { stufe(m, B[2] - 0.05); m.versetzt([-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0, 0, 0, ZW, 1], () => wand(m, -0.06)); } });

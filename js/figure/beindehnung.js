@@ -28,7 +28,7 @@ const EINBEIN = [-0.02, STEH + 0.012, 0];
 /** Linke Hand an der Huefte, wenn sie ueber dem Standbein zur Seite versetzt ist */
 const anHueftbein = (H) => { const a = anHuefte([0, H[1], H[2]]); return { ...a, ort: add(a.ort, [H[0] - 0.012, 0, 0]), finger: [-0.25, -0.45, 1] }; };
 const STANDBEIN = { knoechel: [0.075, 0.075, 0], vorn: [0.05, 0, 1], spitze: [0.12, 0, 1] };
-const AN_WAND = { ort: [0.56, 1.2, 0.14], oben: [-1, 0, 0], finger: [0, 1, 0.3], pol: [0.2, -1, -0.4] };
+const AN_WAND = { ort: [0.56, 1.33, 0.14], oben: [-1, 0, 0], finger: [0, 1, 0.3], pol: [0.2, -1, -0.4] };
 const neben = fest((m) => seitenwand(m, -0.581, -0.4, 0.55));
 const WKAMERA = { az: 44, el: 8, ziel: [0, 0.98, 0], breite: 1.95, hoehe: 2.25 };
 /** Hin und her schwingen: k 0 -> 1 -> 0 */
@@ -185,7 +185,7 @@ export function wadeWand(gebeugt) {
   const WZ = 0.52, A = [0.1, 0.075, gebeugt ? -0.14 : -0.36], F = [0.1, 0.075, gebeugt ? 0.14 : 0.2];
   const pose = (k) => {
     const H = gebeugt ? [0, mix(0.89, 0.79, k), mix(-0.1, -0.07, k)] : [0, mix(0.87, 0.838, k), mix(-0.13, -0.008, k)], o = { huefte: H, rumpf: gebeugt ? mix(84, 83, k) : mix(83, 76, k), kopf: -2 };
-    return figur({ ...o, einseitig: true, bein: { knoechel: A, vorn: [0.06, 0, 1], spitze: [0.05, 0, 1] }, beinRe: { knoechel: F, vorn: [0.08, 0, 1], spitze: [0.08, 0, 1] }, arm: { ort: [0.2, gebeugt ? 1.22 : 1.3, WZ - 0.021], oben: [0, 0, -1], finger: [-0.05, 1, 0], pol: [0.7, -1, -0.1] } });
+    return figur({ ...o, einseitig: true, bein: { knoechel: A, vorn: [0.06, 0, 1], spitze: [0.05, 0, 1] }, beinRe: { knoechel: F, vorn: [0.08, 0, 1], spitze: [0.08, 0, 1] }, arm: { ort: [0.2, gebeugt ? 1.37 : 1.4, WZ - 0.021], oben: [0, 0, -1], finger: [-0.05, 1, 0], pol: [0.7, -1, -0.1] } });
   };
   return { ...DEHNEN, ...mitRuhe(pose, { hueft: 15, knie: 20, heb: 70, einseitig: true }), PLATZ: 1, ...fest((m) => wand(m, WZ, 0.42)), KAMERA: { az: -22, el: 7, ziel: [0, 0.94, 0.08], breite: 1.95, hoehe: 2.15, schwenk: 9 } };
 }
@@ -194,7 +194,7 @@ export function knieWand() {
   const A = [0.1, MATTE + 0.075, 0.1], WZ = A[2] + 0.325, K = [0.095, KNIE_Y, A[2] - 0.31];
   const pose = (k) => {
     const H = ueberKnie(K, mix(-4, 19, k)), o = { huefte: H, rumpf: mix(88, 80, k), kopf: mix(6, 10, k) };
-    return figur({ ...o, einseitig: true, bein: { knoechel: A, vorn: [0.06, 0.3, 1], spitze: [0.06, 0, 1] }, beinRe: kniet(K, H), arm: { ort: [0.21, 0.98, WZ - 0.021], oben: [0, 0, -1], finger: [-0.05, 1, 0], pol: [0.9, -1, -0.3] } });
+    return figur({ ...o, einseitig: true, bein: { knoechel: A, vorn: [0.06, 0.3, 1], spitze: [0.06, 0, 1] }, beinRe: kniet(K, H), arm: { ort: [0.21, 1.1, WZ - 0.021], oben: [0, 0, -1], finger: [-0.05, 1, 0], pol: [0.9, -1, -0.3] } });
   };
   return { ...mitRuhe(pose, { hueft: 40, knie: 45, heb: 60, einseitig: true }), ablauf: ziehen, PLATZ: 1, ...fest((m) => { matte(m, -0.78, WZ - 0.01); wand(m, WZ, 0.42, 1.5); }), KAMERA: { az: -16, el: 9, ziel: [0, 0.6, -0.04], breite: 1.55, hoehe: 1.5, schwenk: 9 } };
 }

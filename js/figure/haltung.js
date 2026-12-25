@@ -1,6 +1,6 @@
 // Haltung der Figur aus wenigen Angaben: Huefte, Neigung des Rumpfs, Ziel der Fuesse und der Haende.
 // Fuer alle Uebungen, bei denen sich die Arme bewegen (js/figure/uebungen/). Ohne beinRe und armRe sind beide Seiten gespiegelt.
-import { add, sub, mul, dot, cross, norm, ortho, dirDeg, frame, frameYZ, toWorld, ik, weichStrecken, smooth, spiegel, drehV, biege } from './mathe.js';
+import { add, sub, mul, dot, cross, norm, ortho, dirDeg, frame, frameYZ, toWorld, ik, weichStrecken, smooth, clamp, spiegel, drehV, biege } from './mathe.js';
 import { J, L } from './koerper.js';
 
 export const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
@@ -118,8 +118,19 @@ function arme(rumpf, hoch, a) {
   }
   const arm = frameYZ(sub(sw, m.mid), mul(m.bend, -1), J.schulter, sw);
   let griff;
-  if (flach) { const oben = norm(a.oben), y = mul(ortho(a.finger, oben), -1); griff = frame(oben, y, cross(oben, y), J.handgelenk, m.end); }
-  else griff = frame(cross(yg, zg), yg, zg, J.handgelenk, m.end);
+  if (flach) {
+    // Handgelenk in menschlichen Grenzen: zur Seite dreht sich die Hand auf ihrer Auflage mit, zum Handruecken hin hebt sie sich etwas ab
+    let oben = norm(a.oben), y = mul(ortho(a.finger, oben), -1), z = cross(oben, y);
+    const quer = Math.atan2(dot(u, z), Math.hypot(dot(u, y), 0.35)) * 57.3, zuviel = Math.sign(quer) * Math.max(0, Math.abs(quer) - 30); // steht der Unterarm senkrecht auf der Hand, dreht sie kaum
+    if (zuviel) { y = drehV(y, oben, zuviel); z = cross(oben, y); }
+    const auf = Math.atan2(dot(u, oben), dot(u, y)) * 57.3 - 88;
+    if (auf > 0 && auf < 92) { const w = Math.min(auf, 14); y = drehV(y, z, -w); oben = drehV(oben, z, -w); }
+    griff = frame(oben, y, z, J.handgelenk, m.end);
+  } else {
+    // Eine Stange darf etwas schraeg in der Faust liegen, bevor das Handgelenk ueber seine Grenze knickt
+    const quer = Math.asin(clamp(dot(u, zg), -1, 1)) * 57.3, x = cross(yg, zg), w = Math.sign(quer) * clamp(Math.abs(quer) - 32, 0, 14);
+    griff = w ? frame(x, drehV(yg, x, w), drehV(zg, x, w), J.handgelenk, m.end) : frame(x, yg, zg, J.handgelenk, m.end);
+  }
   // Die Drehung der Hand verteilt sich: der Unterarm macht die Haelfte mit
   const z0 = cross(arm.X, u), z1 = ortho(griff.Z, u);
   const hand = frameYZ(u, a.drall === undefined ? add(mul(z0, 0.5), mul(z1, 0.5)) : drehV(z0, u, a.drall * 90 / Math.PI), J.ellbogen, m.mid);

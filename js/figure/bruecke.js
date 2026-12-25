@@ -1,5 +1,5 @@
 // Huefte heben aus der Ruecklage (Beckenheben, Hip Thrust, Beinbeuger am Ball) und Nordic Curls aus dem Knien.
-import { add, sub, mul, mix, smooth, dirDeg } from './mathe.js';
+import { add, sub, mul, mix, norm, smooth, dirDeg } from './mathe.js';
 import { Mesh } from './formen.js';
 import { L } from './koerper.js';
 import { figur, amRumpf, RUMPF, X, Y, Z } from './haltung.js';
@@ -80,7 +80,7 @@ export function nordic() {
     const h = H(k), w = a(k) - mix(0, 3, k), S = amRumpf(h, w, RUMPF), v = dirDeg(w - 90), o = dirDeg(w), g = smooth(0.1, 0.9, k);
     // Haende erst vor der Brust, unten bereit zum Abfangen
     const ort = add([mix(0.16, 0.25, g), S[1], S[2]], add(mul(o, mix(-0.13, -0.04, g)), mul(v, mix(0.24, 0.27, g))));
-    return figur({ huefte: h, rumpf: w, kopf: mix(0, -14, k), bein: { winkel: [a(k) + 180, 181, 74] }, arm: { ort, oben: mul(v, -1), finger: o, pol: [1, mix(-1, -0.6, k), -0.3] } });
+    return figur({ huefte: h, rumpf: w, kopf: mix(0, -14, k), bein: { winkel: [a(k) + 180, 181, 74] }, arm: { ort, oben: norm(add([mix(0.75, 0.1, g), 0, 0], mul(v, -1))), finger: o, pol: add([mix(0.5, 0.8, g), 0, 0], mul(o, -1)) } });
   };
   return {
     pose, REST: 0.2, ablauf: senken, PLATZ: 0, bewegt: () => [],
