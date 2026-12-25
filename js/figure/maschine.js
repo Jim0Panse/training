@@ -32,7 +32,7 @@ function haltung({ hoehe, lehne = 106, sitz: neigung = 6, griff = [0.3, hoehe - 
   const arm = ik(sw, griff, L.oberarm, L.unterarm, [0.7, -0.3, -0.8]);
   const n = (lehne - 92) * Math.PI / 180, hy = add(mul(back, Math.cos(n)), mul(front, Math.sin(n))); // Kopf fast aufrecht
   const fest = {
-    rumpf, gesaess: rumpf, kopf: frameYZ(hy, front, J.hals, toWorld(rumpf, J.hals)),
+    rumpf, gesaess: rumpf, kopf: frameYZ(hy, front, J.kopf, toWorld(rumpf, J.hals)),
     arm: frameYZ(sub(sw, arm.mid), [0, 0.4, 1], J.schulter, sw),
     hand: frameYZ(sub(arm.mid, griff), griffDir, J.ellbogen, arm.mid),
   };

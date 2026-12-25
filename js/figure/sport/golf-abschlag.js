@@ -26,7 +26,7 @@ const f = haltungen([
   [1.96, { h: [0.89, -0.09, 0.13], w: 70, wende: 62, dreh: 2, neige: -4, kopf: [10, -24, 0], re: [0.24, B, 0.0, 52, -26], vr: [0.1, -1, 0.6], a: [0.36, -0.2, 0.8], l: 0.47, d: [0.2, 0.96, -0.1], n: [-0.3, 0.2, -0.95] }],
   [2.1, { a: [0.45, 0.3, 0.6], l: 0.4, d: [-0.5, 0.75, -0.36], vl: [0.7, -0.7, 0.4] }],
   // Endstellung: Bauch zum Ziel, die Haende neben dem linken Ohr, der Schlaeger liegt hinter dem Nacken
-  [2.42, { h: [0.9, -0.06, 0.16], w: 90, wende: 84, dreh: 26, neige: 0, beuge: -4, kopf: [0, -18, 0], li: [0.24, B, 0, 0, 30], re: [0.2, B, 0.0, 74, -48], vr: [-0.3, -0.7, 1], a: [0.25, 0.75, 0.15], l: 0.33, d: [-0.88, 0.1, 0.4], n: [0.4, -0.8, -0.4] }],
+  [2.42, { h: [0.9, -0.06, 0.16], w: 90, wende: 84, dreh: 26, neige: 0, beuge: -4, kopf: [0, -18, 0], li: [0.24, B, 0, 0, 30], re: [0.2, B, 0.0, 74, -48], vr: [-0.3, -0.7, 1], a: [0.32, 0.7, 0.15], l: 0.33, d: [-0.88, 0.1, 0.4], n: [0.4, -0.8, -0.4] }],
   [2.72, { d: [-0.86, -0.22, 0.42] }], [T, {}],
 ], { fuehrt: { weg: 0.088, schraeg: SCHRAEG } });
 /** n sagt, wohin die Schlagflaeche zeigt: beim Ausholen dreht sie auf, im Treffpunkt genau zum Ziel */

@@ -40,7 +40,7 @@ export function katzeKuh() {
 export function kind() {
   const K = [0.17, KNIE_Y, 0.02], HZ = 0.62;
   const pose = (k) => {
-    const H = ueberKnie(K, mix(0, -66, k)), o = aufHoehe({ huefte: H, beuge: mix(0, 34, k), kopf: mix(-4, 4, k) }, mix(0.505, 0.212, k)), S = schulter(o);
+    const H = ueberKnie(K, mix(0, -66, k)), o = aufHoehe({ huefte: H, beuge: mix(0, 34, k), kopf: mix(-4, 4, k) }, mix(0.505, 0.203, k)), S = schulter(o);
     return figur({ ...o, bein: { ...kniet(K, H, [mix(0, -0.16, k), 0, -1]) }, arm: { ort: [0.2, HAND_Y, HZ], oben: Y, finger: [-0.05, 0, 1], pol: [0.7, mix(0.1, 0.5, k), -0.6], schulter: [0, 0.03 * k, 0] } });
   };
   return { ...DEHNEN, ...mitRuhe(pose, { hueft: 50, knie: 45, heb: 130 }), PLATZ: [0, 1], ...aufMatte(-0.62, 0.9), KAMERA: { az: 22, el: 14, ziel: [0, 0.27, 0.1], breite: 1.9, hoehe: 1.1 } };
@@ -58,7 +58,7 @@ export function kobra() {
 export function nadel() {
   const V = VIER(), K = [0.095, KNIE_Y, V.H[2]];
   const pose = (k) => {
-    const H = ueberKnie(K, -6 * k), o = aufHoehe({ huefte: H, beuge: 10 * k, dreh: mix(8, -58, k), wende: -14 * k, kopf: { nick: mix(-4, 4, k), neige: 16 * k, dreh: 0 } }, mix(V.S[1], 0.135, k), -60, 60, mix(0, 1, k)), S = schulter(o);
+    const H = ueberKnie(K, -6 * k), o = aufHoehe({ huefte: H, beuge: 10 * k, dreh: mix(8, -58, k), wende: -14 * k, kopf: { nick: mix(-4, 4, k), neige: 25 * k, dreh: 0 } }, mix(V.S[1], 0.135, k), -60, 60, mix(0, 1, k)), S = schulter(o);
     const u = smooth(0, 1, k), W = [mix(0.2, -0.37, u), HAND_Y + 0.012 + 0.09 * Math.sin(Math.PI * u) * (1 - 0.5 * u), mix(V.arm.ort[2], S[2] - 0.09, u)];
     return figur({ ...o, einseitig: true, bein: kniet(K, H), arm: { ort: W, oben: [0.6 * Math.sin(Math.PI * u), Math.cos(Math.PI * u), 0], finger: [-Math.sin(u * Math.PI / 2), 0, Math.cos(u * Math.PI / 2)], pol: [0.3, 0.6, -0.8] }, armRe: { ort: [mix(0.205, 0.26, k), HAND_Y, V.arm.ort[2] + 0.03 * k], oben: Y, finger: [-0.05, 0, 1], pol: [1, 0.6, -0.4] } });
   };

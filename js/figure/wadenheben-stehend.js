@@ -19,7 +19,7 @@ export function pose(k) {
   const rumpf = frame(X, Y, Z, [0, J.huefte[1], 0], huefte(k)), f = fuss(k, BALLEN, Y, Z);
   const sw = toWorld(rumpf, J.schulter), griff = toWorld(rumpf, GRIFF), arm = ik(sw, griff, L.oberarm, L.unterarm, [0.5, -1, -0.1]);
   return {
-    rumpf, gesaess: rumpf, kopf: frame(X, Y, Z, J.hals, toWorld(rumpf, J.hals)),
+    rumpf, gesaess: rumpf, kopf: frame(X, Y, Z, J.kopf, toWorld(rumpf, J.hals)),
     ...bein(toWorld(rumpf, J.huefte), f.knoechel, [0.1, 0, 1]), fuss: f.fuss, zehen: f.zehen,
     arm: frameYZ(sub(sw, arm.mid), sub(griff, arm.mid), J.schulter, sw),
     hand: frameYZ(sub(arm.mid, griff), Y, J.ellbogen, arm.mid),

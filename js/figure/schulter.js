@@ -74,7 +74,7 @@ export function landmine() {
 export function pike() {
   const A = [0, 0, -1.0], f = ballen([0.12, MATTE + 0.018, A[2] - 0.06], Y, [0, 0, 1], 42), K = f.knoechel, b = L.oberschenkel + L.unterschenkel - 0.003;
   const pose = (k) => {
-    const S = [0, mix(MATTE + 0.508, 0.335, k), mix(-0.14, -0.015, k)], v = [0, S[1] - K[1], S[2] - K[2]], l = Math.hypot(...v), u = mul(v, 1 / l), a = (b * b - RUMPF * RUMPF + l * l) / (2 * l), h = Math.sqrt(b * b - a * a);
+    const S = [0, mix(MATTE + 0.508, 0.325, k), mix(-0.14, -0.015, k)], v = [0, S[1] - K[1], S[2] - K[2]], l = Math.hypot(...v), u = mul(v, 1 / l), a = (b * b - RUMPF * RUMPF + l * l) / (2 * l), h = Math.sqrt(b * b - a * a);
     const H = [0, K[1] + u[1] * a + u[2] * h, K[2] + u[2] * a - u[1] * h], w = Math.atan2(S[1] - H[1], S[2] - H[2]) * 180 / Math.PI;
     return figur({ huefte: H, rumpf: w, kopf: 8, bein: { knoechel: K, vorn: [0, -0.5, 1], fuss: f.fuss, zehen: f.zehen }, arm: { ort: [0.27, MATTE + 0.021, 0], oben: Y, finger: [-0.12, 0, 1], pol: [0.75, 0.35, -0.8] } });
   };
@@ -83,7 +83,7 @@ export function pike() {
 export function handstand() {
   const WZ = 0.24, ZF = WZ - 0.062, b = RUMPF + L.oberschenkel + L.unterschenkel;
   const pose = (k) => {
-    const S = [0, mix(MATTE + 0.545, 0.385, k), mix(0.0, 0.035, k)], g = Math.asin((ZF - S[2]) / b), w = 90 - g * 180 / Math.PI;
+    const S = [0, mix(MATTE + 0.545, 0.379, k), mix(0.0, 0.035, k)], g = Math.asin((ZF - S[2]) / b), w = 90 - g * 180 / Math.PI;
     const H = add(S, mul(dirDeg(w), RUMPF));
     return figur({ huefte: H, rumpf: w + 180, kopf: 4, bein: { winkel: [w, w, 40] }, arm: { ort: [0.29, MATTE + 0.021, 0], oben: Y, finger: [-0.12, 0, 1], pol: [0.8, 0.35, -0.75] } });
   };

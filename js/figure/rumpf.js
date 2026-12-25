@@ -45,7 +45,7 @@ export function russisch() {
 /** Haende an den Schlaefen, am Kopf der Haltung o gemessen */
 export function schlaefen(o) {
   const k = amKoerper(figur({ ...o, bein: { winkel: [0, -90, 0] }, arm: { ort: [0.3, 1, 0], oben: Y, finger: Z, pol: Y } }).kopf);
-  const arm = (q) => ({ ort: q.p([0.118, 1.625, 0]), oben: q.v([1, 0.1, 0.1]), finger: q.v([-0.35, 1, -0.35]), pol: q.v([1, -0.1, 0.45]) });
+  const arm = (q) => ({ ort: q.p([0.118, 1.648, 0.006]), oben: q.v([1, 0.1, 0.1]), finger: q.v([-0.35, 1, -0.35]), pol: q.v([1, -0.1, 0.45]) });
   return { arm: arm(k), armRe: arm(k.re) };
 }
 /** Im Liegen: ein Knie kommt zum Koerper, der Brustkorb dreht sich ihm entgegen */

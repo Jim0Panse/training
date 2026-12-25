@@ -24,7 +24,7 @@ export function pose(k) {
   const arm = ik(sw, griff, L.oberarm, L.unterarm, add(mul(u, -1), [0.55, 0, 0]));
   const n = 12 * Math.PI / 180, hy = add(mul(u, Math.cos(n)), mul(v, Math.sin(n)));
   return {
-    rumpf, gesaess: rumpf, kopf: frameYZ(hy, v, J.hals, toWorld(rumpf, J.hals)),
+    rumpf, gesaess: rumpf, kopf: frameYZ(hy, v, J.kopf, toWorld(rumpf, J.hals)),
     ober: frameYZ(sub(hw, bein.mid), bein.bend, J.huefte, hw),
     unter: frameYZ(sub(bein.mid, a), bein.bend, J.knie, bein.mid),
     fuss: frameYZ(SOLE, add(TOE, [0.18, 0, 0]), J.knoechel, a),

@@ -123,7 +123,8 @@ export const project = (m, p) => { const w = m[3] * p[0] + m[7] * p[1] + m[11] *
 
 // Hals: die Wirbel zwischen Halsansatz n und Schaedel (Laenge l) teilen sich jede Drehung des Kopfs, der Hals biegt sich als Bogen.
 // Drehte der Kopf um einen einzigen Punkt, kaeme er zu weit nach vorn oder hinten, und am Nacken staende eine Beule
-export const HALS = { n: [0, 1.497, -0.028], l: 0.11 };
+// kurz: so viel tiefer sitzt der Kopf, als seine Teile in anatomie.js beschrieben sind (dort steht er fuer einen zu langen Hals)
+export const HALS = { n: [0, 1.497, -0.028], l: 0.085, kurz: 0.025 };
 /** Weg entlang des Halses bis zum Anteil v. a, w: Achse und Winkel (Bogenmass) der Kopfdrehung gegen den Rumpf, y: Laengsachse des Rumpfs. render.js rechnet dasselbe je Ecke */
 export function halsbogen(a, w, y, v = 1) {
   const l = HALS.l, laengs = mul(a, dot(a, y)), q = sub(y, laengs);
@@ -138,6 +139,6 @@ export function drehachse(r, k) {
 }
 /** Ort des Punkts j (Halsgelenk am Kopf) bei gebogenem Hals: r = Brustkorb, k = Knochen mit den Richtungen des Kopfs */
 export function halsende(r, k, j) {
-  const [a, w] = drehachse(r, k), c = Math.cos(w), s = Math.sin(w), q = sub(j, add(HALS.n, [0, HALS.l, 0])), v = add(add(mul(r.X, q[0]), mul(r.Y, q[1])), mul(r.Z, q[2]));
+  const [a, w] = drehachse(r, k), c = Math.cos(w), s = Math.sin(w), q = sub(j, add(HALS.n, [0, HALS.l + HALS.kurz, 0])), v = add(add(mul(r.X, q[0]), mul(r.Y, q[1])), mul(r.Z, q[2]));
   return add(add(toWorld(r, HALS.n), halsbogen(a, w, r.Y)), add(add(mul(v, c), mul(cross(a, v), s)), mul(a, dot(a, v) * (1 - c))));
 }

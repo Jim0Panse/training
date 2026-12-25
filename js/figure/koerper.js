@@ -179,7 +179,7 @@ function abstand(o, x, y, z) {
 }
 
 /** Anteil des Halses: 0 am Ansatz (HALS.n), 1 am Schaedel, an der Laengsachse gleichmaessig verteilt */
-const halsanteil = (q) => { const h = q[1] + 0.55 * (q[2] - HALS.n[2]) - HALS.n[1]; return 0.6 * clamp(h / HALS.l) + 0.4 * smooth(0, HALS.l, h); };
+const halsanteil = (q) => { const h = q[1] + 0.55 * (q[2] - HALS.n[2]) - HALS.n[1] - HALS.kurz; return 0.6 * clamp(h / HALS.l) + 0.4 * smooth(0, HALS.l, h); };
 
 /** ziele: die drei Farben einer Uebung oder 'karte': jede Ecke kennt ihren Muskel, die Farbe kommt spaeter aus der Belastung */
 export function buildBody(pose, ziele) {

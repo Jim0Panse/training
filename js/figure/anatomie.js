@@ -4,10 +4,12 @@
 // Nur die linke Seite, die rechte ist gespiegelt. Ein Muskel ist ein Strang aus Punkten [x, y, z, Radius, Knochen?]
 // von Ansatz zu Ansatz. Die Punkte haengen an Knochen und duerfen ueber Gelenke laufen (z. B. Gesaess -> Oberschenkel).
 
-// Gelenke
+import { HALS } from './mathe.js';
+
+// Gelenke. hals: am Rumpf, kopf: dieselbe Stelle in den Massen des Kopfs
 export const J = {
   huefte: [0.09, 0.93, 0], knie: [0.095, 0.5, 0], knoechel: [0.095, 0.075, 0],
-  schulter: [0.203, 1.44, -0.005], ellbogen: [0.223, 1.155, 0], faust: [0.223, 0.85, 0], handgelenk: [0.223, 0.925, 0], hals: [0, 1.5, -0.01], zehen: [0.1, 0.018, 0.115],
+  schulter: [0.203, 1.44, -0.005], ellbogen: [0.223, 1.155, 0], faust: [0.223, 0.85, 0], handgelenk: [0.223, 0.925, 0], hals: [0, 1.5, -0.01], kopf: [0, 1.5 + HALS.kurz, -0.01], zehen: [0.1, 0.018, 0.115],
 };
 export const L = { oberschenkel: 0.43, unterschenkel: 0.425, oberarm: 0.285, unterarm: 0.305 };
 // Reihenfolge der Muskeln in der Belastungskarte (Bewegungen aus dem Sport): Ecken im Netz und Farben im Zeichner nennen Muskeln mit dieser Nummer
@@ -34,7 +36,7 @@ const FORMEN = {
     glied: { arm: 0.86, hand: 0.87, ober: 1.04, unter: 0.97 }, // Dicke der Glieder ohne Muskeln
     klein: { hand: 0.9, fuss: 0.92 },                         // Haende und Fuesse im Ganzen
     // Rumpf je Hoehe: Faktor fuer Breite und Tiefe
-    rumpf: [[0.86, 0.98, 0.86], [0.93, 1.05, 0.87], [1.0, 1.04, 0.93], [1.1, 0.87, 0.94], [1.2, 0.805, 0.91], [1.32, 0.865, 0.93], [1.45, 0.85, 0.93], [1.52, 0.83, 0.87], [1.6, 0.77, 0.87]],
+    rumpf: [[0.86, 0.98, 0.86], [0.93, 1.05, 0.87], [1.0, 1.04, 0.93], [1.1, 0.87, 0.94], [1.2, 0.805, 0.91], [1.32, 0.865, 0.93], [1.45, 0.85, 0.93], [1.52, 0.8, 0.87], [1.575, 0.735, 0.86]],
   },
 };
 export const FIX = { kopf: [0, 1.6, -0.012], hand: [0.205, 0.85, 0], fuss: [0.095, 0, 0] }; // Fixpunkte beim Vergroessern
@@ -66,12 +68,12 @@ const TEILE = [
   e('rumpf', [0, 0.905, 0.01], [0.055, 0.05, 0.058], 0.05),
   s('rumpf', null, [[0, 1.425, -0.014, 0.058], [0.085, 1.432, -0.016, 0.052], [0.165, 1.442, -0.014, 0.04]], { k: 0.05 }),
   // Hals: schmaler als der Kiefer, vom Nacken leicht nach vorn geneigt
-  s('rumpf', null, [[0, 1.44, -0.03, 0.06], [0, 1.53, -0.02, 0.0525], [0, 1.635, -0.014, 0.05]], { k: 0.045 }),
-  e('rumpf', [0, 1.552, 0.031], [0.0085, 0.013, 0.0075], 0.014, { nur: 'm' }), // Kehlkopf
+  s('rumpf', null, [[0, 1.44, -0.03, 0.06], [0, 1.518, -0.02, 0.051], [0, 1.61, -0.014, 0.048]], { k: 0.045 }),
+  e('rumpf', [0, 1.533, 0.031], [0.0085, 0.013, 0.0075], 0.014, { nur: 'm' }), // Kehlkopf
   s('rumpf', null, [[0.02, 1.466, 0.034, 0.006], [0.085, 1.474, 0.036, 0.006], [0.16, 1.482, 0.0, 0.007]], { k: 0.022 }),
-  s('rumpf', null, [[0.056, 1.652, -0.02, 0.0085, 'kopf'], [0.043, 1.565, 0.01, 0.0105], [0.017, 1.472, 0.034, 0.0075]], { k: 0.028, nur: 'm' }),
-  s('rumpf', null, [[0.052, 1.65, -0.02, 0.006, 'kopf'], [0.04, 1.56, 0.01, 0.0085], [0.018, 1.472, 0.034, 0.007]], { k: 0.036, nur: 'w' }),
-  s('rumpf', 'trapez', [[0.021, 1.625, -0.048, 0.011, 'kopf'], [0.029, 1.555, -0.046, 0.0185], [0.085, 1.497, -0.037, 0.0245], [0.165, 1.482, -0.02, 0.016]], { k: 0.035 }),
+  s('rumpf', null, [[0.056, 1.652, -0.02, 0.0085, 'kopf'], [0.043, 1.548, 0.01, 0.0105], [0.017, 1.472, 0.034, 0.0075]], { k: 0.028, nur: 'm' }),
+  s('rumpf', null, [[0.052, 1.65, -0.02, 0.006, 'kopf'], [0.04, 1.545, 0.01, 0.0085], [0.018, 1.472, 0.034, 0.007]], { k: 0.036, nur: 'w' }),
+  s('rumpf', 'trapez', [[0.021, 1.625, -0.048, 0.011, 'kopf'], [0.029, 1.54, -0.046, 0.0185], [0.085, 1.497, -0.037, 0.0245], [0.165, 1.482, -0.02, 0.016]], { k: 0.035 }),
   s('rumpf', 'latissimus', [[0.04, 1.11, -0.055, 0.01], [0.1, 1.205, -0.056, 0.033], [0.154, 1.3, -0.036, 0.038], [0.172, 1.38, -0.01, 0.014, 'arm']], { k: 0.034 }),
   // Brust: zwei Straenge, die zu einer flachen Platte verschmelzen
   s('rumpf', 'brust', [[0.02, 1.428, 0.058, 0.014], [0.085, 1.415, 0.066, 0.026], [0.148, 1.41, 0.05, 0.025], [0.184, 1.395, 0.02, 0.012, 'arm']], { k: 0.05, flach: [[0.25, 0, 1], 0.7] }),
@@ -98,7 +100,7 @@ const TEILE = [
     { d: 0.011, w: 0.03, voll: [[78, 1.05, 34, 0.038, 0.013], [66, 1.27, 40, 0.035, -0.006], [30, 0.93, 18, 0.03, -0.004]],
       rillen: [[84, 1.225, 48, 1.135, 0.0052, 0.011], [92, 1.165, 49, 1.06, 0.0055, 0.011], [97, 1.1, 60, 1.005, 0.0044, 0.011]] }),
   // Trapez / oberer Ruecken: die Raute an der Wirbelsaeule und die Muskeln auf dem Schulterblatt
-  p('trapez', [[177, 1.61], [152, 1.6], [146, 1.53], [138, 1.48], [130, 1.435], [146, 1.405], [158, 1.36], [168, 1.29], [177, 1.2]], { teil: 'r', d: 0.011, voll: [[160, 1.41, 14, 0.04, 0.007]] }),
+  p('trapez', [[177, 1.585], [152, 1.575], [146, 1.518], [138, 1.48], [130, 1.435], [146, 1.405], [158, 1.36], [168, 1.29], [177, 1.2]], { teil: 'r', d: 0.011, voll: [[160, 1.41, 14, 0.04, 0.007]] }),
   p('trapez', [[152, 1.36], [139, 1.405], [122, 1.422], [106, 1.4], [112, 1.365], [130, 1.335], [148, 1.325]], { teil: 's', d: 0.012, w: 0.03 }),
   s('rumpf', 'trapez', [[0.09, 1.36, -0.078, 0.01], [0.13, 1.385, -0.064, 0.02], [0.17, 1.41, -0.036, 0.016, 'arm']], { teil: 's', k: 0.04 }),
   // Latissimus: von der Achsel als breite Flaeche schraeg zur Lendenraute

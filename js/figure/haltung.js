@@ -58,8 +58,8 @@ function kopfLage(r, n) {
   if (dreh) { x = drehV(x, y, dreh); z = drehV(z, y, dreh); }
   if (nick) { y = drehV(y, x, nick); z = drehV(z, x, nick); }
   if (neige) [x, y, z] = [x, y, z].map((v) => drehV(v, r.Z, -neige));
-  const k = frame(x, y, z, J.hals, J.hals);
-  return { ...k, o: add(halsende(r, k, J.hals), mul(r.Z, vor)) };
+  const k = frame(x, y, z, J.kopf, J.kopf);
+  return { ...k, o: add(halsende(r, k, J.kopf), mul(r.Z, vor)) };
 }
 /** So weit ist der Ellbogen im Netz hoechstens gebeugt (Grad). Staerker gebeugt verschmelzen Bizeps und Unterarm, und der gestreckte Arm wird dick wie eine Keule */
 export const NETZBEUGE = 60;
@@ -81,7 +81,7 @@ function handAmBein(p) {
 /** Haltung, in der das Netz gebaut wird: die Ruhehaltung der Uebung mit geradem Hals, sonst stuende er bei geneigtem Kopf wie ein Stumpf am Nacken heraus,
  *  und mit wenig gebeugtem Ellbogen. Stoesst der Unterarm dabei an (enger als in der Uebung selbst), schwenkt er etwas zur Seite, spreizt sich der Arm ab oder bleibt der Ellbogen staerker gebeugt */
 export function netzhaltung(p) {
-  p = { ...p, kopf: frame(p.rumpf.X, p.rumpf.Y, p.rumpf.Z, J.hals, toWorld(p.rumpf, J.hals)) };
+  p = { ...p, kopf: frame(p.rumpf.X, p.rumpf.Y, p.rumpf.Z, J.kopf, toWorld(p.rumpf, J.hals)) };
   if (!p.arm || !p.hand) return p;
   const beuge = Math.acos(clamp(dot(p.arm.Y, p.hand.Y), -1, 1)) * 180 / Math.PI, k = cross(p.hand.Y, p.arm.Y), e = p.hand.o;
   const nah = handAmBein(p) < 0.06;

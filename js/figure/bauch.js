@@ -61,7 +61,7 @@ export function copenhagen() {
 const schlaefen = (H, w, beuge, nick) => {
   const p = figur({ huefte: H, liegt: true, rumpf: w, beuge, kopf: nick, bein: { winkel: [0, -90, 0] }, arm: { ort: [0.3, 1, 0], oben: Y, finger: Z, pol: Y } }), r = p.kopf;
   const v = (a) => add(add(mul(r.X, a[0]), mul(r.Y, a[1])), mul(r.Z, a[2]));
-  return { ort: toWorld(r, [0.118, 1.625, 0.0]), oben: v([1, 0.1, 0.1]), finger: v([-0.35, 1, -0.35]), pol: v([1, -0.1, 0.45]) };
+  return { ort: toWorld(r, [0.118, 1.648, 0.006]), oben: v([1, 0.1, 0.1]), finger: v([-0.35, 1, -0.35]), pol: v([1, -0.1, 0.45]) };
 };
 export function crunches() {
   const H = [0, LIEGE, 0], b = (k) => 36 * k;

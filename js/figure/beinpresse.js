@@ -28,7 +28,7 @@ export function pose(k) {
   const n = 13 * Math.PI / 180;
   const hy = add(mul(back, Math.cos(n)), mul(front, Math.sin(n)));
   return {
-    rumpf, gesaess: rumpf, kopf: frameYZ(hy, front, J.hals, toWorld(rumpf, J.hals)),
+    rumpf, gesaess: rumpf, kopf: frameYZ(hy, front, J.kopf, toWorld(rumpf, J.hals)),
     ober, unter, fuss,
     arm: frameYZ(sub(sw, arm.mid), [0, 1, 0.4], J.schulter, sw),
     hand: frameYZ(sub(arm.mid, GRIP), GRIP_DIR, J.ellbogen, arm.mid),
