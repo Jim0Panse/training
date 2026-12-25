@@ -226,7 +226,7 @@ const whyHTML = () => `<details class="card ob-wo ob-why mt-24">
       <p>${$t('An den ersten Tagen der Periode ist die Leistung im Schnitt nur winzig niedriger. Beschwerden sind dagegen häufig und bei jeder Frau anders, deshalb zählt hier, was du einträgst.')}</p>
       <p>${$t('Mit der Pille wachsen Muskeln und Kraft genauso. Phasen wie Follikel- oder Lutealphase gibt es dann nicht.')}</p>
       <p>${$t('Die Länge schwankt bei derselben Frau im Mittel um zwei bis drei Tage. Deshalb steht hier eine Spanne und kein genauer Tag.')}</p>
-      <p>${$t('Die Studien liefen meist mit jungen, wenig trainierten Frauen. Für sehr Erfahrene gibt es kaum Daten.')}</p>
+      <p>${$t('Die Studie von 2026 lief mit jungen Frauen, die untrainiert oder in der Freizeit aktiv waren. Für sehr Erfahrene gibt es kaum Daten.')}</p>
       <p class="bal-src">${$t('Quellen: D’Souza et al. 2026 (Med Sci Sports Exerc)\u2003McNulty et al. 2020 (Sports Med)\u2003Colenso-Semple et al. 2023 (Front Sports Act Living)\u2003Nolan et al. 2023 (Sports Med)\u2003Bull et al. 2019 (npj Digit Med)\u2003Bruinvels et al. 2021 (Br J Sports Med)\u2003Cochrane 2019 zu Regelschmerzen\u2003Grenzwerte: MSD Manual, AAFP 2026, Endocrine Society 2017')}</p></div>
   </details>`;
 
