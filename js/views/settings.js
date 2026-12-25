@@ -141,7 +141,7 @@ export function render(root) {
       </div>
 
       ${infoTitle($t('Pausen-Stoppuhr'), 'sw')}
-      ${infoHTML('sw', `<div class="info-note">${icon('timer')}<span>${$t('Die Stoppuhr zählt die Pause hoch. Im gewählten Abstand läuft ein Rahmen einmal um den Knopf, dann ertönt ein kurzes Startsignal. Töne gibt es nur bei geöffneter App; ist das iPhone stummgeschaltet, sind sie eventuell nicht zu hören.')}</span></div>`)}
+      ${infoHTML('sw', `<div class="info-note">${icon('timer')}<span>${$t('Die Stoppuhr zählt die Pause hoch. Im gewählten Abstand läuft ein Rahmen einmal um den Knopf, dann ertönt ein kurzes Startsignal.')}</span></div>`)}
       <div class="card set-card">
         <div class="set-label">${$t('Ton alle')}</div>
         <div class="seg sm mt-8" role="tablist" aria-label="${$t('Signalton-Abstand')}">
@@ -169,7 +169,7 @@ export function render(root) {
 
       ${infoTitle($t('Daten'), 'data')}
       ${infoHTML('data', `<div class="stack-sm">
-        <div class="info-note">${icon('lock')}<span><strong>${$t('Alle Daten liegen nur auf diesem iPhone.')}</strong> ${$t('Die App sendet nichts ins Internet. Öffne sie immer über das Symbol auf dem Home-Bildschirm – sie hat einen eigenen Speicher, getrennt vom normalen Safari.')}</span></div>
+        <div class="info-note">${icon('lock')}<span><strong>${$t('Alle Daten liegen nur auf diesem iPhone.')}</strong> ${$t('Die App sendet nichts ins Internet.')}</span></div>
         <div class="info-note">${icon('share')}<span><strong>${$t('Backup:')}</strong> ${$t('eine Datei mit allen Daten. Auf dem iPhone im Teilen-Menü „In Dateien sichern“ wählen, z. B. in iCloud Drive. Beim Import werden alle aktuellen Daten ersetzt.')}</span></div></div>`)}
       <div class="list">
         <div class="row"><span class="grow row-title">${$t('Letzte Sicherung')}</span><span class="row-value">${esc(lastBackupText())}</span></div>

@@ -52,19 +52,19 @@ function cuesOf(c, steps) {
     const end = s.from + s.ms, next = steps[i + 1];
     if (s.phase === 'work') {
       const last = c.rounds > 1 && s.round === c.rounds && (c.kind === 'emom' || s.set === c.sets);
-      const word = last ? $t('Letzte Runde') : c.kind === 'emom' ? $t`Runde ${s.round}` : $t('Los');
-      cue(s.from, 'go', s.name ? (last ? `${word}. ${s.name}` : s.name) : word);
-      if (c.kind === 'amrap' && s.ms >= 120000) cue(s.from + s.ms / 2, 'mark', $t('Halbzeit'));
-      if (s.ms >= 45000 && s.ms < Infinity) cue(end - 10000, 'mark', $t('Noch 10 Sekunden'));
+      const word = last ? $t('Letzte Runde!') : c.kind === 'emom' ? $t`Runde ${s.round}.` : $t('Und los!');
+      cue(s.from, 'go', s.name ? (last ? `${word} ${s.name}.` : `${s.name}.`) : word);
+      if (c.kind === 'amrap' && s.ms >= 120000) cue(s.from + s.ms / 2, 'mark', $t('Halbzeit!'));
+      if (s.ms >= 45000 && s.ms < Infinity) cue(end - 10000, 'mark', $t('Noch zehn Sekunden.'));
     } else if (s.phase === 'prep') {
-      cue(s.from, '', next && next.name ? $t`Mach dich bereit. Es beginnt: ${next.name}` : $t('Mach dich bereit'));
+      cue(s.from, '', next && next.name ? $t`Mach dich bereit. Zuerst: ${next.name}.` : $t('Mach dich bereit.'));
     } else {
-      const word = s.phase === 'rest' ? $t('Pause##Satzpause') : $t('Satzpause');
-      cue(s.from, 'rest', next && next.name ? $t`${word}. Als Nächstes: ${next.name}` : word);
+      const word = s.phase === 'rest' ? $t('Pause.') : $t('Satzpause. Atme durch.');
+      cue(s.from, 'rest', next && next.name ? $t`${word} Als Nächstes: ${next.name}.` : word);
     }
     // 3, 2, 1 vor jedem Wechsel; bei sehr kurzen Abschnitten nur, was hineinpasst
     if (s.ms < Infinity) for (let k = 3; k >= 1; k--) if (s.ms >= (k + 1) * 1000) cue(end - k * 1000, 'tick');
-    if (!next && s.ms < Infinity) cue(end, 'end', $t('Geschafft'));
+    if (!next && s.ms < Infinity) cue(end, 'end', $t('Geschafft! Stark gemacht.'));
   });
   return out.sort((a, b) => a.at - b.at);
 }

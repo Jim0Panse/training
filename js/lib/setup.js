@@ -3,7 +3,8 @@
 // settings.onboarding: 'survey' (Umfrage steht an), 'tour' (Umfrage fertig, Rundgang laeuft) oder null (fertig).
 // Nur eine neue Datenbank beginnt mit 'survey' (db.js, seed); bestehende Installationen haben das Feld nicht.
 // Dazu settings.goals (Ziele, Schluessel aus GOALS, das erste ist das Hauptziel), settings.level und settings.gear
-// (Erfahrung und Ausstattung), settings.minutes (gewuenschte Dauer eines Workouts) und settings.trackWeight (Kachel
+// (Erfahrung und Ausstattung), settings.minutes (gewuenschte Dauer eines Workouts), settings.weekGoal (Workouts pro
+// Woche; zaehlt fuer die Serie, solange kein Workout feste Tage hat, lib/streak.js) und settings.trackWeight (Kachel
 // Koerpergewicht auf Start).
 //
 // Startplaene (data/plans.js): Beim ersten Start ersetzt applyStarter() den einfachen Plan aus dem Seed. Wer die
@@ -34,14 +35,6 @@ export const GEAR = [
   { id: 'koerper', name: $t('Nur mein Körper'), sub: $t('Für den Rücken brauchst du eine Klimmzugstange'), icon: 'body' },
 ];
 
-/** Gewuenschte Dauer eines Workouts in Minuten (PLAN_MINUTES in data/plans.js) */
-export const TIMES = [
-  { id: 45, name: $t('45 Minuten'), sub: $t('Nur das Wichtigste, gut für volle Tage') },
-  { id: 60, name: $t('60 Minuten'), sub: $t('Für die meisten genau richtig') },
-  { id: 75, name: $t('75 Minuten'), sub: $t('Mehr Übungen und Sätze für einzelne Muskeln') },
-  { id: 90, name: $t('90 Minuten'), sub: $t('Viel Umfang, sinnvoll vor allem bei wenigen Tagen') },
-  { id: 120, name: $t('120 Minuten'), sub: $t('Für Geübte mit ein bis drei Workouts pro Woche') },
-];
 /** Aufteilungen aus data/plans.js (SPLITS): Name und in einem Satz, was sie ausmacht */
 const SPLIT_INFO = {
   voll: { name: $t('Ganzkörper'), sub: $t('Jedes Mal alle großen Muskeln. Fällt ein Workout aus, fehlt dir wenig.') },
@@ -94,8 +87,8 @@ export function distribute(days, seq = alternating()) {
 }
 
 // ---------- Startplaene ----------
-// answers: { goals, level, gear, minutes, split, days: [wochentage] }
-const forPlan = ({ goals = [], days = [], ...rest }) => ({ ...rest, goal: goals[0], days: Math.min(days.length, MAX_DAYS) || DEFAULT_ANSWERS.days });
+// answers: { goals, level, gear, minutes, split, days: [wochentage], count: Workouts pro Woche, wenn die Tage noch offen sind }
+const forPlan = ({ goals = [], days = [], count = 0, ...rest }) => ({ ...rest, goal: goals[0], days: Math.min(days.length || count, MAX_DAYS) || DEFAULT_ANSWERS.days });
 /** Aufteilungen zu den Antworten, die empfohlene zuerst -> [{ id, name, sub }] */
 export const splitsOf = (answers) => splitsFor(cleanAnswers(forPlan(answers))).map(({ id }) => ({ id, ...SPLIT_INFO[id] }));
 

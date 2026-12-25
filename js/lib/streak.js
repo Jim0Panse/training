@@ -14,7 +14,12 @@ import * as db from '../db.js';
 import { plannedSlots, hasPlan } from './plan.js';
 import { addDays, dateKey, startOfWeek, fromKey } from './format.js';
 
+// Hat noch kein Workout feste Tage, gilt settings.weekGoal (so oft pro Woche, aus der Einrichtung): Dann zaehlt jedes
+// Workout, und an Pausentagen sinkt das Ziel hoechstens auf die Tage, die uebrig sind.
+
 const MAX_WEEKS = 520;
+/** Workouts pro Woche ohne feste Tage; 0, sobald es einen Wochenplan gibt */
+export const weekGoal = () => (hasPlan() ? 0 : Number(db.state.settings.weekGoal) || 0);
 export const PAUSE_WHY = { urlaub: $t('Urlaub'), krank: $t('Krank'), reise: $t('Dienstreise') };
 
 /** Alle Pausen, nach Beginn sortiert */
@@ -40,9 +45,15 @@ export async function deletePause(id) {
 
 /** Stand einer Woche -> { target, done, ok, neutral } */
 export function weekState(start, list = pauses(), sessions = db.doneSessions()) {
-  const slots = plannedSlots(start).filter((s) => !pauseOn(dateKey(addDays(start, s.day)), list));
   const from = start.getTime(), to = addDays(start, 7).getTime();
-  const pool = sessions.filter((s) => s.templateId && (() => { const t = new Date(s.startedAt).getTime(); return t >= from && t < to; })());
+  const goal = weekGoal();
+  const pool = sessions.filter((s) => (goal || s.templateId) && (() => { const t = new Date(s.startedAt).getTime(); return t >= from && t < to; })());
+  if (goal) {
+    const free = [0, 1, 2, 3, 4, 5, 6].filter((d) => !pauseOn(dateKey(addDays(start, d)), list)).length;
+    const target = Math.min(goal, free);
+    return { target, done: Math.min(target, pool.length), ok: target > 0 && pool.length >= target, neutral: target === 0 };
+  }
+  const slots = plannedSlots(start).filter((s) => !pauseOn(dateKey(addDays(start, s.day)), list));
   let done = 0;
   for (const s of slots) {
     const i = pool.findIndex((x) => s.ts.some((t) => t.id === x.templateId));
@@ -56,7 +67,7 @@ export function weekState(start, list = pauses(), sessions = db.doneSessions()) 
  * count zaehlt die geschaffte laufende Woche mit.
  */
 export function streak(now = new Date()) {
-  if (!hasPlan()) return { on: false, count: 0, week: { target: 0, done: 0, ok: false, neutral: true }, pause: null };
+  if (!hasPlan() && !weekGoal()) return { on: false, count: 0, week: { target: 0, done: 0, ok: false, neutral: true }, pause: null };
   const list = pauses();
   const sessions = db.doneSessions();
   const first = sessions.reduce((m, s) => Math.min(m, new Date(s.startedAt).getTime()), Infinity);
@@ -90,7 +101,7 @@ export function streakHistory(now = new Date(), n = 12) {
     weeks.push({ start, current: i === 0, ...weekState(start, list, sessions) });
   }
   let best = 0, run = 0;
-  if (hasPlan() && first < Infinity) {
+  if ((hasPlan() || weekGoal()) && first < Infinity) {
     for (let start = startOfWeek(new Date(first)), k = 0; start <= cur && k <= MAX_WEEKS; start = addDays(start, 7), k++) {
       const w = weekState(start, list, sessions);
       if (w.neutral) continue;

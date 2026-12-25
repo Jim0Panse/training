@@ -359,7 +359,7 @@ html[data-theme="light"] .btn-good { background: color-mix(in srgb, var(--good) 
   border-radius: 14px;
   touch-action: pan-y; -webkit-user-select: none; user-select: none;
 }
-.card .seg { background-image: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+:is(.card, .sheet) .seg { background-image: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
 .seg button {
   position: relative; flex: 1; min-height: 34px; padding: 0 8px;
   border-radius: 11px; text-align: center;
@@ -2252,14 +2252,17 @@ html[data-theme="dark"] .wk-view:not(.reordering) .stack > .ex-card.folded + .ex
 .tile-line.good { color: var(--good-ink); }
 .tile-line.bad { color: var(--bad-ink); }
 
-/* Zaehlwerk (lib/roll.js): Die Ziffer laeuft in einem Fenster, das oben und unten weich ausblendet */
+/* Zaehlwerk (lib/roll.js): Die Ziffer laeuft in einem Fenster, das oben und unten weich ausblendet. Der weiche Rand
+   liegt ausserhalb der Zeile, sonst waere eine stehende Ziffer oben und unten angeschnitten */
+[data-roll] { font-variant-numeric: tabular-nums; }
 .roll-d {
-  position: relative; display: inline-block;
-  -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent);
-  mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent);
+  --soft: .18em;
+  position: relative; display: inline-block; padding: var(--soft) 0; margin: calc(-1 * var(--soft)) 0;
+  -webkit-mask-image: linear-gradient(transparent, #000 var(--soft), #000 calc(100% - var(--soft)), transparent);
+  mask-image: linear-gradient(transparent, #000 var(--soft), #000 calc(100% - var(--soft)), transparent);
 }
 .roll-sz { visibility: hidden; }
-.roll-col { position: absolute; left: 0; right: 0; top: 0; display: flex; flex-direction: column; text-align: center; }
+.roll-col { position: absolute; left: 0; right: 0; top: var(--soft); display: flex; flex-direction: column; text-align: center; }
 .roll-col > span { display: block; }
 
 /* Uebungsnotizen koennen mehrzeilig sein (Notizen aus der Vorlage kommen in einer neuen Zeile dazu) */
@@ -2764,7 +2767,8 @@ html[data-theme="light"] .body-defs { --good-glow: #74E392; }
 
 /* ---------- Nur Hochformat ----------
    Das Manifest verlangt Hochformat, iOS haelt sich bei Web-Apps aber nicht daran. Liegt ein Telefon quer
-   (niedrige Hoehe), deckt diese Flaeche die App ab, bis es wieder hochkant steht. Tablets und Rechner bleiben frei. */
+   (niedrige Hoehe), deckt diese Flaeche die App ab, bis es wieder hochkant steht. Tablets und Rechner bleiben frei.
+   Nur der laufende Timer hat eine Ansicht im Querformat. */
 .rotate-lock { display: none; }
 @media (orientation: landscape) and (max-height: 500px) {
   .rotate-lock {
@@ -2772,7 +2776,8 @@ html[data-theme="light"] .body-defs { --good-glow: #74E392; }
     background: var(--bg); color: var(--text); font-size: 17px; font-weight: 600; text-align: center;
   }
   .rotate-lock img { border-radius: 16px; }
-  body { overflow: hidden; }
+  body:has(#view :is(.tm-run, .tm-done)) .rotate-lock { display: none; }
+  body:not(:has(#view .tm-done)) { overflow: hidden; }
 }
 
 /* ---------- Ladebildschirm (js/splash.js) ---------- */
@@ -2829,11 +2834,29 @@ html[data-theme="light"] .body-defs { --good-glow: #74E392; }
 .ob-wo li > .nowrap { color: var(--text-2); font-size: 14px; }
 .ob-why > div { margin: 0 16px; padding: 12px 0 14px; box-shadow: inset 0 1px 0 var(--line); font-size: 14px; line-height: 1.45; color: var(--text-2); }
 .ob-why p + p { margin-top: 10px; }
+.ob-own-add.on { color: var(--text); }
+.ob-own-add .ob-tick { background: var(--accent-fill); color: var(--on-accent); box-shadow: none; }
+.ob-own { display: grid; gap: 12px; margin-top: 12px; }
+.ob .ob-own :is(.input, .ip) { background: var(--fill); box-shadow: none; }
+.ob .ob-own .ip.on { background: var(--sport-fill); }
+/* Schieberegler fuer die Dauer (components/time-slider.js) */
+.ts { padding: 26px 20px 20px; text-align: center; }
+.ts-num { display: flex; align-items: baseline; justify-content: center; gap: 8px; font-size: 84px; font-weight: 800; line-height: 1; letter-spacing: -.04em; }
+.ts-num small { font-size: 22px; font-weight: 600; letter-spacing: 0; color: var(--text-2); }
+.ts-bars { display: flex; align-items: center; height: 112px; margin: 14px -6px 0; padding: 0; touch-action: none; cursor: pointer; border-radius: 14px; }
+.ts-bars i { position: relative; flex: 1; height: 100%; pointer-events: none; }
+.ts-bars i::before {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 4px; height: var(--h); border-radius: 2px; translate: -50% -50%;
+  background: color-mix(in srgb, var(--text) 18%, transparent); transition: height 260ms var(--ease), background-color 160ms;
+}
+.ts-bars i.on::before { background: color-mix(in srgb, var(--gym) calc(45% + .55 * var(--g)), color-mix(in srgb, var(--gym) 45%, var(--bg))); }
+.ts-bars i.on:not(:has(+ .on))::before { width: 6px; border-radius: 3px; background: var(--text); }
+.ts-bars.drag i::before { transition-duration: 110ms; }
+.ts-ends { display: flex; justify-content: space-between; margin-top: 2px; font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.ts-text { min-height: 2.7em; margin-top: 14px; font-size: 16px; line-height: 1.35; color: var(--text-2); text-wrap: balance; }
 .ob-sports { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .ob-sport { display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 78px; padding: 10px 4px; font-size: 13.5px; font-weight: 600; }
 .ob-sport svg { width: 26px; height: 26px; }
-.ob-line { display: flex; align-items: center; gap: 12px; }
-.ob-line .row-title, .ob-line .row-sub { display: block; }
 .ob-accents { justify-content: space-between; }
 .ob-preview { display: grid; place-items: center; padding: 34px 0 0; }
 .ob-preview .sloth { width: 96px; height: 138px; }
@@ -2938,8 +2961,9 @@ html[data-theme="light"] .body-defs { --good-glow: #74E392; }
   --tm-prep: #6B5847; --tm-prep-bg: #2B221B;
 }
 .tm-card { padding: 14px 16px 16px; }
-.tm-hint { min-height: 38px; margin: 10px 2px 4px; font-size: 14px; line-height: 1.35; color: var(--text-2); }
-.tm-row[hidden], .tm-go [hidden] { display: none; }
+.tm-rows { margin-top: 6px; }
+.tm-hint { margin: 10px 2px 0; font-size: 14px; line-height: 1.35; color: var(--text-2); }
+.tm-row[hidden] { display: none; }
 .tm-card .info-fold-in > :first-child { margin-bottom: 0; }
 .tm-row { display: flex; align-items: center; gap: 10px; min-height: 56px; font-size: 17px; font-weight: 600; }
 .tm-row .stepper { padding: 3px; }
@@ -2958,9 +2982,9 @@ html[data-theme="light"] .body-defs { --good-glow: #74E392; }
 .tm-strip .setrest { background: color-mix(in srgb, var(--text) 34%, transparent); }
 .tm-total { margin: 8px 2px 0; font-size: 14px; color: var(--text-2); }
 .tm-total strong { color: var(--text); font-weight: 700; }
-.tm-go { display: flex; gap: 10px; margin-top: 14px; }
-.tm-go .btn-secondary { flex: none; width: auto; }
-:is(#tm-lists, #tm-sound) > .section-title { margin-top: 26px; }
+.tm-card > .btn { margin-top: 14px; }
+.tm-add { color: var(--accent); font-weight: 600; }
+.tm-add svg { width: 20px; height: 20px; }
 .tm-item { gap: 6px; padding-right: 10px; }
 .tm-load { flex: 1; min-width: 0; min-height: 44px; }
 .tm-load .row-title, .tm-load .row-sub { display: block; }
@@ -3022,6 +3046,7 @@ html[data-theme="light"] .body-defs { --good-glow: #74E392; }
 .tm-run.paused .tm-paused { visibility: visible; }
 .tm-run.paused .tm-rest { visibility: hidden; }
 .tm-paused button { display: flex; flex: 1; align-items: center; justify-content: center; gap: 8px; min-height: 50px; border-radius: var(--radius-btn); background: rgba(255, 255, 255, .16); font-size: 17px; font-weight: 600; }
+.tm-paused .tm-stop { background: #C81E1E; }
 .tm-paused svg { width: 20px; height: 20px; }
 .tm-ctrl { display: flex; align-items: center; justify-content: center; gap: 28px; margin-top: 8px; }
 .tm-ctrl button { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; }
@@ -3030,6 +3055,30 @@ html[data-theme="light"] .body-defs { --good-glow: #74E392; }
 .tm-ctrl .tm-main { width: 88px; height: 88px; background: #fff; color: #15110E; --ink: rgba(21, 17, 14, .14); }
 .tm-ctrl .tm-main svg { width: 38px; height: 38px; }
 .tm-run :focus-visible { outline-color: #fff; }
+/* Quer: links gross die Zeit, rechts Runden und Knoepfe */
+@media (orientation: landscape) and (max-height: 500px) {
+  .tm-run {
+    display: grid; grid-template: auto 1fr auto auto auto 1fr / minmax(0, 1.5fr) minmax(0, 1fr); column-gap: 28px; justify-items: center;
+    padding: calc(env(safe-area-inset-top) + 10px) calc(max(env(safe-area-inset-right), 8px) + 16px) calc(env(safe-area-inset-bottom) + 10px) calc(max(env(safe-area-inset-left), 8px) + 16px);
+  }
+  .tm-run > :not(.tm-level, .sr-only) { max-width: none; }
+  .tm-top { grid-area: 1 / 1 / 2 / 3; }
+  .tm-face { grid-area: 2 / 1 / 7 / 2; }
+  .tm-count { grid-area: 3 / 2; }
+  .tm-foot { grid-area: 4 / 2; margin-top: 4px; min-height: 56px; }
+  .tm-ctrl { grid-area: 5 / 2; margin-top: 4px; gap: 18px; }
+  .tm-phase { font-size: 30px; }
+  .tm-digits { font-size: min(27vw, 58vh); }
+  .tm-digits:is([data-len="1"], [data-len="2"]) { font-size: min(40vw, 66vh); line-height: .92; }
+  .tm-digits[data-len="5"] { font-size: min(21vw, 58vh); }
+  .tm-digits:is([data-len="6"], [data-len="7"]) { font-size: min(15vw, 50vh); }
+  .tm-ctrl .tm-main { width: 76px; height: 76px; }
+  .tm-lap { min-height: 64px; font-size: 18px; }
+  .tm-paused button { padding: 0 10px; font-size: 16px; }
+  #view .tm-done { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); column-gap: 24px; align-content: center; min-height: calc(100dvh - 24px); padding-top: 8px; }
+  #view .tm-done > * { grid-column: 2; }
+  #view .tm-done .tm-sloth { grid-area: 1 / 1 / 6 / 2; align-self: center; margin: 0 auto; width: 150px; height: 217px; }
+}
 
 /* Ergebnis */
 .tm-done { display: flex; flex-direction: column; min-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 40px); padding-top: 40px; text-align: center; }

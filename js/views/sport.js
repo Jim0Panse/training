@@ -21,7 +21,7 @@ import { eventsListHTML } from '../components/plan-parts.js';
 import { openEventSheet } from '../components/event-sheet.js';
 import { on, esc, toast } from '../lib/dom.js';
 import { undoBar } from '../components/undo.js';
-import { sportTimers, gymTimers } from '../data/timers.js';
+import { sportTimers } from './timer.js';
 import { sportMove } from '../data/sport-moves.js';
 import { icon } from '../lib/icons.js';
 
@@ -197,11 +197,11 @@ function moveHTML(sp) {
     <span class="grow"><span class="row-title">${$t`${m.name}, zerlegt`}</span><span class="row-sub">${$t('Welche Muskeln arbeiten, welche Übungen helfen')}</span></span>${icon('chevronRight', 'chev')}</a>` : '';
 }
 
-/** Zeile zum Intervalltimer mit den fertigen Timern dieser Sportart */
-function timerHTML(sp) {
-  const list = sportTimers(sp).length ? sportTimers(sp) : gymTimers(sp).slice(0, 3);
+/** Zeile zum Intervalltimer mit den eigenen Timern fuer den Sport */
+function timerHTML() {
+  const list = sportTimers();
   return `<a class="row" href="#/timer" data-zoom="timer"><span class="icon-disc sm">${icon('timer')}</span>
-    <span class="grow"><span class="row-title">${$t('Intervalltimer')}</span><span class="row-sub">${esc(list.map((t) => t.name).join(', '))}</span></span>${icon('chevronRight', 'chev')}</a>`;
+    <span class="grow"><span class="row-title">${$t('Intervalltimer')}</span><span class="row-sub">${esc(list.length ? list.map((t) => t.name).join(', ') : $t('Leg dir eigene Timer für dein Training an'))}</span></span>${icon('chevronRight', 'chev')}</a>`;
 }
 
 function setupHTML() {
@@ -246,7 +246,7 @@ export function render(root) {
 
       <h2 class="section-title">${$t('Sportart')}</h2>
       <button class="card card-tap sport-kind" type="button" id="sp-kind" data-sport-change>${kindHTML(sp)}</button>
-      <div class="list mt-12" id="sp-timer">${moveHTML(sp)}${timerHTML(sp)}</div>
+      <div class="list mt-12" id="sp-timer">${moveHTML(sp)}${timerHTML()}</div>
 
       <h2 class="section-title">${$t('Trainingszeiten')}<a class="link" href="#/wochenplan">${$t('Wochenplan')}</a></h2>
       <div id="sp-slots">${slotsHTML(sp)}</div>
@@ -288,7 +288,7 @@ export function render(root) {
     const sp = sport();
     if (!sp || !root.querySelector('#sp-kind')) { draw(); return; }
     root.querySelector('#sp-kind').innerHTML = kindHTML(sp);
-    root.querySelector('#sp-timer').innerHTML = moveHTML(sp) + timerHTML(sp);
+    root.querySelector('#sp-timer').innerHTML = moveHTML(sp) + timerHTML();
     root.querySelector('#sp-stats').innerHTML = statsHTML();
     root.querySelector('#sp-slots').innerHTML = slotsHTML(sp);
     root.querySelector('#sp-events').innerHTML = eventsListHTML();

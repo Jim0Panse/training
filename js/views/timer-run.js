@@ -1,6 +1,7 @@
 // Laufender Timer (#/timer/lauf): ganzer Bildschirm in der Farbe der Phase, lesbar aus einigen Metern. Die Farbe steht
 // wie eine Fuellung im Bild und sinkt, waehrend die Phase ablaeuft. Tippen auf die Zeit haelt an und setzt fort.
 // Bei AMRAP und Stoppuhr zaehlt ein grosser Knopf die Runden, am Ende steht das Ergebnis hier.
+// Quer gehalten stehen die Zeit links und die Knoepfe rechts (css/app.css, die einzige Seite mit Querformat).
 // Der Pfeil oben links legt den Timer nur weg: Er laeuft weiter, die Leiste timer-pill.js fuehrt zurueck.
 
 import { $t } from '../lib/i18n.js';
@@ -55,7 +56,7 @@ export function render(root) {
       </div>
       <div class="tm-foot">
         <p class="tm-rest"></p>
-        <div class="tm-paused"><button type="button" data-restart>${$t`${icon('undo')}Von vorn`}</button><button type="button" data-stop>${$t`${icon('stop')}Beenden`}</button></div>
+        <div class="tm-paused"><button type="button" data-restart>${$t`${icon('undo')}Von vorn`}</button><button class="tm-stop" type="button" data-stop>${$t`${icon('stop')}Beenden`}</button></div>
       </div>
       <div class="tm-ctrl">
         <button type="button" data-skip="-1" aria-label="${$t('Abschnitt zurück')}">${icon('skipBack')}</button>

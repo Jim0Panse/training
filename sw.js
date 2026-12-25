@@ -503,6 +503,8 @@ const FILES = [
   'js/views/onboarding.js',
   'js/views/timer.js',
   'js/views/timer-run.js',
+  'js/components/timer-editor.js',
+  'js/components/time-slider.js',
   'js/components/timer-pill.js',
   'js/dev/testdata.js',
   'js/views/calendar-year.js',

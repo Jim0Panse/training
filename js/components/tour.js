@@ -22,7 +22,7 @@ import { sloth } from './sloth.js';
 import { closeAllSheets } from './sheet.js';
 import { setupState, setSetupState, tracksWeight } from '../lib/setup.js';
 import { sport } from '../lib/sport.js';
-import { hasPlan } from '../lib/plan.js';
+import { streak } from '../lib/streak.js';
 import { getBodyMode, setBodyMode } from './body-card.js';
 import { stopwatchBar } from './stopwatch.js';
 import { exerciseFigure } from './exercise-figure.js';
@@ -128,7 +128,7 @@ function tryTurn({ target, done }) {
 const STOPS = [
   { page: '#/start', title: $t('Komm mit, ich zeig dir alles'), text: $t('Der Rundgang dauert etwa drei Minuten. Manches probierst du gleich selbst aus.') },
   { page: '#/start', at: '#home-goal .dg-card', title: $t('Deine Serie'),
-    text: () => (hasPlan() ? $t('Jedes geplante Workout füllt den Bogen. Ist er am Sonntag voll, wächst die Flamme um eine Woche.') : $t('Gib deinen Workouts im Wochenplan feste Tage. Dann zählt die Flamme, wie viele Wochen in Folge du ihn schaffst.')) },
+    text: () => (streak().on ? $t('Jedes geplante Workout füllt den Bogen. Ist er am Sonntag voll, wächst die Flamme um eine Woche.') : $t('Gib deinen Workouts im Wochenplan feste Tage. Dann zählt die Flamme, wie viele Wochen in Folge du ihn schaffst.')) },
   { page: '#/start', at: '#home-tiles', title: $t('Die Woche auf einen Blick'),
     text: () => (tracksWeight() ? $t('Links trägst du dein Körpergewicht ein. Ein Tipp auf die Kachel zeigt Verlauf und Zielgewicht. Rechts steht, was du diese Woche geschafft hast.') : $t('Hier steht, wie viele Workouts du diese Woche geschafft und wie viel du bewegt hast.')) },
   { page: '#/start', at: '.sport-card', when: () => !!sport(), title: () => sport().name,

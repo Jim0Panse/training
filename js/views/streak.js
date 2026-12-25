@@ -9,7 +9,7 @@ import { topbar } from '../components/header.js';
 import { flameHTML, streakHint, weekDotsHTML } from '../components/dot-gauge.js';
 import { openPauseSheet } from '../components/pause-sheet.js';
 import { undoBar } from '../components/undo.js';
-import { streak, streakHistory, pauses, deletePause, PAUSE_WHY } from '../lib/streak.js';
+import { streak, streakHistory, weekGoal, pauses, deletePause, PAUSE_WHY } from '../lib/streak.js';
 import { dateKey, fromKey, isoWeek, fmtDateShort } from '../lib/format.js';
 import { on, esc } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
@@ -72,7 +72,8 @@ export function render(root) {
       <h2 class="section-title">${$t('Pausen')}</h2>
       ${pausesHTML()}
       <p class="field-hint mt-8">${$t('Im Urlaub, krank oder auf Dienstreise? Trag eine Pause ein. Workouts aus dem Plan, die in die Pause fallen, zählen nicht. Ist eine ganze Woche pausiert, wächst die Serie nicht, reißt aber auch nicht ab.')}</p>
-      <p class="field-hint mt-8">${$t('So zählt die Serie: Eine Woche ist geschafft, wenn du jedes Workout gemacht hast, das dein Wochenplan für sie vorsieht. An welchem Tag, ist egal. Die laufende Woche kann die Serie nur verlängern.')}</p>`;
+      <p class="field-hint mt-8">${weekGoal() ? $t`So zählt die Serie: Eine Woche ist geschafft, wenn du ${weekGoal()}-mal trainiert hast, wie du es dir vorgenommen hast. Gibst du deinen Workouts im Wochenplan feste Tage, gilt der Plan.`
+        : $t('So zählt die Serie: Eine Woche ist geschafft, wenn du jedes Workout gemacht hast, das dein Wochenplan für sie vorsieht. An welchem Tag, ist egal. Die laufende Woche kann die Serie nur verlängern.')}</p>`;
   };
   draw();
   const offs = [

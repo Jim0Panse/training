@@ -4,9 +4,11 @@
 
 import * as db from '../db.js';
 import { starterPlan, suggestDays, splitsOf, GOALS, LEVELS, GEAR } from '../lib/setup.js';
-import { PLAN_MINUTES } from '../data/plans.js';
+
 import { analyzePlan, planStatus } from '../lib/plan.js';
 import { templateMinutes } from '../lib/estimate.js';
+
+const PLAN_MINUTES = [20, 30, 45, 60, 75, 90, 120, 200]; // Stichproben aus PLAN_RANGE
 
 /**
  * -> je Plan eine Zeile: Minuten je Workout, zu kurze Muskeln, ueberlastete, Verhaeltnisse, Erholung, Fehler.
@@ -28,7 +30,7 @@ export function checkPlans(only = /./) {
         const by = (s) => res.muscles.filter((m) => planStatus(m) === s).map((m) => m.id);
         const min = list.map((t) => Math.round(templateMinutes(t)));
         const errors = list.flatMap((t, i) => [
-          ...(t.items.length < 3 ? [`${t.name}: nur ${t.items.length} Uebungen`] : []),
+          ...(t.items.length < (minutes < 30 ? 1 : minutes < 45 ? 2 : 3) ? [`${t.name}: nur ${t.items.length} Uebungen`] : []),
           ...(min[i] > minutes + 5 ? [`${t.name}: ${min[i]} min`] : []),
           ...(new Set(t.items.map((x) => x.exerciseId)).size < t.items.length ? [`${t.name}: doppelt`] : []),
           ...t.items.filter((x) => !db.exercise(x.exerciseId) || !(x.repsMin <= x.repsMax)).map((x) => `${t.name}: ${x.exerciseId}`),

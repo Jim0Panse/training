@@ -27,7 +27,7 @@ let waits = [];
 export function wakeSound() {
   if (soundMode() === 'off') return;
   unlockAudio();
-  if (soundMode() === 'voice') voice(); // Stimmenliste anstossen, iOS laedt sie erst dann
+  if (soundMode() === 'voice') currentVoice(); // Stimmenliste anstossen, iOS laedt sie erst dann
 }
 export function play(name, wait = 0) {
   if (soundMode() === 'off') return;
@@ -38,25 +38,57 @@ export function play(name, wait = 0) {
 }
 
 const synth = window.speechSynthesis || null;
-/** Stimme des Geraets in der Sprache der App oder null */
-function voice() {
-  if (!synth) return null;
-  const list = synth.getVoices().filter((v) => v.localService && v.lang.slice(0, 2).toLowerCase() === lang);
-  return list.find((v) => v.default) || list[0] || null;
+// Spass- und Roboterstimmen von Apple: verstaendlich, aber nichts fuer Ansagen
+const ODD = /eloquence|\b(eddy|flo|grandma|grandpa|oma|opa|reed|rocko|sandy|shelley|albert|bad news|bahh|bells|boing|bubbles|cellos|fred|good news|jester|junior|kathy|organ|ralph|superstar|trinoids|whisper|wobble|zarvox)\b/i;
+const HOME = { de: 'de-de', en: 'en-us' };
+/** Wie menschlich eine Stimme klingt: Apple nennt die grossen Fassungen Premium und Enhanced, Windows und Android „Natural“ */
+function rank(v) {
+  const n = `${v.name} ${v.voiceURI}`.toLowerCase();
+  return (/premium/.test(n) ? 60 : /natural|neural/.test(n) ? 55 : /enhanced|erweitert|verbessert/.test(n) ? 50 : /siri/.test(n) ? 40 : 0)
+    - (/compact/.test(n) ? 5 : 0) + (v.lang.toLowerCase().replace('_', '-') === HOME[lang] ? 4 : 0) + (v.default ? 2 : 0);
 }
-export const hasVoice = () => !!voice();
+/** Stimmen auf dem Geraet in der Sprache der App, die natuerlichste zuerst; `label` ist der Name fuer die Auswahl */
+export function voices() {
+  if (!synth) return [];
+  const all = synth.getVoices().filter((v) => v.localService && v.lang.slice(0, 2).toLowerCase() === lang);
+  const good = all.filter((v) => !ODD.test(`${v.name} ${v.voiceURI}`));
+  const list = (good.length ? good : all).sort((a, b) => rank(b) - rank(a));
+  list.forEach((v) => { v.label = v.name.replace(/^Microsoft /, '').replace(/ - .*$/, ''); });
+  return list;
+}
+/** Die gewaehlte Stimme (settings.timerVoice), sonst die natuerlichste, oder null */
+export function currentVoice() {
+  const list = voices();
+  return list.find((v) => v.voiceURI === db.state.settings.timerVoice) || list[0] || null;
+}
+export const hasVoice = () => !!currentVoice();
+/** Die Liste der Stimmen kommt bei manchen Geraeten erst spaeter. -> Funktion zum Abmelden */
+export function onVoices(fn) {
+  if (!synth || !synth.addEventListener) return () => {};
+  synth.addEventListener('voiceschanged', fn);
+  return () => synth.removeEventListener('voiceschanged', fn);
+}
+
+// Englische Uebungsnamen liest eine deutsche Stimme nach deutschen Regeln vor. So geschrieben klingen sie richtig.
+const SPOKEN = lang !== 'de' ? [] : [
+  ['burpees?', 'Börpies'], ['jumping jacks?', 'Dschamping Dschäcks'], ['mountain climbers?', 'Maunten Kleimers'],
+  ['squats?', 'Skwotts'], ['lunges?', 'Landsches'], ['push-?ups?', 'Puschapps'], ['pull-?ups?', 'Pullapps'], ['sit-?ups?', 'Sittapps'],
+  ['planks?', 'Plänk'], ['crunch(es)?', 'Kranntsches'], ['deadlifts?', 'Dedlifts'], ['high knees', 'Hai Nies'], ['russian twists?', 'Raschen Twists'],
+  ['wall sit', 'Wohl Sitt'], ['bear crawl', 'Bär Krohl'], ['thrusters?', 'Thraster'], ['box jumps?', 'Box Dschamps'], ['rope', 'Rohp'], ['battle', 'Bättel'],
+].map(([re, w]) => [new RegExp(`(?<![\\p{L}])(?:${re})(?![\\p{L}])`, 'giu'), w]);
+const spoken = (text) => SPOKEN.reduce((t, [re, w]) => t.replace(re, w), text);
 
 export function say(text, wait = 0) {
   if (soundMode() !== 'voice') return;
   const speak = () => {
-    const v = voice();
+    const v = currentVoice();
     if (!v) return;
     try {
       synth.cancel();
-      const u = new SpeechSynthesisUtterance(text);
+      const u = new SpeechSynthesisUtterance(spoken(text));
       u.voice = v;
       u.lang = v.lang;
-      u.rate = 1.05;
+      u.rate = 1; // im eigenen Tempo der Stimme, schneller klingt sie gehetzt und blechern
       synth.speak(u);
     } catch (e) { /* ohne Ansage weiter */ }
   };

@@ -35,7 +35,9 @@ export const isStarter = (id) => typeof id === 'string' && id.startsWith(START_P
 
 export const LEVEL_IDS = ['neu', 'geuebt'];
 export const GEAR_IDS = ['studio', 'kurzhanteln', 'koerper'];
-export const PLAN_MINUTES = [45, 60, 75, 90, 120];
+export const PLAN_RANGE = [20, 200];
+/** Unter so vielen Minuten waermt man nur kurz auf, ohne Mobility */
+const SHORT = 40;
 /** Wer nichts beantwortet: einfacher Ganzkoerperplan fuers Fitnessstudio */
 export const DEFAULT_ANSWERS = { goal: 'fit', level: 'neu', gear: 'studio', days: 3, minutes: 60 };
 
@@ -260,7 +262,7 @@ function ordered(items) {
     return { ...it, warm };
   });
 }
-const minutesOf = (items) => MINUTES.warmupBlock + (items.some((it) => it.kind === 's') ? MINUTES.plyoBlock : 0)
+const minutesOf = (items, short) => (short ? MINUTES.warmupShort : MINUTES.warmupBlock) + (items.some((it) => it.kind === 's') ? MINUTES.plyoBlock : 0)
   + ordered(items).reduce((a, it) => a + (it.kind === 's' ? 0 : it.sets * MINUTES.work + (it.warm ? MINUTES.warmup : 0)), 0);
 
 /** Sprung oder Wurf zu Beginn (Ziel „Besser im Sport werden“), hoechstens dreimal pro Woche und nie am Zug-Tag */
@@ -280,7 +282,7 @@ function jumps(codes) {
 function fill({ list, session }, { goal, level, gear, days, minutes }) {
   const codes = list.map(([code]) => code);
   const L = { ...LEVEL[level], session: Math.min(session || 99, LEVEL[level].session) }, pool = POOL[gear];
-  const jump = GOAL[goal].sprung ? jumps(codes) : [];
+  const jump = GOAL[goal].sprung && minutes >= SHORT ? jumps(codes) : []; // die Spruenge braeuchten sonst die halbe Zeit
   const vol = {}; // effektive Saetze pro Woche
   const plan = codes.map((code, d) => ({
     slots: W[code].split(' ').map((s, pos) => { const [kind, move, n] = s.split('.'); return { kind, move, n: Number(n), pos: kind === 'r' ? pos + 100 : pos }; }),
@@ -303,7 +305,7 @@ function fill({ list, session }, { goal, level, gear, days, minutes }) {
       return a + (WEIGHT[m] ?? 1) * c * n * need * first * (1 - 0.5 * (w.load[m] || 0) / L.session);
     }, 0);
   };
-  const time = (w, extra) => minutesOf(extra ? [...w.items, extra] : w.items);
+  const time = (w, extra) => minutesOf(extra ? [...w.items, extra] : w.items, minutes < SHORT);
 
   // 1. Sprung und Hauptuebungen
   const base = level === 'geuebt' && minutes > 45 ? 3 : 2;
@@ -371,9 +373,10 @@ export const splitsFor = ({ goal, days, level, gear }) => SPLITS[days].filter((s
 
 /** Antworten mit den Vorgaben auffuellen; Unbekanntes faellt weg */
 export function cleanAnswers(answers = {}) {
-  const known = { goal: Object.keys(GOAL), level: LEVEL_IDS, gear: GEAR_IDS, days: [1, 2, 3, 4, 5, 6], minutes: PLAN_MINUTES };
+  const known = { goal: Object.keys(GOAL), level: LEVEL_IDS, gear: GEAR_IDS, days: [1, 2, 3, 4, 5, 6] };
   const a = { ...DEFAULT_ANSWERS };
   for (const k in known) if (known[k].includes(answers[k])) a[k] = answers[k];
+  if (answers.minutes > 0) a.minutes = Math.min(PLAN_RANGE[1], Math.max(PLAN_RANGE[0], Math.round(answers.minutes)));
   const splits = splitsFor(a);
   a.split = (splits.find((s) => s.id === answers.split) || splits[0]).id;
   return a;
@@ -399,7 +402,7 @@ export function buildPlan(answers = {}, tag = '') {
     if (GOAL[a.goal].kombi) pairUp(items);
     return {
       id: `${START_PREFIX}${code}${tag}`, name: letter ? `${name} ${letter}` : name, builtIn: true, order,
-      note: '', warmup: a.gear === 'studio' ? WARMUP.studio : WARMUP.home, mobility, items,
+      note: '', warmup: a.gear === 'studio' ? WARMUP.studio : WARMUP.home, mobility: a.minutes < SHORT ? '' : mobility, items,
     };
   });
 }

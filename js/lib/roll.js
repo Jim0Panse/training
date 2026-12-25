@@ -1,6 +1,8 @@
 // Zahlen rollen wie ein Zaehlwerk: Aendert sich ein Wert, laeuft jede geaenderte Ziffer weich ueber die
 // Zwischenziffern auf die neue (steigt der Wert, von unten nach oben, sonst umgekehrt). Die Einer
-// beginnen, die Stellen links davon folgen kurz danach.
+// beginnen, die Stellen links davon folgen kurz danach. Zeiten (0:55 -> 1:00) rollen in einem Schritt: Bei den
+// Sekunden kommt nach der 5 die 0, eine 7 dazwischen saehe falsch aus.
+// Aendert sich der Wert mitten im Rollen (Knopf gedrueckt halten), geht es von dem Stand weiter, der gerade zu sehen ist.
 // - rollTo(el, text): Text eines Elements setzen, geaenderte Ziffern rollen.
 // - rollSwap(box, draw): Inhalt neu zeichnen; danach rollen alle [data-roll="…"] darin, deren Text sich
 //   gegenueber vorher geaendert hat (gleicher Schluessel), vom alten Wert aus.
@@ -19,9 +21,10 @@ function numOf(t) {
   return m ? parseFloat(m[0]) : null;
 }
 
-/** Ziffernfolge von a nach b in Laufrichtung (a null: aus dem Leeren) */
-function column(a, b, up) {
-  if (a == null) return up ? ['\u2007', b] : [b, '\u2007'];
+/** Ziffernfolge von a nach b in Laufrichtung (a null: aus dem Leeren; direct: ohne Zwischenziffern) */
+function column(a, b, up, direct) {
+  if (a == null) a = '\u2007';
+  if (direct || !isDigit(a)) return up ? [a, b] : [b, a];
   const seq = [];
   let d = Number(a);
   const to = Number(b);
@@ -30,25 +33,56 @@ function column(a, b, up) {
   return up ? seq : seq.reverse();
 }
 
-export function rollTo(el, next, prev = el.textContent) {
+/** Laufende Ziffern eines Elements: je Stelle von rechts { seq, at } – Folge von oben nach unten und Stand darin */
+function running(el) {
+  if (!el || !el._roll) return null;
+  const out = new Map();
+  for (const r of el._roll) {
+    const h = r.col.getBoundingClientRect().height / r.seq.length;
+    const y = new DOMMatrixReadOnly(getComputedStyle(r.col).transform).m42;
+    if (h) out.set(r.place, { seq: r.seq, at: Math.min(r.seq.length - 1, Math.max(0, -y / h)) });
+  }
+  return out;
+}
+/** Vom sichtbaren Stand (zwischen zwei Ziffern) weiter nach b -> { seq, from, to } */
+function carryOn({ seq, at }, b, up) {
+  const i = Math.floor(at), rest = at - i;
+  if (rest < 0.02) return seq[i] === b ? null : up ? { seq: [seq[i], b], from: 0, to: 1 } : { seq: [b, seq[i]], from: 1, to: 0 };
+  const two = [seq[i], seq[i + 1]];
+  if (two[1] === b) return { seq: two, from: rest, to: 1 };
+  if (two[0] === b) return { seq: two, from: rest, to: 0 };
+  return up ? { seq: [...two, b], from: rest, to: 2 } : { seq: [b, ...two], from: 1 + rest, to: 0 };
+}
+
+export function rollTo(el, next, prev = el.textContent, live = running(el)) {
   next = String(next);
   prev = String(prev ?? '');
-  if (el._roll) { el._roll.forEach((a) => a.cancel()); clearTimeout(el._rollT); el._roll = null; }
-  if (prev === next || !prev || reduced() || !el.isConnected || !Element.prototype.animate) { el.textContent = next; return; }
+  if (el._roll) { el._roll.forEach((r) => r.anim.cancel()); el._roll = null; }
+  clearTimeout(el._rollT);
+  if ((prev === next && !live) || !prev || reduced() || !el.isConnected || !Element.prototype.animate) { el.textContent = next; return; }
   const a = numOf(prev), b = numOf(next);
   const up = a == null || b == null ? true : b >= a;
   // Rechtsbuendig vergleichen: Einer unter Einern
   const n = next.length, o = prev.length;
+  const direct = !!live || (/\d:\d/.test(prev) && /\d:\d/.test(next));
   const parts = [];
   let html = '';
   for (let i = 0; i < n; i++) {
     const c = next[i];
     const j = o - (n - i);
     const oc = j >= 0 ? prev[j] : null;
-    if (isDigit(c) && c !== oc && (oc == null || isDigit(oc))) {
-      const col = column(oc, c, up);
-      parts.push({ i, col });
-      html += `<span class="roll-d"><span class="roll-sz">${c}</span><span class="roll-col">${col.map((x) => `<span>${x}</span>`).join('')}</span></span>`;
+    const was = live && live.get(n - 1 - i);
+    let p = null;
+    if (isDigit(c)) {
+      if (was) p = carryOn(was, c, up);
+      else if (c !== oc && (oc == null || isDigit(oc))) {
+        const seq = column(oc, c, up, direct);
+        p = up ? { seq, from: 0, to: seq.length - 1 } : { seq, from: seq.length - 1, to: 0 };
+      }
+    }
+    if (p) {
+      parts.push({ ...p, place: n - 1 - i, fresh: !was && oc == null });
+      html += `<span class="roll-d"><span class="roll-sz">${c}</span><span class="roll-col">${p.seq.map((x) => `<span>${x}</span>`).join('')}</span></span>`;
     } else html += esc(c);
   }
   if (!parts.length) { el.textContent = next; return; }
@@ -56,25 +90,28 @@ export function rollTo(el, next, prev = el.textContent) {
   const cols = [...el.querySelectorAll('.roll-col')];
   let longest = 0;
   el._roll = cols.map((c, k) => {
-    const steps = parts[k].col.length - 1;
-    const last = -(steps / (steps + 1)) * 100;
-    const delay = (n - 1 - parts[k].i) * 45; // Einer zuerst
-    const duration = Math.min(760, 300 + steps * 55);
+    const { seq, from, to, place, fresh } = parts[k];
+    if (fresh) { // eine Stelle mehr („9:45“ -> „10:00“): Sie schiebt die anderen weich zur Seite
+      const box = c.parentElement;
+      box.animate([{ width: 0 }, { width: `${box.getBoundingClientRect().width}px` }], { duration: 240, easing: 'cubic-bezier(.2, .75, .25, 1)' });
+    }
+    const y = (at) => `translateY(${(-at / seq.length) * 100}%)`;
+    const delay = direct ? 0 : place * 45; // Einer zuerst
+    const duration = Math.min(760, 280 + Math.abs(to - from) * 55);
     longest = Math.max(longest, delay + duration);
-    const from = up ? 0 : last, to = up ? last : 0;
-    return c.animate([{ transform: `translateY(${from}%)` }, { transform: `translateY(${to}%)` }],
-      { duration, delay, easing: 'cubic-bezier(.2, .75, .25, 1)', fill: 'both' });
+    return { col: c, seq, place, anim: c.animate([{ transform: y(from) }, { transform: y(to) }],
+      { duration, delay, easing: 'cubic-bezier(.2, .75, .25, 1)', fill: 'both' }) };
   });
   el._rollT = setTimeout(() => { el._roll = null; el.textContent = next; }, longest + 40);
 }
 
 export function rollSwap(box, draw) {
   if (!box) { draw(box); return; }
-  const before = new Map([...box.querySelectorAll('[data-roll]')].map((e) => [e.dataset.roll, e.querySelector('.sr-only')?.textContent ?? e.textContent]));
+  const before = new Map([...box.querySelectorAll('[data-roll]')].map((e) => [e.dataset.roll, { text: e.querySelector('.sr-only')?.textContent ?? e.textContent, live: running(e) }]));
   draw(box);
   box.querySelectorAll('[data-roll]').forEach((e) => {
     const old = before.get(e.dataset.roll);
-    if (old != null && old !== e.textContent) rollTo(e, e.textContent, old);
+    if (old && (old.live || old.text !== e.textContent)) rollTo(e, e.textContent, old.text, old.live);
   });
 }
 

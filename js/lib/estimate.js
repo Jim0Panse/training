@@ -1,6 +1,6 @@
 // Voraussichtliche Dauer eines Workouts nach der Faustregel des Nutzers (Dezember 2026):
 // jeder Arbeitssatz ca. 3 min, jeder Aufwaermsatz ca. 2 min, das Aufwaermen (Cardio + Mobility)
-// 10 min und die Explosivuebungen (Plyometrie) zusammen 10 min.
+// 10 min (ohne Mobility 5) und die Explosivuebungen (Plyometrie) zusammen 10 min.
 // Was abgehakt ist, faellt weg; so sinkt die Restzeit mit jedem Haken.
 
 import { $t } from './i18n.js';
@@ -20,7 +20,8 @@ export function remainingMinutes(s) {
   // Aufwaermen: anteilig nach offenen Pflicht-Zeilen. Vorbei, sobald der erste Satz abgehakt ist,
   // auch wenn man die Zeilen nicht abgehakt hat.
   const rows = s.warmup && s.warmup.rows ? s.warmup.rows.filter((r) => !r.optional) : [];
-  if (rows.length && !started) min += MINUTES.warmupBlock * rows.filter((r) => !r.done).length / rows.length;
+  const block = s.warmup && s.warmup.rows && s.warmup.rows.some((r) => r.kind === 'mobility') ? MINUTES.warmupBlock : MINUTES.warmupShort;
+  if (rows.length && !started) min += block * rows.filter((r) => !r.done).length / rows.length;
 
   // Explosivuebungen zaehlen gemeinsam als ein Block, anteilig nach offenen Saetzen
   let plyoAll = 0, plyoOpen = 0;

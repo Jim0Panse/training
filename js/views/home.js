@@ -13,6 +13,7 @@ import { sportCard, bindSportCard } from '../components/sport-card.js';
 import { wishForEvent } from '../components/sloth-wish.js';
 import { streakCard, togglePlan, playStreak } from '../components/dot-gauge.js';
 import { hasPlan, weekPlan } from '../lib/plan.js';
+import { streak } from '../lib/streak.js';
 import { tracksWeight, setupState } from '../lib/setup.js';
 import { runningIcon, runningText } from '../lib/workout.js';
 import { sport, doneEntries } from '../lib/sport.js';
@@ -72,7 +73,7 @@ function bannersHTML() {
  * „Diese Woche“ gruen mit Haken; beim ersten Mal (einmal je Woche) fuellt sie sich sanft von unten.
  */
 function weekDone(now = new Date()) {
-  if (!hasPlan()) return false;
+  if (!hasPlan()) return streak(now).week.ok; // Ziel ohne feste Tage
   const wp = weekPlan(now, now);
   return wp.slots.length > 0 && wp.slots.every((s) => s.done);
 }

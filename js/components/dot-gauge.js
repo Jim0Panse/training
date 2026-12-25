@@ -10,7 +10,8 @@
 // (Urlaub, krank) setzt das Blatt aus components/pause-sheet.js.
 
 import { $t } from '../lib/i18n.js';
-import { streak, pauseOn, pauses, PAUSE_WHY } from '../lib/streak.js';
+import * as db from '../db.js';
+import { streak, weekGoal, pauseOn, pauses, PAUSE_WHY } from '../lib/streak.js';
 import { weekPlan } from '../lib/plan.js';
 import { sport, weekdayIdx, eventTitle, WEEKDAYS, WEEKDAYS_SHORT } from '../lib/sport.js';
 import { isDark } from '../lib/theme.js';
@@ -81,9 +82,12 @@ export function weekDotsHTML(now = new Date()) {
   const wp = weekPlan(now, now);
   const today = weekdayIdx(now);
   const list = pauses();
+  const free = weekGoal() ? db.doneSessions() : null;
   const cells = WEEKDAYS_SHORT.map((l, i) => {
     const d = wp.days[i];
     const paused = !!pauseOn(dateKey(d.date), list);
+    // Ohne feste Tage zeigt die Woche einfach, wann man trainiert hat
+    if (free) d.slots = free.filter((s) => dateKey(new Date(s.startedAt)) === dateKey(d.date)).map((t) => ({ t, done: true }));
     const dots = [
       ...d.slots.map((s) => `<i class="sd gym ${s.done ? 'done' : ''}"></i>`),
       ...d.units.map((u) => (u.s.event && u.s.event.kind !== 'spiel' ? `<i class="sd-cup ${u.done ? 'done' : ''}">${icon('trophy')}</i>` : `<i class="sd sport ${u.done ? 'done' : ''}"></i>`)),
