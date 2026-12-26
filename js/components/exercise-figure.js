@@ -121,6 +121,9 @@ const ART = { Hauptmuskel: $t('Hauptmuskel'), Nebenmuskel: $t('Nebenmuskel'), Ge
 let howto = false; // Erklaerung hinter dem i, bleibt offen, solange die App laeuft
 const NS = 'http://www.w3.org/2000/svg';
 
+// Bei Ausdauer hat jeder seinen eigenen Atemrhythmus, darum fehlt dort die Atemanzeige. Nur hier gehoert das Atmen zur Technik (vom Nutzer so gewaehlt)
+const CARDIO_ATEM = new Set(['kraulschwimmen', 'brustschwimmen', 'rudergeraet', 'ski-ergometer']);
+
 export function exerciseFigure(id, opts = {}) {
   if (!Object.hasOwn(VARIANTEN, id)) return Object.hasOwn(MODULES, id) ? figure(id, opts) : null;
   const wege = VARIANTEN[id], node = el('<div class="exfig-ways"></div>');
@@ -174,7 +177,7 @@ function figure(id, { howto: offen = false, muscles = true } = {}) {
       <p class="exfig-gear"></p>
     </section>`);
   const $ = (s) => node.querySelector(s);
-  const atem = db.exercise(id)?.category !== 'cardio'; // bei Ausdauer hat jeder seinen eigenen Rhythmus (Wunsch des Nutzers)
+  const atem = db.exercise(id)?.category !== 'cardio' || CARDIO_ATEM.has(id);
   if (!atem) $('.exfig-breath').hidden = true;
   const stage = $('.exfig-stage'), canvas = $('canvas'), svg = $('.exfig-lines'), play = $('.exfig-play'), info = $('[data-exfig-info]'), fold = $('.info-fold');
   const title = $('.exfig-head strong'), text = $('.exfig-text'), seek = $('.exfig-seek'), knob = $('.exfig-seek i'), breath = $('.exfig-breath span'), lung = $('.exfig-breath i');
