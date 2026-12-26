@@ -12,7 +12,7 @@ export default uebung(vorwaerts(), {
     'Mach einen großen Schritt nach vorn und setz den ganzen Fuß auf.',
     'Senk dich ab, bis beide Knie etwa im rechten Winkel stehen.',
     'Drück dich über die vordere Ferse zurück in den Stand.',
-    'Mach alle Wiederholungen auf einer Seite oder wechsel ab.',
+    'Beginne mit der schwächeren Seite und mach auf der anderen gleich viele Wiederholungen.',
   ],
   achten: [
     'Das vordere Knie bleibt über dem Fuß und fällt nicht nach innen.',

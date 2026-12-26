@@ -4,7 +4,7 @@ import { treppensteiger } from '../treppe.js';
 export default uebung(treppensteiger(), {
   haupt: ['quadrizeps', 'gesaess'], neben: ['waden', 'beinbeuger'], geraet: 'Treppensteiger',
   phasen: {
-    ab: ['Fuß auf die Stufe', 'Einatmen', 'Setz den ganzen Fuß auf die nächste Stufe. Atme ruhig ein.'],
+    ab: ['Fuß auf die Stufe', 'Einatmen', 'Setz den ganzen Fuß auf die nächste Stufe.'],
     hoch: ['Hochdrücken', 'Ausatmen', 'Drück dich über die ganze Fußsohle hoch und streck die Hüfte.'],
   },
   ausfuehrung: [

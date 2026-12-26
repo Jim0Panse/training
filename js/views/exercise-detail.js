@@ -212,7 +212,7 @@ export function render(root, { id, focus }, { isBack } = {}) {
               <span class="row-sub sets-line">${x.sets.map((st) => esc(setLabel(st, ex))).join('\u2003')}</span></span>
             ${right}${icon('chevronRight', 'chev')}</a></div>`;
         }).join('')}</div>
-      ` : `<div class="card empty mt-12">${sloth('sleep', { cls: 'sloth-empty' })}<strong>${$t('Noch nicht trainiert')}</strong>${$t('Sobald du Sätze dieser Übung im Workout abhakst, erscheinen hier Rekorde und Verlauf.')}</div>${goalSection(ex)}`}
+      ` : `<div class="card empty mt-12">${sloth('sleep', { cls: 'sloth-empty' })}<strong>${$t('Noch nicht trainiert')}</strong></div>${goalSection(ex)}`}
 
       ${ex.archived ? `<button class="btn btn-text mt-24" data-restore>${$t`${icon('repeat')}Wiederherstellen`}</button>` : ''}`;
 

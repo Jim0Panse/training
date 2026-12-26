@@ -12,7 +12,7 @@ export default uebung(seitstuetz(), {
     'Leg die Füße aufeinander, die Beine sind gestreckt.',
     'Heb die Hüfte, bis der Körper gerade ist.',
     'Halt die Position und atme ruhig weiter.',
-    'Wechsle danach die Seite.',
+    'Beginne mit der schwächeren Seite und halt die andere genauso lange.',
   ],
   achten: [
     'Die Hüfte hängt nicht durch.',

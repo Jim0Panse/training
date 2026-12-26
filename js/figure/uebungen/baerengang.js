@@ -4,7 +4,7 @@ import { baerengang } from '../schlitten.js';
 export default uebung(baerengang(), {
   haupt: ['schulter_vorne', 'quadrizeps'], neben: ['bauch_oben', 'bauch_unten', 'trizeps', 'seitl_bauch'], geraet: 'Ohne Gerät',
   phasen: {
-    ab: ['Hand und Fuß vor', 'Einatmen', 'Setz eine Hand und den Fuß der anderen Seite nach vorn. Atme ruhig ein.'],
+    ab: ['Hand und Fuß vor', 'Einatmen', 'Setz eine Hand und den Fuß der anderen Seite nach vorn.'],
     hoch: ['Weiterkrabbeln', 'Ausatmen', 'Wechsle die Seite, die Knie bleiben knapp über dem Boden.'],
   },
   ausfuehrung: [

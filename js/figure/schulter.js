@@ -1,17 +1,20 @@
 // Schultern ohne Sitzmaschine: Druecken ueber Kopf, Seit- und Frontheben, Rudern aufrecht, Rotation am Kabel, Liegestuetze kopfueber.
-import { add, sub, mix, mul, norm, dirDeg, smooth } from './mathe.js';
+import { add, sub, mix, mul, dirDeg, smooth } from './mathe.js';
 import { Mesh } from './formen.js';
 import { J, L } from './koerper.js';
 import { schiebe } from './maschine.js';
-import { figur, amRumpf, ballen, RUMPF, lage, X, Y, Z } from './haltung.js';
+import { figur, amRumpf, ballen, RUMPF, lage, X, Y } from './haltung.js';
 import { ziehen, senken } from './uebung.js';
-import { bank, multipresse, multistange, landminestange, landminefuss, LANDMINE, LOGO_LANGHANTEL, matte, MATTE, SZ, wand } from './geraete.js';
-import { mitHanteln, mitStange, mitSZ, stand, STEH } from './frei.js';
+import { bank, multipresse, multistange, landminestange, landminefuss, LANDMINE, LOGO_LANGHANTEL, matte, MATTE, wand } from './geraete.js';
+import { mitHanteln, mitStange, stand, STEH } from './frei.js';
 import { kabelturm, amTurm, einhand, zugtau } from './kabelturm.js';
 
 const O = { REST: 0.5, ablauf: ziehen, PLATZ: 0 }, rad = (g) => g * Math.PI / 180;
 /** Freie Hand liegt an der Huefte H */
-export const anHuefte = (H) => ({ ort: [0.243, H[1] + 0.085, H[2] - 0.035], oben: [1, 0.15, -0.1], finger: [-0.05, -0.45, 1], pol: [1, 0, -0.75] });
+export const anHuefte = (H) => ({ ort: [0.19, H[1] + 0.13, H[2] - 0.035], oben: [0.9, 0.35, 0.4], finger: [-0.5, -0.3, 1], pol: [1, 0, -0.9] });
+
+/** Freier Arm haengt locker am Koerper, S = Schultergelenke (y, z) */
+export const locker = (S) => ({ ort: [0.262, S[1] - 0.488, S[2] + 0.03], oben: [1, 0.1, 0.12], finger: [-0.08, -1, 0.16], pol: [0.25, 0, -1] });
 
 // ---------- Druecken ueber Kopf ----------
 /** Langhantel im Stehen. schwung: Push Press, die Beine geben den Anstoss */
@@ -61,7 +64,7 @@ export function landmine() {
   const d = (k) => { const g = rad(mix(w0, w1, k)); return [0, Math.sin(g), -Math.cos(g)]; };
   const pose = (k) => figur({
     huefte: H(k), rumpf: mix(88, 80, k), kopf: -4, bein: { knoechel: [0.13, 0.148, -0.36], vorn: [0.05, 0, 1], sohle: [0, 0.82, 0.57], spitze: [0.1, -0.57, 0.82] }, beinRe: { knoechel: [0.12, 0.075, 0.2], vorn: [0.1, 0, 1] },
-    arm: { griff: add(P, mul(d(k), LANDMINE)), achse: d(k), pol: [mix(0.35, 0.5, k), -1, -0.1], fest: true }, armRe: anHuefte(H(k)),
+    arm: { griff: add(P, mul(d(k), LANDMINE)), achse: d(k), pol: [mix(0.35, 0.5, k), -1, -0.1], fest: true }, armRe: locker(amRumpf(H(k), mix(88, 80, k), RUMPF)),
   });
   return {
     ...O, pose, bewegt: (k) => { const z = d(k); return [lage(X, [0, -z[2], z[1]], z, P)]; }, // laengs z zum Griff
@@ -104,7 +107,7 @@ export function seithebenKabel() {
   const H = [0, STEH, -0.02], S = amRumpf(H, 88, RUMPF), T = kabelturm({ ort: [-1.0, 0.2], zu: [1, 0], hoehe: 0.32 });
   const pose = (k) => {
     const g = rad(mix(-17, 86, k)), r = 0.555;
-    return figur({ huefte: H, rumpf: 88, kopf: -2, bein: stand(-0.02, 0.12), arm: { griff: [J.schulter[0] + r * Math.sin(g), S[1] - r * Math.cos(g) + mix(0.02, 0, k), S[2] + mix(0.2, 0.15, k)], achse: [0, 0, 1], pol: [0.4, mix(0, 0.5, k), -1] }, armRe: anHuefte(H) });
+    return figur({ huefte: H, rumpf: 88, kopf: -2, bein: stand(-0.02, 0.12), arm: { griff: [J.schulter[0] + r * Math.sin(g), S[1] - r * Math.cos(g) + mix(0.02, 0, k), S[2] + mix(0.2, 0.15, k)], achse: [0, 0, 1], pol: [0.4, mix(0, 0.5, k), -1] }, armRe: locker(S) });
   };
   return { ...O, pose, ...amTurm(T, einhand(pose, T.quelle)), KAMERA: { az: 66, el: 15, ziel: [-0.18, 1.0, 0.05], breite: 2.4, hoehe: 2.35, schwenk: 10 } };
 }
@@ -115,7 +118,7 @@ export function fronthebenKH() {
 }
 export function fronthebenKabel() {
   const H = [0, STEH, -0.03], S = amRumpf(H, 86, RUMPF), T = kabelturm({ ort: [0.36, -1.12], zu: [0, 1], hoehe: 0.32 });
-  const pose = (k) => figur({ huefte: H, rumpf: 86, kopf: -2, bein: { knoechel: [0.12, 0.075, -0.1], vorn: [0.1, 0, 1] }, beinRe: { knoechel: [0.13, 0.075, 0.12], vorn: [0.1, 0, 1] }, arm: { griff: add([mix(0.31, 0.22, k), S[1], S[2]], mul(dirDeg(mix(-86, 2, k)), 0.555)), achse: [-1, 0, 0], pol: [1, mix(0, -0.6, k), mix(-0.6, 0, k)] }, armRe: anHuefte(H) });
+  const pose = (k) => figur({ huefte: H, rumpf: 86, kopf: -2, bein: { knoechel: [0.12, 0.075, -0.1], vorn: [0.1, 0, 1] }, beinRe: { knoechel: [0.13, 0.075, 0.12], vorn: [0.1, 0, 1] }, arm: { griff: add([mix(0.31, 0.22, k), S[1], S[2]], mul(dirDeg(mix(-86, 2, k)), 0.555)), achse: [-1, 0, 0], pol: [1, mix(0, -0.6, k), mix(-0.6, 0, k)] }, armRe: locker(S) });
   return { ...O, pose, ...amTurm(T, einhand(pose, T.quelle)), KAMERA: { az: 24, el: 8, ziel: [0.05, 1.03, -0.28], breite: 2.5, hoehe: 2.35, schwenk: 10 } };
 }
 export function vorgebeugtSeit() {
@@ -130,15 +133,9 @@ export function facePull() {
   const H = [0, 0.9, -0.34], w = 93, S = amRumpf(H, w, RUMPF), T = kabelturm({ ort: [0, 1.02], zu: [0, -1], hoehe: 1.62 });
   const pose = (k) => figur({
     huefte: H, rumpf: w, kopf: 0, bein: { knoechel: [0.13, 0.075, -0.46], vorn: [0.1, 0, 1] }, beinRe: { knoechel: [0.13, 0.075, -0.14], vorn: [0.1, 0, 1] },
-    arm: { griff: [mix(0.09, 0.235, k), mix(S[1] + 0.07, S[1] + 0.15, k), S[2] + mix(0.55, 0.135, k)], achse: [mix(0, -0.35, k), mix(0.9, 0.25, k), mix(-0.45, -1, k)], pol: [1, mix(-0.15, 0.05, k), mix(-0.2, -0.35, k)] },
+    arm: { griff: [mix(0.09, 0.235, k), mix(S[1] + 0.07, S[1] + 0.15, k), S[2] + mix(0.55, 0.135, k)], achse: [mix(0.18, 0.62, k), mix(0.3, 0.12, k), -1], pol: [1, mix(-0.15, 0.05, k), mix(-0.2, -0.35, k)] }, // der Griff liegt in Richtung des Seils
   });
   return { ...O, pose, ...amTurm(T, zugtau(pose, T.quelle, 1, 0.29)), KAMERA: { az: -36, el: 9, ziel: [0, 1.04, 0.24], breite: 2.4, hoehe: 2.35, schwenk: 10 } };
-}
-export function rudernAufrecht() {
-  const H = [0, STEH, -0.03], S = amRumpf(H, 88, RUMPF), n = (k) => norm([0, mix(-0.3, -1, k), mix(-1, -0.3, k)]), x = SZ.aussen.x;
-  const mitte = (k) => [0, mix(S[1] - 0.555, S[1] - 0.25, k), S[2] + mix(0.12, 0.17, k)];
-  const pose = (k) => figur({ huefte: H, rumpf: 88, kopf: -2, bein: stand(-0.01), arm: { griff: [x, ...mitte(k).slice(1)], achse: add([-1, 0, 0], mul(n(k), -SZ.aussen.neigung)), pol: [1, mix(0, 0.15, k), mix(-0.6, 0, k)], fest: true } });
-  return mitSZ({ ...O, pose, PLATZ: [2, 0], KAMERA: { ...STEHKAMERA, az: 50 } }, mitte, n, SZ.aussen);
 }
 /** Rotation am Kabel, der Ellbogen bleibt an der Seite. aussen: Turm auf der anderen Seite */
 export function rotation(aussen) {
@@ -146,7 +143,7 @@ export function rotation(aussen) {
   const T = aussen ? kabelturm({ ort: [-0.98, 0.2], zu: [1, 0], hoehe: S[1] - 0.29 }) : kabelturm({ ort: [1.2, 0.12], zu: [-1, 0], hoehe: S[1] - 0.29 });
   const pose = (k) => {
     const sx = J.schulter[0], E = [sx + 0.035, S[1] - 0.282, S[2] + 0.01], g = rad(aussen ? mix(-58, 48, k) : mix(48, -58, k)), h = add(E, [0.303 * Math.sin(g), 0, 0.303 * Math.cos(g)]);
-    return figur({ huefte: H, rumpf: w, kopf: -1, bein: stand(-0.01, 0.13), arm: { griff: h, achse: Y, pol: sub(E, mul(add([sx, S[1], S[2]], h), 0.5)) }, armRe: anHuefte(H) });
+    return figur({ huefte: H, rumpf: w, kopf: -1, bein: stand(-0.01, 0.13), arm: { griff: h, achse: Y, pol: sub(E, mul(add([sx, S[1], S[2]], h), 0.5)) }, armRe: locker(S) });
   };
   return { ...O, pose, ...amTurm(T, einhand(pose, T.quelle)), KAMERA: { az: aussen ? -58 : 116, el: 9, ziel: [aussen ? -0.2 : 0.28, 1.03, 0.05], breite: 2.35, hoehe: 2.35, schwenk: 10 } };
 }

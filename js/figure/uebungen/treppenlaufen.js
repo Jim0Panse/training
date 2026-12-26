@@ -4,7 +4,7 @@ import { treppenlaufen } from '../treppe.js';
 export default uebung(treppenlaufen(), {
   haupt: ['quadrizeps', 'gesaess'], neben: ['waden', 'beinbeuger'], geraet: 'Treppe',
   phasen: {
-    ab: ['Knie hoch', 'Einatmen', 'Zieh das Knie hoch und setz den Fuß auf die nächste Stufe. Atme über mehrere Stufen ein.'],
+    ab: ['Knie hoch', 'Einatmen', 'Zieh das Knie hoch und setz den Fuß auf die nächste Stufe.'],
     hoch: ['Abdrücken', 'Ausatmen', 'Drück dich kräftig ab und schwing mit den Armen mit.'],
   },
   ausfuehrung: [

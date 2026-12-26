@@ -5,7 +5,7 @@ import { figur, amRumpf, lage, an, RUMPF, X, Z } from './haltung.js';
 import { ziehen, senken } from './uebung.js';
 import { trapbar, TRAPGRIFF, kettlebell, schlaufe, SCHLAUFE } from './geraete.js';
 import { mitHanteln, mitStange, stand, STEH } from './frei.js';
-import { kabelturm, amTurm, zugtau } from './kabelturm.js';
+import { kabelturm, amTurm } from './kabelturm.js';
 import { NACKEN, armNacken } from './kniebeuge.js';
 import { J } from './koerper.js';
 
@@ -51,15 +51,6 @@ export function goodMorning() {
   const H = (k) => [0, mix(STEH, 0.83, k), mix(-0.02, -0.29, k)], w = (k) => mix(87, 20, k), mitte = (k) => amRumpf(H(k), w(k), NACKEN.s, NACKEN.f);
   const pose = (k) => figur({ huefte: H(k), rumpf: w(k), kopf: mix(-2, -16, k), bein: stand(-0.02, 0.14), arm: armNacken(mitte(k), w(k)) });
   return mitStange({ pose, REST: 0.3, ablauf: senken, PLATZ: [1, 0], KAMERA: { ...KAMERA, az: 28, ziel: [0, 0.9, 0] } }, mitte);
-}
-/** Pull-Through: das Seil laeuft zwischen den Beinen nach hinten zum Turm */
-export function pullThrough() {
-  const T = kabelturm({ ort: [0, -1.28], zu: [0, 1], hoehe: 0.42 }), H = (k) => [0, mix(0.79, STEH, k), mix(-0.27, 0.02, k)], w = (k) => mix(24, 89, k);
-  const pose = (k) => {
-    const S = amRumpf(H(k), w(k), RUMPF), d = dirDeg(mix(-128, -84, smooth(0, 1, k))), g = add([0, S[1], S[2]], mul(d, 0.545));
-    return figur({ huefte: H(k), rumpf: w(k), kopf: mix(-18, -2, k), bein: { knoechel: [0.23, 0.075, 0], vorn: [0.28, 0, 1], spitze: [0.25, 0, 1] }, arm: { griff: [0.045, g[1], g[2]], achse: mul(d, -1), pol: [1, 0, -0.2] } });
-  };
-  return { pose, REST: 0.7, ablauf: ziehen, PLATZ: 0, ...amTurm(T, zugtau(pose, T.quelle, -1, 0.12)), KAMERA: { az: 26, el: 9, ziel: [0, 0.92, -0.45], breite: 2.6, hoehe: 2.4, schwenk: 10 } };
 }
 /** Swing: der Schwung kommt aus der Huefte, die Arme fuehren nur. k = 0 zwischen den Beinen, 1 = Brusthoehe */
 export function swing() {

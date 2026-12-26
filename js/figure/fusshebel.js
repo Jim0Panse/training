@@ -22,11 +22,13 @@ export function wadeEinbeinig() {
 }
 /** Zehenheben: Ruecken und Gesaess an der Wand, die Fersen bleiben am Boden, der Fuss klappt hoch */
 export function zehenheben() {
-  const H = [0, 0.862, -0.14], WZ = H[2] - 0.118, FERSE = [0.12, 0, 0.14], P = [J.knoechel[0], 0, J.knoechel[2] - 0.05];
+  const HZ = -0.12, WZ = HZ - 0.118, FERSE = [0.12, 0, 0.1], P = [J.knoechel[0], 0, J.knoechel[2] - 0.05];
   const pose = (k) => {
     const g = mix(0, 27, k) * Math.PI / 180, c = Math.cos(g), s = Math.sin(g), oben = [0, c, -s], vorn = [0.06, s, c];
     const a = [J.knoechel[0] - P[0], J.knoechel[1], J.knoechel[2] - P[2]], kn = add(FERSE, add(mul(oben, a[1]), mul(vorn, a[2])));
-    return figur({ huefte: H, rumpf: 90.5, bein: { knoechel: kn, vorn: [0.05, 0, 1], sohle: oben, spitze: vorn }, arm: { ort: [0.245, 0.93, H[2] + 0.035], oben: [1, 0, 0.1], finger: [0, -1, 0.05], pol: [0.4, 0, -1] } });
+    // Die Beine bleiben gestreckt: der Koerper rollt ueber die Fersen ein Stueck an der Wand hoch
+    const H = [0, kn[1] + Math.sqrt(0.846 ** 2 - (kn[2] - HZ) ** 2 - (kn[0] - J.huefte[0]) ** 2), HZ];
+    return figur({ huefte: H, rumpf: 90.5, bein: { knoechel: kn, vorn: [0.05, 0, 1], sohle: oben, spitze: vorn }, arm: { ort: [0.245, H[1] + 0.068, H[2] + 0.035], oben: [1, 0, 0.1], finger: [0, -1, 0.05], pol: [0.4, 0, -1] } });
   };
   return { pose, REST: 0, ablauf: ziehen, PLATZ: 1, bewegt: () => [], geraet: () => { const m = new Mesh(); wand(m, WZ - 0.06); return { fest: m.done(), teile: [] }; }, KAMERA: { az: 34, el: 9, ziel: [0, 0.9, 0], breite: 1.9, hoehe: 2.1 } };
 }

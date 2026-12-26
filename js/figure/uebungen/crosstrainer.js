@@ -4,7 +4,7 @@ import { crosstrainer } from '../treppe.js';
 export default uebung(crosstrainer(), {
   haupt: ['quadrizeps'], neben: ['gesaess', 'beinbeuger', 'waden', 'latissimus', 'brust'], geraet: 'Crosstrainer',
   phasen: {
-    ab: ['Schieben', 'Einatmen', 'Drück das vordere Bein nach unten und hinten. Atme über mehrere Schritte ein.'],
+    ab: ['Schieben', 'Einatmen', 'Drück das vordere Bein nach unten und hinten.'],
     hoch: ['Ziehen und weitergehen', 'Ausatmen', 'Zieh den einen Griff zu dir, schieb den anderen weg und geh rund weiter.'],
   },
   ausfuehrung: [

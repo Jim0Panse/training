@@ -12,7 +12,8 @@ export default uebung(einbeinWeit(3), {
     'Stell dich auf ein Bein.',
     'Spring dreimal hintereinander auf demselben Bein nach vorn.',
     'Bleib zwischen den Sprüngen nur kurz am Boden.',
-    'Halt die letzte Landung und wechsle dann das Bein.',
+    'Halt die letzte Landung kurz.',
+    'Beginne mit der schwächeren Seite und mach auf der anderen gleich viele Wiederholungen.',
   ],
   achten: [
     'Das Knie bleibt bei jeder Landung über dem Fuß.',

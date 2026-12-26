@@ -16,7 +16,6 @@ export default uebung(armschwung(), {
   achten: [
     'Fang klein an und werde nach und nach größer.',
     'Schwing locker und ohne zu reißen.',
-    'Die Schultern bleiben unten.',
     'Der Rücken bleibt gerade, geh beim Öffnen nicht ins Hohlkreuz.',
   ],
 });

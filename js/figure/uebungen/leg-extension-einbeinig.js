@@ -13,10 +13,9 @@ export default uebung(streckerEinbeinig(), {
     'Halte dich an den Griffen fest.',
     'Atme aus und streck das Knie, bis das Bein fast gerade ist.',
     'Atme ein und lass die Rolle langsam wieder herunter.',
+    'Beginne mit der schwächeren Seite und mach auf der anderen gleich viele Wiederholungen.',
   ],
   achten: [
-    'Beide Seiten bekommen gleich viele Wiederholungen.',
-    'Fang mit der schwächeren Seite an.',
     'Das Becken bleibt gerade auf dem Sitz.',
     'Arbeite ohne Schwung.',
   ],

@@ -13,6 +13,7 @@ export default uebung(presseEinbeinig(), {
     'Drück die Platte weg und löse die Sicherung.',
     'Atme ein und senk das Gewicht langsam ab.',
     'Atme aus und drück die Platte mit dem ganzen Fuß wieder hoch.',
+    'Beginne mit der schwächeren Seite und mach auf der anderen gleich viele Wiederholungen.',
   ],
   achten: [
     'Nimm deutlich weniger als die Hälfte des Gewichts für beide Beine.',

@@ -1,7 +1,7 @@
 // Boxen in die Luft und am Sack: linke Gerade, rechte Gerade, linker Haken.
-import { smooth } from './mathe.js';
+import { smooth, matMul } from './mathe.js';
 import { Mesh } from './formen.js';
-import { an, rechts, X } from './haltung.js';
+import { an, rechts, X, Y, Z } from './haltung.js';
 import { eigenerTakt } from './uebung.js';
 import { dreh } from './maschine.js';
 import { mitRuhe, OHNE } from './rumpf.js';
@@ -20,16 +20,20 @@ export function boxen(sack = false) {
     [0, { ...GRUND, ...arme([0, 0, 0, 0]), ...wache }], [0.32, { h: [0.83, -0.03] }], [0.56, jab], [0.82, wache], [1.15, { h: [0.83, -0.02] }], [1.38, cross], [1.68, wache], [2.0, { h: [0.83, -0.03] }],
     [2.24, { ...jab }], [2.46, { ...wache }], [2.68, cross], [2.92, { ...wache, wende: 4, kd: 0, h: [0.825, 0], l: [0.2, 1.4, 0.24], la: [-0.4, 0.8, -0.4], lp: [1, -0.4, -0.1] }], [3.12, haken], [3.4, wache], [3.8, { h: [0.83, -0.03] }], [T, wache],
   ]);
-  const pose = (t) => { const s = f.bei(t), q = f.pose(t, () => ({ kopf: { nick: s.kopf, dreh: s.kd }, arm: { griff: s.l, achse: s.la, pol: s.lp }, armRe: { griff: s.r, achse: s.ra, pol: s.rp } })); return q; };
-  const TREFFER = [0.56, 1.38, 2.24, 2.68, 3.12];
+  // Der Sack schwingt nach jedem Treffer weg und wieder her. Koerper und Faust gehen ihm so weit nach, dass auch der naechste Schlag sitzt
+  const TREFFER = [0.56, 1.38, 2.24, 2.68, 3.12], KRAFT = [4.2, 5.6, 4.2, 5.6, 5], nur = (h, i, t) => { const d = t - h; return d <= 0 ? 0 : KRAFT[i] * Math.exp(-1.25 * d) * Math.sin(2.7 * d + 0.2) * smooth(0, 0.06, d); };
+  const pendel = (t) => TREFFER.reduce((a, h, i) => a + nur(h, i, t) + nur(h, i, t + T), 0);
+  const nach = (t) => (sack ? TREFFER.reduce((a, h) => a + Math.max(0, 1.24 * Math.sin(pendel(h - 0.01) * Math.PI / 180)) * Math.exp(-(((t - h) / 0.13) ** 2)), 0) : 0);
+  const pose = (t) => { const s = f.bei(t), n = nach(t), v = ([x, y, z]) => [x, y, z + n], a = (griff, achse, pol) => ({ griff: v(griff), achse, pol, blatt: true }); return f.pose(t, () => ({ huefte: [0, s.h[0], s.h[1] + n * 0.8], kopf: { nick: s.kopf, dreh: s.kd }, arm: a(s.l, s.la, s.lp), armRe: a(s.r, s.ra, s.rp) })); };
   const takt = { T, luft: [[0, 0.5], [0.35, 1], [0.6, 0.3], [1.15, 0.9], [1.45, 0.2], [2.0, 1], [3.2, 0], [T, 0.5]], last: [[0, 0.45], [0.4, 0.55], [0.55, 1], [0.85, 0.5], [1.2, 0.55], [1.38, 1], [1.7, 0.5], [2.1, 0.6], [2.24, 1], [3.15, 1], [3.5, 0.5], [T, 0.45]], phasen: [[0, 'deckung'], [0.38, 'jab'], [0.86, 'deckung'], [1.2, 'cross'], [1.72, 'deckung'], [2.06, 'jab'], [2.5, 'cross'], [2.96, 'haken'], [3.44, 'deckung']] };
-  const o = { ...eigenerTakt(takt), ...mitRuhe(pose, { hueft: 20, knie: 25, heb: 60, flach: false }), PLATZ: sack ? [1, 0] : 1, KAMERA: { az: 48, el: 6, ziel: [0, 0.98, 0.1], breite: 2.1, hoehe: 2.1 } };
+  const o = { ...eigenerTakt(takt), ...mitRuhe(pose, { hueft: 20, knie: 25, heb: 60, flach: false, form: 'box' }), PLATZ: sack ? [1, 0] : 1, KAMERA: { az: 48, el: 6, ziel: [0, 0.98, 0.1], breite: 2.1, hoehe: 2.1 } };
   if (!sack) return { ...o, ...OHNE };
   // Der Sack haengt so, dass ihn die gestreckte Faust gerade trifft, und pendelt nach jedem Treffer aus
-  const P = [0.02, 2.68, TIEF + 0.075 + SACK[0]];
-  const pendel = (t) => [0, T].reduce((a, zurueck) => a + TREFFER.reduce((b, h, i) => { const d = t + zurueck - h; return d <= 0 ? b : b + (i === 4 ? 0.7 : 1) * 2.1 * Math.exp(-1.5 * d) * Math.sin(2.7 * d) * smooth(0, 0.08, d); }, 0), 0);
+  const P = [0.02, 2.68, TIEF + 0.055 + SACK[0]];
+  // Dazu zittert er kurz, dreht sich beim Haken um sich selbst und ruckt an der Kette
+  const nachklang = (t, i, weg, hz) => { const d = t - TREFFER[i]; return d <= 0 ? 0 : smooth(0, 0.04, d) * Math.exp(-weg * d) * Math.sin(hz * d); }, alle = (t, g, weg, hz) => g.reduce((a, k, i) => a + k * nachklang(t, i, weg, hz), 0);
   return {
-    ...o, bewegt: (t) => { const p = pose(t), m = dreh([0, 0, 0], X, -pendel(Math.max(0, t))); return [an(p.griff), rechts(an((p.re || p).griff)), [...m.slice(0, 12), ...P, 1]]; },
+    ...o, bewegt: (t) => { t = Math.max(0, t); const p = pose(t), m = matMul(dreh([0, 0, 0], X, -pendel(t)), matMul(dreh([0, 0, 0], Z, alle(t, [0.7, -1, 0.7, -1, 3], 3.2, 9)), dreh([0, 0, 0], Y, alle(t, [2, -3, 2, -3, 13], 1.6, 5)))); return [an(p.griff), rechts(an((p.re || p).griff)), [...m.slice(0, 12), P[0], P[1] + alle(t, [0.006, 0.009, 0.006, 0.009, 0.008], 9, 34), P[2], 1]]; },
     geraet: () => ({ fest: new Mesh().done(), teile: [handschuh(), handschuh(), boxsack()].map((m) => m.done()) }),
     KAMERA: { az: 34, el: 6, ziel: [0, 1.1, 0.3], breite: 2.5, hoehe: 2.45 },
   };

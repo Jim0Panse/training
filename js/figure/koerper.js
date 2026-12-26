@@ -1,7 +1,7 @@
 // Netz der Figur: aus den Muskeln und Knochen in anatomie.js wird einmal je Uebung, in einer mittleren Haltung, eine
 // glatte Oberflaeche berechnet (Abstandsfunktionen + Surface Nets). Danach bewegen sie nur noch die Knochen.
-import { add, sub, mul, dot, norm, len, clamp, smooth, toBone, toWorld, HALS } from './mathe.js';
-import { ACHSE, BAU, FIX, FORM, GRUPPE, J, KARTE, L, art, waehle } from './anatomie.js';
+import { add, sub, mul, dot, cross, norm, ortho, frame, len, mix, clamp, smooth, toBone, toWorld, HALS } from './mathe.js';
+import { ACHSE, BAU, FIX, FORM, GESAESS, GRUPPE, J, KARTE, L, art, waehle } from './anatomie.js';
 import { netzhaltung } from './haltung.js';
 
 export { J, L, art, waehle };
@@ -37,7 +37,7 @@ function forme(b) {
   const klein = F.klein[b.b] && punkte.every((p) => b.b !== 'hand' || p[1] < 0.93) ? F.klein[b.b] : 1;
   const um = (p, m, q) => m.map((f, i) => f + (p[i] - f) * q);
   const rumpf = (p) => { // Breite und Tiefe des Rumpfs in dieser Hoehe
-    const T = F.rumpf; if (!T || b.fix || b.b !== 'rumpf' || (p[4] || 'rumpf') !== 'rumpf') return [1, 1];
+    const T = F.rumpf; if (!T || b.fix || (b.b !== 'rumpf' && b.b !== 'halb') || !['rumpf', 'halb'].includes(p[4] || 'rumpf')) return [1, 1];
     let i = 0; while (i < T.length - 2 && p[1] > T[i + 1][0]) i++;
     const t = clamp((p[1] - T[i][0]) / (T[i + 1][0] - T[i][0])); return [1, 2].map((q) => T[i][q] + (T[i + 1][q] - T[i][q]) * t);
   };
@@ -111,23 +111,32 @@ function platte(o, x, y, z) {
   return grund - d * (1 - h * h);
 }
 
+/** Hilfsknochen zwischen Becken und Oberschenkel (Knochen 'halb' in anatomie.js): halbe Drehung um das Hueftgelenk. f: Beugung der Huefte, 1 = 90 Grad */
+function hueftknochen(pose) {
+  const a = pose.gesaess || pose.rumpf, b = pose.ober, Y = norm(add(a.Y, b.Y)), X = ortho(add(a.X, b.X), Y);
+  return { ...frame(X, Y, cross(X, Y), J.huefte, b.o), f: Math.acos(clamp(dot(a.Y, b.Y), -1, 1)) / (Math.PI / 2) };
+}
 /** Bauteile in die Haltung bringen */
 function stelle(pose, form) {
+  pose = { ...pose, halb: hueftknochen(pose) };
+  // Das Gesaess spannt sich bei gebeugter Huefte als flacher Bogen um das Gelenk, sonst steht es spitz heraus
+  const flach = ([x, y, z, r, kn]) => { if (kn !== 'halb') return [x, y, z, r, kn]; const f = Math.min(1.4, pose.halb.f), d = 1 - GESAESS.naeher * f; return [x, J.huefte[1] + (y - J.huefte[1]) * d, z * d, r * (1 - GESAESS.duenner * f), kn]; }, weicher = 1 + 1.2 * Math.min(1, pose.halb.f); // hoechstens 0.052: weiter reicht netz() nicht
   const kern = [], grund = grundform(kern);
   const greif = pose.griff || pose.hand;
   return BAU.filter((b) => (!b.form || b.form === form) && (b.helm === undefined || b.helm === !!pose.helm)).map(forme).map((b, nr) => {
-    const f = b.form ? greif : pose[b.b], o = { nr, t: b.t, m: b.m || null, teil: b.bund || `${b.m}${b.teil || ''}`, k: b.k, g: GRUPPE[b.g || b.b], b: b.b, minus: b.minus, haar: b.haar, linie: b.linie && ansatz(b.linie) };
+    const f = b.form ? greif : pose[b.b], o = { nr, t: b.t, m: b.m || null, teil: b.bund || `${b.m}${b.teil || ''}`, k: b.m === 'gesaess' ? Math.min(b.k * weicher, 0.052) : b.k, g: GRUPPE[b.g || b.b], b: b.b, minus: b.minus, haar: b.haar, linie: b.linie && ansatz(b.linie) };
     if (b.t === 'p') {
       const P = b.umriss.map(([u, v]) => { const w = u * Math.PI / 180; return toWorld(f, [0.155 * Math.sin(w), v, 0.105 * Math.cos(w)]); });
       const lo = [0, 1, 2].map((q) => Math.min(...P.map((p) => p[q]))), hi = [0, 1, 2].map((q) => Math.max(...P.map((p) => p[q])));
       return Object.assign(o, { f, grund, raster: raster(b.umriss), d: b.d, w: b.w, voll: b.voll || [], rillen: b.rillen || [], mitte: lo.map((v, q) => (v + hi[q]) / 2), R: len(sub(hi, lo)) / 2 + 0.03 });
     }
     if (b.t === 'e') {
+      if (b.b === 'halb') { const v = clamp(pose.halb.f * 1.4); b = { ...b, r: b.r.map((r) => r * mix(0.8, 1, v)) }; }
       Object.assign(o, { f, c: b.c, r: b.r, mitte: toWorld(f, b.c), R: Math.max(...b.r) });
       if (b.b === 'rumpf' && !b.m) kern.push(o);
       return o;
     }
-    const pts = kurve(b.pts.map(([x, y, z, r, kn]) => [...toWorld(kn ? pose[kn] : f, [x, y, z]), r]));
+    const pts = kurve(b.pts.map(flach).map(([x, y, z, r, kn]) => [...toWorld(kn ? pose[kn] : f, [x, y, z]), r]));
     // Abflachen: Raum in Richtung n strecken, dort als runder Strang rechnen
     if (b.flach) {
       const [n, s] = b.flach, w = norm(add(add(mul(f.X, n[0]), mul(f.Y, n[1])), mul(f.Z, n[2])));
@@ -187,7 +196,7 @@ export function buildBody(pose, ziele) {
   const karte = ziele === 'karte', WERTE = karte ? 24 : 20;
   if (karte) ziele = [];
   const targets = [0, 1, 2].map((i) => (ziele[i] || '-').split('+')); // je Ecke drei Farben: zwei fuer Hauptmuskeln, eine fuer Nebenmuskeln ('a+b' = beide)
-  // Handform: faust, flach (aufgestuetzt) oder zange (Pinzettengriff); die rechte Hand darf eine andere haben
+  // Handform: faust (um einen Griff), box (geballt), flach (aufgestuetzt), locker oder zange (Pinzettengriff); die rechte Hand darf eine andere haben
   const form = pose.form || (pose.flach ? 'flach' : 'faust'), formRe = pose.re ? pose.re.form || (pose.re.flach ? 'flach' : 'faust') : form;
   let teile = stelle(pose, form);
   // Arm nur an der Schulter weich mit dem Rumpf verbinden; Fusssohle eben abschneiden

@@ -8,7 +8,7 @@ import { bank, beinrollen, ablage, multipresse, multistange, langhantel, LOGO_LA
 
 const LAGEN = {
   flach: { huefte: [0, 0.565, 0], lehne: 180, sitz: 0, brust: 0.4, kamera: { az: 56, el: 19, ziel: [0, 0.62, -0.16], breite: 2.1, hoehe: 1.75 } },
-  schraeg: { huefte: [0, 0.505, 0], lehne: 150, sitz: 4, brust: 0.455, kamera: { az: 56, el: 14, ziel: [0, 0.74, -0.08], breite: 2.1, hoehe: 1.85 } },
+  schraeg: { huefte: [0, 0.505, 0], lehne: 135, sitz: 4, brust: 0.46, kamera: { az: 56, el: 13, ziel: [0, 0.8, -0.06], breite: 2.1, hoehe: 1.95 } },
   negativ: { huefte: [0, 0.66, 0], lehne: 196, sitz: 16, brust: 0.375, kamera: { az: 48, el: 24, ziel: [0, 0.6, -0.1], breite: 2.15, hoehe: 1.75 } },
   boden: { huefte: [0, LIEGE, 0], lehne: 180, sitz: 0, brust: 0.4, kamera: { az: 48, el: 22, ziel: [0, 0.32, -0.14], breite: 1.85, hoehe: 1.6 } },
 };
@@ -24,19 +24,19 @@ export function liegen({ lage = 'flach', mit = 'langhantel', art = 'druecken', e
   const s = amRumpf(H, O.lehne, RUMPF), bein = BEINE[lage === 'negativ' ? 'negativ' : lage === 'boden' ? 'matte' : 'boden'];
   const multi = mit === 'multipresse';
   // Griff oben: senkrecht ueber der Schulter. Unten: Stange an der Brust, Kurzhanteln neben der Brust
-  const breit = eng ? 0.215 : 0.4, unten = kh ? amRumpf(H, O.lehne, O.brust + 0.03, 0.1) : amRumpf(H, O.lehne, O.brust, 0.152);
+  const breit = eng ? 0.165 : 0.4, unten = kh ? amRumpf(H, O.lehne, O.brust + 0.03, 0.1) : amRumpf(H, O.lehne, O.brust, 0.152);
   const oben = [0, s[1] + (kh ? 0.565 : 0.525), multi ? unten[2] : s[2] + 0.015];
   if (multi) oben[1] -= 0.012;
   if (lage === 'boden') unten[1] = 0.37;
   const griff = (k) => {
-    if (art === 'fliegen') { // Bogen um die Schulter, die Ellbogen bleiben leicht gebeugt
-      const w = mix(101, 4, k) * Math.PI / 180, r = mix(0.555, 0.535, k), aus = Math.cos(w) * r, hoch = Math.sin(w) * r;
+    if (art === 'fliegen') { // Bogen um die Schulter, unten beugen sich die Ellbogen etwas
+      const w = mix(101, 4, k) * Math.PI / 180, r = mix(0.555, 0.485, k * k), aus = Math.cos(w) * r, hoch = Math.sin(w) * r;
       return [0.19 + aus, s[1] + hoch, s[2] + mix(0, 0.04, k)];
     }
     if (kh) { const x = mix(0.235, lage === 'boden' ? 0.4 : 0.43, Math.sin(k * Math.PI / 2)); return [x, mix(oben[1], unten[1], k), mix(oben[2], unten[2], k)]; }
     return [breit, mix(oben[1], unten[1], k), mix(oben[2], unten[2], k)];
   };
-  const pol = eng ? add(add(mul(X, 0.35), mul(front, -0.75)), mul(back, -0.75)) : art === 'fliegen' ? add(add(mul(X, 0.75), mul(front, -0.8)), mul(back, -0.25)) : add(add(mul(X, 0.75), mul(front, -0.75)), mul(back, lage === 'boden' ? -0.55 : -0.42));
+  const pol = eng ? add(add(mul(X, 0.35), mul(front, -0.75)), mul(back, -0.75)) : art === 'fliegen' ? [0.75, -0.8, 0.25] : add(add(mul(X, 0.75), mul(front, -0.75)), mul(back, lage === 'boden' ? -0.55 : -0.42));
   const pose = (k) => figur({
     huefte: H, liegt: lage === 'boden', rumpf: O.lehne, kopf: lage === 'schraeg' ? 4 : 0, bein,
     arm: art === 'fliegen' ? { griff: griff(k), achse: back, pol } : { griff: griff(k), achse: kh ? add([-1, 0, 0], mul(back, 0.25)) : [-1, 0, 0], pol, fest: !kh },

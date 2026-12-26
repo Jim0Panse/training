@@ -12,12 +12,11 @@ export default uebung(kabelrudern('einarmig'), {
     'Greif mit einer Hand, die andere liegt auf dem Oberschenkel.',
     'Atme aus und zieh den Ellbogen dicht am Körper nach hinten.',
     'Atme ein und lass den Griff langsam nach vorn.',
-    'Mach alle Wiederholungen, dann wechsle die Seite.',
+    'Beginne mit der schwächeren Seite und mach auf der anderen gleich viele Wiederholungen.',
   ],
   achten: [
     'Der Oberkörper dreht sich nicht mit.',
     'Zieh Richtung Hüfte, dann arbeitet der Latissimus am meisten.',
     'Die Schulter bleibt tief.',
-    'Mach auf beiden Seiten gleich viele Wiederholungen.',
   ],
 });

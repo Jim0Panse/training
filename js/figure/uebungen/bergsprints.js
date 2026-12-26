@@ -4,7 +4,7 @@ import { bergsprints } from '../laufen.js';
 export default uebung(bergsprints(), {
   haupt: ['gesaess', 'waden'], neben: ['beinbeuger', 'quadrizeps'], geraet: 'Kurzer, steiler Weg',
   phasen: {
-    ab: ['Knie nach vorn', 'Einatmen', 'Zieh das Knie hoch und nach vorn. Atme kräftig über mehrere Schritte ein.'],
+    ab: ['Knie nach vorn', 'Einatmen', 'Zieh das Knie hoch und nach vorn.'],
     hoch: ['Abdrücken', 'Ausatmen', 'Drück dich über den Fußballen den Berg hinauf und streck die Hüfte.'],
   },
   ausfuehrung: [

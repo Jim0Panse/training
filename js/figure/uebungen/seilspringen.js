@@ -4,7 +4,7 @@ import { seilspringen } from '../seilsprung.js';
 export default uebung(seilspringen(), {
   haupt: ['waden'], neben: ['quadrizeps', 'unterarme'], geraet: 'Springseil',
   phasen: {
-    ab: ['Weich landen', 'Einatmen', 'Lande weich auf den Fußballen. Atme über mehrere Sprünge ein.'],
+    ab: ['Weich landen', 'Einatmen', 'Lande weich auf den Fußballen.'],
     hoch: ['Kleiner Sprung', 'Ausatmen', 'Dreh das Seil aus den Handgelenken und spring nur ein paar Zentimeter hoch.'],
   },
   ausfuehrung: [

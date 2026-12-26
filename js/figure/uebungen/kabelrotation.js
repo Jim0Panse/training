@@ -12,7 +12,7 @@ export default uebung(kabeldrehung(), {
     'Nimm den Griff mit beiden Händen und streck die Arme vor der Brust.',
     'Atme aus und dreh den Oberkörper vom Turm weg.',
     'Atme ein und dreh dich langsam zurück.',
-    'Mach danach die andere Seite.',
+    'Beginne mit der schwächeren Seite und mach auf der anderen gleich viele Wiederholungen.',
   ],
   achten: [
     'Die Kraft kommt aus dem Rumpf, die Arme halten nur.',

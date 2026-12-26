@@ -17,6 +17,7 @@ export default uebung(aufstehen(), {
     'Drück dich erst auf den Ellbogen, dann auf die Hand.',
     'Heb die Hüfte und zieh das andere Bein nach hinten in den Kniestand.',
     'Steh auf und geh dann denselben Weg zurück.',
+    'Beginne mit der schwächeren Seite und mach auf der anderen gleich viele Wiederholungen.',
   ],
   achten: [
     'Schau zur Kettlebell, bis du im Kniestand bist.',

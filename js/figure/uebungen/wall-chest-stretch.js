@@ -5,13 +5,13 @@ export default uebung(wandBrust(), {
   haupt: ['brust'], neben: ['schulter_vorne', 'bizeps'], geraet: 'Wand',
   phasen: {
     hoch: ['In die Dehnung', 'Ausatmen', 'Dreh den Körper von der Wand weg, bis es vorn in der Brust zieht.'],
-    halten: ['Halten', 'Weiteratmen', 'Atme ruhig weiter. Der Unterarm bleibt an der Wand.'],
+    halten: ['Halten', 'Weiteratmen', 'Atme ruhig weiter. Der ganze Arm bleibt an der Wand.'],
     ab: ['Lösen', 'Einatmen', 'Dreh dich langsam wieder zur Wand zurück.'],
   },
   ausfuehrung: [
-    'Stell dich seitlich neben eine Wand und leg den Unterarm an.',
-    'Der Ellbogen ist auf Schulterhöhe, der Unterarm zeigt nach oben.',
-    'Dreh den Körper langsam von der Wand weg.',
+    'Stell dich dicht an eine Wand, das Gesicht zeigt zu ihr.',
+    'Leg einen Arm gestreckt auf Schulterhöhe an die Wand, die Handfläche liegt an.',
+    'Dreh den Körper langsam von der Wand weg und öffne die Brust.',
     'Halt die Dehnung 20 bis 30 Sekunden.',
     'Mach danach die andere Seite.',
   ],

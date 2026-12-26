@@ -12,7 +12,7 @@ export default uebung(pallof(), {
     'Nimm den Griff mit beiden Händen vor die Brust und geh einen Schritt vom Turm weg.',
     'Atme aus und streck die Arme gerade nach vorn.',
     'Halt kurz, atme ein und hol den Griff zurück.',
-    'Mach danach die andere Seite.',
+    'Beginne mit der schwächeren Seite und mach auf der anderen gleich viele Wiederholungen.',
   ],
   achten: [
     'Hüfte und Schultern zeigen die ganze Zeit nach vorn.',

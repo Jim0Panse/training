@@ -12,7 +12,8 @@ export default uebung(einbeinWeit(1), {
     'Stell dich auf ein Bein.',
     'Beug Hüfte und Knie und hol mit den Armen Schwung.',
     'Spring nach vorn und lande auf demselben Bein.',
-    'Halt die Landung kurz und wechsle dann das Bein.',
+    'Halt die Landung kurz.',
+    'Beginne mit der schwächeren Seite und mach auf der anderen gleich viele Wiederholungen.',
   ],
   achten: [
     'Das Knie bleibt bei der Landung über dem Fuß.',

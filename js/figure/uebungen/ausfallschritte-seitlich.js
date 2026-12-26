@@ -12,7 +12,7 @@ export default uebung(seitlich(), {
     'Atme ein und mach einen weiten Schritt zur Seite.',
     'Beug dieses Bein und schieb die Hüfte nach hinten, das andere bleibt gestreckt.',
     'Atme aus und drück dich zurück in den Stand.',
-    'Mach alle Wiederholungen auf einer Seite, dann wechselst du.',
+    'Beginne mit der schwächeren Seite und mach auf der anderen gleich viele Wiederholungen.',
   ],
   achten: [
     'Beide Füße bleiben ganz am Boden.',

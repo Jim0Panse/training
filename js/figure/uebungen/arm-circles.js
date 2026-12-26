@@ -17,6 +17,5 @@ export default uebung(armkreisen(), {
     'Fang klein an und mach die Kreise nach und nach größer.',
     'Der Rumpf bleibt ruhig.',
     'Zieh die Schultern nicht zu den Ohren.',
-    'Kreis gleichmäßig und ohne Schwung.',
   ],
 });

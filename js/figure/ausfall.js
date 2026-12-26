@@ -17,13 +17,13 @@ const KAMERA = { az: 26, el: 9, ziel: [0, 0.86, 0], breite: 2.1, hoehe: 2.05 };
 
 /** Rechter Fuss hinten auf der Bank: der Spann liegt auf, die Sohle zeigt nach oben. h: Hoehe der Huefte. Oben stuetzt er sich mehr auf die Zehen, sonst waere der Fuss ueberstreckt */
 export function aufBank(h, ZB) {
-  const s = clamp((h - 0.5) / 0.36, 0, 1.5), g = 21 * s * Math.PI / 180;
-  return { knoechel: [0.1, BANK + 0.05 + 0.058 * s, ZB], vorn: [0.05, -1, 0.6], sohle: [0, -Math.cos(g), Math.sin(g)], spitze: [0, -Math.sin(g), -Math.cos(g)] };
+  const s = clamp((h - 0.5) / 0.36, 0, 1.5), g = (13 + 14 * s) * Math.PI / 180;
+  return { knoechel: [0.1, BANK + 0.038 + 0.03 * s, ZB], vorn: [0.05, -1, 0.6], sohle: [0, -Math.cos(g), Math.sin(g)], spitze: [0, -Math.sin(g), -Math.cos(g)] };
 }
 export function bulgarisch() {
   const ZB = -0.62, H = (k) => [0, mix(0.86, 0.5, k), mix(-0.04, -0.09, k)], w = (k) => mix(84, 74, k);
   const pose = (k) => figur({ huefte: H(k), rumpf: w(k), kopf: mix(-4, -10, k), bein: vorn(0.24), beinRe: aufBank(H(k)[1], ZB), arm: haengend(H(k), w(k)), einseitig: true });
-  return mitHanteln({ ...O, pose, KAMERA: { ...KAMERA, ziel: [0, 0.82, -0.12], breite: 2.2 } }, { dazu: (m) => querbank(m, ZB - 0.1) });
+  return mitHanteln({ ...O, pose, KAMERA: { ...KAMERA, ziel: [0, 0.82, -0.12], breite: 2.2 } }, { dazu: (m) => querbank(m, ZB - 0.15) });
 }
 /** Rueckwaerts: der linke Fuss bleibt stehen, der rechte geht nach hinten und kommt wieder */
 export function rueckwaerts() {
@@ -51,12 +51,12 @@ const RUNDE = 6.4; // zwei Schritte
 /** Gehen: k zaehlt die Schritte (0 = links vorn unten, 1 = rechts vorn unten). Die Figur bleibt auf der Buehne, der Boden laeuft unter ihr durch */
 export function gehend() {
   const bein = (u, steht) => {
-    if (steht) { const h = smooth(0.42, 1, u); return fuss(0.1, 0, mix(0.36, -0.43, u) + J.zehen[2], 68 * h); } // vorn aufgesetzt, bleibt am Boden
-    const s = smooth(0.08, 0.92, u), l = Math.sin(Math.PI * s); const g = 68 * (1 - smooth(0.1, 0.8, s)) - 6 * l; return fuss(0.1, 0.11 * l, mix(-0.43, 0.36, s) + J.zehen[2], g, g * smooth(0, 0.35, l));
+    if (steht) { const h = smooth(0.42, 1, u); return fuss(0.1, 0, mix(0.42, -0.5, u) + J.zehen[2], 70 * h); } // vorn aufgesetzt, bleibt am Boden
+    const s = smooth(0.08, 0.92, u), l = Math.sin(Math.PI * s); const g = 70 * (1 - smooth(0.1, 0.8, s)) - 6 * l; return fuss(0.1, 0.11 * l, mix(-0.5, 0.42, s) + J.zehen[2], g, g * smooth(0, 0.35, l));
   };
   const pose = (k) => {
     if (k < 0) { const H = [0, STEH, 0]; return figur({ huefte: H, rumpf: 88, bein: vorn(0), arm: haengend(H, 88) }); }
-    const n = Math.floor(k) % 2, u = k - Math.floor(k), hoch = Math.sin(Math.PI * u) ** 0.9, H = [0, mix(0.505, 0.885, hoch), mix(-0.01, 0.0, hoch)], w = mix(80, 87, hoch);
+    const n = Math.floor(k) % 2, u = k - Math.floor(k), hoch = Math.sin(Math.PI * u) ** 0.9, H = [0, mix(0.475, 0.875, hoch), mix(-0.02, 0.0, hoch)], w = mix(80, 87, hoch);
     const b = [bein(u, true), bein(u, false)].map((f) => ({ knoechel: f.knoechel, vorn: [0.08, -0.15, 1], fuss: f.fuss, zehen: f.zehen })), arm = haengend(H, w);
     return figur({ huefte: H, rumpf: w, kopf: -4, bein: b[n], beinRe: b[1 - n], arm, einseitig: false });
   };

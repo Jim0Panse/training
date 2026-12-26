@@ -12,6 +12,7 @@ export default uebung(rueckwaerts(), {
     'Atme ein und mach einen großen Schritt nach hinten.',
     'Senk dich ab, bis beide Knie etwa im rechten Winkel sind.',
     'Atme aus und drück dich über den vorderen Fuß zurück in den Stand.',
+    'Beginne mit der schwächeren Seite und mach auf der anderen gleich viele Wiederholungen.',
   ],
   achten: [
     'Das Gewicht bleibt auf dem vorderen Bein.',

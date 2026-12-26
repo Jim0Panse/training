@@ -7,22 +7,22 @@ import { bank, querbank, BANK, SZ } from './geraete.js';
 import { Mesh } from './formen.js';
 import { mitHanteln, mitSZ, stand } from './frei.js';
 import { kabelturm, amTurm, einhand, zugtau } from './kabelturm.js';
-import { anHuefte } from './schulter.js';
+import { locker } from './schulter.js';
 import { beuge, griffachse } from './arme.js';
 
 const O = { REST: 0.5, ablauf: ziehen, PLATZ: 0 };
 
 export function pressdownEinarmig() {
-  const T = kabelturm({ ort: [0.2, 0.66], zu: [0, -1], hoehe: 1.98 }), H = [0, 0.895, -0.08], w = 82, S = amRumpf(H, w, RUMPF), u = (k) => mix(24, -84, k);
-  const pose = (k) => { const g = beuge(S, mix(-86, -92, k), u(k), J.schulter[0] + 0.01); return figur({ huefte: H, rumpf: w, kopf: -4, bein: stand(-0.06, 0.13), arm: { griff: g.griff, achse: [-1, 0, 0], pol: g.pol }, armRe: anHuefte(H) }); };
+  const T = kabelturm({ ort: [0.2, 0.66], zu: [0, -1], hoehe: 1.98 }), H = [0, 0.893, -0.12], w = 77, S = amRumpf(H, w, RUMPF), u = (k) => mix(26, -76, k);
+  const pose = (k) => { const g = beuge(S, mix(-86, -92, k), u(k), J.schulter[0] + 0.01); return figur({ huefte: H, rumpf: w, kopf: -4, bein: stand(-0.09, 0.13), arm: { griff: g.griff, achse: [-1, 0, 0], pol: g.pol }, armRe: locker(S) }); };
   return { ...O, pose, ...amTurm(T, einhand(pose, T.quelle)), KAMERA: { az: -24, el: 7, ziel: [0.05, 1.06, 0.2], breite: 2.4, hoehe: 2.35, schwenk: 10 } };
 }
 /** Ueber Kopf am Kabel: mit dem Ruecken zum Turm, die Oberarme bleiben neben dem Kopf */
 export function ueberKopfKabel() {
-  const T = kabelturm({ ort: [0, -1.12], zu: [0, 1], hoehe: 1.62 }), H = [0, 0.875, 0.0], w = 70, S = amRumpf(H, w, RUMPF), xe = () => J.schulter[0] - 0.035;
+  const T = kabelturm({ ort: [0, -1.12], zu: [0, 1], hoehe: 1.62 }), H = [0, 0.87, -0.04], w = 60, S = amRumpf(H, w, RUMPF), xe = () => J.schulter[0] - 0.035;
   const pose = (k) => {
-    const u = mix(207, 66, k), g = beuge(S, mix(72, 66, k), u, mix(0.085, 0.12, k), xe());
-    return figur({ huefte: H, rumpf: w, kopf: 2, bein: { knoechel: [0.12, 0.148, -0.32], vorn: [0.05, 0, 1], sohle: [0, 0.82, 0.57], spitze: [0.1, -0.57, 0.82] }, beinRe: { knoechel: [0.12, 0.075, 0.24], vorn: [0.1, 0, 1] }, arm: { griff: g.griff, achse: griffachse(6, u), pol: g.pol }, einseitig: false });
+    const u = mix(182, 32, k), g = beuge(S, mix(52, 36, k), u, mix(0.085, 0.12, k), xe()); // die Haende gehen nach vorn, vom Turm weg
+    return figur({ huefte: H, rumpf: w, kopf: 2, bein: { knoechel: [0.12, 0.148, -0.32], vorn: [0.05, 0, 1], sohle: [0, 0.82, 0.57], spitze: [0.1, -0.57, 0.82] }, beinRe: { knoechel: [0.12, 0.075, 0.24], vorn: [0.1, 0, 1] }, arm: { griff: g.griff, achse: griffachse(6, u), pol: add(g.pol, [0.04, -0.015, 0]) }, einseitig: false });
   };
   return { ...O, pose, ...amTurm(T, zugtau(pose, T.quelle, -1, 0.2)), KAMERA: { az: 24, el: 7, ziel: [0, 1.06, -0.3], breite: 2.5, hoehe: 2.4, schwenk: 10 } };
 }

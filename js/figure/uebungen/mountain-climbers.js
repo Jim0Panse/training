@@ -4,7 +4,7 @@ import { bergsteiger } from '../stuetz.js';
 export default uebung(bergsteiger(), {
   haupt: ['bauch_oben', 'bauch_unten'], neben: ['quadrizeps', 'schulter_vorne', 'seitl_bauch'], geraet: 'Ohne Gerät, auf der Matte',
   phasen: {
-    ab: ['Knie zur Brust', 'Einatmen', 'Zieh ein Knie zur Brust. Atme über mehrere Wechsel ein.'],
+    ab: ['Knie zur Brust', 'Einatmen', 'Zieh ein Knie zur Brust.'],
     hoch: ['Bein wechseln', 'Ausatmen', 'Streck das Bein zurück und zieh gleichzeitig das andere Knie nach vorn.'],
   },
   ausfuehrung: [

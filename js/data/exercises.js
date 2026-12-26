@@ -135,7 +135,6 @@ const SEED_6 = [
   withAka('Dumbbell Front Raise', ex('frontheben-kh', 'Frontheben (Kurzhantel)', ['schulter_vorne'], ['schulter_seite'], 'kurzhantel')),
   withAka('Cable Front Raise', ex('frontheben-kabel', 'Frontheben am Kabelzug', ['schulter_vorne'], ['schulter_seite'], 'kabel')),
   withAka('Bent-Over Reverse Fly', ex('seitheben-vorgebeugt', 'Vorgebeugtes Seitheben', ['schulter_hinten'], ['trapez'], 'kurzhantel')),
-  withAka('Upright Row', ex('rudern-aufrecht', 'Aufrechtes Rudern', ['schulter_seite', 'trapez'], ['bizeps'], 'langhantel')),
   withAka('Cable External Rotation', { ...ex('aussenrotation-kabel', 'Außenrotation am Kabelzug', ['schulter_hinten'], [], 'kabel'), note: CUFF_NOTE('hinteren') }),
   withAka('Cable Internal Rotation', { ...ex('innenrotation-kabel', 'Innenrotation am Kabelzug', ['schulter_vorne'], ['brust'], 'kabel'), note: CUFF_NOTE('vorderen') }),
   withAka('Barbell Curl, Bizepscurl', ex('langhantel-curls', 'Langhantel-Curls', ['bizeps'], ['unterarme'], 'langhantel')),
@@ -200,7 +199,6 @@ const SEED_7 = [
   withAka('Glute Bridge', ex('beckenheben', 'Beckenheben', ['gesaess'], ['beinbeuger'], 'koerpergewicht', 'wdh')),
   withAka('Single-Leg Glute Bridge', ex('beckenheben-einbeinig', 'Einbeiniges Beckenheben', ['gesaess'], ['beinbeuger'], 'koerpergewicht', 'wdh')),
   withAka('Cable Glute Kickback', ex('kickback-kabel', 'Kickback am Kabelzug (Gesäß)', ['gesaess'], ['beinbeuger'], 'kabel')),
-  withAka('Cable Pull-Through', ex('pull-through', 'Kabelzug durch die Beine', ['gesaess'], ['beinbeuger', 'unterer_ruecken'], 'kabel')),
   withAka('Copenhagen Plank', ex('copenhagen-plank', 'Copenhagen-Plank', ['adduktoren'], ['seitl_bauch'], 'koerpergewicht', 'zeit')),
   // Unterschenkel
   withAka('Leg Press Calf Raise', ex('wadenheben-presse', 'Wadenheben an der Beinpresse', ['waden'], [], 'maschine')),
@@ -234,8 +232,6 @@ const SEED_7 = [
     'Dehnt die Rückseite des Nackens. Lass den Kopf nur durch sein Gewicht sinken und zieh nicht daran.'),
   stretch('kopf-drehen', 'Kopf drehen', 'Neck Rotation', ['trapez'], [], 'wdh',
     'Hält die Halswirbelsäule beim Drehen beweglich. Dreh langsam und nur so weit, wie es angenehm ist.'),
-  stretch('kinn-zurueckziehen', 'Kinn zurückziehen', 'Chin Tuck', ['trapez'], [], 'wdh',
-    'Aktiviert die tiefen Muskeln vorne am Hals und streckt den Nacken. Ein Ausgleich, wenn der Kopf oft nach vorne geschoben ist.'),
   stretch('brustdehnung-tuerrahmen', 'Brustdehnung im Türrahmen', 'Doorway Chest Stretch', ['brust'], ['schulter_vorne', 'bizeps'], 'zeit',
     'Dehnt beide Brustseiten gleichzeitig und dazu die vordere Schulter.'),
   stretch('schulterdehnung-quer', 'Schulterdehnung vor dem Körper', 'Cross-Body Shoulder Stretch', ['schulter_hinten'], ['trapez'], 'zeit',
@@ -313,8 +309,6 @@ const SEED_8 = [
     'Führt das Hüftgelenk langsam und mit Spannung durch seinen ganzen Bewegungsumfang.'),
   stretch('hueftkreisen-vierfuessler', 'Hüftkreisen im Vierfüßlerstand', 'Fire Hydrant Circles', ['gesaess'], ['quadrizeps', 'adduktoren'], 'wdh',
     'Bewegt die Hüfte im Kreis und aktiviert das Gesäß, vor allem seinen seitlichen Teil.'),
-  stretch('beinpendel-seitlich', 'Beinpendel seitlich', 'Lateral Leg Swing', ['adduktoren'], ['gesaess'], 'wdh',
-    'Dehnt die Innenseite der Oberschenkel in der Bewegung und bereitet auf seitliche Schritte vor.'),
   // Innenseite und Rueckseite der Beine
   stretch('cossack-squat', 'Kosaken-Kniebeuge', 'Seitliche tiefe Kniebeuge', ['adduktoren', 'quadrizeps'], ['gesaess', 'beinbeuger'], 'wdh',
     'Dehnt die Innenseite des gestreckten Beins, während das andere arbeitet. Gut für seitliche Ausfallschritte.'),
@@ -337,8 +331,6 @@ const SEED_8 = [
   stretch('oberschenkel-aussen', 'Dehnung der Oberschenkelaußenseite', 'Standing IT Band Stretch', ['gesaess'], ['seitl_bauch'], 'zeit',
     'Dehnt den seitlichen Teil des Gesäßes und den Muskel, der in die Sehnenplatte an der Außenseite übergeht. Die Sehnenplatte selbst gibt kaum nach.'),
   // Unterschenkel und Ganzkoerper
-  stretch('wadendehnung-gebeugt', 'Wadendehnung mit gebeugtem Knie', 'Bent-Knee Calf Stretch, Soleus', ['waden'], [], 'zeit',
-    'Dehnt den tiefen Wadenmuskel (Schollenmuskel), den die Dehnung mit gestrecktem Bein kaum erreicht.'),
   stretch('knie-zur-wand', 'Knie zur Wand', 'Knee-to-Wall Ankle Mobilization', ['waden'], [], 'wdh',
     'Verbessert die Beugung im Sprunggelenk. Das hilft bei tiefen Kniebeugen und Landungen.'),
   stretch('herabschauender-hund', 'Herabschauender Hund', 'Downward Dog', ['beinbeuger', 'waden'], ['latissimus', 'schulter_vorne'], 'zeit',
@@ -376,7 +368,6 @@ const SEED_8 = [
   ballThrow('medball-ueberkopfwurf', 'Medizinball-Überkopfwurf', 'Medicine Ball Overhead Throw', ['latissimus', 'bauch_oben'], ['trizeps', 'bauch_unten']),
   ballThrow('medball-slam', 'Medizinball-Slams', 'Medicine Ball Slam, Medizinball auf den Boden schmettern', ['latissimus', 'bauch_oben'], ['trizeps', 'bauch_unten', 'gesaess']),
   ballThrow('medball-rotationswurf', 'Medizinball-Rotationswurf', 'Medicine Ball Rotational Throw', ['seitl_bauch'], ['gesaess', 'schulter_vorne', 'brust']),
-  ballThrow('medball-rueckwaertswurf', 'Medizinball-Rückwärtswurf über Kopf', 'Backward Overhead Medicine Ball Throw', ['gesaess', 'quadrizeps'], ['beinbeuger', 'unterer_ruecken', 'schulter_vorne']),
 
   // Laufen und Gehen
   cardio('laufband', 'Laufen (Laufband)', 'Treadmill Run, Joggen', ['quadrizeps', 'waden'], ['gesaess', 'beinbeuger'], 'maschine'),
@@ -384,7 +375,6 @@ const SEED_8 = [
   cardio('laufband-intervalle', 'Intervalllauf (Laufband)', 'Treadmill Intervals', ['quadrizeps', 'waden'], ['gesaess', 'beinbeuger'], 'maschine'),
   cardio('laufen', 'Laufen (draußen)', 'Outdoor Run, Joggen', ['quadrizeps', 'waden'], ['gesaess', 'beinbeuger']),
   cardio('gehen', 'Gehen', 'Walking, Spazieren', ['waden'], ['quadrizeps', 'gesaess', 'beinbeuger']),
-  cardio('wandern', 'Wandern', 'Hiking', ['quadrizeps', 'gesaess'], ['waden', 'beinbeuger']),
   cardio('sprintintervalle', 'Sprintintervalle', 'Sprint Intervals', ['beinbeuger', 'gesaess'], ['quadrizeps', 'waden']),
   cardio('bergsprints', 'Bergsprints', 'Hill Sprints', ['gesaess', 'waden'], ['beinbeuger', 'quadrizeps']),
   // Rad und Geraete
@@ -536,6 +526,19 @@ export const EXERCISES = [
   stretch('figure-four-stretch', 'Gesäßdehnung im Liegen', 'Gesäß dehnen', ['gesaess'], [], 'zeit',
     'Dehnt das Gesäß und die tiefen Hüftmuskeln (Außenrotatoren) und macht die Hüfte beweglicher.'),
 ];
+
+/**
+ * Gestrichene Uebungen: Seed-Version -> [ID, Name, mitgelieferte Notiz]. Aus bestehenden Installationen verschwinden sie nur, wenn der Nutzer sie nie benutzt oder veraendert hat.
+ */
+export const REMOVED = { 10: [
+  ['rudern-aufrecht', 'Aufrechtes Rudern'],
+  ['beinpendel-seitlich', 'Beinpendel seitlich', 'Dehnt die Innenseite der Oberschenkel in der Bewegung und bereitet auf seitliche Schritte vor.'],
+  ['pull-through', 'Kabelzug durch die Beine'],
+  ['kinn-zurueckziehen', 'Kinn zurückziehen', 'Aktiviert die tiefen Muskeln vorne am Hals und streckt den Nacken. Ein Ausgleich, wenn der Kopf oft nach vorne geschoben ist.'],
+  ['medball-rueckwaertswurf', 'Medizinball-Rückwärtswurf über Kopf'],
+  ['wadendehnung-gebeugt', 'Wadendehnung mit gebeugtem Knie', 'Dehnt den tiefen Wadenmuskel (Schollenmuskel), den die Dehnung mit gestrecktem Bein kaum erreicht.'],
+  ['wandern', 'Wandern'],
+] };
 
 /**
  * Umbenennungen fuer bestehende Installationen: Seed-Version -> [ID, alter Name]. Der neue Name ist der aus der Liste oben.

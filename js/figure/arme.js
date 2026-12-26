@@ -3,14 +3,14 @@ import { add, sub, mix, mul, dirDeg, smooth } from './mathe.js';
 import { Mesh } from './formen.js';
 import { J } from './koerper.js';
 import { blockturm, dreh, schiebe, KOPF } from './maschine.js';
-import { figur, amRumpf, RUMPF, lage, X, Y, Z } from './haltung.js';
+import { figur, amRumpf, aufSchenkel, RUMPF, lage, X, Y, Z } from './haltung.js';
 import { ziehen, halten } from './uebung.js';
 import { bank, SZ, kurzstange, klimmzugstange, scheibenpaar, STANGE } from './geraete.js';
 import { mitHanteln, mitStange, mitSZ, stand, STEH } from './frei.js';
 import { kabelturm, amTurm, einhand, zugtau, zugstange } from './kabelturm.js';
 import { sitzpolster, quer } from './rudersitz.js';
 import { baeuchlings } from './rudern.js';
-import { anHuefte } from './schulter.js';
+import { locker } from './schulter.js';
 
 const O = { REST: 0.5, ablauf: ziehen, PLATZ: 0 };
 const OA = 0.285, UA = 0.303; // Oberarm, Unterarm bis zur Faust
@@ -41,10 +41,11 @@ export function curlStange(art) {
 }
 /** Kurzhanteln im Stehen. art: curl (die Hand dreht sich nach oben), hammer, zottman (hoch im Untergriff, runter im Obergriff) */
 export function curlKH(art = 'curl') {
-  const zott = art === 'zottman', start = art === 'curl' ? 12 : 90;
+  const zott = art === 'zottman', start = zott ? 4 : 12;
   const pose = (k) => {
-    const p = k > 1 ? 2 - k : k, u = mix(-80, 54, p), b = beuge(S(), oben(p), u, J.schulter[0] + mix(0.045, 0.02, p));
-    const w = art === 'hammer' ? 0 : zott ? (k > 1 ? mix(90, -80, smooth(1, 1.3, k) * (1 - smooth(1.78, 2, k))) : 90) : mix(start, 90, smooth(0.05, 0.6, p));
+    const p = k > 1 ? 2 - k : k, u = mix(-80, 54, p), b = beuge(S(), oben(p), u, J.schulter[0] + mix(zott ? 0.065 : 0.045, 0.02, p));
+    // Zottman: neutral am Koerper vorbei, auf dem Weg nach oben eindrehen, oben in Ruhe umdrehen, unten wieder neutral
+    const w = art === 'hammer' ? 0 : k > 1 ? mix(mix(90, -72, smooth(1, 1.42, k)), start, smooth(1.68, 2, k)) : mix(start, 90, smooth(0.05, 0.6, p));
     return figur({ ...STAND, arm: { griff: b.griff, achse: griffachse(w, u), pol: b.pol } });
   };
   const ablauf = zott ? (t) => { const s = ziehen(t); return { ...s, k: s.phase === 'ab' ? 2 - s.k : s.k }; } : ziehen;
@@ -54,7 +55,7 @@ export function curlKH(art = 'curl') {
 // ---------- Curls auf der Bank ----------
 export function curlSchraegbank() {
   const H = [0, 0.505, 0], w = 124, S = amRumpf(H, w, RUMPF);
-  const pose = (k) => { const u = mix(-84, 46, k), b = beuge(S, mix(-93, -86, k), u, J.schulter[0] + 0.045, J.schulter[0] + 0.035); return figur({ huefte: H, rumpf: w, kopf: 8, bein: { knoechel: [0.2, 0.075, 0.42], vorn: [0.25, 1, 0.5] }, arm: { griff: b.griff, achse: griffachse(mix(55, 90, k), u), pol: b.pol } }); };
+  const pose = (k) => { const u = mix(-84, 46, k), b = beuge(S, mix(-95, -86, k), u, J.schulter[0] + mix(0.13, 0.07, smooth(0.55, 1, k)), J.schulter[0] + 0.06); return figur({ huefte: H, rumpf: w, kopf: 8, bein: { knoechel: [0.13, 0.075, 0.44], vorn: [0.02, 1, 0.5] }, arm: { griff: b.griff, achse: griffachse(mix(4, 90, smooth(0.4, 0.85, k)), u), pol: b.pol } }); }; // neutral an den Oberschenkeln vorbei
   return mitHanteln({ ...O, pose, KAMERA: { az: 42, el: 11, ziel: [0, 0.68, -0.04], breite: 2.0, hoehe: 1.75 } }, { dazu: (m) => bank(m, { huefte: H, lehne: w, sitz: 4 }) });
 }
 const VORNSITZ = [0, 0.565, 0], sitzbank = (m) => m.versetzt(lage(X, Y, Z, [0, 0, -0.2]), () => bank(m, { huefte: VORNSITZ }));
@@ -62,7 +63,8 @@ export function curlKonzentration() {
   const w = 38, S = amRumpf(VORNSITZ, w, RUMPF);
   const pose = (k) => {
     const u = mix(-68, 40, k), xe = J.schulter[0] - 0.03, b = beuge(S, -91, u, xe + mix(-0.04, 0, k), xe);
-    return figur({ huefte: VORNSITZ, rumpf: w, kopf: 12, bein: { knoechel: [0.36, 0.075, 0.4], vorn: [0.8, 1, 0.5] }, arm: { griff: b.griff, achse: griffachse(90, u), pol: b.pol }, armRe: { ort: [0.29, 0.612, 0.27], oben: [0.15, 1, 0.05], finger: [0.35, -0.1, 1], pol: [1, 0.35, -0.45] } });
+    const o = { huefte: VORNSITZ, rumpf: w, kopf: 12, bein: { knoechel: [0.36, 0.075, 0.4], vorn: [0.8, 1, 0.5] }, arm: { griff: b.griff, achse: griffachse(90, u), pol: b.pol } };
+    return figur({ ...o, armRe: aufSchenkel(figur(o), { t: 0.17, quer: 0.05, pol: [1, 0.35, -0.45] }) });
   };
   return mitHanteln({ ...O, pose, KAMERA: { az: 72, el: 12, ziel: [0, 0.56, 0.14], breite: 1.75, hoehe: 1.5 } }, { nur: 'links', dazu: sitzbank });
 }
@@ -116,25 +118,25 @@ export function scottMaschine(trizeps = false) {
 const KABEL = { az: 28, el: 7, ziel: [0, 1.03, 0.4], breite: 2.4, hoehe: 2.35, schwenk: 10 };
 /** art: stange oder seil, der Turm steht vorn, die Rolle unten */
 export function curlKabel(art) {
-  const seil = art === 'seil', T = kabelturm({ ort: [0, 0.98], zu: [0, -1], hoehe: 0.3 }), u = (k) => mix(-62, 52, k);
+  const seil = art === 'seil', T = kabelturm({ ort: [0, 0.8], zu: [0, -1], hoehe: 0.3 }), u = (k) => mix(-62, 52, k);
   const g = (k) => beuge(S(), oben(k), u(k), seil ? 0.1 : 0.18);
   const pose = (k) => figur({ ...STAND, arm: { griff: g(k).griff, achse: seil ? griffachse(4, u(k)) : X, pol: g(k).pol, fest: !seil } });
-  return { ...O, pose, ...amTurm(T, seil ? zugtau(pose, T.quelle, 1, 0.24) : zugstange(kurzstange, (k) => [0, ...g(k).griff.slice(1)], T.quelle)), KAMERA: KABEL };
+  return { ...O, pose, ...amTurm(T, seil ? zugtau(pose, T.quelle, 1, 0.24) : zugstange(kurzstange, (k) => [0, ...g(k).griff.slice(1)], T.quelle)), KAMERA: { ...KABEL, ziel: [0, 1.03, 0.3] } };
 }
 /** Bayesian Curl: mit dem Ruecken zum Turm, der Arm beginnt hinter dem Koerper */
 export function curlBayesian() {
   const H = [0, 0.895, 0.02], w = 83, S = amRumpf(H, w, RUMPF), T = kabelturm({ ort: [0.56, -1.12], zu: [0, 1], hoehe: 0.62 });
   const pose = (k) => {
     const u = mix(-108, 46, k), b = beuge(S, mix(-118, -101, k), u, J.schulter[0] + mix(0.04, 0.065, k));
-    return figur({ huefte: H, rumpf: w, kopf: -4, bein: { knoechel: [0.12, 0.148, -0.26], vorn: [0.05, 0, 1], sohle: [0, 0.82, 0.57], spitze: [0.1, -0.57, 0.82] }, beinRe: { knoechel: [0.13, 0.075, 0.2], vorn: [0.1, 0, 1] }, arm: { griff: b.griff, achse: griffachse(90, u), pol: b.pol }, armRe: anHuefte(H) });
+    return figur({ huefte: H, rumpf: w, kopf: -4, bein: { knoechel: [0.12, 0.148, -0.26], vorn: [0.05, 0, 1], sohle: [0, 0.82, 0.57], spitze: [0.1, -0.57, 0.82] }, beinRe: { knoechel: [0.13, 0.075, 0.2], vorn: [0.1, 0, 1] }, arm: { griff: b.griff, achse: griffachse(90, u), pol: b.pol }, armRe: locker(S) });
   };
   return { ...O, pose, ...amTurm(T, einhand(pose, T.quelle)), KAMERA: { az: 18, el: 8, ziel: [0.12, 1.03, -0.36], breite: 2.4, hoehe: 2.35, schwenk: 10 } };
 }
 /** Trizepsdruecken: die Ellbogen bleiben am Koerper, die Haende gehen nach unten. art: stange oder seil */
 export function pressdown(art) {
-  const seil = art === 'seil', T = kabelturm({ ort: [0, 0.66], zu: [0, -1], hoehe: 1.98 }), H = [0, 0.895, -0.08], w = 82, S = amRumpf(H, w, RUMPF), u = (k) => mix(24, -84, k);
+  const seil = art === 'seil', T = kabelturm({ ort: [0, 0.66], zu: [0, -1], hoehe: 1.98 }), H = [0, 0.893, -0.12], w = 77, S = amRumpf(H, w, RUMPF), u = (k) => mix(26, -76, k); // leicht vorgelehnt, so haben die Haende vor den Oberschenkeln Platz
   const g = (k) => beuge(S, mix(-86, -92, k), u(k), seil ? mix(0.075, 0.2, smooth(0.35, 1, k)) : 0.17);
-  const pose = (k) => figur({ huefte: H, rumpf: w, kopf: -4, bein: stand(-0.06, 0.13), arm: { griff: g(k).griff, achse: seil ? griffachse(-10 * k, u(k)) : [-1, 0, 0], pol: g(k).pol, fest: !seil } });
+  const pose = (k) => figur({ huefte: H, rumpf: w, kopf: -4, bein: stand(-0.09, 0.13), arm: { griff: g(k).griff, achse: seil ? griffachse(-10 * k, u(k)) : [-1, 0, 0], pol: g(k).pol, fest: !seil } });
   return { ...O, pose, ...amTurm(T, seil ? zugtau(pose, T.quelle, -1, 0.27) : zugstange(kurzstange, (k) => [0, ...g(k).griff.slice(1)], T.quelle)), KAMERA: { ...KABEL, az: -20, ziel: [0, 1.06, 0.2] } };
 }
 
@@ -148,7 +150,7 @@ export function handgelenk(untergriff) {
   return mitHanteln({ ...O, pose, KAMERA: { az: 40, el: 14, ziel: [0, 0.56, 0.18], breite: 1.7, hoehe: 1.45 } }, { dazu: sitzbank });
 }
 export function aushaengen() {
-  const pose = (k) => figur({ huefte: [0, mix(1.166, 1.178, k), 0.01], rumpf: 90, kopf: -2, bein: { winkel: [-88, -95, 30], x: 0.02 }, arm: { griff: [0.3, STANGE, 0], achse: [-1, 0, 0], pol: [0.8, -1, -0.15], fest: true } });
+  const pose = (k) => figur({ huefte: [0, mix(1.118, 1.128, k), 0.01], rumpf: 90, kopf: -2, bein: { winkel: [-88, -92, 34], x: 0.02 }, arm: { griff: [0.3, STANGE, 0], achse: [-1, 0, 0], pol: [0.8, -1, -0.15], fest: true } });
   return { pose, REST: 0.5, ablauf: halten, PLATZ: 0, bewegt: () => [], geraet: () => { const m = new Mesh(); klimmzugstange(m); return { fest: m.done(), teile: [] }; }, KAMERA: { az: 42, el: 7, ziel: [0, 1.2, 0.02], breite: 2.4, hoehe: 2.75 } };
 }
 export function pinzette() {

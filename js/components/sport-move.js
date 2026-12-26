@@ -159,9 +159,9 @@ export function sportMoveFigure(id) {
       chips.innerHTML = arten.map((i) => `<button type="button" data-phase="${i}" aria-pressed="false">${esc(U.PHASEN[i].titel)}</button>`).join('');
       marks.innerHTML = U.PHASEN.map((p) => (p.ab > 0.01 ? `<u style="left:${(p.ab / U.DAUER) * 100}%"></u>` : '')).join('');
       showInfo();
-      const [{ Buehne }, koerper] = await Promise.all([import('../figure/render.js'), mesh(datei, art)]);
+      const [{ Buehne, ruheVon }, koerper] = await Promise.all([import('../figure/render.js'), mesh(datei, art)]);
       if (s.dead) return;
-      daten = { Buehne, koerper, geraet: U.geraet(), ruhe: U.pose(U.REST), pose: U.pose, bewegt: U.bewegt, wasser: U.WASSER, karte: true, spur: U.SPUR };
+      daten = { Buehne, koerper, geraet: U.geraet(), ruhe: ruheVon(U), pose: U.pose, bewegt: U.bewegt, wasser: U.WASSER, karte: true, spur: U.SPUR };
       open();
       if (reduced) s.t = (U.PHASEN[arten[arten.length >> 1]].ab + ende(arten[arten.length >> 1])) / 2;
       stage.classList.add('ready');

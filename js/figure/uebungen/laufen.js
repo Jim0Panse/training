@@ -4,8 +4,8 @@ import { laufen } from '../laufen.js';
 export default uebung(laufen(), {
   haupt: ['quadrizeps', 'waden'], neben: ['gesaess', 'beinbeuger'], geraet: 'Ohne Gerät',
   phasen: {
-    ab: ['Aufsetzen', 'Einatmen', 'Setz den Fuß weich unter dem Körper auf. Atme ruhig über mehrere Schritte ein.'],
-    hoch: ['Abdrücken', 'Ausatmen', 'Drück dich über den Ballen nach vorn ab und atme über mehrere Schritte aus.'],
+    ab: ['Aufsetzen', 'Einatmen', 'Setz den Fuß weich unter dem Körper auf.'],
+    hoch: ['Abdrücken', 'Ausatmen', 'Drück dich über den Ballen nach vorn ab.'],
   },
   ausfuehrung: [
     'Geh ein paar Minuten zügig, dann lauf locker los.',

@@ -371,7 +371,7 @@ export function laufband(m, steigung = 0) {
 // ---------- Raeder und Ausdauergeraete ----------
 /** Fahrradsattel unter der Huefte h */
 export function sattel(m, h) {
-  const y = h[1] - (art === 'w' ? 0.094 : 0.104), z = h[2];
+  const y = h[1] - (art === 'w' ? 0.1 : 0.112), z = h[2];
   m.box([0, y, z - 0.045], [0.085, 0.028, 0.07], 0.026, [X, Y, Z], 2); m.box([0, y - 0.004, z + 0.07], [0.028, 0.024, 0.11], 0.022, [X, Y, Z], 2);
   m.box([0, y - 0.034, z], [0.035, 0.01, 0.07], 0.006, [X, Y, Z], 0);
 }
@@ -394,7 +394,7 @@ export function bildschirm(m, c, b = 0.12) {
 export const LAUFRAD = 0.335;
 /** Schmaler Sattel fuer das Rennrad unter der Huefte h */
 export function rennsattel(m, h) {
-  const y = h[1] - (art === 'w' ? 0.077 : 0.09), z = h[2], v0 = m.v.length, n = 16;
+  const y = h[1] - (art === 'w' ? 0.086 : 0.106), z = h[2], v0 = m.v.length, n = 16;
   for (let i = 0; i <= n; i++) for (let j = 0; j <= 12; j++) { // von hinten (breit) zur Nase
     const u = i / n, w = j / 12 * 2 * Math.PI, b = 0.068 * (1 - smooth(0.12, 0.62, u)) + 0.019, e = Math.sqrt(Math.max(0, 1 - (2 * u - 1) ** 6)), c = Math.cos(w), s = Math.sin(w), k = 0.0135;
     m.vert([b * e * c, y - 0.004 + 0.008 * (1 - u) ** 3 + k * e * (s > 0 ? s ** 0.6 : -(Math.abs(s) ** 0.6)) - 0.1 * (b * e * c) ** 2 / 0.1, z - 0.105 + 0.265 * u], norm([c / b * 0.03, s, (2 * u - 1) ** 5 * 0.6]), 2);
@@ -410,12 +410,12 @@ export function rennlaufrad() {
   m.cyl([-0.05, 0, 0], [0.05, 0, 0], 0.012, 1); for (const s of SEITEN) m.cyl([0.018 * s, 0, 0], [0.03 * s, 0, 0], 0.024, 0);
   return m;
 }
-/** Sportlicher Fahrradhelm, am Kopf im Stand gemessen: flache Schale, hinten laenger, mit Lueftungsschlitzen von vorn nach hinten und Riemen */
+/** Sportlicher Fahrradhelm, am Kopf im Stand gemessen: flache Schale, hinten kaum laenger als vorn, mit Lueftungsschlitzen von vorn nach hinten und Riemen */
 export function fahrradhelm() {
   const m = new Mesh(), f = art === 'w' ? 0.95 : 1, M = [0, 1.736, -0.014], N = 120, K = 40, grad = 180 / Math.PI;
   const rand = (w) => { const c = Math.cos(w); return c > 0 ? 0.012 + 0.03 * c * c : 0.012 - 0.03 * smooth(0.1, 1, -c); }; // Hoehe der Unterkante ueber M: Stirn, Ohr, Nacken
   const punkt = (w, h) => {
-    const c = Math.cos(w), s = Math.sin(w), lang = c < 0 ? 0.138 : 0.119, b = rand(w), H = 0.106, y = b + (H - b) * Math.sin(h * Math.PI / 2), q = Math.sqrt(Math.max(0, 1 - (Math.max(0, y) / H) ** 2.15)), heck = c < 0 ? 1 - 0.1 * smooth(0, 0.09, y) * c * c : 1;
+    const c = Math.cos(w), s = Math.sin(w), lang = c < 0 ? 0.123 : 0.119, b = rand(w), H = 0.106, y = b + (H - b) * Math.sin(h * Math.PI / 2), q = Math.sqrt(Math.max(0, 1 - (Math.max(0, y) / H) ** 2.15)), heck = c < 0 ? 1 - 0.1 * smooth(0, 0.09, y) * c * c : 1;
     return [0.0975 * s * q, y, lang * c * q * heck];
   };
   const P = [];
@@ -432,7 +432,7 @@ export function fahrradhelm() {
     const d = [Math.sin(a), Math.cos(a) * Math.cos(z), Math.cos(a) * Math.sin(z)], c2 = d[2] * d[2] / (d[0] * d[0] + d[2] * d[2] || 1);
     let u = 0.5, v = 1.3;
     for (let i = 0; i < 22; i++) { const r = (u + v) / 2, k = d[2] < 0 ? 1 - 0.1 * smooth(0, 0.09, d[1] * r * 0.106) * c2 : 1; if ((d[0] * r) ** 2 + (d[2] * r / k) ** 2 + Math.max(0, d[1] * r) ** 2.15 > 1) v = r; else u = r; }
-    return [d[0] * u * 0.0975, d[1] * u * 0.106, d[2] * u * (d[2] < 0 ? 0.138 : 0.119)];
+    return [d[0] * u * 0.0975, d[1] * u * 0.106, d[2] * u * (d[2] < 0 ? 0.123 : 0.119)];
   };
   for (const [m0, hb, von, bis] of schlitze) for (const s of m0 ? SEITEN : [1]) {
     const L = 26, B = 6, F = [], at = (x, y) => schale(s * x / grad, y / grad);

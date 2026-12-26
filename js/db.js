@@ -3,7 +3,7 @@
 // Aenderung sofort in IndexedDB geschrieben. Statistiken werden immer live berechnet.
 
 import { $t } from './lib/i18n.js';
-import { EXERCISES, SEED_ADDED, RENAMED, trackingAllowed } from './data/exercises.js';
+import { EXERCISES, SEED_ADDED, RENAMED, REMOVED, trackingAllowed } from './data/exercises.js';
 import { buildPlan } from './data/plans.js';
 import { upgradeExerciseMuscles } from './data/muscles.js';
 import { DEFAULT_SPORT } from './data/sports.js';
@@ -28,7 +28,8 @@ const DATA_STORES = ['bodyweight', 'exercises', 'templates', 'sessions', 'capsul
 // 7: Uebungen 91-180 daraus (SEED_7)
 // 8: Uebungen 181-300 daraus (SEED_8)
 // 9: deutsche Namen fuer Uebungen, die englisch hiessen (RENAMED); keine Tipps fuer alle, die die App schon kennen
-export const SEED_VERSION = 9;
+// 10: gestrichene Uebungen (REMOVED) verschwinden, wenn sie nie benutzt wurden
+export const SEED_VERSION = 10;
 
 export const DEFAULT_SETTINGS = {
   theme: 'system',
@@ -214,6 +215,8 @@ async function upgradeData() {
  * Auf 3: nur die Stretching-Uebungen ergaenzen; Vorlagen und geloeschte Uebungen bleiben, wie sie sind.
  * Auf 2: fehlende vorgespeicherte Uebungen ergaenzen.
  * Namen aus RENAMED der neueren Versionen anpassen, wenn sie noch unveraendert sind und niemand sonst den neuen traegt.
+ * Uebungen aus REMOVED der neueren Versionen entfernen, wenn sie in keinem Workout, keiner Vorlage und keiner Zeitkapsel stehen
+ * und der Nutzer nichts an ihnen geaendert hat.
  * Vorlagen fasst keine Migration an: Sie gehoeren dem Nutzer.
  */
 async function upgradePlan() {
@@ -231,15 +234,21 @@ async function upgradePlan() {
     const e = exIndex.get(id), to = seedNames.get(id);
     return e && e.name === oldName && !names.has(to.toLowerCase()) ? { ...e, name: to } : null;
   }).filter(Boolean);
+  const used = new Set([...state.sessions, ...state.templates].flatMap((x) => (x.items || []).flatMap((it) => [it.exerciseId, it.insteadOf?.id])).concat(state.capsules.map((c) => c.exerciseId)));
+  const removed = Object.entries(REMOVED).filter(([v]) => Number(v) > from).flatMap(([, list]) => list).filter(([id, name, note = '']) => {
+    const e = exIndex.get(id);
+    return e && !used.has(id) && e.name === name && (e.note || '').trim() === note && !e.fav && !e.goal;
+  }).map(([id]) => id);
   const settings = { ...state.settings, seedVersion: SEED_VERSION };
   if (from < 9) settings.tips = { rest: true, balance: true };
   const tx = idb.transaction(['exercises', 'settings'], 'readwrite');
   [...added, ...renamed].forEach((e) => tx.objectStore('exercises').put(e));
+  removed.forEach((id) => tx.objectStore('exercises').delete(id));
   tx.objectStore('settings').put(settings, 'app');
   await done(tx);
   state.settings = settings;
   const ren = new Map(renamed.map((e) => [e.id, e]));
-  state.exercises = [...state.exercises.map((e) => ren.get(e.id) || e), ...added];
+  state.exercises = [...state.exercises.filter((e) => !removed.includes(e.id)).map((e) => ren.get(e.id) || e), ...added];
   reindex();
 }
 

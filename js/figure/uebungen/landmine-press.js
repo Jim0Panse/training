@@ -12,7 +12,8 @@ export default uebung(landmine(), {
     'Stell dich im leichten Ausfallschritt hin und halt das Ende mit einer Hand vor der Schulter.',
     'Spann Bauch und Gesäß an.',
     'Atme aus und drück die Stange nach vorn oben.',
-    'Atme ein und lass sie langsam zurück. Danach wechselst du die Seite.',
+    'Atme ein und lass sie langsam zurück.',
+    'Beginne mit der schwächeren Seite und mach auf der anderen gleich viele Wiederholungen.',
   ],
   achten: [
     'Der Oberkörper dreht sich nicht mit.',

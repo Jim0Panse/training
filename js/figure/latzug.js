@@ -2,7 +2,7 @@
 import { add, mix, sub } from './mathe.js';
 import { Mesh } from './formen.js';
 import { block, KOPF, schiebe } from './maschine.js';
-import { figur, amRumpf, strecke, X, Y, Z } from './haltung.js';
+import { figur, amRumpf, aufSchenkel, strecke, X, Y, Z } from './haltung.js';
 import { seil, rolle, handgriff, breiteStange, engerGriff, STANGE_BREIT, polster } from './geraete.js';
 import { ziehen } from './uebung.js';
 import { einhand } from './kabelturm.js';
@@ -22,11 +22,10 @@ export function latzug(art) {
   // Der Weg fuehrt vor dem Gesicht nach unten und zieht am Ende zur Brust
   const griffOrt = (k) => [g.x, mix(g.oben, unten[1] - (art === 'weit' ? g.tiefer : 0), k), mix(0.1, unten[2], k) + 0.05 * Math.sin(k * Math.PI)];
   const haken = (k) => { const p = griffOrt(k); return [0, p[1] + g.tiefer, p[2]]; };
-  const pose = (k) => figur({
+  const pose = (k) => { const o = {
     huefte: H, rumpf: ruecken(k), kopf: mix(-6, 4, k), bein: { knoechel: [0.15, 0.075, 0.36], vorn: [0.15, 1, 1] },
     arm: { griff: griffOrt(k), achse: g.achse, pol: g.pol, fest: !ein },
-    ...(ein ? { armRe: { ort: [0.16, 0.622, 0.13], oben: [0, 1, 0.05], finger: [-0.15, -0.05, 1], pol: [0.8, 0, -1] } } : {}),
-  });
+  }; return figur(ein ? { ...o, armRe: aufSchenkel(figur(o), { t: 0.27, pol: [0.8, 0, -1] }) } : o); };
   const rollen = [0, OBEN - 0.09, PZ], hand = ein ? einhand(pose, rollen) : null, am = (k) => (ein ? hand.lage(k).ring : add(haken(k), [0, 0.06, 0])), lang = (k) => { const d = sub(rollen, am(k)); return Math.hypot(...d); };
   const hub = (k) => lang(k) - lang(0);
   return {

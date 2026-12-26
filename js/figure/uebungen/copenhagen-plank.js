@@ -12,7 +12,7 @@ export default uebung(copenhagen(), {
     'Leg den Fuß des oberen Beins auf die Bank.',
     'Heb die Hüfte, bis der Körper gerade ist. Das untere Bein bleibt unter der Bank.',
     'Halt die Position und atme ruhig weiter.',
-    'Wechsle danach die Seite.',
+    'Beginne mit der schwächeren Seite und halt die andere genauso lange.',
   ],
   achten: [
     'Die Hüfte hängt nicht durch.',

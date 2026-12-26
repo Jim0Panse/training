@@ -12,12 +12,12 @@ export default uebung(curlKonzentration(), {
     'Beug dich vor und lehn den Oberarm innen an den Oberschenkel.',
     'Stütz die andere Hand auf dem anderen Bein ab.',
     'Atme aus und beug den Arm.',
-    'Atme ein und lass die Hantel langsam ab. Danach wechselst du die Seite.',
+    'Atme ein und lass die Hantel langsam ab.',
+    'Beginne mit der schwächeren Seite und mach auf der anderen gleich viele Wiederholungen.',
   ],
   achten: [
     'Der Oberarm bleibt ruhig am Bein.',
     'Der Oberkörper bewegt sich nicht mit.',
     'Halt oben kurz und spann den Bizeps fest an.',
-    'Mach auf beiden Seiten gleich viele Wiederholungen.',
   ],
 });

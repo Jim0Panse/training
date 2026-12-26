@@ -12,7 +12,8 @@ export default uebung(rotationswurf(), {
     'Stell dich seitlich zur Wand, die Knie sind leicht gebeugt.',
     'Halt den Ball vor dem Bauch und dreh dich von der Wand weg.',
     'Drück dich mit dem hinteren Fuß ab und wirf den Ball kräftig gegen die Wand.',
-    'Fang ihn und wechsle nach dem Satz die Seite.',
+    'Fang ihn und wirf gleich noch einmal.',
+    'Beginne mit der schwächeren Seite und mach auf der anderen gleich viele Wiederholungen.',
   ],
   achten: [
     'Die Drehung beginnt in der Hüfte, die Arme kommen zuletzt.',

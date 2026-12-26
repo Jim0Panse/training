@@ -1,6 +1,6 @@
 // Spruenge: jede Uebung ist eine Reihe von Schluesselhaltungen, k ist die Zeit in Sekunden (wie beim Gewichtheben).
 // Wer sich fortbewegt, bleibt auf der Buehne: Boden, Linien und Huerden ziehen unter ihm vorbei.
-import { add, sub, mul, mix, dot, norm, len, smooth, dirDeg, schluessel, ruhig, ik, weichStrecken } from './mathe.js';
+import { add, sub, mul, mix, dot, norm, len, clamp, smooth, dirDeg, schluessel, ruhig, fliessend, ik, weichStrecken } from './mathe.js';
 import { Mesh } from './formen.js';
 import { J, L } from './koerper.js';
 import { figur, amKoerper, rumpfLage, ballen, kippe, X, Y, Z } from './haltung.js';
@@ -31,24 +31,68 @@ export function bein(hw, [x, y, z, w], { unten = 0, vorn = [0.12, 0, 1], aus = 0
   if (l > kurz) { const v = mul(d, kurz / l - 1), um = (q) => ({ ...q, o: add(q.o, v) }); f = { knoechel: add(f.knoechel, v), fuss: um(f.fuss), zehen: um(f.zehen) }; }
   return { ...f, vorn };
 }
-/** Arm aus Winkeln: [Oberarm in der Seitenansicht (-90 = haengt, 0 = vorn, 90 = oben), Ellbogen gebeugt, Oberarm nach aussen, Unterarm nach aussen]. S: Schultergelenk, b: amKoerper() des Brustkorbs */
-export function arm(b, [o, e, aus = 0.12, ein = 0.05]) {
+/** Arm aus Winkeln: [Oberarm in der Seitenansicht (-90 = haengt, 0 = vorn, 90 = oben), Ellbogen gebeugt, Oberarm nach aussen, Unterarm nach aussen]. S: Schultergelenk, b: amKoerper() des Brustkorbs, hand: so weit (Grad) haengt die Hand dem Unterarm nach */
+export function arm(b, [o, e, aus = 0.12, ein = 0.05], hand = 0) {
   const d = norm(add(dirDeg(o), [aus, 0, 0])), h = smooth(-0.1, 1, d[1]), S = b.p(add(J.schulter, [-0.014 * h, 0.045 * h, 0])), E = add(S, mul(d, L.oberarm)), u = norm(add(dirDeg(o + e), [ein, 0, 0])), W = add(E, mul(u, 0.23));
-  return { ort: W, oben: [1, 0.05, 0], finger: u, pol: add(mul(sub(E, mul(add(S, W), 0.5)), 6), dirDeg(o + e / 2 - 90)) };
+  return { ort: W, oben: [1, 0.05, 0], finger: hand ? add(dirDeg(o + e + hand), [ein, 0, 0]) : u, form: 'locker', pol: add(mul(sub(E, mul(add(S, W), 0.5)), 6), dirDeg(o + e / 2 - 90)) };
+}
+// ---------- Vom Bild zur Bewegung ----------
+// Schluesselhaltungen allein wirken wie ein Roboter: alles startet und stoppt zugleich. Darum laeuft jede Angabe weich durch die Haltungen, in denen
+// sie nicht genannt ist, Rumpf und Arme folgen etwas versetzt aufeinander, die Haende haengen locker nach, und im Flug gilt die Wurfbahn.
+const DT = 0.01, MEHR = 40; // Schritt der Tabelle (Sekunden) und so viele Schritte davor und danach
+const FOLGT = { h: [0, 0.014], hx: [0, 0.022], m: [0, 0.012], w: [0.012, 0.028], wende: [0.03, 0.028], kipp: [0.02, 0.03], dreh: [0.012, 0.03], neige: [0, 0.03], beuge: [-0.01, 0.035], kopf: [-0.02, 0.05], al: [-0.014, 0.024], ar: [-0.02, 0.024] }; // Vorlauf und Weichheit in Sekunden
+const LEBT = { w: [0.5, 0.45, 2.2], dreh: [0.9, 0.4, 0.9], hx: [0.004, 0.35, 1.9], 'al.0': [1.6, 0.5, 0.3], 'ar.0': [1.6, 0.42, 2.6], 'al.1': [2.4, 0.6, 1.2], 'ar.1': [2.4, 0.5, 4.1], kopf: [0.9, 0.35, 3.3] }; // kleine Schwankungen: Groesse, Hertz, Versatz
+/** fahrt und unten wie bei haltungen(). Eine leere Haltung haelt alles an. Fuehrt das Ende wieder zum Anfang, laeuft die Bewegung ueber die Naht weiter */
+function natuerlich(liste, fahrt, unten) {
+  const { alle } = schluessel(liste), letzte = alle.length - 1, A = alle[0][0], T = alle[letzte][0], G = fahrt(T) - fahrt(0), felder = Object.keys(alle[0][1]);
+  const weiter = (k, v, z) => (k === 'h' ? [v[0], v[1] + z] : k === 'li' || k === 're' ? [v[0], v[1], v[2] + z, v[3]] : v), gleich = (a, b) => [a].flat().every((x, i) => Math.abs(x - [b].flat()[i]) < 1e-3);
+  const kreis = A === 0 && felder.every((k) => alle[letzte][1][k] === undefined || typeof alle[0][1][k] === 'object' && !Array.isArray(alle[0][1][k]) || gleich(weiter(k, alle[0][1][k], G), alle[letzte][1][k]));
+  const bahn = (k) => {
+    const fest = k === 'li' || k === 're', l = alle.filter((_, i) => !i || i === letzte || fest || !FOLGT[k] || k in liste[i][1] || !Object.keys(liste[i][1]).length).map(([t, h]) => [t, h[k]]);
+    const um = (n) => l.slice(0, -1).map(([t, v]) => [t + n * T, weiter(k, v, n * G)]), voll = kreis ? [...um(-1), ...um(0), ...um(1), [2 * T, weiter(k, l[0][1], 2 * G)]] : l;
+    const f = schluessel(voll.map(([t, v]) => [t, { v }]), fest || !FOLGT[k] ? ruhig : fliessend); return (t) => f(t).v;
+  };
+  const f = Object.fromEntries(felder.map((k) => [k, bahn(k)])), n = Math.ceil((T - A) / DT), zeit = (i) => A + i * DT, tafel = {};
+  const zahl = (g, j) => { const a = new Float64Array(n + 1 + 2 * MEHR); for (let i = -MEHR; i <= n + MEHR; i++) { const v = g(zeit(i)); a[i + MEHR] = j === undefined ? v : v[j]; } return a; };
+  const glatt = (a, [eilt, sigma]) => { const r = Math.min(MEHR - 4, Math.ceil(2.6 * sigma / DT)), s = Math.round(eilt / DT), g = Array.from({ length: 2 * r + 1 }, (_, i) => Math.exp(-0.5 * (((i - r) * DT) / sigma) ** 2)), w = g.reduce((x, y) => x + y, 0); return a.map((_, i) => { let v = 0; for (let j = -r; j <= r; j++) v += g[j + r] * a[clamp(i + j + s, 0, a.length - 1)]; return v / w; }); };
+  const lebt = (a, [g, hz, ph]) => { const d = T - A, w = Math.max(1, Math.round(hz * d)), s = g * Math.min(1, d / 1.6); return a.map((v, i) => v + s * Math.sin(2 * Math.PI * w * zeit(i - MEHR) / d + ph)); };
+  for (const k of felder) if (FOLGT[k]) { const v = alle[0][1][k], eins = (j) => { const q = j === undefined ? k : `${k}.${j}`, a = glatt(zahl(f[k], j), FOLGT[k]); return LEBT[q] ? lebt(a, LEBT[q]) : a; }; if (typeof v === 'number') tafel[k] = eins(); else if (Array.isArray(v)) tafel[k] = v.map((_, j) => eins(j)); }
+  // Im Flug: die Huefte steigt und faellt wie ein geworfener Ball. Absprung und Landung nehmen dieses Tempo auf
+  if (tafel.h && f.li && f.re) {
+    const h = tafel.h[0], N = h.length, frei = Array.from({ length: N }, (_, i) => { const t = zeit(i - MEHR), u = unten(kreis ? ((t % T) + T) % T : clamp(t, A, T)); return f.li(t)[1] > u[0] + 0.004 && f.re(t)[1] > u[1] + 0.004; }), roh = h.slice();
+    for (let a = 1; a < N; a++) if (frei[a] && !frei[a - 1]) {
+      let b = a; while (b < N && frei[b]) b++; if (b >= N) break; a--;
+      const D = (b - a) * DT, gerade = (i) => mix(roh[a], roh[b], (i - a) / (b - a)); let H = 0; for (let i = a; i <= b; i++) H = Math.max(H, roh[i] - gerade(i));
+      if (D > 0.07 && H > 0.012) {
+        for (let i = a; i <= b; i++) { const u = (i - a) / (b - a); h[i] = gerade(i) + 4 * H * u * (1 - u); }
+        const v = (roh[b] - roh[a]) / D, stoss = (i0, r, dv) => { for (let j = 1; j <= 20; j++) { const i = i0 + r * j, u = j / 20; if (i >= 0 && i < N) h[i] += r * clamp(dv, -2.6, 2.6) * 0.2 * u * (1 - u) ** 2; } };
+        if (a > 3) stoss(a, -1, v + 4 * H / D - (roh[a] - roh[a - 3]) / (3 * DT)); if (b < N - 3) stoss(b, 1, v - 4 * H / D - (roh[b + 3] - roh[b]) / (3 * DT));
+      }
+      a = b;
+    }
+  }
+  // Die Haende sind schwer und haengen dem Unterarm etwas nach
+  for (const k of ['al', 'ar']) if (tafel[k]) { const [o, e] = tafel[k]; tafel[`${k}h`] = glatt(o.map((v, i) => { const j = Math.max(0, i - 7); return clamp(1.1 * (o[j] + e[j] - v - e[i]), -32, 32); }), [0, 0.02]); }
+  return (t) => {
+    const x = clamp((t - A) / DT, 0, n) + MEHR, i = Math.min(n + MEHR - 1, Math.floor(x)), lies = (a) => mix(a[i], a[i + 1], x - i), s = {};
+    for (const k of felder) s[k] = tafel[k] ? (Array.isArray(tafel[k]) ? tafel[k].map(lies) : lies(tafel[k])) : f[k](t);
+    if (tafel.alh) s.alh = lies(tafel.alh); if (tafel.arh) s.arh = lies(tafel.arh); return s;
+  };
 }
 /**
  * liste: [[Zeit, { h: [Hoehe, vor] der Huefte, w: Rumpf, kopf, beuge, dreh, kipp, m: ganzer Koerper zur linken Seite versetzt, hx: nur die Huefte,
  *   g: ganzer Koerper nach links gedreht (Grad), li, re: Fuesse wie bei bein(), al, ar: Arme wie bei arm() }], ...]
  * Statt der Liste geht auch eine Funktion t -> Haltung.
- * unten(t): Hoehe der Unterlage je Fuss [links, rechts]; fahrt(t): so weit ist der Boden unter der Figur gelaufen
+ * unten(t): Hoehe der Unterlage je Fuss [links, rechts]; vorn(t): { li, re } Richtung der Knie, { aus: [links, rechts] } so weit zeigen die Zehen nach aussen (1 = 45 Grad); fahrt(t): so weit ist der Boden unter der Figur gelaufen; rund(s, t): Haltung danach noch aendern
  */
-export function haltungen(liste, { fahrt = () => 0, unten = () => [0, 0], vorn } = {}) {
-  const bei = typeof liste === 'function' ? liste : schluessel(liste);
+export function haltungen(liste, { fahrt = () => 0, unten = () => [0, 0], vorn, rund } = {}) {
+  let tafel = typeof liste === 'function' ? liste : null;
+  const bei = (t) => { const s = (tafel ||= natuerlich(liste, fahrt, unten))(t); return rund ? rund(s, t) : s; };
   const o = (t) => { const s = bei(t), z = fahrt(t); return { ...s, z, huefte: [s.m + s.hx, s.h[0], s.h[1] - z], rumpf: s.w }; };
   const pose = (t, armFrei) => {
     const s = o(t), l = rumpfLage(s), b = amKoerper(l.rumpf), hw = amKoerper(l.becken), [ul, ur] = unten(t), v = vorn ? vorn(t) : {};
     const q = (f, m) => [f[0] + m * s.m, f[1], f[2] - s.z, f[3]];
-    const p = figur({ ...s, einseitig: false, bein: bein(hw.p(J.huefte), q(s.li, 1), { unten: ul, vorn: v.li }), beinRe: bein(hw.re.p(J.huefte), q(s.re, -1), { unten: ur, vorn: v.re }), arm: arm(b, s.al), armRe: arm(b.re, s.ar), ...(armFrei ? armFrei(s, b, t) : {}) });
+    const p = figur({ ...s, einseitig: false, bein: bein(hw.p(J.huefte), q(s.li, 1), { unten: ul, vorn: v.li, aus: v.aus?.[0] }), beinRe: bein(hw.re.p(J.huefte), q(s.re, -1), { unten: ur, vorn: v.re, aus: v.aus?.[1] }), arm: arm(b, s.al, s.alh), armRe: arm(b.re, s.ar, s.arh), ...(armFrei ? armFrei(s, b, t) : {}) });
     if (!s.g) return p;
     const r = s.g * Math.PI / 180, c = Math.cos(r), n = Math.sin(r);
     return kippe(p, [[c, 0, -n], Y, [n, 0, c]], [0, 0, 0]);
@@ -83,10 +127,10 @@ export function bodenlinien(fahrt, abstand = 0.5, { bau = bodenlinie, start = 0,
   };
 }
 /** Aus Schluesselhaltungen, Takt und Geraet eine Uebung machen */
-export function sprung(liste, takt, { fahrt, unten, vorn, geraet, linien, arme: armFrei, PLATZ = [1, 0], KAMERA, ruhe = RUHE } = {}) {
-  const f = haltungen(liste, { fahrt, unten, vorn });
+export function sprung(liste, takt, { fahrt, unten, vorn, rund, geraet, linien, arme: armFrei, PLATZ = [1, 0], KAMERA, ruhe = RUHE } = {}) {
+  const f = haltungen(liste, { fahrt, unten, vorn, rund });
   return {
-    ...eigenerTakt(takt), ...mitRuhe((t) => f.pose(t, armFrei), ruhe), PLATZ, ...OHNE,
+    ...eigenerTakt(takt), ...mitRuhe((t) => f.pose(t, armFrei), { form: armFrei ? undefined : 'locker', ...ruhe }), PLATZ, ...OHNE,
     ...(linien ? { bewegt: (t) => linien.lage(t) } : {}),
     geraet: () => { const m = new Mesh(); if (geraet) geraet(m); return { fest: m.done(), teile: linien ? linien.teile() : [] }; },
     KAMERA: { az: 30, el: 7, ziel: [0, 1.08, 0], breite: 2.2, hoehe: 2.5, ...KAMERA },
@@ -125,17 +169,17 @@ export function hantelsprung() {
   const pose = (t) => f.pose(t, (o, b) => ({ arm: griff(o, b, 0), armRe: griff(o, b.re, 0) }));
   return mitHanteln({ ...eigenerTakt(s.takt), ...mitRuhe(pose, { hueft: 32, knie: 35, flach: false }), PLATZ: [1, 0], KAMERA: { az: 30, el: 7, ziel: [0, 1.0, 0], breite: 2.2, hoehe: 2.35 } });
 }
-/** Sprung mit der Trap-Bar: die Stange haengt an den Armen und setzt danach wieder ab */
+/** Sprung mit der Trap-Bar: die Stange haengt die ganze Zeit an den Armen, nach der Landung federt der Koerper nur ab */
 export function trapbarsprung() {
-  const T = 4.4, B = [0.225], s = { ...GRUND, ...steht() }, GX = TRAPGRIFF;
+  const T = 2.7, GX = TRAPGRIFF;
   const liste = [
-    [0, { ...s, h: [0.53, -0.27], w: 46, kopf: -22, ...beide(BODEN, 0, 0) }], [0.4, {}], [1.15, { ...steht() }], [1.5, {}], [2, { h: [0.76, -0.14], w: 62, kopf: -12 }], [2.3, streckt(0, 0, 0.04)],
-    [2.52, { h: [1.12, 0.02], w: 89, ...beide(0.12, -0.03, 50) }], [2.74, setzt()], [3.0, { ...federt(0, 0, 0.72), w: 60 }], [3.3, {}], [3.95, { h: [0.53, -0.27], w: 46, kopf: -22 }], [T, {}],
+    [0, { ...GRUND, ...steht() }], [0.3, {}], [0.9, { h: [0.74, -0.15], w: 60, kopf: -13 }], [1.2, streckt(0, 0, 0.04)],
+    [1.42, { h: [1.12, 0.02], w: 89, ...beide(0.12, -0.03, 50) }], [1.64, setzt()], [1.86, { ...federt(0, 0, 0.72), w: 60 }], [2.45, { ...steht() }], [T, {}],
   ], f = haltungen(liste);
-  const mitte = (t) => { const S = amKoerper(rumpfLage(f.bei(t)).rumpf).p([0, J.schulter[1], J.schulter[2]]); return [0, Math.max(B[0], S[1] - 0.56), mix(S[2], 0.03, 0.75)]; };
+  const mitte = (t) => { const S = amKoerper(rumpfLage(f.bei(t)).rumpf).p([0, J.schulter[1], J.schulter[2]]); return [0, S[1] - 0.56, mix(S[2], 0.03, 0.75)]; };
   const pose = (t) => { const m = mitte(t), a = { griff: [GX, m[1], m[2]], achse: Z, pol: [0.4, 0, -1], fest: true }; return f.pose(t, () => ({ arm: a, armRe: a })); };
   return {
-    ...eigenerTakt({ T, luft: [[0, 0.6], [0.35, 1], [1.2, 0.2], [1.95, 1], [2.5, 0], [3.2, 0.6], [T, 0.6]], last: [[0, 0.45], [0.6, 0.85], [1.4, 0.5], [2.2, 1], [2.5, 0.5], [3, 0.95], [3.9, 0.6], [T, 0.45]], phasen: [[0, 'heben'], [1.5, 'ab'], [2.02, 'hoch'], [2.72, 'landen']] }),
+    ...eigenerTakt({ T, luft: [[0, 0.3], [0.85, 1], [1.4, 0], [2.1, 0.6], [T, 0.3]], last: [[0, 0.5], [0.8, 0.8], [1.1, 1], [1.4, 0.5], [1.85, 0.95], [T, 0.5]], phasen: [[0, 'ab'], [0.92, 'hoch'], [1.6, 'landen']] }),
     ...mitRuhe(pose, { hueft: 32, knie: 35, flach: false }), PLATZ: [1, 0], bewegt: (t) => [schiebe(mitte(t))], geraet: () => ({ fest: new Mesh().done(), teile: [trapbar().done()] }),
     KAMERA: { az: 34, el: 9, ziel: [0, 0.96, 0], breite: 2.4, hoehe: 2.3 },
   };
@@ -318,12 +362,12 @@ export function boxSeit() {
     [ho + 1.95, { hx: -0.74, h: [STEH, 0], w: 89, kopf: 0, li: [-0.62, BODEN, 0, 0], re: [M + 0.24, BODEN, 0, 0], ...arme(HAENGT) }], [T, {}],
   ], {
     T, luft: [[0, 0.4], [0.95, 1], [1.6, 0], [2.3, 0.7], [2.9, 0.2], [3.9, 0.9], [T, 0.4]], last: [[0, 0.35], [0.85, 0.7], [1.2, 1], [1.55, 0.5], [2.02, 0.9], [2.8, 0.4], [3.5, 0.55], [T, 0.35]], phasen: [[0, 'ab'], [0.97, 'hoch'], [an - 0.04, 'landen'], [ho + 0.1, 'zurueck']],
-  }, { unten: (t) => [t > 1.6 && t < ho + 1.25 ? H : 0, t > 1.6 && t < ho + 0.16 ? H : 0], KAMERA: { az: 62, ziel: [0.24, 1.18, 0], breite: 2.6, hoehe: 2.8 }, geraet: (m) => kasten(m, H, 0.05, M + 0.03) });
+  }, { unten: (t) => [t > 1.6 ? H * (1 - smooth(ho + 1.12, ho + 1.38, t)) : 0, t > 1.6 && t < ho + 0.16 ? H : 0], KAMERA: { az: 62, ziel: [0.24, 1.18, 0], breite: 2.6, hoehe: 2.8 }, geraet: (m) => kasten(m, H, 0.05, M + 0.03) });
 }
 /** Vom Kasten heruntertreten und landen. sprung: sofort wieder hochspringen. Der Anfang wird eingeblendet */
 export function vomKasten(mitSprung) {
   const H = 0.4, z = -0.42, t0 = 0.5, an = 1.45, liste = [
-    [0, { ...GRUND, ...steht(z, H) }], [t0, {}], [t0 + 0.45, { h: [H + 0.885, z + 0.13], w: 86, kopf: 12, li: [0.12, H - 0.01, z + 0.36, 4], re: [0.12, H + BODEN, z, 14], ...arme([-100, 22, 0.18, 0.04]) }],
+    [0, { ...GRUND, ...steht(z, H) }], [t0, {}], [t0 + 0.24, { li: [0.12, H + 0.06, z + 0.13, 22] }], [t0 + 0.45, { h: [H + 0.885, z + 0.13], w: 86, kopf: 12, li: [0.12, H - 0.01, z + 0.36, 4], re: [0.12, H + BODEN, z, 14], ...arme([-100, 22, 0.18, 0.04]) }],
     [t0 + 0.62, { re: [0.12, H + 0.03, z + 0.06, 30] }], [an - 0.18, { h: [H + 0.72, 0.0], w: 86, li: [0.12, 0.2, 0.12, 20], re: [0.12, 0.33, 0.06, 26], ...arme([-110, 24, 0.24, 0.05]) }],
   ];
   const Zs = 0.13; let T, phasen, last, luft;
@@ -332,10 +376,10 @@ export function vomKasten(mitSprung) {
       [an + 1.06, { ...vor(setzt(), Zs), ...arme([-6, 28, 0.24, 0.02]) }], [an + 1.34, vor(federt(), Zs)], [an + 1.6, {}], [an + 2.3, vor(steht(), Zs)], [an + 2.7, {}]);
     T = an + 2.7; phasen = [[0, 'ab'], [an - 0.05, 'hoch'], [an + 1.0, 'landen']]; last = [[0, 0.3], [an - 0.1, 0.55], [an + 0.1, 1], [an + 0.35, 1], [an + 0.6, 0.5], [an + 1.3, 0.95], [T, 0.3]]; luft = [[0, 0.5], [an - 0.1, 1], [an + 0.6, 0.1], [an + 1.5, 0.8], [T, 0.3]];
   } else {
-    liste.push([an, { ...vor(setzt(), Zs), ...arme([-120, 20, 0.2, 0.04]) }], [an + 0.3, vor(federt(0, 0, 0.6), Zs)], [an + 1.4, {}], [an + 2.2, vor(steht(), Zs)], [an + 2.6, {}]);
-    T = an + 2.6; phasen = [[0, 'ab'], [an - 0.05, 'landen'], [an + 1.4, 'hoch']]; last = [[0, 0.3], [an - 0.1, 0.55], [an + 0.2, 1], [an + 1.4, 0.8], [T, 0.3]]; luft = [[0, 0.5], [an - 0.1, 1], [an + 0.9, 0.2], [an + 1.5, 0.8], [T, 0.2]];
+    liste.push([an, { ...vor(setzt(), Zs), ...arme([-120, 20, 0.2, 0.04]) }], [an + 0.42, vor(federt(0, 0, 0.6), Zs)], [an + 1.35, { h: [0.615, Zs - 0.165], w: 56 }], [an + 2.15, vor(steht(), Zs)], [an + 2.55, {}]);
+    T = an + 2.55; phasen = [[0, 'ab'], [an - 0.05, 'landen'], [an + 1.4, 'hoch']]; last = [[0, 0.3], [an - 0.1, 0.55], [an + 0.2, 1], [an + 1.4, 0.8], [T, 0.3]]; luft = [[0, 0.5], [an - 0.1, 1], [an + 0.9, 0.2], [an + 1.5, 0.8], [T, 0.2]];
   }
-  return sprung(liste, { T, phasen, last, luft, schnitt: true }, { unten: (t) => [t < t0 + 0.35 ? H : 0, t < t0 + 0.56 ? H : 0], PLATZ: mitSprung ? [0, 1] : [1, 0], KAMERA: { az: 26, ziel: [0, mitSprung ? 1.26 : 1.08, -0.1], breite: 2.4, hoehe: mitSprung ? 2.9 : 2.55 }, geraet: (m) => kasten(m, H, z + 0.02) });
+  return sprung(liste, { T, phasen, last, luft, schnitt: true }, { unten: (t) => [H * (1 - smooth(t0 + 0.12, t0 + 0.32, t)), H * (1 - smooth(t0 + 0.5, t0 + 0.68, t))], PLATZ: mitSprung ? [0, 1] : [1, 0], KAMERA: { az: 26, ziel: [0, mitSprung ? 1.26 : 1.08, -0.1], breite: 2.4, hoehe: mitSprung ? 2.9 : 2.55 }, geraet: (m) => kasten(m, H, z + 0.02) });
 }
 /** Ein Fuss steht auf dem Kasten: hochspringen, in der Luft die Beine tauschen */
 export function stufenwechsel() {
@@ -381,7 +425,13 @@ export function runde(liste, T, G) {
 /** Gleichmaessige Fahrt mit wechselnden Beinen */
 function laufend(liste, T, G, D, abstand, takt, KAMERA, PLATZ = [1, 0]) {
   const fahrt = (t) => G * t / T, zwei = (l) => [...l, ...l.slice(1).map(([t, v]) => [t + D, v])];
-  return sprung(runde(liste, T, G), { T, luft: takt.luft, last: zwei([[0, 0.85], [0.2, 1], [0.5, 0.5], [D, 0.85]]), phasen: [[0, 'hoch'], [0.42, 'ab'], [D, 'hoch'], [D + 0.42, 'ab']] }, { fahrt, linien: bodenlinien(fahrt, abstand), PLATZ, KAMERA });
+  return sprung(liste, { T, luft: takt.luft, last: zwei([[0, 0.85], [0.2, 1], [0.5, 0.5], [D, 0.85]]), phasen: [[0, 'hoch'], [0.42, 'ab'], [D, 'hoch'], [D + 0.42, 'ab']] }, { fahrt, linien: bodenlinien(fahrt, abstand), PLATZ, KAMERA, rund: (s, t) => rundlauf(s, t / D, { wende: 7, kipp: 3, seit: 0.012 }) });
+}
+/** Was Gehen und Laufen menschlich macht: Das Becken dreht sich mit dem vorderen Bein nach vorn und die Schultern dagegen, es sinkt auf der Seite des freien
+ *  Beins etwas ab, der Koerper wandert ueber den stehenden Fuss, und der Kopf schaut dabei ruhig nach vorn. F: Schritte seit dem Aufsetzen links */
+export function rundlauf(s, F, { wende = 6, kipp = 3, seit = 0.012, nick = 1, st = 0.45 } = {}) {
+  const a = Math.cos(Math.PI * F), b = Math.cos(Math.PI * (F - st * 0.55)), v = Math.cos(2 * Math.PI * (F - 0.12)), dreh = s.dreh + wende * 1.15 * a, kopf = typeof s.kopf === 'object' ? s.kopf : { nick: s.kopf };
+  return { ...s, wende: (s.wende || 0) - wende * a, dreh, kipp: s.kipp - kipp * b, neige: (s.neige || 0) + kipp * 1.15 * b, hx: s.hx + seit * b, w: s.w - nick * v, kopf: { ...kopf, nick: (kopf.nick || 0) - 0.7 * nick * v, dreh: (kopf.dreh || 0) - (dreh - wende * a) * 0.85 } };
 }
 /** Auftaktsprung in die Breite, dann Antritt nach vorn. Danach wird neu eingeblendet */
 export function auftakt() {
@@ -408,7 +458,7 @@ export function bulgarischSprung() {
   const griff = (b) => { const S = b.p(J.schulter); return { griff: [S[0] + 0.075, S[1] - 0.553, S[2] + 0.015], achse: [-0.12, 0, 1], pol: [0.2, 0, -1] }; };
   const pose = (t) => f.pose(t, (s, b) => ({ arm: griff(b), armRe: griff(b.re), beinRe: aufBank(s.h[0], ZB), einseitig: true }));
   const takt = { T, luft: [[0, 0.2], [1.1, 1], [1.6, 0.1], [2.1, 0.6], [T, 0.2]], last: [[0, 0.45], [1.05, 0.9], [1.35, 1], [1.62, 0.5], [2.0, 0.95], [T, 0.45]], phasen: [[0, 'ab'], [1.12, 'hoch'], [1.76, 'landen']] };
-  return mitHanteln({ ...eigenerTakt(takt), ...mitRuhe(pose, { hueft: 32, knie: 35, flach: false, einseitig: true }), PLATZ: [1, 0], KAMERA: { az: 26, el: 8, ziel: [0, 0.94, -0.12], breite: 2.2, hoehe: 2.25 } }, { dazu: (m) => querbank(m, ZB - 0.1) });
+  return mitHanteln({ ...eigenerTakt(takt), ...mitRuhe(pose, { hueft: 32, knie: 35, flach: false, einseitig: true }), PLATZ: [1, 0], KAMERA: { az: 26, el: 8, ziel: [0, 0.94, -0.12], breite: 2.2, hoehe: 2.25 } }, { dazu: (m) => querbank(m, ZB - 0.15) });
 }
 /** Split Squat Jumps seitlich: die Schrittstellung bleibt (links vorn), beide Fuesse springen ueber eine Linie hin und her */
 export function schrittSeitlich() {

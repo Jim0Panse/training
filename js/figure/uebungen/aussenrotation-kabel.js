@@ -12,7 +12,8 @@ export default uebung(rotation(true), {
     'Stell dich seitlich zum Turm und greif mit der äußeren Hand.',
     'Beug den Ellbogen rechtwinklig und leg ihn an die Seite.',
     'Atme aus und dreh den Unterarm nach außen.',
-    'Atme ein und dreh ihn langsam zurück. Danach wechselst du die Seite.',
+    'Atme ein und dreh ihn langsam zurück.',
+    'Beginne mit der schwächeren Seite und mach auf der anderen gleich viele Wiederholungen.',
   ],
   achten: [
     'Der Ellbogen bleibt an der Seite, ein kleines Handtuch dazwischen hilft.',

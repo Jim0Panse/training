@@ -12,7 +12,7 @@ export default uebung(beckenheben(true), {
     'Streck das andere Bein in die Luft.',
     'Atme aus und heb das Becken. Halt oben kurz.',
     'Atme ein und senk es langsam wieder ab.',
-    'Mach alle Wiederholungen auf einer Seite, dann wechselst du.',
+    'Beginne mit der schwächeren Seite und mach auf der anderen gleich viele Wiederholungen.',
   ],
   achten: [
     'Das Becken bleibt gerade und kippt nicht zur Seite.',

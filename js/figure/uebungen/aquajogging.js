@@ -4,7 +4,7 @@ import { aquajogging } from '../schwimmen.js';
 export default uebung(aquajogging(), {
   haupt: ['quadrizeps', 'beinbeuger'], neben: ['gesaess', 'waden'], geraet: 'Tiefes Becken, am besten mit Auftriebsgürtel',
   phasen: {
-    ab: ['Knie hoch', 'Einatmen', 'Zieh ein Knie nach vorn hoch. Atme über mehrere Schritte ein.'],
+    ab: ['Knie hoch', 'Einatmen', 'Zieh ein Knie nach vorn hoch.'],
     hoch: ['Nach hinten drücken', 'Ausatmen', 'Drück das Bein gegen das Wasser nach unten und hinten.'],
   },
   ausfuehrung: [

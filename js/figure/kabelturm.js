@@ -37,12 +37,17 @@ export const einhand = (pose, quelle) => ({
   lage: (k) => { const f = pose(k).griff, o = add(f.o, mul(f.Y, -0.075)), y = norm(sub(quelle, o)), z = ortho(f.Z, y); return { m: [lage(cross(y, z), y, z, o)], ring: add(o, mul(y, RING)) }; },
 });
 /** Tau mit zwei Enden. knopf: 1 = Knoten an der Daumenseite (Rolle unten oder vorn), -1 = Rolle oben. lang: Abstand der Haende zum Haken */
+const GLIEDER = 9;
 export const zugtau = (pose, quelle, knopf, lang = 0.2) => ({
-  teile: () => [seilende(knopf), seilende(knopf), tau(), tau()],
+  teile: () => [seilende(knopf), seilende(knopf), ...Array.from({ length: 2 * GLIEDER }, () => tau())],
   lage: (k) => {
     const f = pose(k).griff, o = add(f.o, mul(f.Y, -0.075)), a = add(o, mul(f.Z, -0.055 * knopf)), mitte = [0, a[1], a[2]], d = norm(sub(quelle, mitte));
-    const ring = add(mitte, mul(d, Math.sqrt(Math.max(0.0025, lang * lang - a[0] * a[0])))), m = an(f), s = strecke(a, ring);
-    return { m: [m, rechts(m), s, rechts(s)], ring };
+    const ring = add(mitte, mul(d, Math.sqrt(Math.max(0.0025, lang * lang - a[0] * a[0])))), m = an(f);
+    // Das Tau verlaesst die Faust in Richtung des Griffs und schwingt in einem weichen Bogen zum Haken, ohne Knick
+    const w = Math.hypot(...sub(ring, a)) * 0.36, b = add(a, mul(f.Z, -knopf * w)), c = sub(ring, mul(norm(add(sub(ring, a), mul(d, 0.25))), w));
+    const P = (t) => { const u = 1 - t; return add(add(mul(a, u * u * u), mul(b, 3 * u * u * t)), add(mul(c, 3 * u * t * t), mul(ring, t * t * t))); };
+    const s = Array.from({ length: GLIEDER }, (_, i) => strecke(P(i / GLIEDER), P((i + 1.12) / GLIEDER)));
+    return { m: [m, rechts(m), ...s.flatMap((x) => [x, rechts(x)])], ring };
   },
 });
 /** Stange, die mitten am Seil haengt. mitte(k): Ort der Stange */

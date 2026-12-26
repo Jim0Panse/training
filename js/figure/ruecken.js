@@ -10,8 +10,8 @@ import { mitHanteln, mitStange, stand, STEH } from './frei.js';
 
 /** Ueberzug am Kabel: die Arme bleiben fast gestreckt und schwingen von oben zu den Oberschenkeln */
 export function ueberzugKabel() {
-  const T = kabelturm({ ort: [0, 1.05], zu: [0, -1], hoehe: 1.98 }), H = [0, 0.87, -0.42], rumpf = (k) => mix(63, 70, k);
-  const mitte = (k) => { const S = amRumpf(H, rumpf(k), RUMPF); return add([0, S[1], S[2]], mul(dirDeg(mix(38, -97, k)), mix(0.555, 0.535, k))); };
+  const T = kabelturm({ ort: [0, 1.05], zu: [0, -1], hoehe: 1.98 }), H = [0, 0.865, -0.45], rumpf = (k) => mix(60, 65, k);
+  const mitte = (k) => { const S = amRumpf(H, rumpf(k), RUMPF); return add([0, S[1], S[2]], mul(dirDeg(mix(38, -82, k)), mix(0.555, 0.54, k))); };
   const pose = (k) => figur({ huefte: H, rumpf: rumpf(k), kopf: -12, bein: stand(-0.36, 0.13), arm: { griff: [0.18, ...mitte(k).slice(1)], achse: [-1, 0, 0], pol: [1, mix(-0.45, 0, k), mix(-0.3, -0.5, k)], fest: true } });
   return { pose, REST: 0.45, ablauf: ziehen, ...amTurm(T, zugstange(kurzstange, mitte, T.quelle)), KAMERA: { az: -28, el: 8, ziel: [0, 1.06, 0.12], breite: 2.3, hoehe: 2.4, schwenk: 10 } };
 }
@@ -20,14 +20,14 @@ export function ueberzugKabel() {
 export function ueberzugKH() {
   const H = [0, 0.565, 0], S = amRumpf(H, 180, RUMPF);
   const w = (k) => mix(84, 172, k), palme = (k) => add([0, S[1], S[2]], mul(dirDeg(w(k)), mix(0.5, 0.51, k)));
-  const finger = (k) => add([-0.72, 0, 0], mul(dirDeg(w(k) + 90), 0.7));
+  // Die Haende tragen die obere Scheibe von unten, die Hantel haengt immer senkrecht zwischen den Unterarmen
   const pose = (k) => {
-    const d = dirDeg(w(k)), f = finger(k), c = palme(k);
-    return figur({ huefte: H, rumpf: 180, kopf: 0, bein: { knoechel: [0.2, 0.075, 0.42], vorn: [0.25, 1, 0.5] }, arm: { ort: sub(add([0.012, c[1], c[2]], mul(d, -0.02)), mul(f, 0.095)), oben: mul(d, -1), finger: f, pol: add([1, 0, 0], mul(dirDeg(w(k) - 90), 0.5)) } });
+    const c = palme(k);
+    return figur({ huefte: H, rumpf: 180, kopf: 0, bein: { knoechel: [0.2, 0.075, 0.42], vorn: [0.25, 1, 0.5] }, arm: { ort: [0.075, c[1], c[2]], oben: [0, -1, 0], finger: [-0.8, 0, -0.45], pol: add([1, 0, 0], mul(dirDeg(w(k) - 90), 0.5)) } });
   };
   return {
     pose, REST: 0.5, ablauf: senken,
-    bewegt: (k) => { const z = dirDeg(w(k)), y = dirDeg(w(k) + 90), x = cross(y, z), o = add(palme(k), mul(z, -0.062)), f = J.faust; return [lage(x, y, z, sub(o, add(mul(x, f[0]), mul(y, f[1]))))]; },
+    bewegt: (k) => { const p = palme(k), f = J.faust; return [lage(X, Z, [0, -1, 0], [-f[0], p[1] - 0.041, p[2] - 0.045 - f[1]])]; },
     geraet: () => { const m = new Mesh(); bank(m, { huefte: H }); return { fest: m.done(), teile: [kurzhantel().done()] }; },
     KAMERA: { az: 42, el: 16, ziel: [0, 0.62, -0.24], breite: 2.15, hoehe: 1.75 },
   };

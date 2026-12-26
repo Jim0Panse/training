@@ -12,7 +12,8 @@ export default uebung(meadows(), {
     'Stell dich im Ausfallschritt seitlich neben das beladene Ende.',
     'Beug dich vor und greif das Ende der Stange von oben, der andere Unterarm liegt auf dem vorderen Knie.',
     'Atme aus und zieh den Ellbogen nach oben und hinten.',
-    'Atme ein und lass die Stange langsam ab. Danach wechselst du die Seite.',
+    'Atme ein und lass die Stange langsam ab.',
+    'Beginne mit der schwächeren Seite und mach auf der anderen gleich viele Wiederholungen.',
   ],
   achten: [
     'Der Rücken bleibt gerade, die Hüfte dreht sich nicht auf.',

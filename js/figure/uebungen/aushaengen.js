@@ -14,9 +14,7 @@ export default uebung(aushaengen(), {
     'Stell dich ab, bevor die Finger aufgehen.',
   ],
   achten: [
-    'Steig von einem Kasten auf und wieder ab, spring nicht.',
     'Zieh die Schultern leicht nach unten, wenn das Hängen dort zieht.',
     'Halt nicht die Luft an.',
-    'Steigere die Zeit in kleinen Schritten, zum Beispiel um fünf Sekunden.',
   ],
 });

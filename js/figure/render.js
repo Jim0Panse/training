@@ -1,13 +1,15 @@
 // WebGL-2-Zeichner fuer die Uebungsfigur: Figur mit Muskelrelief und Geraet in weichem Studiolicht.
-import { matMul, lookAt, persp, orthoM, project, delta, halb, HALS, drehachse, halsende, mirrorM, toWorld, add, mul, norm, biege, BIEGE } from './mathe.js';
-import { an, netzhaltung } from './haltung.js';
+import { matMul, lookAt, persp, orthoM, project, delta, halb, HALS, drehachse, halsende, mirrorM, toWorld, add, mul, norm, dot, smooth, spiegel, biege, BIEGE } from './mathe.js';
+import { an, netzhaltung, ruheVon } from './haltung.js';
+
+export { ruheVon };
 
 const HEAD = '#version 300 es\nprecision highp float;precision highp int;precision highp sampler2DShadow;\n';
 const VS_KOERPER = `${HEAD}
 layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec3 aW;layout(location=3) in float aS;
 layout(location=4) in vec3 aF;layout(location=5) in vec3 aE;layout(location=6) in vec4 aA;layout(location=7) in vec4 aK;uniform float uLast[38];uniform bool uKarte; // Belastung je Muskel, links und rechts
-uniform mat4 uVP,uL,uR,uK,uB[6],uZ[2],uA[10];uniform vec3 uKurz,uBiege,uBeuge;uniform mat4 uQ,uQi;uniform vec4 uHa;uniform vec3 uHn,uHy,uHr; // Hals, siehe hals()
-// uBeuge: Ruecken nach vorn und zur Seite gebogen, gedreht; uQ: Welt -> Rumpf in der Ruhehaltung, uR: Rumpf, uK: Kopf, uB: Beine, uZ: Zehen, uA: je Arm Schulter, Oberarm, Ellbogen, Unterarm, Hand
+uniform mat4 uVP,uL,uR,uK,uB[6],uZ[2],uA[10],uH[4];uniform vec3 uSo[2],uSi[2],uSa[2];uniform vec3 uKurz,uBiege,uBeuge;uniform mat4 uQ,uQi;uniform vec4 uHa;uniform vec3 uHn,uHy,uHr; // Hals, siehe hals()
+// uBeuge: Ruecken nach vorn und zur Seite gebogen, gedreht; uQ: Welt -> Rumpf in der Ruhehaltung, uR: Rumpf, uK: Kopf, uB: Beine, uZ: Zehen, uH: Huefte und Knie links, dann rechts (halbe Drehung), uA: je Arm Schulter, Oberarm, Ellbogen, Unterarm, Hand
 out vec3 vP,vN,vF;out vec2 vE;out vec4 vL;out float vH,vHaar;out vec3 vS;uniform vec3 uHaarO;invariant gl_Position;
 // Wirbelsaeule wie biege() in mathe.js, dreht die Normale mit
 vec3 biege(vec3 p,inout vec3 n){
@@ -31,21 +33,26 @@ mat4 hals(float v){
 void main(){
   vec3 m=smoothstep(vec3(0.),vec3(1.),aF);
   vH=0.;if(uKarte){int s=aS<0.?19:0;vH=mix(uLast[s+int(aK.x+.5)],uLast[s+int(aK.y+.5)],aK.z)*smoothstep(-.12,.3,aK.w);}
-  vec4 q=vec4(aP+aN*(dot(m,uKurz)+vH*.006),1.);            // arbeitende Muskeln schwellen an
+  vec4 q=vec4(aP+aN*(dot(m,uKurz)+vH*.006)*smoothstep(0.,.03,abs(aP.x)),1.); // arbeitende Muskeln schwellen an, zur Koerpermitte laeuft das aus: Arbeitet nur eine Seite, klafft sonst die Naht
   int o=aS<0.?3:0;float r=1.-aW.x-aW.y-aW.z;
-  // In der Koerpermitte ziehen beide Beine gleich stark, sonst reisst das Netz beim Spreizen auf
-  float g=.5-.5*smoothstep(0.,.035,abs(aP.x));mat4 M=aW.x*((1.-g)*uB[o]+g*uB[3-o])+aW.y*((1.-g)*uB[o+1]+g*uB[4-o])+aW.z*mix(1.,0.,aE.z)*((1.-g)*uB[o+2]+g*uB[5-o])+aW.z*aE.z*uZ[o/3];
+  // Im Schritt ziehen beide Beine gleich stark, sonst reisst das Netz beim Spreizen auf. Unterhalb der Knie nicht, dort zoege es die Waden zur Mitte
+  float g=(.5-.5*smoothstep(0.,.035,abs(aP.x)))*(1.-smoothstep(0.,.3,aW.y+aW.z));float ky=min(aW.x,aW.y);int kn=aS<0.?2:0;
+  mat4 M=(aW.x-ky)*((1.-g)*uB[o]+g*uB[3-o])+(aW.y-ky)*((1.-g)*uB[o+1]+g*uB[4-o])+2.*ky*uH[kn+1]+aW.z*mix(1.,0.,aE.z)*((1.-g)*uB[o+2]+g*uB[5-o])+aW.z*aE.z*uZ[o/3];
   // Schulter und Ellbogen gehen ueber einen Hilfsknochen mit halber Drehung, sonst faellt das Gelenk beim Beugen ein
   int a=aS<0.?5:0;vec2 h=min(vec2(1.),aA.xy*2.),v=max(vec2(0.),aA.xy*2.-1.);
   mat4 T=aA.w<.002?uR:aA.w>.998?uK:hals(aA.w);
   if(aA.x>0.){T=T*(1.-h.x)+uA[a]*h.x;T=T*(1.-v.x)+uA[a+1]*v.x;}
   if(aA.y>0.){T=T*(1.-h.y)+uA[a+2]*h.y;T=T*(1.-v.y)+uA[a+3]*v.y;T=T*(1.-aA.z)+uA[a+4]*aA.z;}
+  // Huefte und Knie ebenso: uH dreht halb zwischen Becken und Oberschenkel, sonst wird das Gesaess spitz und das Schienbein in der Kniekehle duenn
+  float t=1.-r,hh=aA.x>0.||t<.001?0.:min(r,t);mat4 H=(1.-g)*uH[kn]+g*uH[2-kn];M=M*(1.-hh/max(t,.001))+H*(2.*hh);r-=hh;
   vec4 w=T*q*r+M*q;
   vec3 n=mat3(T)*aN*r+mat3(M)*aN;
   if(uBeuge!=vec3(0.)){ // nur der Teil, der am Rumpf haengt
     vec3 nb=mat3(uQ)*aN,pb=biege((uQ*q).xyz,nb);float a=r*(1.-aA.w)*(1.-h.x)*(1.-v.x)*(1.-h.y)*(1.-v.y);
     w+=a*(uR*(uQi*vec4(pb,1.)-q));n+=a*(mat3(uR)*(mat3(uQi)*nb-aN));
   }
+  // Wo sich der Arm zur Schulter hin faltet (ueber Kopf neben dem Hals), wird die Falte flach gedrueckt, sonst steht sie als Spitze heraus. uSo: Gelenk, uSi: Faltseite, Laenge = wie stark, uSa: Richtung des Oberarms
+  if(aA.x>0.&&aA.y<.5){int j=aS<0.?1:0;float g=length(uSi[j]);if(g>.01){vec3 i=uSi[j]/g;vec3 e=w.xyz-uSo[j];float d=dot(e,i),b=max(h.x-v.x,v.x*(1.-smoothstep(.02,.14,dot(e,uSa[j]))))*g;b=b*(2.-b);if(d>.022){w.xyz-=i*(d-.022)*b*.8;n=normalize(n)+i*b*.8;}}}
   vHaar=aW.z>.01?0.:aE.z;vS=aP-uHaarO;
   vP=w.xyz;vN=normalize(n);vF=aF;vE=aE.xy;vL=uL*vec4(vP+vN*.01,1.);gl_Position=uVP*vec4(vP,1.);
 }`;
@@ -192,6 +199,24 @@ export class Buehne {
     return new Float32Array([...a, ...(pose.re ? seite(pose.re) : a).map(mirrorM)].flat());
   }
 
+  /** Je Schulter Gelenk und Faltseite: dorthin hat sich der Oberarm seit der Ruhehaltung gedreht */
+  falten(pose) {
+    const r = this.d.ruhe, S = [], I = [], A = [], nichts = [0, 0, 0, 0, 0, 0];
+    if (!r.arm) return [nichts, nichts, nichts];
+    [pose, pose.re || pose].forEach((p, i) => {
+      const R = i && pose.re ? spiegel(pose.rumpf) : pose.rumpf, c = [r.rumpf.X, r.rumpf.Y, r.rumpf.Z].map((v) => dot(r.arm.Y, v)), a0 = add(add(mul(R.X, c[0]), mul(R.Y, c[1])), mul(R.Z, c[2])), d = mul(add(a0, mul(p.arm.Y, -1)), 0.5), s = i ? -1 : 1;
+      const l = Math.hypot(...d), k = l > 0.01 ? smooth(0.12, 0.6, l) / l : 0; // d zeigt vom Arm in Ruhe zum Arm jetzt
+      S.push(p.arm.o[0] * s, p.arm.o[1], p.arm.o[2]); I.push(d[0] * k * s, d[1] * k, d[2] * k); A.push(-p.arm.Y[0] * s, -p.arm.Y[1], -p.arm.Y[2]);
+    });
+    return [S, I, A];
+  }
+
+  /** Je Seite Huefte und Knie: halbe Drehung zwischen Becken und Oberschenkel, zwischen Ober- und Unterschenkel */
+  hueften(pose) {
+    const r = this.d.ruhe, B = delta(r.gesaess || r.rumpf, pose.gesaess || pose.rumpf), seite = (p, B) => { const o = delta(r.ober, p.ober); return [halb(B, o, r.ober.o, p.ober.o), halb(o, delta(r.unter, p.unter), r.unter.o, p.unter.o)]; }, a = seite(pose, B);
+    return new Float32Array([...a, ...(pose.re ? seite(pose.re, mirrorM(B)) : a).map(mirrorM)].flat());
+  }
+
   /** Je Arm fuenf Matrizen: Schulter (halbe Drehung), Oberarm, Ellbogen (halbe Drehung), Unterarm, Hand.
    *  pose.re: eigene Haltung der rechten Seite, gespiegelt angegeben (als waere sie links) */
   arme(pose, R) {
@@ -228,14 +253,14 @@ export class Buehne {
     const at = K.ziel, auge = add(at, mul([Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az)], dist));
     const VP = matMul(persp(fov, asp, 0.5, 14), lookAt(auge, at));
     const sonne = norm(K.sonne || pal.sonne), LM = matMul(orthoM(1.75, 1.75, 0.5, 7), lookAt(add([0, 0.6, 0.2], mul(sonne, 3.5)), [0, 0.6, 0.2]));
-    // z, Z: Zehen. Ohne eigene Lage gehen sie mit dem Fuss
-    const p = this.d.pose(st.k), B = this.knochen(p), R = delta(this.d.ruhe.rumpf, p.rumpf), N = delta(this.d.ruhe.kopf, p.kopf), A = this.arme(p, R), zeh = (q) => delta(this.d.ruhe.zehen || this.d.ruhe.fuss, q.zehen || q.fuss), z = zeh(p), Z = new Float32Array([...z, ...mirrorM(p.re ? zeh(p.re) : z)]), T = this.d.bewegt(st.k);
+    // z, Z: Zehen. Ohne eigene Lage gehen sie mit dem Fuss. Im Netz sind sie immer gerade, darum zaehlt vom Fuss der Ruhehaltung aus
+    const p = this.d.pose(st.k), B = this.knochen(p), R = delta(this.d.ruhe.rumpf, p.rumpf), N = delta(this.d.ruhe.kopf, p.kopf), A = this.arme(p, R), HU = this.hueften(p), [FO, FI, FA] = this.falten(p), RF = this.d.ruhe.fuss, zeh = (q) => delta(RF, q.zehen || q.fuss), z = zeh(p), Z = new Float32Array([...z, ...mirrorM(p.re ? zeh(p.re) : z)]), T = this.d.bewegt(st.k);
     const bulge = st.act.map((a, i) => 0.005 * st.kurz[i] + 0.003 * a);
 
     // Hals: Achse und Winkel der Kopfdrehung gegen den Rumpf, dazu der Versatz, wenn der Kopf vorgeschoben ist
     const [ha, hw] = drehachse(p.rumpf, p.kopf), Hn = toWorld(p.rumpf, HALS.n), Hr = add(toWorld(p.kopf, HALS.n), mul(halsende(p.rumpf, p.kopf, HALS.n), -1));
     const Q = an(this.d.ruhe.rumpf), Qi = invers(Q), beuge = p.biegung;
-    const setK = (P, vp) => { gl.useProgram(P.p); const u = P.u; gl.uniformMatrix4fv(u.uVP, false, vp); if (u.uL) gl.uniformMatrix4fv(u.uL, false, LM); gl.uniformMatrix4fv(u.uB, false, B); gl.uniformMatrix4fv(u.uR, false, R); gl.uniformMatrix4fv(u.uK, false, N); gl.uniform4f(u.uHa, ...ha, hw); gl.uniform3fv(u.uHn, Hn); gl.uniform3fv(u.uHy, p.rumpf.Y); gl.uniform3fv(u.uHr, Hr); gl.uniformMatrix4fv(u.uA, false, A); gl.uniformMatrix4fv(u.uZ, false, Z); gl.uniform3fv(u.uKurz, bulge); if (this.d.karte) { gl.uniform1i(u.uKarte, 1); gl.uniform1fv(u.uLast, st.last); } gl.uniform3fv(u.uBeuge, beuge || [0, 0, 0]); if (beuge) { gl.uniform3f(u.uBiege, BIEGE.y0, BIEGE.y1, BIEGE.z0); gl.uniformMatrix4fv(u.uQ, false, Qi); gl.uniformMatrix4fv(u.uQi, false, Q); } };
+    const setK = (P, vp) => { gl.useProgram(P.p); const u = P.u; gl.uniformMatrix4fv(u.uVP, false, vp); if (u.uL) gl.uniformMatrix4fv(u.uL, false, LM); gl.uniformMatrix4fv(u.uB, false, B); gl.uniformMatrix4fv(u.uR, false, R); gl.uniformMatrix4fv(u.uK, false, N); gl.uniform4f(u.uHa, ...ha, hw); gl.uniform3fv(u.uHn, Hn); gl.uniform3fv(u.uHy, p.rumpf.Y); gl.uniform3fv(u.uHr, Hr); gl.uniformMatrix4fv(u.uA, false, A); gl.uniformMatrix4fv(u.uH, false, HU); gl.uniform3fv(u.uSo, FO); gl.uniform3fv(u.uSi, FI); gl.uniform3fv(u.uSa, FA); gl.uniformMatrix4fv(u.uZ, false, Z); gl.uniform3fv(u.uKurz, bulge); if (this.d.karte) { gl.uniform1i(u.uKarte, 1); gl.uniform1fv(u.uLast, st.last); } gl.uniform3fv(u.uBeuge, beuge || [0, 0, 0]); if (beuge) { gl.uniform3f(u.uBiege, BIEGE.y0, BIEGE.y1, BIEGE.z0); gl.uniformMatrix4fv(u.uQ, false, Qi); gl.uniformMatrix4fv(u.uQi, false, Q); } };
     const setG = (P, vp) => { gl.useProgram(P.p); const u = P.u; gl.uniformMatrix4fv(u.uVP, false, vp); if (u.uL) gl.uniformMatrix4fv(u.uL, false, LM); };
     const licht = (P) => { const u = P.u; gl.uniform1i(u.uSch, 0); if (u.uSonne) gl.uniform3fv(u.uSonne, sonne); if (u.uAuge) gl.uniform3fv(u.uAuge, auge); };
     const f3 = (l, h) => l && gl.uniform3fv(l, hex(h));

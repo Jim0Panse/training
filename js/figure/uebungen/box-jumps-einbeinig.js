@@ -13,7 +13,8 @@ export default uebung(boxsprung({ ein: true }), {
     'Stell dich auf einem Bein vor eine niedrige Box.',
     'Beug Hüfte und Knie und nimm die Arme zurück.',
     'Spring vom einen Bein ab und lande mit beiden Füßen auf der Box.',
-    'Steig herunter und wechsle nach dem Satz das Bein.',
+    'Steig herunter und stell dich neu auf.',
+    'Beginne mit der schwächeren Seite und mach auf der anderen gleich viele Wiederholungen.',
   ],
   achten: [
     'Das Knie knickt beim Absprung nicht nach innen.',

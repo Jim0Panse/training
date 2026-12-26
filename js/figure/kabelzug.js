@@ -20,19 +20,20 @@ export function turm(m, stapel, s, hoehe) {
   rolle(m, [R * s, hoehe, 0], Z);
 }
 const WEGE = { // Rolle, Griff aussen und vorn: [x, y, z], Neigung des Rumpfs
-  mitte: { rolle: 1.36, aussen: [0.69, 1.33, 0.02], vorn: [0.045, 1.24, 0.5], pol: [0.7, -0.75, -0.5] },
-  oben: { rolle: 1.98, aussen: [0.66, 1.52, 0.03], vorn: [0.05, 1.0, 0.36], pol: [0.8, -0.1, -0.75] },
-  unten: { rolle: 0.3, aussen: [0.5, 0.95, 0.0], vorn: [0.06, 1.42, 0.49], pol: [0.75, -0.55, -0.5] },
+  mitte: { rolle: 1.36, aussen: [0.66, 1.3, -0.02], vorn: [0.045, 1.26, 0.565], pol: [0.7, -0.75, -0.5] },
+  oben: { rolle: 1.98, aussen: [0.63, 1.5, -0.01], vorn: [0.05, 0.99, 0.415], pol: [0.8, -0.1, -0.75] },
+  unten: { rolle: 0.3, aussen: [0.47, 0.98, -0.05], vorn: [0.06, 1.42, 0.59], pol: [0.75, -0.55, -0.5] },
 };
 export function kabelzug(weg) {
-  const W = WEGE[weg], H = [0, 0.905, -0.06], neigung = 83, S = amRumpf(H, neigung, RUMPF);
+  const W = WEGE[weg], H = [0, 0.885, -0.04], neigung = 83, S = amRumpf(H, neigung, RUMPF);
   const griff = (k) => { // Bogen um die Schulter: Richtung drehen, Abstand mischen
     const a = sub(W.aussen, [0.19, S[1], S[2]]), b = sub(W.vorn, [0.19, S[1], S[2]]), la = Math.hypot(...a), lb = Math.hypot(...b);
     const w = Math.acos(Math.max(-1, Math.min(1, (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / la / lb))), p = Math.sin((1 - k) * w) / Math.sin(w), q = Math.sin(k * w) / Math.sin(w);
     const d = add(mul(a, p / la), mul(b, q / lb));
     return add([0.19, S[1], S[2]], mul(d, mix(la, lb, k)));
   };
-  const pose = (k) => figur({ huefte: H, rumpf: neigung, kopf: -4, bein: { knoechel: [0.15, 0.075, -0.03], vorn: [0.15, 0, 1] }, arm: { griff: griff(k), achse: weg === 'oben' ? [-0.2, 1, 0.55] : [-0.1, 1, 0.1], pol: W.pol } });
+  // Schrittstellung: das linke Bein steht vorn, hinten steht der Ballen
+  const pose = (k) => figur({ huefte: H, rumpf: neigung, kopf: -4, einseitig: false, bein: { knoechel: [0.12, 0.075, 0.2], vorn: [0.1, 0, 1] }, beinRe: { knoechel: [0.12, 0.148, -0.34], vorn: [0.05, 0, 1], sohle: [0, 0.82, 0.57], spitze: [0.1, -0.57, 0.82] }, arm: { griff: griff(k), achse: weg === 'oben' ? [-0.2, 1, 0.55] : [-0.1, 1, 0.1], pol: W.pol } });
   const quelle = [R - 0.04, W.rolle, 0];
   const lage = (k) => {
     const f = pose(k).griff, o = add(f.o, mul(f.Y, -0.075)), y = norm(sub(quelle, o)), z = ortho(f.Z, y), x = cross(y, z);

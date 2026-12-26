@@ -12,7 +12,7 @@ export default uebung(aufsteigen(), {
     'Neig den Oberkörper leicht nach vorn.',
     'Atme aus und drück dich hoch, bis das Bein gestreckt ist.',
     'Atme ein und senk dich langsam wieder ab, der Fuß bleibt oben.',
-    'Mach alle Wiederholungen auf einer Seite, dann wechselst du.',
+    'Beginne mit der schwächeren Seite und mach auf der anderen gleich viele Wiederholungen.',
   ],
   achten: [
     'Die Kraft kommt aus dem oberen Bein, stoß dich unten nicht ab.',

@@ -12,7 +12,7 @@ export default uebung(holzhacker(), {
     'Nimm den Griff mit beiden Händen, die Arme sind fast gestreckt.',
     'Atme aus und zieh den Griff schräg nach unten zur anderen Seite.',
     'Atme ein und lass ihn langsam zurück.',
-    'Mach danach die andere Seite.',
+    'Beginne mit der schwächeren Seite und mach auf der anderen gleich viele Wiederholungen.',
   ],
   achten: [
     'Die Kraft kommt aus dem Rumpf, die Arme führen nur.',

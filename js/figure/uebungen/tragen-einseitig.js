@@ -11,7 +11,7 @@ export default uebung(kettlebellTragen(false), {
     'Stell die Kettlebell neben dich und heb sie mit geradem Rücken auf.',
     'Richte dich ganz auf und spann den Bauch an.',
     'Geh mit kleinen Schritten, der Körper bleibt gerade.',
-    'Mach die gleiche Strecke mit der anderen Hand.',
+    'Beginne mit der schwächeren Seite und geh mit der anderen Hand die gleiche Strecke.',
   ],
   achten: [
     'Lehn dich weder zum Gewicht noch davon weg.',

@@ -89,6 +89,14 @@ export function ruhig(k, p) {
   const [x0, v0] = p[i], [x1, v1] = p[i + 1], h = x1 - x0, t = clamp((k - x0) / h), q = t * t, c = q * t;
   return (2 * c - 3 * q + 1) * v0 + (c - 2 * q + t) * h * m(i) + (3 * q - 2 * c) * v1 + (c - q) * h * m(i + 1);
 }
+/** Wie ruhig(), nur ohne an jeder Zwischenhaltung langsamer zu werden */
+export function fliessend(k, p) {
+  let i = 0; while (i < p.length - 2 && k > p[i + 1][0]) i++;
+  const s = (j) => (p[j + 1][1] - p[j][1]) / (p[j + 1][0] - p[j][0]);
+  const m = (j) => { if (j === 0 || j === p.length - 1) return 0; const a = s(j - 1), b = s(j); if (a * b <= 0) return 0; const l = p[j][0] - p[j - 1][0], r = p[j + 1][0] - p[j][0], c = (a * r + b * l) / (l + r); return Math.sign(c) * Math.min(Math.abs(c), 2.6 * Math.min(Math.abs(a), Math.abs(b))); };
+  const [x0, v0] = p[i], [x1, v1] = p[i + 1], h = x1 - x0, t = clamp((k - x0) / h), q = t * t, c = q * t;
+  return (2 * c - 3 * q + 1) * v0 + (c - 2 * q + t) * h * m(i) + (3 * q - 2 * c) * v1 + (c - q) * h * m(i + 1);
+}
 /** Stufenweise: [[t, Wert], ...], zwischen zwei Punkten weich und ohne Ueberschwingen, gleiche Werte halten an */
 export function stufen(t, p) {
   let i = 0; while (i < p.length - 2 && t > p[i + 1][0]) i++;

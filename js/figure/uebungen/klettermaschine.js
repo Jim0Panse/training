@@ -4,7 +4,7 @@ import { klettermaschine } from '../treppe.js';
 export default uebung(klettermaschine(), {
   haupt: ['quadrizeps', 'latissimus'], neben: ['gesaess', 'waden', 'schulter_vorne', 'bizeps'], geraet: 'Klettermaschine',
   phasen: {
-    ab: ['Ziehen und drücken', 'Einatmen', 'Zieh einen Arm nach unten und drück das Bein der anderen Seite durch. Atme über mehrere Züge ein.'],
+    ab: ['Ziehen und drücken', 'Einatmen', 'Zieh einen Arm nach unten und drück das Bein der anderen Seite durch.'],
     hoch: ['Seite wechseln', 'Ausatmen', 'Greif mit der anderen Seite nach oben und klettere ohne Pause weiter.'],
   },
   ausfuehrung: [

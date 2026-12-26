@@ -4,7 +4,7 @@
 // ab: je Koerperteil und Augenblick der kleinste Abstand (cm) zur Flaeche darunter, negativ = steckt darin; offen() sucht Loecher im Netz
 import { waehle } from '../figure/koerper.js';
 import { toBone } from '../figure/mathe.js';
-import { netzhaltung } from '../figure/haltung.js';
+import { netzhaltung, ruheVon } from '../figure/haltung.js';
 import { Buehne } from '../figure/render.js';
 
 const netzVon = (k, datei, art) => new Promise((ok, fail) => { k.onmessage = ({ data }) => (data.fehler ? fail(new Error(data.fehler)) : ok(data.koerper)); k.postMessage({ datei, art }); });
@@ -15,7 +15,7 @@ const muster = {};
 async function musterVon(art, flach, eigen) {
   const datei = eigen || (flach ? 'uebungen/hip-circles' : 'uebungen/kabelrotation'), key = art + datei;
   return muster[key] ||= (async () => {
-    waehle(art); const U = await lade(datei), ruhe = netzhaltung(U.pose(U.REST)), k = new Worker(new URL('../figure/worker.js', import.meta.url), { type: 'module' }), netz = await netzVon(k, datei, art); k.terminate();
+    waehle(art); const U = await lade(datei), ruhe = netzhaltung(ruheVon(U)), k = new Worker(new URL('../figure/worker.js', import.meta.url), { type: 'module' }), netz = await netzVon(k, datei, art); k.terminate();
     const c = document.createElement('canvas'); c.style.cssText = 'width:40px;height:40px;position:fixed;left:-9999px'; document.documentElement.append(c); // nicht in body: figure-sheet.js leert ihn
     const B = new Buehne(c, { koerper: netz, geraet: { fest: { V: new Float32Array(21), I: new Uint32Array([0, 1, 2]), stride: 7 }, teile: [] }, ruhe, pose: U.pose, bewegt: () => [], kamera: U.KAMERA }), gl = B.gl;
     const [vs, fs] = gl.getAttachedShaders(B.tK.p).map((s) => gl.getShaderSource(s)), p = gl.createProgram();

@@ -1,7 +1,7 @@
 import { uebung } from '../uebung.js';
 import { stuetz } from '../stuetz.js';
 
-export default uebung(stuetz({ handX: 0.075, finger: [-0.5, 0, 1], pol: [0.75, 0.2, -0.9], tief: 0.2 }), {
+export default uebung(stuetz({ handX: 0.1, finger: [-0.62, 0, 1], pol: [0.85, 0.2, -0.8], tief: 0.2 }), {
   haupt: ['trizeps', 'brust'], neben: ['schulter_vorne', 'bauch_oben', 'bauch_unten'], geraet: 'Matte',
   phasen: {
     hoch: ['Hochdrücken', 'Ausatmen', 'Trizeps und Brust drücken den Körper nach oben.'],

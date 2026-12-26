@@ -4,7 +4,7 @@ import { liegeergometer } from '../rad.js';
 export default uebung(liegeergometer(), {
   haupt: ['quadrizeps'], neben: ['gesaess', 'beinbeuger'], geraet: 'Liegeergometer',
   phasen: {
-    ab: ['Treten', 'Einatmen', 'Schieb das Pedal gleichmäßig von dir weg. Atme über mehrere Umdrehungen ein.'],
+    ab: ['Treten', 'Einatmen', 'Schieb das Pedal gleichmäßig von dir weg.'],
     hoch: ['Rund weitertreten', 'Ausatmen', 'Lass das andere Bein zurückkommen und tritt ohne Pause weiter.'],
   },
   ausfuehrung: [

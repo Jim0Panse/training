@@ -10,7 +10,7 @@ const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
 const u = dirDeg(130), v = dirDeg(40);                 // Schiene (nach oben) und quer dazu nach vorn
 const SOLE = dirDeg(115), TOE = dirDeg(25);            // Fussplatte: Blick zum Sportler, Richtung der Zehen
 const KN = [0, 0.3, 0.36], VOR = 0.13, FOOT_X = 0.15;  // Knoechel; so weit stehen die Fuesse vor dem Koerper
-const S_TOP = 0.832, S_BOT = 0.47;
+const S_TOP = 0.832, S_BOT = 0.395;
 const GRIFF = [0.33, 1.3, 0.29];                       // Hand, im Stand gemessen: die Griffe fahren am Schlitten mit
 
 const huefte = (k) => add(add(KN, mul(u, mix(S_TOP, S_BOT, k))), mul(v, -VOR));

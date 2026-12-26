@@ -1,6 +1,6 @@
 // Service Worker: haelt die komplette App offline verfuegbar (Cache zuerst).
 // WICHTIG: Bei jeder Aenderung an App-Dateien CACHE_VERSION erhoehen!
-const CACHE_VERSION = 'training-v97';
+const CACHE_VERSION = 'training-v98';
 
 const FILES = [
   './',
@@ -259,7 +259,6 @@ const FILES = [
   'js/figure/uebungen/reverse-butterfly.js',
   'js/figure/uebungen/seitheben-vorgebeugt.js',
   'js/figure/uebungen/face-pulls.js',
-  'js/figure/uebungen/rudern-aufrecht.js',
   'js/figure/uebungen/aussenrotation-kabel.js',
   'js/figure/uebungen/innenrotation-kabel.js',
   'js/figure/uebungen/langhantel-curls.js',
@@ -322,7 +321,6 @@ const FILES = [
   'js/figure/uebungen/beckenheben.js',
   'js/figure/uebungen/beckenheben-einbeinig.js',
   'js/figure/uebungen/kickback-kabel.js',
-  'js/figure/uebungen/pull-through.js',
   'js/figure/uebungen/copenhagen-plank.js',
   'js/figure/uebungen/kettlebell-swings.js',
   'js/figure/uebungen/wadenheben-sitzend.js',
@@ -357,7 +355,6 @@ const FILES = [
   'js/figure/uebungen/nacken-seitlich.js',
   'js/figure/uebungen/kinn-zur-brust.js',
   'js/figure/uebungen/kopf-drehen.js',
-  'js/figure/uebungen/kinn-zurueckziehen.js',
   'js/figure/uebungen/brustdehnung-tuerrahmen.js',
   'js/figure/uebungen/schulterdehnung-quer.js',
   'js/figure/uebungen/trizepsdehnung.js',
@@ -396,7 +393,6 @@ const FILES = [
   'js/figure/uebungen/huefte-cars.js',
   'js/figure/uebungen/hueftkreisen-vierfuessler.js',
   'js/figure/uebungen/leg-swings.js',
-  'js/figure/uebungen/beinpendel-seitlich.js',
   'js/figure/uebungen/cossack-squat.js',
   'js/figure/uebungen/adduktoren-rockback.js',
   'js/figure/uebungen/graetsche-sitzend.js',
@@ -408,7 +404,6 @@ const FILES = [
   'js/figure/uebungen/quad-dehnung-seitenlage.js',
   'js/figure/uebungen/oberschenkel-aussen.js',
   'js/figure/uebungen/wall-calf-stretch.js',
-  'js/figure/uebungen/wadendehnung-gebeugt.js',
   'js/figure/uebungen/knie-zur-wand.js',
   'js/figure/uebungen/fuss-kreisen.js',
   'js/figure/uebungen/fuss-sohle.js',
@@ -448,13 +443,11 @@ const FILES = [
   'js/figure/uebungen/medball-ueberkopfwurf.js',
   'js/figure/uebungen/medball-slam.js',
   'js/figure/uebungen/medball-rotationswurf.js',
-  'js/figure/uebungen/medball-rueckwaertswurf.js',
   'js/figure/uebungen/laufband.js',
   'js/figure/uebungen/laufband-berg.js',
   'js/figure/uebungen/laufband-intervalle.js',
   'js/figure/uebungen/laufen.js',
   'js/figure/uebungen/gehen.js',
-  'js/figure/uebungen/wandern.js',
   'js/figure/uebungen/sprintintervalle.js',
   'js/figure/uebungen/bergsprints.js',
   'js/figure/uebungen/fahrradergometer.js',

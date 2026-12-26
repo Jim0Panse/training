@@ -16,7 +16,7 @@ const STATIONS = {
     'seitheben-kabel', 'frontheben-kabel', 'aussenrotation-kabel', 'innenrotation-kabel',
     'bizepscurls-kabel', 'hammercurls-seil', 'bayesian-curls',
     'trizeps-pressdown', 'trizeps-pressdown-seil', 'trizeps-pressdown-einarmig', 'overhead-trizeps',
-    'kickback-kabel', 'pull-through', 'crunches-kabel', 'kabelholzhacker', 'kabelrotation', 'pallof-press',
+    'kickback-kabel', 'crunches-kabel', 'kabelholzhacker', 'kabelrotation', 'pallof-press',
   ],
   klimmzugstange: ['klimmzuege', 'klimmzuege-untergriff', 'klimmzuege-neutral', 'klimmzuege-negativ', 'aushaengen', 'beinheben-haengend', 'knieheben-haengend'],
   dipbarren: ['dips', 'dips-trizeps'],
@@ -32,4 +32,4 @@ const STATIONS = {
 export const STATION = Object.fromEntries(Object.entries(STATIONS).flatMap(([st, ids]) => ids.map((id) => [id, st])));
 
 /** Ausdauer, die es im Gym nicht gibt: kein Ersatz fuer ein besetztes Geraet */
-export const OUTSIDE = new Set(['laufen', 'wandern', 'bergsprints', 'radfahren', 'kraulschwimmen', 'brustschwimmen', 'aquajogging']);
+export const OUTSIDE = new Set(['laufen', 'bergsprints', 'radfahren', 'kraulschwimmen', 'brustschwimmen', 'aquajogging']);

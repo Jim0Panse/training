@@ -12,7 +12,7 @@ export default uebung(rumaenischEinbeinig(), {
     'Halt die Hanteln vor den Oberschenkeln.',
     'Atme ein, kipp nach vorn und heb das andere Bein nach hinten.',
     'Atme aus und richte dich wieder auf.',
-    'Mach alle Wiederholungen auf einer Seite, dann wechselst du.',
+    'Beginne mit der schwächeren Seite und mach auf der anderen gleich viele Wiederholungen.',
   ],
   achten: [
     'Das Becken bleibt gerade und dreht sich nicht auf.',

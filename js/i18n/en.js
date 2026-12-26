@@ -1438,7 +1438,6 @@ export const EN = {
   'So zählt die Streak: Eine Woche ist geschafft, wenn du jedes Workout gemacht hast, das dein Wochenplan für sie vorsieht. An welchem Tag, ist egal. Die laufende Woche kann die Streak nur verlängern.': 'How the streak counts: a week is complete when you’ve done every workout your weekly plan has for it. The day doesn’t matter. The current week can only extend your streak.',
   'So##Tag': 'Sun',
   'So.': 'Sun',
-  'Sobald du Sätze dieser Übung im Workout abhakst, erscheinen hier Rekorde und Verlauf.': 'Once you check off sets of this exercise in a workout, your records and history will show up here.',
   'Sofort ansehen, ohne ein Workout zu beenden': 'See it right away without finishing a workout',
   'Solide': 'Solid',
   'solide': 'solid',

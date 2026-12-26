@@ -5,7 +5,7 @@ export default uebung(kniebeuge('goblet'), {
   haupt: ['quadrizeps'], neben: ['gesaess', 'adduktoren'], geraet: 'Kettlebell',
   phasen: {
     hoch: ['Aufstehen', 'Ausatmen', 'Der Quadrizeps streckt die Knie und drückt dich nach oben.'],
-    ab: ['Beugen', 'Einatmen', 'Setz dich zwischen die Fersen, der Oberkörper bleibt aufrecht.'],
+    ab: ['Beugen##Kniebeuge', 'Einatmen', 'Setz dich zwischen die Fersen, der Oberkörper bleibt aufrecht.'],
   },
   ausfuehrung: [
     'Halt die Kettlebell an den Seiten des Griffs dicht vor der Brust.',

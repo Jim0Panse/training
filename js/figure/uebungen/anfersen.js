@@ -4,12 +4,12 @@ import { anfersen } from '../laufen.js';
 export default uebung(anfersen(), {
   haupt: ['beinbeuger', 'waden'], neben: ['quadrizeps'], geraet: 'Ohne Gerät',
   phasen: {
-    ab: ['Weich aufsetzen', 'Einatmen', 'Setz auf dem Fußballen auf. Atme über mehrere Schritte ein.'],
+    ab: ['Weich aufsetzen', 'Einatmen', 'Setz auf dem Fußballen auf.'],
     hoch: ['Ferse zum Gesäß', 'Ausatmen', 'Zieh die Ferse schnell zum Gesäß, das Knie zeigt nach unten.'],
   },
   ausfuehrung: [
     'Stell dich aufrecht und hüftbreit hin.',
-    'Lauf auf der Stelle und zieh die Fersen abwechselnd zum Gesäß.',
+    'Lauf mit kurzen Schritten langsam vorwärts und zieh die Fersen abwechselnd zum Gesäß.',
     'Setz weich auf dem Fußballen auf.',
     'Schwing die Arme locker mit.',
   ],

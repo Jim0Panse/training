@@ -9,13 +9,13 @@ export default uebung(zehenheben(), {
   },
   ausfuehrung: [
     'Lehn dich mit Rücken und Gesäß an die Wand.',
-    'Stell die Füße einen kleinen Schritt davor, die Beine sind fast gestreckt.',
-    'Atme aus und zieh die Fußspitzen so hoch wie möglich.',
+    'Stell die Füße einen kleinen Schritt davor, die Beine sind gestreckt.',
+    'Atme aus und zieh die Fußspitzen hoch. Der Körper rollt über die Fersen ein Stück mit nach oben.',
     'Atme ein und senk sie langsam wieder ab.',
   ],
   achten: [
     'Die Fersen bleiben am Boden.',
-    'Die Knie bewegen sich nicht mit.',
+    'Die Beine bleiben gerade.',
     'Je weiter die Füße von der Wand weg sind, desto schwerer wird es.',
     'Arbeite langsam und ohne Schwung.',
   ],

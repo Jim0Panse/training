@@ -9,7 +9,7 @@ export default uebung(handDehnen(true), {
     ab: ['Lösen', 'Einatmen', 'Lass die Hand langsam wieder los.'],
   },
   ausfuehrung: [
-    'Streck einen Arm nach vorn, die Handfläche zeigt nach unten.',
+    'Streck einen Arm nach vorn, mach eine Faust und dreh den Handrücken nach oben.',
     'Leg die andere Hand auf den Handrücken.',
     'Zieh die Hand nach unten und zu dir.',
     'Halt die Dehnung 20 bis 30 Sekunden und wechsel dann die Hand.',
@@ -18,6 +18,6 @@ export default uebung(handDehnen(true), {
     'Der Ellbogen bleibt gestreckt.',
     'Zieh sanft und ohne Ruck.',
     'Die Schulter bleibt unten.',
-    'Mit einer lockeren Faust wird die Dehnung stärker.',
+    'Öffnest du die Faust, wird die Dehnung sanfter.',
   ],
 });

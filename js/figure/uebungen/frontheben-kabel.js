@@ -12,7 +12,8 @@ export default uebung(fronthebenKabel(), {
     'Stell dich mit dem Rücken zum Turm, das Seil läuft neben dem Bein.',
     'Geh einen Schritt nach vorn, bis das Seil gespannt ist.',
     'Atme aus und heb den Arm nach vorn bis auf Schulterhöhe.',
-    'Atme ein und lass ihn langsam ab. Danach wechselst du die Seite.',
+    'Atme ein und lass ihn langsam ab.',
+    'Beginne mit der schwächeren Seite und mach auf der anderen gleich viele Wiederholungen.',
   ],
   achten: [
     'Der Ellbogen bleibt leicht gebeugt.',

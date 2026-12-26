@@ -3,8 +3,8 @@ import { add, sub, mul, mix, norm, smooth, dirDeg } from './mathe.js';
 import { Mesh } from './formen.js';
 import { L, art } from './koerper.js';
 import { figur, amRumpf, RUMPF, X, Y, Z } from './haltung.js';
-import { ziehen, senken } from './uebung.js';
-import { querbank, BANK, matte, MATTE, LIEGE, KNIE_Y, polster, polsterstange, gymnastikball, BALL, LOGO_LANGHANTEL } from './geraete.js';
+import { ziehen, eigenerTakt } from './uebung.js';
+import { querbank, BANK, matte, MATTE, LIEGE, KNIE_Y, HAND_Y, polster, polsterstange, gymnastikball, BALL, LOGO_LANGHANTEL } from './geraete.js';
 import { blockturm, dreh, drehe, schiebe, KOPF } from './maschine.js';
 
 /** Huefte, wenn der Punkt (s, f) am Ruecken bei P aufliegt und der Rumpf die Neigung w hat */
@@ -79,17 +79,20 @@ export function beugerBall() {
     KAMERA: { az: 28, el: 12, ziel: [0, 0.4, -0.05], breite: 2.25, hoehe: 1.35 },
   };
 }
-/** Nordic Curls: die Fuesse sind unter der Rolle fest, der gerade Koerper senkt sich nach vorn */
+/** Nordic Curls: die Fuesse sind unter der Rolle fest, der gerade Koerper senkt sich nach vorn. Ab k = 1 haelt der Beinbeuger nicht mehr:
+ *  der Koerper faellt das letzte Stueck in die Haende, die druecken ihn wieder ab */
 export function nordic() {
-  const K = [0, KNIE_Y, -0.12], a = (k) => mix(91, 27, k), H = (k) => add(K, mul(dirDeg(a(k)), L.oberschenkel)), FZ = K[2] - 0.36;
+  const K = [0, KNIE_Y, -0.12], a = (k) => (k < 1 ? mix(91, 27, k) : mix(27, 8, (k - 1) / 0.3)), H = (k) => add(K, mul(dirDeg(a(k)), L.oberschenkel)), FZ = K[2] - 0.36;
+  const w = (k) => a(k) - 3 * Math.min(1, k), BODEN = [0.27, HAND_Y, amRumpf(H(1.12), w(1.12), RUMPF)[2] + 0.02];
   const pose = (k) => {
-    const h = H(k), w = a(k) - mix(0, 3, k), S = amRumpf(h, w, RUMPF), v = dirDeg(w - 90), o = dirDeg(w), g = smooth(0.1, 0.9, k);
-    // Haende erst vor der Brust, unten bereit zum Abfangen
-    const ort = add([mix(0.16, 0.25, g), S[1], S[2]], add(mul(o, mix(-0.13, -0.04, g)), mul(v, mix(0.24, 0.27, g))));
-    return figur({ huefte: h, rumpf: w, kopf: mix(0, -14, k), bein: { winkel: [a(k) + 180, 180, 70] }, arm: { ort, oben: norm(add([mix(0.75, 0.1, g), 0, 0], mul(v, -1))), finger: o, pol: add([mix(0.5, 0.8, g), 0, 0], mul(o, -1)) } });
+    const h = H(k), n = w(k), S = amRumpf(h, n, RUMPF), v = dirDeg(n - 90), o = dirDeg(n), g = smooth(0.1, 0.9, k), b = smooth(0.8, 1.02, k);
+    // Haende erst vor der Brust, dann bereit zum Abfangen, unten stehen sie fest auf der Matte
+    const ort = add([mix(0.16, 0.25, g), S[1], S[2]], add(mul(o, mix(-0.13, -0.04, g)), mul(v, mix(0.24, 0.3, g)))), mische = (p, q) => p.map((x, i) => mix(x, q[i], b));
+    return figur({ huefte: h, rumpf: n, kopf: mix(0, -18, Math.min(1, k)), bein: { winkel: [a(k) + 180, 180, 70] }, arm: { ort: mische(ort, BODEN), oben: norm(mische(add([mix(0.75, 0.1, g), 0, 0], mul(v, -1)), Y)), finger: norm(mische(o, Z)), pol: add([mix(0.5, 0.8, g), 0, 0], mul(o, -1)) } });
   };
   return {
-    pose, REST: 0.2, ablauf: senken, PLATZ: 0, bewegt: () => [],
+    pose, REST: 0.2, PLATZ: 0,
+    ...eigenerTakt({ T: 6.2, k: [[0.3, 0], [2.9, 0.98], [3.3, 1.3], [3.6, 1.3], [4.3, 0.82], [5.8, 0]], luft: [[0, 0], [2.9, 1], [3.6, 1], [5.8, 0]], last: [[0.3, 0.35], [2.8, 1], [3.3, 0.35], [3.7, 0.45], [4.4, 1], [5.9, 0.35]], phasen: [[0, 'ab'], [3.45, 'hoch']] }), bewegt: () => [],
     geraet: () => {
       const m = new Mesh(), y = MATTE + 0.155; matte(m, -0.72, 0.95, 0.36);
       m.rolle([-0.2, y, FZ], [0.2, y, FZ], 0.05, 2); m.cyl([-0.3, y, FZ], [0.3, y, FZ], 0.014, 1);

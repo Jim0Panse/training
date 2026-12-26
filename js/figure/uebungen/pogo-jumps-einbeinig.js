@@ -11,7 +11,7 @@ export default uebung(pogo(true), {
     'Stell dich aufrecht auf ein Bein.',
     'Spring in kleinen, schnellen Sprüngen auf der Stelle.',
     'Feder nur aus dem Fußgelenk.',
-    'Wechsle nach dem Satz das Bein.',
+    'Beginne mit der schwächeren Seite und mach auf der anderen gleich viele Wiederholungen.',
   ],
   achten: [
     'Das Becken bleibt gerade.',

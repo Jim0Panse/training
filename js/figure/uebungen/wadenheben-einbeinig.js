@@ -12,7 +12,7 @@ export default uebung(wadeEinbeinig(), {
     'Halt dich mit einer Hand an der Wand fest.',
     'Atme aus und drück dich so hoch wie möglich. Halt kurz.',
     'Atme ein und senk die Ferse langsam ab.',
-    'Mach alle Wiederholungen auf einer Seite, dann wechselst du.',
+    'Beginne mit der schwächeren Seite und mach auf der anderen gleich viele Wiederholungen.',
   ],
   achten: [
     'Das Knie bleibt fast gestreckt.',

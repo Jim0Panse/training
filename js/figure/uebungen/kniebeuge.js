@@ -5,7 +5,7 @@ export default uebung(kniebeuge('lh'), {
   haupt: ['quadrizeps', 'gesaess'], neben: ['adduktoren', 'unterer_ruecken'], geraet: 'Langhantel auf dem Rücken',
   phasen: {
     hoch: ['Aufstehen', 'Ausatmen', 'Quadrizeps und Gesäß strecken Knie und Hüfte und drücken dich nach oben.'],
-    ab: ['Beugen', 'Einatmen', 'Schieb die Hüfte nach hinten und unten, bis die Oberschenkel etwa waagerecht sind.'],
+    ab: ['Beugen##Kniebeuge', 'Einatmen', 'Schieb die Hüfte nach hinten und unten, bis die Oberschenkel etwa waagerecht sind.'],
   },
   ausfuehrung: [
     'Leg die Stange auf den oberen Rücken und greif sie etwas weiter als schulterbreit.',

@@ -24,31 +24,31 @@ for (const id of [
   'latzug-einarmig', 'ueberzug-kabel', 'ueberzug-kh', 'langhantelrudern', 'pendlay-rudern', 'langhantelrudern-untergriff', 'kh-rudern-einarmig', 'rudern-brustgestuetzt', 't-bar-rudern', 'rudern-eng',
   'rudern-breit', 'kabelrudern-einarmig', 'rudern-maschine', 'meadows-rudern', 'rudern-umgekehrt', 'shrugs', 'shrugs-lh', 'hyperextensions', 'superman', 'kreuzheben-ablage',
   'schulterdruecken-lh', 'schulterdruecken-kh', 'arnold-press', 'schulterpresse', 'schulterdruecken-multipresse', 'push-press-lh', 'landmine-press', 'liegestuetze-pike', 'liegestuetze-handstand', 'seitheben',
-  'seitheben-kabel', 'seitheben-maschine', 'frontheben-kh', 'frontheben-kabel', 'reverse-butterfly', 'seitheben-vorgebeugt', 'face-pulls', 'rudern-aufrecht', 'aussenrotation-kabel', 'innenrotation-kabel',
+  'seitheben-kabel', 'seitheben-maschine', 'frontheben-kh', 'frontheben-kabel', 'reverse-butterfly', 'seitheben-vorgebeugt', 'face-pulls', 'aussenrotation-kabel', 'innenrotation-kabel',
   'langhantel-curls', 'sz-curls', 'bizepscurls', 'hammercurls', 'schraegbank-curls', 'konzentrationscurls', 'scottcurls-sz', 'scottcurls-maschine', 'bizepscurls-kabel', 'hammercurls-seil',
   'spider-curls', 'bayesian-curls', 'reverse-curls', 'zottman-curls', 'handgelenkcurls', 'handgelenkcurls-umgekehrt', 'aushaengen', 'plate-pinch', 'trizeps-pressdown-seil', 'trizeps-pressdown',
   'trizeps-pressdown-einarmig', 'overhead-trizeps', 'overhead-trizeps-kh', 'sz-stirndruecken', 'bankdruecken-eng', 'dips-trizeps', 'bank-dips', 'trizeps-kickback', 'liegestuetze-eng', 'trizepsmaschine',
   'kniebeuge', 'frontkniebeuge', 'goblet-squat', 'kniebeuge-multipresse', 'beinpresse-einbeinig', 'kniebeuge-ohne-gewicht', 'box-kniebeuge', 'bulgarian-split-squats',
   'ausfallschritte-gehend', 'ausfallschritte-rueckwaerts', 'ausfallschritte-seitlich', 'step-ups', 'pistol-squat', 'wandsitz', 'leg-extension-einbeinig', 'leg-curl-liegend',
   'nordic-curls', 'leg-curl-ball', 'kreuzheben', 'kreuzheben-sumo', 'kreuzheben-trapbar', 'rdl', 'rdl-kh', 'rdl-einbeinig', 'good-mornings', 'hip-thrust',
-  'hip-thrust-maschine', 'beckenheben', 'beckenheben-einbeinig', 'kickback-kabel', 'pull-through', 'copenhagen-plank', 'kettlebell-swings',
+  'hip-thrust-maschine', 'beckenheben', 'beckenheben-einbeinig', 'kickback-kabel', 'copenhagen-plank', 'kettlebell-swings',
   'wadenheben-sitzend', 'wadenheben-einbeinig', 'zehenheben', 'plank', 'seitstuetz', 'crunches', 'crunches-kabel', 'abdominal', 'reverse-crunches',
   'beinheben-haengend', 'knieheben-haengend', 'beinheben-liegend', 'russian-twists', 'fahrrad-crunches', 'bauchroller', 'dead-bug', 'bird-dog', 'pallof-press', 'hollow-hold',
   'kabelholzhacker', 'sit-ups', 'umsetzen', 'umsetzen-stossen', 'reissen', 'thruster', 'farmers-walk', 'tragen-einseitig', 'tragen-ueber-kopf', 'turkish-get-up',
-  'nacken-seitlich', 'kinn-zur-brust', 'kopf-drehen', 'kinn-zurueckziehen', 'brustdehnung-tuerrahmen', 'schulterdehnung-quer', 'trizepsdehnung', 'bizepsdehnung-wand', 'latissimusdehnung-bank', 'sleeper-stretch',
+  'nacken-seitlich', 'kinn-zur-brust', 'kopf-drehen', 'brustdehnung-tuerrahmen', 'schulterdehnung-quer', 'trizepsdehnung', 'bizepsdehnung-wand', 'latissimusdehnung-bank', 'sleeper-stretch',
   'band-pass-through', 'arm-circles', 'wall-slides', 'schulterblatt-liegestuetze', 'schulter-cars', 'handgelenk-beuger', 'handgelenk-strecker', 'handgelenk-kreisen', 'katze-kuh', 'kindhaltung',
   'kobra', 'nadel-einfaedeln', 'open-book', 'bws-strecken-rolle', 'drehung-liegend', 'drehung-sitzend', 'seitneigung', 'knie-zur-brust', 'hip-flexor-stretch', 'couch-stretch',
   'taube', 'figure-four-stretch', 'neunzig-neunzig-dehnung', 'neunzig-neunzig-wechsel', 'butterfly-stretch', 'frosch-dehnung', 'happy-baby', 'worlds-greatest-stretch', 'tiefe-hocke', 'huefte-cars',
-  'hueftkreisen-vierfuessler', 'leg-swings', 'beinpendel-seitlich', 'cossack-squat', 'adduktoren-rockback', 'graetsche-sitzend',
+  'hueftkreisen-vierfuessler', 'leg-swings', 'cossack-squat', 'adduktoren-rockback', 'graetsche-sitzend',
   'beinbeugerdehnung-stehend', 'vorbeuge-sitzend', 'beinrueckseite-band', 'jefferson-curl', 'quad-stretch', 'quad-dehnung-seitenlage', 'oberschenkel-aussen',
-  'wall-calf-stretch', 'wadendehnung-gebeugt', 'knie-zur-wand', 'fuss-kreisen', 'fuss-sohle', 'herabschauender-hund', 'inchworm',
+  'wall-calf-stretch', 'knie-zur-wand', 'fuss-kreisen', 'fuss-sohle', 'herabschauender-hund', 'inchworm',
   'box-jumps', 'box-jumps-sitzend', 'box-jumps-seitlich', 'box-jumps-einbeinig', 'drop-jumps', 'box-landung', 'strecksprung', 'squat-jumps', 'hocksprung',
   'weitsprung', 'weitsprung-serie', 'weitsprung-einbeinig', 'dreifachsprung-einbeinig', 'jump-lunges', 'skatersprung', 'liniensprung-seitlich',
   'huerdensprung', 'huerdensprung-seitlich', 'pogo-jumps', 'pogo-jumps-einbeinig', 'sprunglauf', 'hopserlauf', 'drehsprung-180', 'step-up-jumps',
   'split-step-antritt', 'squat-jumps-kh', 'hexbar-jumps', 'burpee-weitsprung', 'klatsch-liegestuetze', 'plyo-pushup-plates',
-  'medball-brustpass', 'medball-ueberkopfwurf', 'medball-slam', 'medball-rotationswurf', 'medball-rueckwaertswurf',
+  'medball-brustpass', 'medball-ueberkopfwurf', 'medball-slam', 'medball-rotationswurf',
   'laufband', 'laufband-berg', 'laufband-intervalle', 'laufen', 'gehen',
-  'wandern', 'sprintintervalle', 'bergsprints', 'fahrradergometer', 'liegeergometer', 'indoor-cycling', 'radfahren', 'air-bike', 'crosstrainer',
+  'sprintintervalle', 'bergsprints', 'fahrradergometer', 'liegeergometer', 'indoor-cycling', 'radfahren', 'air-bike', 'crosstrainer',
   'rudergeraet', 'ski-ergometer', 'treppensteiger', 'treppenlaufen', 'klettermaschine', 'kraulschwimmen', 'brustschwimmen', 'aquajogging', 'seilspringen',
   'double-unders', 'hampelmann', 'burpees', 'mountain-climbers', 'kniehebelauf', 'anfersen', 'battle-ropes', 'schlitten-schieben', 'schlitten-rueckwaerts',
   'schlitten-seil', 'baerengang', 'schattenboxen', 'boxsack',
@@ -174,6 +174,8 @@ function figure(id, { howto: offen = false, muscles = true } = {}) {
       <p class="exfig-gear"></p>
     </section>`);
   const $ = (s) => node.querySelector(s);
+  const atem = db.exercise(id)?.category !== 'cardio'; // bei Ausdauer hat jeder seinen eigenen Rhythmus (Wunsch des Nutzers)
+  if (!atem) $('.exfig-breath').hidden = true;
   const stage = $('.exfig-stage'), canvas = $('canvas'), svg = $('.exfig-lines'), play = $('.exfig-play'), info = $('[data-exfig-info]'), fold = $('.info-fold');
   const title = $('.exfig-head strong'), text = $('.exfig-text'), seek = $('.exfig-seek'), knob = $('.exfig-seek i'), breath = $('.exfig-breath span'), lung = $('.exfig-breath i');
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -188,7 +190,7 @@ function figure(id, { howto: offen = false, muscles = true } = {}) {
   play.onclick = () => { s.run = !s.run; showPlay(); };
   info.onclick = () => { auf = !auf; if (!offen) howto = auf; showInfo(); };
 
-  const showPhase = (p) => { s.phase = p; title.textContent = U.PHASEN[p].titel; text.textContent = U.PHASEN[p].text; breath.textContent = U.PHASEN[p].atem; seek.setAttribute('aria-valuetext', `${U.PHASEN[p].titel}, ${U.PHASEN[p].atem}`); };
+  const showPhase = (p) => { s.phase = p; title.textContent = U.PHASEN[p].titel; text.textContent = U.PHASEN[p].text; breath.textContent = U.PHASEN[p].atem; seek.setAttribute('aria-valuetext', atem ? `${U.PHASEN[p].titel}, ${U.PHASEN[p].atem}` : U.PHASEN[p].titel); };
 
   function open() { stageGL = new daten.Buehne(canvas, { ...daten, kamera: U.KAMERA }); }
 
@@ -244,9 +246,9 @@ function figure(id, { howto: offen = false, muscles = true } = {}) {
       else $('.exfig-muscles').innerHTML = U.MUSKELN.map((m) => `<li class="${m.art === 'Nebenmuskel' ? 'sec' : ''}" aria-label="${esc(m.name)}, ${ART[m.art] || esc(m.art)}">${esc(m.name)}</li>`).join('');
       $('.exfig-gear').textContent = U.GERAET;
       showPhase(U.ablauf(s.t).phase);
-      const [{ Buehne }, { FAULTIER }, koerper] = await Promise.all([import('../figure/render.js'), import('../figure/faultier.js'), mesh(MODULES[id], art)]);
+      const [{ Buehne, ruheVon }, { FAULTIER }, koerper] = await Promise.all([import('../figure/render.js'), import('../figure/faultier.js'), mesh(MODULES[id], art)]);
       if (s.dead) return;
-      daten = { Buehne, koerper, geraet: U.geraet(), ruhe: U.pose(U.REST), pose: U.pose, bewegt: U.bewegt, wasser: U.WASSER, logo: U.LOGO && { ...U.LOGO, bild: FAULTIER }, neu: () => { s.dirty = true; } };
+      daten = { Buehne, koerper, geraet: U.geraet(), ruhe: ruheVon(U), pose: U.pose, bewegt: U.bewegt, wasser: U.WASSER, logo: U.LOGO && { ...U.LOGO, bild: FAULTIER }, neu: () => { s.dirty = true; } };
       open();
       labels = U.MUSKELN.filter((m) => m.art !== 'Nebenmuskel').map((m, i) => {
         const box = el(`<div class="exfig-label m${m.platz ?? i}">${esc(m.name)}</div>`);

@@ -9,12 +9,12 @@ import { klimmzugstange, dipbarren, stange, holm, seil, rolle, kasten, STANGE, H
 
 const TZ = 0.78, OBEN = 2.36;  // Turm der Maschine vor dem Sportler
 const GRIFFE = {
-  ober: { x: 0.4, tief: 1.18, z: 0, achse: [-1, 0, 0], pol: [0.7, -1, -0.15] },
-  unter: { x: 0.2, tief: 1.125, z: 0, achse: [1, 0, 0], pol: [0.12, -1, 0.35] },
-  neutral: { x: NEUTRAL_X, tief: 1.13, z: 0.21, achse: [0, 0, -1], pol: [0.35, -1, 0.15] },
+  ober: { x: 0.4, tief: 1.152, z: 0, achse: [-1, 0, 0], pol: [0.7, -1, -0.15], oben: [1.56, -0.13, 99] },
+  unter: { x: 0.2, tief: 1.12, z: 0, achse: [1, 0, 0], pol: [0.12, -1, 0.35], oben: [1.59, -0.075, 97] },
+  neutral: { x: NEUTRAL_X, tief: 1.12, z: 0.21, achse: [0, 0, -1], pol: [0.35, -1, 0.15], oben: [1.56, 0.255, 95] }, // der Kopf bleibt vor der Stange
 };
-// Huefte und Neigung des Rumpfs zu k (0 = Arme lang, 1 = oben an der Stange)
-const zug = (g) => (k) => ({ huefte: [0, mix(g.tief, 1.56, k), g.z + mix(0.0, -0.13, k)], rumpf: mix(90, 99, k), kopf: mix(-4, -10, k) });
+// Huefte und Neigung des Rumpfs zu k (0 = Arme lang, 1 = oben an der Stange). oben: Hoehe, Tiefe und Neigung dort
+const zug = (g) => (k) => ({ huefte: [0, mix(g.tief, g.oben[0], k), mix(g.z, g.oben[1], k)], rumpf: mix(90, g.oben[2], k), kopf: mix(-4, -10, k) });
 const aufrecht = (k) => ({ huefte: [0, mix(1.265, 1.04, k), mix(-0.055, 0.035, k)], rumpf: mix(88, 79, k), kopf: mix(-2, -6, k) }); // Trizeps-Dips: der Oberkoerper bleibt senkrecht
 const stuetzen = (k) => ({ huefte: [0, mix(1.285, 1.04, k), mix(-0.09, -0.02, k)], rumpf: mix(81, 66, k), kopf: mix(-4, -12, k) }); // 0 = oben gestuetzt
 
@@ -49,7 +49,7 @@ function maschine(knie, hub) {
 export function hang({ art = 'klimmzug', griff = 'ober', hilfe = false, negativ = false, trizeps = false, kamera = {} }) {
   const dips = art === 'dips', g = dips ? { x: HOLM_X, z: 0, achse: [0, 0, 1], pol: [0.35, 0.1, -1] } : GRIFFE[griff], lage = trizeps ? aufrecht : dips ? stuetzen : zug(g);
   const arm = { griff: [g.x, dips ? HOLM : STANGE, g.z], achse: g.achse, pol: g.pol, fest: true };
-  const frei = { winkel: dips ? [-82, -168, 30] : [-84, -158, 35] }, kniend = { winkel: [-88, -176, 55] };
+  const frei = { winkel: dips ? [-82, -168, 30] : negativ ? [-78, -138, 34] : [-86, -90, 34], x: 0.02, xu: 0.02 }, kniend = { winkel: [-88, -176, 55] };
   let pose = (k) => figur({ ...lage(k), bein: hilfe ? kniend : frei, arm });
   const knie = (k) => pose(k).unter.o, hub = (k) => knie(k)[1] - knie(0)[1];
   const o = { pose, REST: 0.5, ablauf: dips ? senken : ziehen, KAMERA: { az: dips ? 38 : -42, el: 7, ziel: [0, dips ? 1.05 : 1.2, dips ? 0 : 0.02], breite: 2.4, hoehe: dips ? 2.5 : 2.75, ...kamera } };
@@ -72,7 +72,7 @@ function negativer(o, lage, arm, frei) {
     const oben = k <= 1 ? 1 - k : smooth(1.32, 1.72, k), auf = k <= 1 ? 0 : smooth(1, 1.4, k) * (1 - smooth(1.6, 2, k)), l = lage(oben), h = figur({ ...l, bein: frei, arm });
     if (!auf) return h;
     // Fuesse von frei haengend auf den Kasten setzen
-    const f = h.fuss.o, ziel = [0.12, KASTEN + 0.075, 0.1], a = f.map((v, i) => mix(v, ziel[i], auf)), w = mix(1, 0, auf);
+    const f = h.fuss.o, ziel = [0.12, KASTEN + 0.075, 0.2], a = f.map((v, i) => mix(v, ziel[i], auf)), w = mix(1, 0, auf);
     return figur({ ...l, arm, bein: { knoechel: a, vorn: [0.1, 0, 1], sohle: [0, mix(1, h.fuss.Y[1], w), mix(0, h.fuss.Y[2], w)], spitze: [0.1 * auf, mix(0, h.fuss.Z[1], w), mix(1, h.fuss.Z[2], w)] } });
   };
   const T = 8.4;
@@ -86,7 +86,7 @@ function negativer(o, lage, arm, frei) {
     ...o, pose, ablauf, DAUER: T, bewegt: () => [],
     geraet: () => {
       const m = new Mesh(); klimmzugstange(m);
-      kasten(m, KASTEN, 0.16);
+      kasten(m, KASTEN, 0.3);
       return { fest: m.done(), teile: [] };
     },
   };

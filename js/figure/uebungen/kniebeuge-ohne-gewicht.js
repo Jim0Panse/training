@@ -5,7 +5,7 @@ export default uebung(kniebeuge('frei'), {
   haupt: ['quadrizeps', 'gesaess'], neben: ['adduktoren'], geraet: 'Ohne Gerät',
   phasen: {
     hoch: ['Aufstehen', 'Ausatmen', 'Quadrizeps und Gesäß strecken Knie und Hüfte.'],
-    ab: ['Beugen', 'Einatmen', 'Schieb die Hüfte nach hinten und unten. Die Arme gehen als Gegengewicht nach vorn.'],
+    ab: ['Beugen##Kniebeuge', 'Einatmen', 'Schieb die Hüfte nach hinten und unten. Die Arme gehen als Gegengewicht nach vorn.'],
   },
   ausfuehrung: [
     'Stell dich schulterbreit hin, die Zehen zeigen leicht nach außen.',

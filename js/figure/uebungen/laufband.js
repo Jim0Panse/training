@@ -4,8 +4,8 @@ import { laufbandLaufen } from '../laufen.js';
 export default uebung(laufbandLaufen(), {
   haupt: ['quadrizeps', 'waden'], neben: ['gesaess', 'beinbeuger'], geraet: 'Laufband',
   phasen: {
-    ab: ['Aufsetzen', 'Einatmen', 'Setz den Fuß weich unter dem Körper auf. Atme ruhig über mehrere Schritte ein.'],
-    hoch: ['Abdrücken', 'Ausatmen', 'Drück dich über den Ballen nach vorn ab und atme über mehrere Schritte aus.'],
+    ab: ['Aufsetzen', 'Einatmen', 'Setz den Fuß weich unter dem Körper auf.'],
+    hoch: ['Abdrücken', 'Ausatmen', 'Drück dich über den Ballen nach vorn ab.'],
   },
   ausfuehrung: [
     'Steig auf die Ränder, starte das Band langsam und klemm den Sicherheitsclip an.',

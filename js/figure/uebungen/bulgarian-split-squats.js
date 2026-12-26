@@ -11,8 +11,8 @@ export default uebung(bulgarisch(), {
     'Stell dich einen großen Schritt vor die Bank und leg den Spann des hinteren Fußes darauf.',
     'Halt die Kurzhanteln neben dem Körper.',
     'Atme ein und senk dich langsam ab.',
-    'Atme aus und drück dich über den vorderen Fuß wieder hoch.',
-    'Mach alle Wiederholungen auf einer Seite, dann wechselst du.',
+    'Atme aus und drück dich explosiv über den vorderen Fuß wieder hoch.',
+    'Beginne mit der schwächeren Seite und mach auf der anderen gleich viele Wiederholungen.',
   ],
   achten: [
     'Das Gewicht liegt auf dem vorderen Bein, das hintere hält nur das Gleichgewicht.',

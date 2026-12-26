@@ -9,15 +9,14 @@ export default uebung(pressdownEinarmig(), {
   },
   ausfuehrung: [
     'Stell die Rolle nach oben und häng den Einhandgriff ein.',
-    'Stell dich davor, der Ellbogen liegt an der Seite, die freie Hand an der Hüfte.',
+    'Stell dich davor, der Ellbogen liegt an der Seite, der freie Arm hängt locker.',
     'Atme aus und drück den Griff nach unten, bis der Arm gestreckt ist.',
     'Atme ein und lass ihn langsam wieder hoch.',
-    'Mach alle Wiederholungen auf einer Seite, dann wechselst du.',
+    'Beginne mit der schwächeren Seite und mach auf der anderen gleich viele Wiederholungen.',
   ],
   achten: [
     'Der Oberarm bleibt ruhig, nur der Unterarm bewegt sich.',
     'Dreh den Oberkörper nicht mit.',
     'Halt das Handgelenk gerade.',
-    'Beide Seiten bekommen gleich viele Wiederholungen.',
   ],
 });

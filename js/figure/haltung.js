@@ -1,6 +1,6 @@
 // Haltung der Figur aus wenigen Angaben: Huefte, Neigung des Rumpfs, Ziel der Fuesse und der Haende.
 // Fuer alle Uebungen, bei denen sich die Arme bewegen (js/figure/uebungen/). Ohne beinRe und armRe sind beide Seiten gespiegelt.
-import { add, sub, mul, dot, cross, norm, ortho, dirDeg, frame, frameYZ, toWorld, toBone, ik, weichStrecken, smooth, clamp, spiegel, drehV, biege, halsende } from './mathe.js';
+import { add, sub, mul, dot, cross, norm, ortho, dirDeg, frame, frameYZ, toWorld, toBone, ik, weichStrecken, smooth, clamp, spiegel, drehV, biege, halsende, quat } from './mathe.js';
 import { J, L, art } from './koerper.js';
 
 export const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
@@ -12,6 +12,13 @@ export const auflage = (S, P, l = GREIF) => { const r = Math.sqrt(Math.max(0, l 
 /** Hand gleitet an einem Koerperteil entlang: p(a) ist die Stelle, wo sie liegen soll. Ist sie zu weit weg, rueckt sie so weit wie noetig in Richtung b */
 export const entlang = (S, p, a, b, l = GREIF) => { const zu = (t) => Math.hypot(...sub(p(t), S)) - l; if (zu(a) <= 0) return p(a); for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (zu(m) > 0) a = m; else b = m; } return p(b); };
 
+/** Hand liegt flach auf dem Oberschenkel des Beins f (aus figur(), rechts: f.re) und kippt mit ihm. t: Abstand vom Knie, x: nach aussen, quer: Finger nach aussen, hoch: Haut ueber dem Knochen */
+export const aufSchenkel = (f, { t = 0.16, x = 0.01, quer = 0.1, hoch = 0.088, pol = [1, 0.2, -0.5] } = {}) => {
+  const { ober: o, unter: u } = f;
+  return { ort: add(u.o, add(add(mul(o.Y, t), mul(o.Z, hoch)), [x, 0, 0])), oben: o.Z, finger: add(mul(o.Y, -1), [quer, 0, 0]), pol };
+};
+/** Haende an den Schlaefen, die Fingerspitzen beruehren sie. q: amKoerper() des Kopfs (rechts: q.re) */
+export const anSchlaefe = (q) => ({ ort: q.p([0.206, 1.655, 0.004]), oben: q.v([0.45, 0.8, -0.3]), finger: q.v([-0.85, 0.5, 0.12]), pol: q.v([1, -0.25, 0.25]) });
 /** Punkt am Rumpf: s entlang des Rueckens ab der Huefte, f nach vorn, x zur Seite */
 export const amRumpf = (huefte, grad, s, f = 0, x = 0) => add([x, huefte[1], huefte[2]], add(mul(dirDeg(grad), s), mul(dirDeg(grad - 90), f)));
 /** So viel naeher liegt bei der Frau die Haut an den Knochen, hinten und unten: im Liegen und Sitzen kommt sie so viel tiefer */
@@ -85,10 +92,23 @@ function handAmBein(p) {
   const g = p.griff || p.hand, h = toWorld(p.gesaess || p.rumpf, J.huefte);
   return Math.min(...[toWorld(p.hand, [J.handgelenk[0], 1, 0]), toWorld(g, J.handgelenk), toWorld(g, J.faust), toWorld(g, [J.faust[0], 0.8, 0])].flatMap((q) => { const [d, s] = zurStrecke(q, h, p.unter.o); return [d - 0.085 + 0.03 * s, zurStrecke(q, p.unter.o, p.fuss.o)[0] - 0.055]; }));
 }
+/** Innenseite des linken Beins [Knochen, Punkt, Abstand zur Koerpermitte]: naeher waechst es im Netz mit dem rechten zusammen und reisst auf, sobald sich die Beine oeffnen */
+const INNEN = [['ober', [0.05, 0.68, 0], 0.012], ['unter', [0.055, 0.5, 0], 0.016], ['unter', [0.02, 0.41, -0.03], 0.012], ['unter', [0.03, 0.33, -0.03], 0.012], ['unter', [0.055, 0.12, 0], 0.012], ['fuss', [0.06, 0.05, -0.03], 0.014], ['fuss', [0.05, 0.03, 0.12], 0.014]];
+/** Beine im Netz so weit an der Huefte abspreizen, dass sie sich nirgends beruehren */
+function beineAuf(p) {
+  const H = toWorld(p.gesaess || p.rumpf, J.huefte), achse = cross(norm(add(norm(sub(p.unter.o, H)), norm(sub(p.fuss.o, H)))), X);
+  if (Math.hypot(...achse) < 0.3) return p;
+  const a = norm(achse), teile = ['ober', 'unter', 'fuss', 'zehen'].filter((n) => p[n]);
+  for (let g = 0; g <= 40; g += 1) {
+    const um = (v) => drehV(v, a, g), q = g ? { ...p, ...Object.fromEntries(teile.map((n) => { const f = p[n]; return [n, { ...f, X: um(f.X), Y: um(f.Y), Z: um(f.Z), o: add(H, um(sub(f.o, H))) }]; })) } : p;
+    if (INNEN.every(([n, o, l]) => toWorld(q[n], o)[0] >= l)) return q;
+  }
+  return p;
+}
 /** Haltung, in der das Netz gebaut wird: die Ruhehaltung der Uebung mit geradem Hals, sonst stuende er bei geneigtem Kopf wie ein Stumpf am Nacken heraus,
  *  und mit wenig gebeugtem Ellbogen. Stoesst der Unterarm dabei an (enger als in der Uebung selbst), schwenkt er etwas zur Seite, spreizt sich der Arm ab oder bleibt der Ellbogen staerker gebeugt */
 export function netzhaltung(p) {
-  p = { ...p, kopf: frame(p.rumpf.X, p.rumpf.Y, p.rumpf.Z, J.kopf, toWorld(p.rumpf, J.hals)) };
+  p = beineAuf({ ...p, kopf: frame(p.rumpf.X, p.rumpf.Y, p.rumpf.Z, J.kopf, toWorld(p.rumpf, J.hals)) });
   if (!p.arm || !p.hand) return p;
   const beuge = Math.acos(clamp(dot(p.arm.Y, p.hand.Y), -1, 1)) * 180 / Math.PI, k = cross(p.hand.Y, p.arm.Y), e = p.hand.o;
   const nah = handAmBein(p) < 0.06;
@@ -103,6 +123,31 @@ export function netzhaltung(p) {
   };
   for (let w = Math.max(0, beuge - NETZBEUGE); w >= 0; w -= 10) for (const [a, eng] of [[0, false], [12, false], [24, false], [36, false], ...(nah ? [[48, false]] : [[0, true]])]) for (const s of [0, 15, -15, 30, -30]) { const q = versuch(w, s, a, eng); if (q) return q; }
   return p;
+}
+/** Ruhehaltung einer Uebung (U.REST). Muesste sich der Arm von dort aus an der Schulter mehr als WEIT drehen, steht er stattdessen in der Mitte
+ *  seines Bewegungsumfangs: Aus einem haengenden Arm wird ueber Kopf sonst eine Schulter mit Spitzen und Kuhlen */
+export function ruheVon(U, WEIT = 1.15) {
+  const r = U.pose(U.REST); if (!r.arm || !r.hand || U.ARMRUHE === false) return r;
+  const dreh = (R, a) => quat([a.X, a.Y, a.Z].flatMap((v) => [dot(v, R.X), dot(v, R.Y), dot(v, R.Z), 0]).concat(0, 0, 0, 1)), n = 36, Q = [];
+  for (let i = 0; i < n; i++) { const p = U.pose(U.ablauf(U.DAUER * i / n).k); Q.push(dreh(p.rumpf, p.arm)); if (p.re && p.re.arm) Q.push(dreh(spiegel(p.rumpf), p.re.arm)); }
+  const weite = (q) => { let m = 0; for (const e of Q) m = Math.max(m, 2 * Math.acos(Math.min(1, Math.abs(q[0] * e[0] + q[1] * e[1] + q[2] * e[2] + q[3] * e[3])))); return m; }, jetzt = weite(dreh(r.rumpf, r.arm));
+  if (jetzt < WEIT) return r;
+  let best = null, w = jetzt - 0.15;
+  for (let i = 0; i < Q.length; i++) for (let j = i; j < Q.length; j++) {
+    const s = Q[i].reduce((q, v, k) => q + v * Q[j][k], 0) < 0 ? -1 : 1, m = Q[i].map((v, k) => v + s * Q[j][k]), l = Math.hypot(...m); if (l < 0.05) continue;
+    const q = m.map((v) => v / l), a = weite(q); if (a < w) { w = a; best = q; }
+  }
+  if (!best) return r;
+  const [x, y, z, c] = best, S = [[1 - 2 * (y * y + z * z), 2 * (x * y + z * c), 2 * (x * z - y * c)], [2 * (x * y - z * c), 1 - 2 * (x * x + z * z), 2 * (y * z + x * c)], [2 * (x * z + y * c), 2 * (y * z - x * c), 1 - 2 * (x * x + y * y)]];
+  const R = r.rumpf, welt = (v) => add(add(mul(R.X, v[0]), mul(R.Y, v[1])), mul(R.Z, v[2])), [AX, AY, AZ] = S.map(welt), A = r.arm;
+  const um = (v) => add(add(mul(AX, dot(v, A.X)), mul(AY, dot(v, A.Y))), mul(AZ, dot(v, A.Z))), neu = (f) => ({ ...f, X: um(f.X), Y: um(f.Y), Z: um(f.Z), o: add(A.o, um(sub(f.o, A.o))) });
+  // Das Netz endet in der Koerpermitte: Ein Arm, der sie kreuzt, dreht sich an der Schulter so weit nach aussen, bis er neben dem Koerper steht
+  const seite = (h) => Math.min(...[0, 0.2, 0.42].map((l) => h.o[0] - l * h.Y[0])) > 0.044;
+  for (let g = 0; g < 75; g += 5) for (const a of [R.Y, mul(R.Y, -1), mul(R.Z, -1)]) {
+    const h = neu(r.hand), d = (f) => ({ ...f, X: drehV(f.X, a, g), Y: drehV(f.Y, a, g), Z: drehV(f.Z, a, g), o: add(A.o, drehV(sub(f.o, A.o), a, g)) });
+    if (seite(d(h))) return { ...r, arm: d(neu(A)), hand: d(h), ...(r.griff ? { griff: d(neu(r.griff)) } : {}) };
+  }
+  return r;
 }
 /** Punkte und Richtungen am Brustkorb (im Stand gemessen) in der Welt. re: dieselben Stellen auf der rechten Seite (x positiv = rechts), Ergebnis wie armRe es braucht */
 export function amKoerper(f) {

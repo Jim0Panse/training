@@ -3,7 +3,7 @@ import { add, mix, mul, norm, sub } from './mathe.js';
 import { Mesh } from './formen.js';
 import { art } from './koerper.js';
 import { blockturm, dreh, schiebe, KOPF } from './maschine.js';
-import { figur, amRumpf, X, Y, Z } from './haltung.js';
+import { figur, amRumpf, aufSchenkel, X, Y, Z } from './haltung.js';
 import { ziehen } from './uebung.js';
 import { breiteStange, engerGriff, STANGE_BREIT, polster } from './geraete.js';
 import { kabelturm, amTurm, einhand, zugstange } from './kabelturm.js';
@@ -28,12 +28,11 @@ export function kabelrudern(art) {
   const griffMitte = (k) => [0, mix(P.y, nah[1], k), mix(S0[2] + P.vor, nah[2], k)], zug = (k) => norm(sub(T.quelle, griffMitte(k)));
   const fuss = norm([0, 0.62, -0.78]), kn = [0.14, 0.31, 0.66];
   const pose = (k) => {
-    const d = zug(k), g = griffMitte(k);
-    return figur({
+    const d = zug(k), g = griffMitte(k), o = {
       huefte: H, rumpf: mix(80, 94, k), kopf: mix(-2, 0, k), bein: { knoechel: kn, vorn: [0.12, 1, 0], sohle: fuss, spitze: [0.12, 0.78, 0.62] },
       arm: { griff: [P.x, g[1], g[2]], achse: P.achse || add([-1, 0, 0], mul(d, STANGE_BREIT.neigung)), pol: P.pol, fest: !ein, schulter: [0, 0, 0.025 * (1 - 2 * k)] },
-      ...(ein ? { armRe: { ort: [0.15, 0.638, 0.1], oben: [0, 1, -0.2], finger: [-0.1, 0.2, 1], pol: [0.8, 0, -1] } } : {}),
-    });
+    };
+    return figur(ein ? { ...o, armRe: aufSchenkel(figur(o), { t: 0.2, pol: [0.8, 0, -1] }) } : o);
   };
   const anbau = ein ? einhand(pose, T.quelle) : zugstange(art === 'eng' ? engerGriff : breiteStange, (k) => add(griffMitte(k), mul(zug(k), P.ab)), T.quelle);
   return {

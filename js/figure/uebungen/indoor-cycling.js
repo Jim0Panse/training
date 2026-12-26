@@ -4,7 +4,7 @@ import { indoorBike } from '../rad.js';
 export default uebung(indoorBike(), {
   haupt: ['quadrizeps'], neben: ['gesaess', 'beinbeuger', 'waden'], geraet: 'Indoor Bike',
   phasen: {
-    ab: ['Treten', 'Einatmen', 'Drück das Pedal kräftig nach unten. Atme über mehrere Umdrehungen ein.'],
+    ab: ['Treten', 'Einatmen', 'Drück das Pedal kräftig nach unten.'],
     hoch: ['Rund weitertreten', 'Ausatmen', 'Zieh den Fuß hinten mit hoch und tritt ohne Pause weiter.'],
   },
   ausfuehrung: [

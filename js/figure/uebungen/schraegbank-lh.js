@@ -8,7 +8,7 @@ export default uebung(liegen({ lage: 'schraeg', mit: 'langhantel' }), {
     hoch: ['Drücken', 'Ausatmen', 'Obere Brust und vordere Schulter drücken die Stange senkrecht nach oben, bis über die Schultern.'],
   },
   ausfuehrung: [
-    'Stell die Lehne auf etwa 30 Grad und setz dich so hin, dass die Füße fest stehen.',
+    'Stell die Lehne auf etwa 45 Grad und setz dich so hin, dass die Füße fest stehen.',
     'Zieh die Schulterblätter nach hinten unten und greif die Stange etwas weiter als schulterbreit.',
     'Heb die Stange aus der Ablage, bis sie über den Schultern steht.',
     'Atme ein und senk sie langsam zur oberen Brust ab.',

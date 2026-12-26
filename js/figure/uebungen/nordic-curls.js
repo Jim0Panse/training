@@ -11,8 +11,8 @@ export default uebung(nordic(), {
     'Knie dich auf die Matte und mach die Füße unter der Rolle fest.',
     'Von den Knien bis zum Kopf bildet der Körper eine gerade Linie.',
     'Atme ein und lass dich langsam nach vorn sinken.',
-    'Fang dich unten mit den Händen ab.',
-    'Drück dich leicht ab und zieh dich mit den Beinen wieder hoch.',
+    'Kannst du nicht mehr bremsen, lass dich das letzte Stück in die Hände fallen.',
+    'Drück dich kurz vom Boden ab und zieh dich mit den Beinen wieder hoch.',
   ],
   achten: [
     'Die Hüfte bleibt gestreckt und knickt nicht ein.',

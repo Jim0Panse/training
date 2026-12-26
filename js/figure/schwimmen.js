@@ -24,7 +24,7 @@ const KAMERA = { az: 34, el: 14, ziel: [0, 0.58, -0.06], breite: 2.5, hoehe: 1.6
 const LANG = { sohle: [0, -1, 0.25], spitze: [0, -0.25, -1] };
 
 export function kraulen() {
-  const D = 2.4, n = 2, T = D * n, HZ = -0.3, HY = S - 0.085, SZ = HZ + 0.51;
+  const D = 2.4, n = 2, T = D * n, HZ = -0.3, HY = S - 0.04, SZ = HZ + 0.51;
   // Ein Armzug von 0 bis 1: strecken, unter dem Koerper durchziehen, aus dem Wasser und mit hohem Ellbogen nach vorn. o: Handgelenk, h: Handruecken, f: Finger, p: Ellbogen
   const zug = (() => {
     const l = [
@@ -38,8 +38,9 @@ export function kraulen() {
   const arm = (u) => { const z = zug(u); return { ort: z.o, oben: z.h, finger: z.f, pol: z.p }; };
   const bein = (w) => { const o = 186 + 8 * Math.sin(w); return { winkel: [o, o - 10 - 9 * Math.sin(w - 1.3), 55], x: 0.02 }; };
   const pose = (t) => {
-    const u = t / D, r = 27 * Math.sin(2 * Math.PI * (u - 0.44)), v = ((u % 1) + 1) % 1, kopf = 58 * ruhig(v, [[0, 0], [0.4, 0], [0.56, 1], [0.7, 1], [0.86, 0], [1, 0]]), w = 6 * Math.PI * u;
-    return figur({ huefte: [0, HY, HZ], rumpf: 1, wende: r * 0.7, dreh: r * 0.3, kopf: { nick: -4, dreh: kopf }, bein: bein(w), beinRe: bein(w + Math.PI), arm: arm(u), armRe: arm(u + 0.5), einseitig: false });
+    // Zum Atmen rollt der ganze Koerper weiter auf die Seite, und der Kopf geht so weit mit, dass der Mund ueber dem Wasser ist
+    const u = t / D, v = ((u % 1) + 1) % 1, holt = ruhig(v, [[0, 0], [0.4, 0], [0.56, 1], [0.7, 1], [0.86, 0], [1, 0]]), r = (30 + 14 * holt) * Math.sin(2 * Math.PI * (u - 0.44)), w = 6 * Math.PI * u;
+    return figur({ huefte: [0, HY, HZ], rumpf: 1, wende: r * 0.7, dreh: r * 0.3, kopf: { nick: -4 - 10 * holt, dreh: 68 * holt, neige: -18 * holt }, bein: bein(w), beinRe: bein(w + Math.PI), arm: arm(u), armRe: arm(u + 0.5), einseitig: false });
   };
   const zwei = (l) => [...l, ...l.slice(1).map(([t, q]) => [t + D, q])], a = (v) => v * D;
   return imWasser({
@@ -49,18 +50,20 @@ export function kraulen() {
 }
 
 export function brustschwimmen() {
-  const T = 3, HZ = -0.28, y = (v) => S + v;
+  const T = 3.1, HZ = -0.28, y = (v) => S + v;
   const bei = schluessel([
     [0, { h: [y(-0.12), HZ], w: 0, kopf: -4, a: [0.055, y(-0.13), 0.71], ah: [0.1, 1, 0], af: [0, 0, 1], ap: [1, 0.2, 0], k: [0.07, y(-0.16), HZ - 0.845], kv: [0.1, -1, 0], ...LANG }], [0.45, {}],
-    [0.85, { w: 5, kopf: -14, a: [0.34, y(-0.2), 0.62], ah: [0.3, 1, 0.5], af: [0.35, -0.4, 1], ap: [1, 0.7, 0] }], [1.2, { h: [y(-0.2), HZ - 0.02], w: 24, kopf: -26, a: [0.13, y(-0.28), 0.44], ah: [1, 0.3, 0.2], af: [-0.35, -0.3, 1], ap: [1, -0.4, -0.5], k: [0.1, y(-0.24), HZ - 0.8] }],
-    [1.55, { h: [y(-0.17), HZ], w: 12, kopf: -14, a: [0.06, y(-0.17), 0.6], ah: [0.6, 1, 0], af: [0, 0, 1], ap: [1, -0.4, -0.2], k: [0.17, y(-0.1), HZ - 0.34], kv: [0.55, -1, 0.1], sohle: [0.37, 0, 0.93], spitze: [0.8, -0.53, -0.32] }],
-    [1.8, { w: 4, kopf: -6, a: [0.055, y(-0.13), 0.7], ah: [0.1, 1, 0], ap: [1, 0.2, 0], k: [0.42, y(-0.17), HZ - 0.58], kv: [0.6, -1, 0], sohle: [-0.3, 0.1, 1], spitze: [1, -0.4, 0] }], [2.15, { h: [y(-0.12), HZ], w: 0, kopf: -4, k: [0.16, y(-0.16), HZ - 0.82], kv: [0.2, -1, 0], sohle: [0.2, -0.7, 0.6], spitze: [0.3, -0.5, -0.8] }],
-    [2.35, { k: [0.07, y(-0.16), HZ - 0.845], kv: [0.1, -1, 0], ...LANG }], [T, {}],
+    // Die Arme oeffnen sich weit, greifen mit hohen Ellbogen das Wasser und schliessen sich in einem Bogen vor der Brust
+    [0.7, { w: 2, kopf: -8, a: [0.24, y(-0.15), 0.68], ah: [0.35, 1, 0.2], af: [0.35, -0.1, 1], ap: [1, 0.6, 0] }], [0.94, { h: [y(-0.14), HZ], w: 8, kopf: -16, a: [0.47, y(-0.21), 0.53], ah: [0.5, 1, 0.6], af: [0.5, -0.5, 1], ap: [1, 0.8, 0] }],
+    [1.16, { h: [y(-0.18), HZ - 0.01], w: 18, kopf: -23, a: [0.38, y(-0.36), 0.36], ah: [0.8, 0.4, 0.7], af: [-0.15, -0.8, 0.9], ap: [1, 0.5, -0.3] }], [1.36, { h: [y(-0.2), HZ - 0.02], w: 26, kopf: -26, a: [0.1, y(-0.2), 0.4], ah: [1, 0.3, 0.1], af: [-0.3, 0.05, 1], ap: [1, -0.5, -0.5], k: [0.1, y(-0.24), HZ - 0.8] }],
+    [1.65, { h: [y(-0.17), HZ], w: 12, kopf: -14, a: [0.06, y(-0.17), 0.6], ah: [0.6, 1, 0], af: [0, 0, 1], ap: [1, -0.4, -0.2], k: [0.17, y(-0.1), HZ - 0.34], kv: [0.55, -1, 0.1], sohle: [0.37, 0, 0.93], spitze: [0.8, -0.53, -0.32] }],
+    [1.9, { w: 4, kopf: -6, a: [0.055, y(-0.13), 0.7], ah: [0.1, 1, 0], ap: [1, 0.2, 0], k: [0.42, y(-0.17), HZ - 0.58], kv: [0.6, -1, 0], sohle: [-0.3, 0.1, 1], spitze: [1, -0.4, 0] }], [2.25, { h: [y(-0.12), HZ], w: 0, kopf: -4, k: [0.16, y(-0.16), HZ - 0.82], kv: [0.2, -1, 0], sohle: [0.2, -0.7, 0.6], spitze: [0.3, -0.5, -0.8] }],
+    [2.45, { k: [0.07, y(-0.16), HZ - 0.845], kv: [0.1, -1, 0], ...LANG }], [T, {}],
   ]);
   const pose = (t) => { const s = bei(t); return figur({ huefte: [0, ...s.h], rumpf: s.w, kopf: s.kopf, bein: { knoechel: s.k, vorn: s.kv, sohle: s.sohle, spitze: s.spitze }, arm: { ort: s.a, oben: s.ah, finger: s.af, pol: s.ap } }); };
-  const fahrt = (t) => ruhig(t, [[0, 0], [0.5, 0.32], [1.2, 0.58], [1.75, 0.66], [2.3, 0.98], [T, 1.2]]);
+  const fahrt = (t) => ruhig(t, [[0, 0], [0.5, 0.32], [1.3, 0.58], [1.85, 0.66], [2.4, 0.98], [T, 1.2]]);
   return imWasser({
-    ...eigenerTakt({ T, luft: [[0, 0.5], [0.7, 0], [1.3, 1], [1.7, 0.9], [T, 0.5]], last: [[0, 0.35], [0.6, 0.6], [1.0, 1], [1.4, 0.7], [1.8, 1], [2.25, 0.9], [T, 0.35]], phasen: [[0, 'gleiten'], [0.5, 'ab'], [1.38, 'hoch'], [2.35, 'gleiten']] }),
+    ...eigenerTakt({ T, luft: [[0, 0.5], [0.75, 0], [1.4, 1], [1.8, 0.9], [T, 0.5]], last: [[0, 0.35], [0.6, 0.6], [1.1, 1], [1.5, 0.7], [1.9, 1], [2.35, 0.9], [T, 0.35]], phasen: [[0, 'gleiten'], [0.5, 'ab'], [1.48, 'hoch'], [2.45, 'gleiten']] }),
     ...mitRuhe(pose, { hueft: 20, knie: 35, heb: 110 }), PLATZ: [1, 0],
   }, leinen(fahrt, S), S, { ...KAMERA, az: 46, el: 6, ziel: [0, 0.55, -0.1] });
 }

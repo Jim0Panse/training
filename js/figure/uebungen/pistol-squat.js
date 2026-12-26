@@ -5,14 +5,14 @@ export default uebung(pistol(), {
   haupt: ['quadrizeps', 'gesaess'], neben: ['adduktoren', 'beinbeuger'], geraet: 'Ohne Gerät',
   phasen: {
     hoch: ['Aufstehen', 'Ausatmen', 'Ein Bein drückt dich allein wieder nach oben.'],
-    ab: ['Beugen', 'Einatmen', 'Geh auf einem Bein tief in die Hocke, das andere bleibt gestreckt vor dir.'],
+    ab: ['Beugen##Kniebeuge', 'Einatmen', 'Geh auf einem Bein tief in die Hocke, das andere bleibt gestreckt vor dir.'],
   },
   ausfuehrung: [
     'Stell dich auf ein Bein und heb das andere gestreckt nach vorn.',
     'Streck die Arme als Gegengewicht nach vorn.',
     'Atme ein und geh langsam nach unten, die Ferse bleibt am Boden.',
     'Atme aus und drück dich wieder hoch.',
-    'Mach alle Wiederholungen auf einer Seite, dann wechselst du.',
+    'Beginne mit der schwächeren Seite und mach auf der anderen gleich viele Wiederholungen.',
   ],
   achten: [
     'Das Knie zeigt in Richtung der Zehen.',

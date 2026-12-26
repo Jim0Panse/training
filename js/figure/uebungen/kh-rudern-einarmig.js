@@ -12,12 +12,11 @@ export default uebung(einarmig(), {
     'Nimm die Kurzhantel in die freie Hand, der Arm hängt gestreckt.',
     'Atme aus und zieh den Ellbogen dicht am Körper zur Hüfte.',
     'Atme ein und lass die Hantel langsam ab.',
-    'Mach alle Wiederholungen, dann wechsle die Seite.',
+    'Beginne mit der schwächeren Seite und mach auf der anderen gleich viele Wiederholungen.',
   ],
   achten: [
     'Der Rücken bleibt gerade und fast waagerecht.',
     'Dreh den Oberkörper nicht auf, um höher zu kommen.',
     'Zieh Richtung Hüfte, nicht senkrecht zur Schulter.',
-    'Beginne mit der schwächeren Seite.',
   ],
 });

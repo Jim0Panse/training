@@ -1,8 +1,8 @@
 // Rudern mit freien Gewichten und Stangen: vorgebeugt, einarmig auf der Bank, brustgestuetzt, T-Bar, Meadows und umgekehrt.
-import { add, mix, mul, dirDeg } from './mathe.js';
+import { add, sub, mix, mul, norm, cross, dirDeg } from './mathe.js';
 import { Mesh } from './formen.js';
 import { dreh } from './maschine.js';
-import { figur, amRumpf, RUMPF, lage, umgedreht, X, Y, Z } from './haltung.js';
+import { figur, amRumpf, aufSchenkel, RUMPF, lage, umgedreht, X, Y, Z } from './haltung.js';
 import { ziehen } from './uebung.js';
 import { bank, multipresse, multistange, landminestange, landminefuss, LANDMINE, BANK, polster } from './geraete.js';
 import { mitHanteln, mitStange, stand } from './frei.js';
@@ -83,19 +83,18 @@ export function tbar() {
 /** Meadows: seitlich neben der Landmine, eine Hand am Ende der Stange */
 export function meadows() {
   const P = [2.0, 0.06, 0.16], AB = 14, AUF = 25.5, H = [0, 0.8, -0.24], w = 24;
-  const ort = (k) => { const g = mix(AB, AUF, k) * Math.PI / 180; return { d: [-Math.cos(g), Math.sin(g), 0], g }; };
-  const drehPunkt = (k) => [P[0], P[1], mix(0.24, 0.06, k)];
+  // Die Stange schwenkt nur um ihr Lager am Boden, die Scheiben drehen sich nicht mit
+  const richtung = (k) => { const g = mix(AB, AUF, k) * Math.PI / 180, z = mix(0.045, -0.055, k); return norm([-Math.cos(g), Math.sin(g), z]); };
   const pose = (k) => {
-    const { d } = ort(k), G = add(drehPunkt(k), mul(d, LANDMINE));
-    return figur({
+    const d = richtung(k), G = add(P, mul(d, LANDMINE)), o = {
       huefte: H, rumpf: w + 2 * k, kopf: -16,
       bein: { knoechel: [0.16, 0.148, -0.68], vorn: [0, 0, 1], sohle: [0, 0.82, 0.57], spitze: [0.1, -0.57, 0.82] }, beinRe: { knoechel: [0.13, 0.075, 0.12], vorn: [0.1, 0, 1] },
       arm: { griff: G, achse: d, pol: [0.55, 1, -0.45], fest: true, schulter: [0, 0, 0.022 * (1 - 2 * k)] },
-      armRe: { ort: [0.14, 0.625, 0.06], oben: [0, 1, 0.45], finger: [-0.1, -0.45, 1], pol: [1, 0.2, -0.3] },
-    });
+    };
+    return figur({ ...o, armRe: aufSchenkel(figur(o).re, { t: 0.15, x: 0 }) });
   };
   return {
-    ...O, pose, bewegt: (k) => { const { d } = ort(k); return [lage(Z, [-d[1], d[0] * -1, 0].map((v) => -v), d, drehPunkt(k))]; },
+    ...O, pose, bewegt: (k) => { const d = richtung(k), y = norm(cross(d, Z)); return [lage(cross(y, d), y, d, P)]; },
     geraet: () => { const m = new Mesh(); landminefuss(m, P); return { fest: m.done(), teile: [landminestange().done()] }; },
     KAMERA: { az: -38, el: 15, ziel: [0.62, 0.55, -0.05], breite: 2.75, hoehe: 1.75, schwenk: 9 },
   };

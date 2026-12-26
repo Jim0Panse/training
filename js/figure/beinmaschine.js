@@ -28,8 +28,8 @@ export function streckerEinbeinig() {
 export function beugerLiegend() {
   const H = [0, 0.66, -0.1], AUS = 178, AN = 72, w = 0, SEITE = -0.25, TZ = 1.12;
   const g = (k) => mix(AUS, AN, k), S = amRumpf(H, w, RUMPF), hw = [J.huefte[0], H[1], H[2]], OB = 176, K = add([0, hw[1], hw[2]], mul(dirDeg(OB), L.oberschenkel));
-  const griff = [0.2, H[1] - 0.3, S[2] + 0.05];
-  const pose = (k) => figur({ huefte: H, rumpf: w, kopf: -14, bein: { winkel: [OB, g(k), mix(38, 12, k)] }, arm: { griff, achse: [0, 0.25, 1], pol: [1, 0.25, 0.1], fest: true } });
+  const griff = [0.235, H[1] - 0.235, S[2] - 0.09];
+  const pose = (k) => figur({ huefte: H, rumpf: w, kopf: -14, bein: { winkel: [OB, g(k), 2] }, arm: { griff, achse: [0, 0.25, 1], pol: [0.25, 0.3, -1], fest: true } }); // Fuesse im rechten Winkel, Ellbogen nah am Koerper
   const bei = (p, x) => [x, p[1], p[2]];
   return {
     pose, REST: 0.4, ablauf: ziehen, PLATZ: 0, LOGO: { ort: [0.15, KOPF, TZ], r: 0.05 },
@@ -64,7 +64,7 @@ export function wadeSitzend() {
   const f = (k) => fuss(k, B, Y, Z);
   const bein = (k) => { const q = f(k); return { knoechel: q.knoechel, vorn: [0.02, 1, 0.4], fuss: q.fuss, zehen: q.zehen }; };
   // Rolle auf den Oberschenkeln, kurz vor dem Knie
-  const rolle = (k) => { const p = beine([J.huefte[0], H[1], H[2]], bein(k)).ober, r = toWorld(p, [0.095, J.knie[1] + 0.085, 0.125]); return [0, r[1], r[2]]; };
+  const rolle = (k) => { const p = beine([J.huefte[0], H[1], H[2]], bein(k)).ober, r = toWorld(p, [0.095, J.knie[1] + 0.1, 0.112]); return [0, r[1], r[2]]; };
   const grad = (k) => { const r = sub(rolle(k), A); return Math.atan2(r[1], -r[2]) * 180 / Math.PI; }, g0 = () => grad(0);
   const lang = () => Math.hypot(...sub(rolle(0.5), A));
   const griff = (k) => { const a = grad(k) * Math.PI / 180; return add(A, [0.17, Math.sin(a) * (lang() - 0.12) + 0.09, -Math.cos(a) * (lang() - 0.12)]); };

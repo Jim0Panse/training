@@ -5,7 +5,7 @@ export default uebung(kniebeuge('multi'), {
   haupt: ['quadrizeps', 'gesaess'], neben: ['adduktoren'], geraet: 'Multipresse',
   phasen: {
     hoch: ['Aufstehen', 'Ausatmen', 'Quadrizeps und Gesäß drücken die Stange an den Schienen nach oben.'],
-    ab: ['Beugen', 'Einatmen', 'Geh gerade nach unten, bis die Oberschenkel etwa waagerecht sind.'],
+    ab: ['Beugen##Kniebeuge', 'Einatmen', 'Geh gerade nach unten, bis die Oberschenkel etwa waagerecht sind.'],
   },
   ausfuehrung: [
     'Stell die Sicherungen knapp unter die tiefste Stelle.',

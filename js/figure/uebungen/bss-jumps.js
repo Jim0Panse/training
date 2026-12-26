@@ -11,9 +11,9 @@ export default uebung(bulgarischSprung(), {
   ausfuehrung: [
     'Stell dich einen großen Schritt vor die Bank und leg den Spann des hinteren Fußes darauf.',
     'Halt zwei leichte Kurzhanteln neben dem Körper.',
-    'Senk dich ab und spring mit dem vorderen Bein kräftig nach oben.',
+    'Senk dich ab und spring mit dem vorderen Bein explosiv nach oben.',
     'Lande weich, finde dein Gleichgewicht und geh in die nächste Wiederholung.',
-    'Mach danach die andere Seite.',
+    'Beginne mit der schwächeren Seite und mach auf der anderen gleich viele Wiederholungen.',
   ],
   achten: [
     'Nimm nicht zu viel Gewicht, der Sprung muss schnell bleiben.',

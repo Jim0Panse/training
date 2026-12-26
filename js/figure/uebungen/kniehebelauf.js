@@ -4,7 +4,7 @@ import { kniehebelauf } from '../laufen.js';
 export default uebung(kniehebelauf(), {
   haupt: ['quadrizeps', 'waden'], neben: ['gesaess', 'bauch_unten'], geraet: 'Ohne Gerät',
   phasen: {
-    ab: ['Weich aufsetzen', 'Einatmen', 'Setz auf dem Fußballen auf. Atme über mehrere Schritte ein.'],
+    ab: ['Weich aufsetzen', 'Einatmen', 'Setz auf dem Fußballen auf.'],
     hoch: ['Knie hoch', 'Ausatmen', 'Zieh das Knie bis auf Höhe der Hüfte und schwing mit den Armen mit.'],
   },
   ausfuehrung: [

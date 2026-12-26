@@ -9,7 +9,7 @@ export default uebung(pendelVor(), {
   },
   ausfuehrung: [
     'Stell dich seitlich an eine Wand und halt dich mit einer Hand fest.',
-    'Schwing das äußere Bein locker vor und zurück.',
+    'Schwing das Bein an der Wandseite locker vor und zurück.',
     'Fang klein an und lass die Schwünge langsam größer werden.',
     'Dreh dich um und wechsle das Bein.',
   ],

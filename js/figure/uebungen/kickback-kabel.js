@@ -12,7 +12,7 @@ export default uebung(kickbackKabel(), {
     'Halt dich am Turm fest und neig dich leicht nach vorn.',
     'Atme aus und führ das Bein nach hinten.',
     'Atme ein und lass es langsam wieder nach vorn.',
-    'Mach alle Wiederholungen auf einer Seite, dann wechselst du.',
+    'Beginne mit der schwächeren Seite und mach auf der anderen gleich viele Wiederholungen.',
   ],
   achten: [
     'Der Rücken bleibt gerade, mach kein Hohlkreuz.',

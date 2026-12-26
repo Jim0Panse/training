@@ -3,7 +3,7 @@
 //
 // Anders als bei den Uebungen (sprung.js) stehen die Arme als Richtungen am Brustkorb: Oberarm o, Unterarm u und, mit
 // Schlaeger, dessen Richtung g. So bleibt der Arm auch bei gedrehtem Rumpf in den Grenzen der Gelenke.
-import { add, sub, mul, mix, dot, cross, norm, len, clamp, smooth, schluessel, ik, weichStrecken, toWorld } from './mathe.js';
+import { add, sub, mul, mix, dot, cross, norm, len, clamp, smooth, schluessel, fliessend, ik, weichStrecken, toWorld } from './mathe.js';
 import { Mesh } from './formen.js';
 import { J, L } from './koerper.js';
 import { KARTE } from './anatomie.js';
@@ -173,14 +173,6 @@ function imKoerper(p, s, re) {
 // die Schwerkraft, ein belasteter Fuss rutscht nicht, und niemand steht je ganz still. Pruefen mit js/dev/motion-check.js.
 const VOR = { wende: 0.05, kipp: 0.035, w: 0.03, dreh: 0.028, neige: 0.022, beuge: 0.018 }, OBERARM = 0.014; // so viele Sekunden eilt das voraus
 const WEICH = { h: 0.02, w: 0.024, wende: 0.024, kipp: 0.026, dreh: 0.022, neige: 0.022, beuge: 0.026, kopf: 0.03, li: 0.01, re: 0.01 }, G = 9.81;
-/** Wie ruhig(), nur ohne an jeder Zwischenhaltung langsamer zu werden */
-function fliessend(k, p) {
-  let i = 0; while (i < p.length - 2 && k > p[i + 1][0]) i++;
-  const s = (j) => (p[j + 1][1] - p[j][1]) / (p[j + 1][0] - p[j][0]);
-  const m = (j) => { if (j === 0 || j === p.length - 1) return 0; const a = s(j - 1), b = s(j); if (a * b <= 0) return 0; const l = p[j][0] - p[j - 1][0], r = p[j + 1][0] - p[j][0], c = (a * r + b * l) / (l + r); return Math.sign(c) * Math.min(Math.abs(c), 2.6 * Math.min(Math.abs(a), Math.abs(b))); };
-  const [x0, v0] = p[i], [x1, v1] = p[i + 1], h = x1 - x0, t = clamp((k - x0) / h), q = t * t, c = q * t;
-  return (2 * c - 3 * q + 1) * v0 + (c - 2 * q + t) * h * m(i) + (3 * q - 2 * c) * v1 + (c - q) * h * m(i + 1);
-}
 /** Wie schluessel(), aber was in einer Haltung fehlt, laeuft einfach weiter, statt dort kurz stehen zu bleiben. Eine leere Haltung haelt alles an, und die Fuesse stehen, bis sie wieder genannt werden */
 function spuren(liste) {
   const { alle } = schluessel(liste), n = liste.length - 1, zeiten = {}, f = Object.keys(alle[0][1]).map((k) => {
