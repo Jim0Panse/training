@@ -104,13 +104,13 @@ export function crosstrainer() {
 
 // ---------- Klettermaschine: Griff und Tritt jeder Seite laufen an einer schraegen Saeule ----------
 export function klettermaschine() {
-  const d = norm([0, 1, 0.17]), z = [0, -d[2], d[1]], FUSS = [0, 0.05, 0.36], D = 1.5, n = 4, T = D * n, HA = 0.17, HB = 0.16, VH = 0.17, VF = 0.17;
+  const d = norm([0, 1, 0.17]), z = [0, -d[2], d[1]], FUSS = [0, 0.05, 0.36], D = 1.5, n = 4, T = D * n, HA = 0.17, HB = 0.16, VH = 0.19, VF = 0.17;
   const auf = (h) => add(FUSS, mul(d, h)), w = (t) => 2 * Math.PI * t / D, hand = (a) => 1.67 + HA * Math.sin(a), tritt = (a) => 0.33 - HB * Math.sin(a);
   const seite = (a) => {
     const h = add(auf(hand(a)), mul(z, -VH)), p = add(auf(tritt(a)), mul(z, -VF)), f = ballen([0.115, p[1] + 0.018, p[2] + 0.02], Y, Z, 12);
     return [{ ...f, vorn: [0.12, 0.15, 1] }, { griff: [0.2, h[1], h[2]], achse: [-1, 0, 0], pol: [0.8, -1, -0.3], fest: true }];
   };
-  const pose = (t) => { const [b, a] = seite(w(t)), [br, ar] = seite(w(t) + Math.PI); return figur({ huefte: [0, 1.13, -0.1], rumpf: 85, kopf: -6, neige: 5 * Math.sin(w(t)), bein: b, beinRe: br, arm: a, armRe: ar, einseitig: false }); };
+  const pose = (t) => { const [b, a] = seite(w(t)), [br, ar] = seite(w(t) + Math.PI); return figur({ huefte: [0, 1.13, -0.09], rumpf: 85, kopf: -6, neige: 5 * Math.sin(w(t)), bein: b, beinRe: br, arm: a, armRe: ar, einseitig: false }); };
   const M = (h, s) => { const o = auf(h); return lage(X, d, z, [0.075 * s, o[1], o[2]]); };
   return {
     ...eigenerTakt(atmen(T, 2)), ...mitRuhe(pose, { hueft: 30, knie: 40, heb: 90, flach: false }), PLATZ: [1, 0],

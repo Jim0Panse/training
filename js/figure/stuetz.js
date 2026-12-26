@@ -59,12 +59,14 @@ function explosiv(liste, takt, scheiben = [], kamera = {}) {
 /** In der Luft einmal klatschen */
 export function klatschen() {
   const AUF = { x: HAND_X, y: 0, q: 0 };
-  return explosiv([[0, { h: 0.19, ...AUF }], [0.3, { h: 0.515, ...AUF }], [0.38, { h: 0.6, ...AUF, y: 0.05 }], [0.58, { h: 0.71, x: 0.021, y: 0.36, q: 1 }], [0.8, { h: 0.55, ...AUF, y: 0.05 }], [0.88, { h: 0.47, ...AUF }], [1.4, { h: 0.2 }], [1.7, { h: 0.19 }]],
+  return explosiv([[0, { h: 0.19, ...AUF }], [0.3, { h: 0.515, ...AUF }], [0.38, { h: 0.6, ...AUF, y: 0.1 }], [0.58, { h: 0.71, x: 0.021, y: 0.36, q: 1 }], [0.8, { h: 0.55, ...AUF, y: 0.05 }], [0.88, { h: 0.47, ...AUF }], [1.4, { h: 0.2 }], [1.7, { h: 0.19 }]],
     { T: 1.7, luft: [[0, 1], [0.6, 0.1], [0.9, 0.2], [1.7, 1]], last: [[0, 1], [0.28, 1], [0.55, 0.45], [0.95, 0.85], [1.7, 1]], phasen: [[0, 'hoch'], [0.84, 'ab']] });
 }
 /** Vom Boden auf zwei Hantelscheiben und wieder herunter */
 export function aufScheiben() {
-  const X0 = 0.2, X1 = 0.43, H = SCHEIBE - MATTE, D = 1.75, halb = (t, x, y, x2, y2) => [[t, { h: 0.2 + y, x, y, q: 0 }], [t + 0.32, { h: 0.5 + y, x, y }], [t + 0.42, { h: 0.57 + y, y: y + 0.04 }], [t + 0.56, { h: 0.61, x: (x + x2) / 2, y: 0.17 }], [t + 0.72, { h: 0.53 + y2, x: x2, y: y2 + 0.03 }], [t + 0.8, { h: 0.455 + y2, y: y2 }], [t + 1.4, { h: 0.205 + y2 }]];
+  // so hoch reicht die Schulter, solange die Haende aufliegen: weiter aussen weniger
+  const oben = (x) => 0.021 + Math.sqrt(0.485 ** 2 - (x - 0.2) ** 2);
+  const X0 = 0.2, X1 = 0.43, H = SCHEIBE - MATTE, D = 1.75, halb = (t, x, y, x2, y2) => [[t, { h: 0.2 + y, x, y, q: 0 }], [t + 0.32, { h: oben(x) + y, x, y }], [t + 0.42, { h: oben(x) + 0.065 + y, y: y + 0.07 }], [t + 0.56, { h: 0.61, x: (x + x2) / 2, y: 0.17 }], [t + 0.72, { h: oben(x2) + 0.03 + y2, x: x2, y: y2 + 0.04 }], [t + 0.8, { h: oben(x2) - 0.04 + y2, y: y2 }], [t + 1.4, { h: 0.205 + y2 }]];
   const zwei = (l) => [...l, ...l.slice(1).map(([t, v]) => [t + D, v])];
   return explosiv([...halb(0, X0, 0, X1, H), ...halb(D, X1, H, X0, 0), [2 * D, { h: 0.2 }]],
     { T: 2 * D, luft: zwei([[0, 1], [0.6, 0.1], [0.9, 0.2], [D, 1]]), last: zwei([[0, 1], [0.3, 1], [0.56, 0.45], [0.9, 0.85], [D, 1]]), phasen: [[0, 'hoch'], [0.76, 'ab'], [D, 'hoch'], [D + 0.76, 'ab']] }, [0.44, -0.44], { az: 48, breite: 2.2 });
@@ -83,6 +85,6 @@ export function bergsteiger() {
 /** Explosiv hochdruecken: die Haende loesen sich kurz vom Boden */
 export function abheben() {
   const AUF = { x: HAND_X, y: 0, q: 0 };
-  return explosiv([[0, { h: 0.19, ...AUF }], [0.34, { h: 0.515, ...AUF }], [0.42, { h: 0.562, y: 0.045 }], [0.56, { h: 0.605, y: 0.09 }], [0.7, { h: 0.55, y: 0.035 }], [0.78, { h: 0.47, y: 0 }], [1.5, { h: 0.2 }], [1.9, { h: 0.19 }]],
+  return explosiv([[0, { h: 0.19, ...AUF }], [0.34, { h: 0.515, ...AUF }], [0.42, { h: 0.562, y: 0.06 }], [0.56, { h: 0.605, y: 0.1 }], [0.7, { h: 0.55, y: 0.05 }], [0.78, { h: 0.47, y: 0 }], [1.5, { h: 0.2 }], [1.9, { h: 0.19 }]],
     { T: 1.9, luft: [[0, 1], [0.6, 0.1], [0.85, 0.2], [1.9, 1]], last: [[0, 1], [0.32, 1], [0.56, 0.45], [0.9, 0.85], [1.9, 1]], phasen: [[0, 'hoch'], [0.74, 'ab']] });
 }

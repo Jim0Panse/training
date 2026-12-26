@@ -80,9 +80,9 @@ export function swing() {
 }
 /** Kickback am Kabel: die Schlaufe sitzt am linken Knoechel, die Haende halten sich am Turm fest */
 export function kickbackKabel() {
-  const T = kabelturm({ ort: [0, 0.72], zu: [0, -1], hoehe: 0.2 }), H = [0, 0.924, -0.1], w = 66;
+  const T = kabelturm({ ort: [0, 0.72], zu: [0, -1], hoehe: 0.2 }), H = [0, 0.924, -0.022], w = 66;
   const pose = (k) => figur({
-    huefte: H, rumpf: w, kopf: -8, bein: { winkel: [mix(-68, -124, k), mix(-102, -134, k), mix(-16, -4, k)], x: 0.02 }, beinRe: { knoechel: [0.09, 0.075, -0.03], vorn: [0.1, 0, 1], spitze: [0.12, 0, 1] },
+    huefte: H, rumpf: w, kopf: -8, bein: { winkel: [mix(-68, -124, k), mix(-102, -134, k), mix(-16, -4, k)], x: 0.02 }, beinRe: { knoechel: [0.09, 0.075, 0.048], vorn: [0.1, 0, 1], spitze: [0.12, 0, 1] },
     arm: { griff: [0.2, 1.17, 0.72], achse: [0, 1, 0], pol: [0.7, -1, -0.1], fest: true }, einseitig: true,
   });
   const ring = (k) => { const m = an(pose(k).unter), p = SCHLAUFE; return [0, 1, 2].map((i) => m[i] * p[0] + m[4 + i] * p[1] + m[8 + i] * p[2] + m[12 + i]); };

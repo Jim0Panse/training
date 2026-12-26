@@ -14,7 +14,7 @@ const EL = 0.018; // Ellbogengelenk ueber der Matte
 
 // ---------- Halten ----------
 export function plank() {
-  const l = RUMPF + 0.853, S = [0, MATTE + EL + 0.282, 0.52], f = ballen([0.09, MATTE + 0.018, -0.92], Y, Z, 76), A = f.knoechel;
+  const l = RUMPF + 0.853, S = [0, MATTE + EL + 0.282, 0.52], f = ballen([0.09, MATTE + 0.018, -0.863], Y, Z, 76), A = f.knoechel;
   const w = Math.asin((S[1] - A[1]) / l) * 180 / Math.PI + 0.6, H = sub(S, mul(dirDeg(w), RUMPF));
   const pose = (k) => figur({ huefte: add(H, [0, 0.004 * k, 0]), rumpf: w, kopf: -6, bein: { knoechel: A, vorn: [0, -1, 0.2], fuss: f.fuss, zehen: f.zehen }, arm: { gelenk: [0.13, MATTE + 0.036, S[2] + 0.31], griff: [0.12, MATTE + 0.036, S[2] + 0.385], achse: [0, 1, 0], pol: [0.15, -1, 0], fest: true } });
   return { pose, REST: 0, ablauf: halten, bewegt: () => [], geraet: boden(-1.12, 1.02, 0.34), KAMERA: { az: 32, el: 8, ziel: [0, 0.28, 0], breite: 2.3, hoehe: 1.2 } };
@@ -44,7 +44,7 @@ export function seitstuetz() {
 /** Copenhagen Plank: das obere (linke) Bein liegt auf der Bank und haelt den Koerper, das untere bleibt darunter */
 export function copenhagen() {
   const g = 2, EY = MATTE + EL, u = dirDeg(g), n = dirDeg(g - 90), schulter = [0, EY + L.oberarm - 0.004, 0.62], ort = () => sub(sub(schulter, mul(n, J.schulter[0])), mul(u, RUMPF));
-  const BZ = -0.86;
+  const BZ = -0.798;
   const pose = (k) => {
     if (k < 0) return ruheSeite();
     const o = add(ort(), [0, 0.004 * k, 0]), q = zurueck(SH, g, o), richtung = (v) => sub(q(add(o, v)), q(o)), oben = q([0, BANK + 0.045, BZ + 0.05]);

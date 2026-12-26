@@ -66,16 +66,16 @@ export function beckenheben(einbeinig = false) {
 export function beugerBall() {
   const P = [0, MATTE, -0.7], s = 0.53, w = (k) => mix(200, 211, k), H = (k) => auf(P, w(k), s, 0.014 - LIEGE), S = amRumpf(auf(P, 180, s, 0.014 - LIEGE), 180, RUMPF), M = BALL + 0.002;
   // Mitte des Balls und Stelle, an der die Fersen aufliegen (Grad auf dem Ball). Er rollt: Weg = Drehung * Radius
-  const zb = (k) => mix(0.66, 0.36, k), drehung = (k) => (zb(k) - zb(0)) / BALL * 180 / Math.PI, stelle = (k) => 84 - drehung(k);
+  const zb = (k) => mix(0.475, 0.19, k), drehung = (k) => (zb(k) - zb(0)) / BALL * 180 / Math.PI, stelle = (k) => 84 - drehung(k);
   const pose = (k) => {
     const g = stelle(k), n = dirDeg(g), auflage = add([0.1, M, zb(k)], mul(n, BALL)), a = mix(70, 8, smooth(0, 1, k)); // a: Fuss aufgestellt (auf der Ferse) oder flach
     const oben = dirDeg(g + a), vorn = dirDeg(g + a - 90);
-    return figur({ huefte: H(k), rumpf: w(k), liegt: true, kopf: { nick: mix(27, 39, k), vor: 0.015 }, bein: { knoechel: add(auflage, mul(n, mix(0.055, 0.075, k))), vorn: [0.05, 1, 0.1], sohle: oben, spitze: vorn }, arm: flachArm(S, 0.34) });
+    return figur({ huefte: H(k), rumpf: w(k), liegt: true, kopf: { nick: mix(27, 39, k), vor: 0.015 }, bein: { knoechel: add(auflage, mul(n, mix(0.055, 0.075, k))), vorn: [0.05, 1, 0.1], sohle: oben, spitze: vorn }, arm: flachArm(add(S, [0, 0, -0.04]), 0.34) });
   };
   return {
     pose, REST: 0.5, ablauf: ziehen, PLATZ: 0,
     bewegt: (k) => { const m = dreh([0, 0, 0], X, drehung(k)); m[13] = M; m[14] = zb(k); return [m]; },
-    geraet: () => { const m = new Mesh(); matte(m, -1.1, 0.1, 0.38); return { fest: m.done(), teile: [gymnastikball().done()] }; },
+    geraet: () => { const m = new Mesh(); matte(m, -1.1, -0.1, 0.38); return { fest: m.done(), teile: [gymnastikball().done()] }; },
     KAMERA: { az: 28, el: 12, ziel: [0, 0.4, -0.05], breite: 2.25, hoehe: 1.35 },
   };
 }

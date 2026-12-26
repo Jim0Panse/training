@@ -120,7 +120,7 @@ export function kabeldrehung() {
 /** Pallof Press: das Kabel zieht zur Seite, Arme und Rumpf bleiben gerade */
 export function pallof() {
   const HOCH = 1.2, T = kabelturm({ ort: [-1.15, 0.1], zu: [1, 0], hoehe: HOCH });
-  const pose = (k) => { const p = [0.0, HOCH - 0.01, mix(0.21, 0.545, k)], f = { knoechel: [0.2, 0.075, 0], vorn: [0.25, 0, 1], spitze: [0.2, 0, 1] }; return figur({ huefte: [0, 0.89, -0.03], rumpf: 88, bein: f, beinRe: f, einseitig: false, ...beide(p, [0, 1, 0], [0.8, mix(-0.75, -0.6, k), mix(-0.5, 0, k)]) }); };
+  const pose = (k) => { const p = [0.0, HOCH - 0.01, mix(0.21, 0.475, k)], f = { knoechel: [0.2, 0.075, 0], vorn: [0.25, 0, 1], spitze: [0.2, 0, 1] }; return figur({ huefte: [0, 0.89, -0.03], rumpf: 88, bein: f, beinRe: f, einseitig: false, ...beide(p, [0, 1, 0], [0.8, mix(-0.75, -0.6, k), mix(-0.5, 0, k)]) }); };
   return { ...mitRuhe(pose, { flach: false }), ablauf: ziehen, PLATZ: 0, ...amTurm(T, einhand(pose, T.quelle)), KAMERA: { az: 56, el: 8, ziel: [-0.4, 1.02, 0.05], breite: 2.5, hoehe: 2.35, schwenk: 10 } };
 }
 /** Holzhacker: von oben rechts nach unten links, der ganze Koerper dreht mit */
@@ -128,7 +128,7 @@ export function holzhacker() {
   const T = kabelturm({ ort: [-1.2, 0.12], zu: [1, 0], hoehe: 1.95 });
   const pose = (k) => {
     const o = { huefte: [mix(-0.05, 0.06, k), mix(0.89, 0.83, k), -0.03], rumpf: mix(89, 78, k), wende: mix(-22, 20, k), dreh: mix(-30, 26, k), beuge: mix(0, 14, k), kopf: { nick: mix(-8, 14, k) } }, b = amKoerper(rumpfLage(o).rumpf);
-    const M = b.p([0, J.schulter[1], 0]), g = stufen(k, [[0, 26], [1, -52]]), d = add(b.v([0, 0, Math.cos(g * Math.PI / 180)]), [0, Math.sin(g * Math.PI / 180), 0]), p = add(M, mul(d, 0.5));
+    const M = b.p([0, J.schulter[1], 0]), g = stufen(k, [[0, 26], [1, -52]]), d = add(b.v([0, 0, Math.cos(g * Math.PI / 180)]), [0, Math.sin(g * Math.PI / 180), 0]), p = add(M, mul(d, 0.445));
     return figur({ ...o, bein: { knoechel: [0.24, 0.075, 0], vorn: [0.4, 0, 1], spitze: [0.3, 0, 1] }, beinRe: { knoechel: [0.24, 0.075, 0], vorn: [mix(0.4, 0, k), 0, 1], spitze: [mix(0.3, 0.05, k), 0, 1] }, einseitig: false, ...beide(p, [0, 1, 0.35], [0.8, -0.7, 0]) });
   };
   return { ...mitRuhe(pose, { flach: false }), ablauf: ziehen, PLATZ: 0, ...amTurm(T, einhand(pose, T.quelle)), KAMERA: { az: 58, el: 8, ziel: [-0.35, 1.08, 0.05], breite: 2.6, hoehe: 2.45, schwenk: 10 } };

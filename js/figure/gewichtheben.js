@@ -4,7 +4,7 @@ import { figur, amRumpf, ballen, Y } from './haltung.js';
 import { eigenerTakt } from './uebung.js';
 import { mitStange } from './frei.js';
 import { mitRuhe } from './rumpf.js';
-import { VORN, neigung } from './kniebeuge.js';
+import { VORN, neigung, ablage } from './kniebeuge.js';
 import { J } from './koerper.js';
 
 const KAMERA = { az: 38, el: 8, ziel: [0, 1.06, -0.02], breite: 2.5, hoehe: 2.55 };
@@ -21,8 +21,8 @@ function heben(liste, x, takt, kamera) {
   const bei = schluessel(liste);
   const mitte = (k) => { const s = bei(k), a = amRumpf([0, ...s.h], s.w, VORN.s, VORN.f); return [0, mix(s.bar[0], a[1], s.rack), mix(s.bar[1], a[2], s.rack)]; };
   const pose = (k) => {
-    const s = bei(k), m = mitte(k), o = dirDeg(s.w), v = dirDeg(s.w - 90), r = add([0.25, 0, 0], add(v, mul(o, -0.25))), u = 5 * s.rack * (1 - s.rack); // u: der Ellbogen dreht unter der Stange durch
-    return figur({ huefte: [0, ...s.h], rumpf: s.w, kopf: s.kopf, bein: fuss(s.li), beinRe: fuss(s.re), einseitig: false, arm: { griff: [mix(x, 0.265, s.rack), m[1], m[2]], achse: [-1, 0, 0], pol: add(s.pol.map((p, i) => mix(p, r[i], s.rack)), [0.3 * u, -u, 0]), fest: true } });
+    const s = bei(k), m = mitte(k), gx = x > 0.35 ? x + J.schulter[0] - 0.208 : x, o = dirDeg(s.w), v = dirDeg(s.w - 90), r = add([0.25, 0, 0], add(v, mul(o, -0.25))), u = 5 * s.rack * (1 - s.rack); // u: der Ellbogen dreht unter der Stange durch
+    return figur({ huefte: [0, ...s.h], rumpf: s.w, kopf: s.kopf, bein: fuss(s.li), beinRe: fuss(s.re), einseitig: false, arm: { griff: [mix(gx, 0.265, s.rack), m[1], m[2]], achse: [-1, 0, 0], pol: add(s.pol.map((p, i) => mix(p, r[i], s.rack)), [0.3 * u, -u, 0]), fest: true, ...(s.rack ? ablage(s.w, s.rack) : {}) } });
   };
   return mitStange({ ...eigenerTakt(takt), ...mitRuhe(pose, { hueft: 40, knie: 40, heb: x > 0.35 ? 70 : 40, flach: false }), PLATZ: [1, 0, 2], KAMERA: { ...KAMERA, ...kamera } }, mitte);
 }

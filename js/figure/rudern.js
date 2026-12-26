@@ -41,7 +41,7 @@ export function einarmig() {
 export function baeuchlings(w = 42) {
   const HB = [0, 0.57, 0], hoch = 0.43, H = add(HB, mul(dirDeg(w), hoch));
   return {
-    H, w, S: amRumpf(H, w, RUMPF), bein: { knoechel: [0.33, 0.075, 0.02], vorn: [0.3, 0, 1] },
+    H, w, S: amRumpf(H, w, RUMPF), bein: { knoechel: [0.31, 0.075, w > 44 ? 0.075 : 0.055], vorn: [0.3, 0, 1] },
     dazu: (m) => m.versetzt(umgedreht(), () => bank(m, { huefte: HB, lehne: 180 - w, sitz: 4 })),
     KAMERA: { az: -34, el: 13, ziel: [0, 0.74, 0.22], breite: 2.0, hoehe: 1.75 },
   };

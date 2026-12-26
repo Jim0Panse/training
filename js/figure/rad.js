@@ -85,7 +85,7 @@ export function fahrrad() {
 }
 export function airBike() {
   const C = [0, 0.36, 0.06], H = [0, 1.07, -0.22], P = [0.235, 0.42, 0.3], LH = 0.84, F = [0, 0.52, 0.56];
-  const neig = (a) => -0.06 - 0.17 * Math.sin(a), ende = (a, l) => { const v = neig(a); return add(P, [0, l * Math.cos(v), l * Math.sin(v)]); };
+  const neig = (a) => -0.1 - 0.17 * Math.sin(a), ende = (a, l) => { const v = neig(a); return add(P, [0, l * Math.cos(v), l * Math.sin(v)]); };
   return rad({
     C, H, rumpf: 78, dreh: -5, arm: (a) => ({ griff: ende(a, LH), achse: norm(sub(ende(a, 1), P)), pol: [0.5, -1, -0.4] }), D: 0.9, PLATZ: 1,
     bauen: (m) => {

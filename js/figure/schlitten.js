@@ -49,7 +49,7 @@ export function baerengang() {
   const lauf = (u, vorn, heb) => { u = ((u % 2) + 2) % 2; if (u < ST) return [vorn - W * u, 0]; const v = (u - ST) / (2 - ST); return [mix(vorn - W * ST, vorn, v * v * (3 - 2 * v)), heb * Math.sin(Math.PI * v)]; };
   const arm = (u) => { const [z, y] = lauf(u, 0.33, 0.05); return { ort: [0.19, 0.021 + y, z], oben: Y, finger: [-0.08, -1.5 * y, 1], pol: [0.7, 0.1, -1] }; };
   const bein = (u) => { const [z, y] = lauf(u, -0.33, 0.045), f = ballen([0.11, 0.018 + y, z], Y, Z, 58); return { ...f, vorn: [0.12, -0.6, 1] }; };
-  const pose = (t) => { const u = t / D, s = Math.sin(Math.PI * (u - 0.5)); return figur({ huefte: [0.012 * s, 0.475, HZ], rumpf: 8, kopf: -20, dreh: 3 * s, bein: bein(u), beinRe: bein(u + 1), arm: arm(u + 1), armRe: arm(u), einseitig: false }); };
+  const pose = (t) => { const u = t / D, s = Math.sin(Math.PI * (u - 0.5)); return figur({ huefte: [0.012 * s, 0.457, HZ], rumpf: 4, kopf: -20, dreh: 3 * s, bein: bein(u), beinRe: bein(u + 1), arm: arm(u + 1), armRe: arm(u), einseitig: false }); };
   const linien = bodenlinien((t) => W * t / D, W * n / 4);
   return {
     ...eigenerTakt({ ...atmen(T, 2), last: [[0, 0.85], [T, 0.85]] }), ...mitRuhe(pose, { hueft: 70, knie: 85, heb: 85 }), PLATZ: [0, 1],

@@ -50,8 +50,9 @@ export function kickback() {
 }
 /** Dips an der Bank: die Haende hinter dem Koerper auf der Kante, die Fersen vorn */
 export function bankDips() {
-  const H = (k) => [0, mix(0.545, 0.34, k), mix(0.165, 0.185, k)], w = (k) => mix(94, 90, k);
-  const pose = (k) => figur({ huefte: H(k), rumpf: w(k), kopf: 0, bein: { knoechel: [0.1, 0.088, 0.86], vorn: [0.08, 1, 0.2], sohle: [0, 0.94, -0.34], spitze: [0.12, 0.34, 0.94] }, arm: { ort: [0.215, BANK + 0.021, -0.03], oben: Y, finger: [-0.08, 0, 1], pol: [0.15, 0.2, -1] } });
+  // Oben sind die Arme fast gestreckt: hoeher kommt der Koerper nicht, sonst heben die Haende von der Bank ab
+  const H = (k) => [0, mix(0.44, 0.275, k), mix(0.165, 0.185, k)], w = (k) => mix(94, 90, k);
+  const pose = (k) => figur({ huefte: H(k), rumpf: w(k), kopf: 0, bein: { knoechel: [0.1, 0.088, 0.915], vorn: [0.08, 1, 0.2], sohle: [0, 0.94, -0.34], spitze: [0.12, 0.34, 0.94] }, arm: { ort: [0.215, BANK + 0.021, -0.03], oben: Y, finger: [-0.08, 0, 1], pol: [0.15, 0.2, -1] } });
   return {
     pose, REST: 0.5, ablauf: senken, PLATZ: 0, bewegt: () => [],
     geraet: () => { const m = new Mesh(); querbank(m, -0.13); return { fest: m.done(), teile: [] }; },

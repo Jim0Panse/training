@@ -52,7 +52,7 @@ export function hampelmann() {
 }
 
 export function battleRopes() {
-  const D = 0.62, n = 8, T = D * n, ENDE = [0.05, 0.07, 1.95], M = 30, HOCH = 0.17, ZH = 0.12;
+  const D = 0.62, n = 8, T = D * n, ENDE = [0.05, 0.07, 1.95], M = 30, HOCH = 0.17, ZH = 0.08;
   // Welle, die von der Hand zum Anker laeuft und dabei kleiner wird. s: 0 = Hand, 1 = Anker
   const f = haltungen((t) => { const w = 2 * Math.PI * t / D; return { ...GRUND, h: [0.7 + 0.008 * Math.cos(2 * w), -0.56], w: 66, kopf: -14, dreh: 4 * Math.sin(w), ...beide(BODEN, -0.4, 0, 0.21), ...arme([0, 0, 0, 0]) }; });
   const hoehe = (s, w) => { const e = (1 - s) ** 0.75, grund = 0.03 + 0.9 * (1 - s) ** 3.2; return Math.max(0.022, grund + HOCH * e * Math.sin(w - 2 * Math.PI * 2.1 * s)); };

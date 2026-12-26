@@ -4,10 +4,11 @@
 // (0 = Daumen in Richtung der Ellenbeuge), oberarm = Oberarm um die eigene Achse, fuss+ = Fuss zum Schienbein, fuss- = gestreckt.
 // hueftdrehung = Oberschenkel um die eigene Achse gegen das Becken gedreht (+ nach aussen, - nach innen).
 // tief: so weit (cm) steckt ein Arm im Rumpf, Kopf, Bein oder im anderen Arm; boden: unter dem Boden
+// fehlt: so weit (cm) bleibt eine Hand oder ein Fuss vom Ziel weg, weil Arm oder Bein zu kurz sind: sie haengen dann in der Luft statt auf Bank, Wand oder Stange
 import { waehle, J } from '../figure/koerper.js';
 import { sub, add, mul, dot, cross, len, clamp, toWorld, toBone, biege } from '../figure/mathe.js';
 
-export const GRENZE = { knie: 152, ellbogen: 150, 'hand+': 95, 'hand-': 80, kante: 40, drall: 110, 'fuss+': 44, 'fuss-': 85, spreizen: 72, 'huefte+': 156, 'huefte-': 38, 'hueftdrehung+': 60, 'hueftdrehung-': 48, tief: 3, boden: 4 };
+export const GRENZE = { knie: 152, ellbogen: 150, 'hand+': 95, 'hand-': 80, kante: 40, drall: 110, 'fuss+': 44, 'fuss-': 85, spreizen: 72, 'huefte+': 156, 'huefte-': 38, 'hueftdrehung+': 60, 'hueftdrehung-': 48, tief: 3, boden: 4, fehlt: 0.9 };
 const G = 180 / Math.PI, w3 = (a, b) => Math.acos(clamp(dot(a, b), -1, 1)) * G, sp = (v) => [-v[0], v[1], v[2]];
 /** kleinster Abstand zweier Strecken */
 function strecken(p1, q1, p2, q2) {
@@ -46,6 +47,7 @@ export async function gelenke(dateien, art = 'm', n = 48) {
       seiten.forEach((s, r) => {
         const S = r ? ' re' : ' li', m = (k, v) => merke(k + S, v, t), griff = s.griff || s.hand, B = P.gesaess || P.rumpf, R = P.rumpf;
         m('knie', w3(s.ober.Y, s.unter.Y)); m('ellbogen', w3(s.arm.Y, s.hand.Y));
+        m('fehlt hand', 100 * (s.fehlt || 0)); m('fehlt fuss', 100 * len(sub(toWorld(s.unter, J.knoechel), toWorld(s.fuss, J.knoechel))));
         const u = s.hand.Y, fl = Math.atan2(dot(u, griff.X), dot(u, griff.Y)) * G, ka = Math.asin(clamp(dot(u, griff.Z), -1, 1)) * G; // X = Handruecken
         m('hand+', fl); m('hand-', -fl); m('kante', Math.abs(ka));
         const z0 = cross(s.arm.X, u), z1 = sub(griff.Z, mul(u, dot(griff.Z, u))); // Daumenseite: Beugen und Strecken der Hand aendern sie nicht

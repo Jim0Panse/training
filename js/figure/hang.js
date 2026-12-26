@@ -66,7 +66,7 @@ export function hang({ art = 'klimmzug', griff = 'ober', hilfe = false, negativ 
 }
 
 // Negativer Klimmzug: langsam ablassen (k 0 -> 1), dann von einem Kasten wieder hochsteigen (k 1 -> 2)
-const KASTEN = 0.56;
+const KASTEN = 0.63;
 function negativer(o, lage, arm, frei) {
   const pose = (k) => {
     const oben = k <= 1 ? 1 - k : smooth(1.32, 1.72, k), auf = k <= 1 ? 0 : smooth(1, 1.4, k) * (1 - smooth(1.6, 2, k)), l = lage(oben), h = figur({ ...l, bein: frei, arm });

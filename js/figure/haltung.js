@@ -5,6 +5,13 @@ import { J, L, art } from './koerper.js';
 
 export const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
 
+/** Die Hand muss ihre Auflage wirklich erreichen, sonst bleibt sie in der Luft stehen (der Arm endet nach GREIF Metern). S: Schultergelenk */
+export const GREIF = 0.5;
+/** Punkt P auf einer waagerechten Flaeche, so weit herangezogen, dass die Hand dort aufliegt: die Hoehe bleibt, nur der Weg wird kuerzer */
+export const auflage = (S, P, l = GREIF) => { const r = Math.sqrt(Math.max(0, l * l - (S[1] - P[1]) ** 2)), x = P[0] - S[0], z = P[2] - S[2], n = Math.hypot(x, z); return n <= r ? P : [S[0] + x * r / n, P[1], S[2] + z * r / n]; };
+/** Hand gleitet an einem Koerperteil entlang: p(a) ist die Stelle, wo sie liegen soll. Ist sie zu weit weg, rueckt sie so weit wie noetig in Richtung b */
+export const entlang = (S, p, a, b, l = GREIF) => { const zu = (t) => Math.hypot(...sub(p(t), S)) - l; if (zu(a) <= 0) return p(a); for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (zu(m) > 0) a = m; else b = m; } return p(b); };
+
 /** Punkt am Rumpf: s entlang des Rueckens ab der Huefte, f nach vorn, x zur Seite */
 export const amRumpf = (huefte, grad, s, f = 0, x = 0) => add([x, huefte[1], huefte[2]], add(mul(dirDeg(grad), s), mul(dirDeg(grad - 90), f)));
 /** So viel naeher liegt bei der Frau die Haut an den Knochen, hinten und unten: im Liegen und Sitzen kommt sie so viel tiefer */
@@ -20,7 +27,7 @@ export const RUMPF = J.schulter[1] - J.huefte[1];
  * arm: { griff, achse, pol, fest } oder { ort, oben, finger, pol } fuer die flache Hand.
  *   griff: Mitte der Faust, achse: Richtung des Griffs zur Daumenseite, pol: dorthin zeigt der Ellbogen,
  *   fest: der Griff liegt genau in achse (Stange), sonst bleibt das Handgelenk gerade; genau: die Faust bleibt auch dann am Stiel, wenn der fast in Richtung des Unterarms zeigt
- *   quer: so liegt die Hand um den Griff (Richtung zum Unterarm hin), statt sie aus dem Unterarm zu errechnen
+ *   quer: so liegt die Hand um den Griff (Richtung zum Unterarm hin), statt sie aus dem Unterarm zu errechnen. anteil: 0 bis 1, so stark gilt quer
  *   gelenk: Ort des Handgelenks statt griff
  *   drall: so weit ist die Hand gegen den Oberarm gedreht (Bogenmass, fortlaufend gezaehlt). Ohne Angabe klappt der Unterarm um, wenn sie ueber 180 Grad kommt
  *   knick: Handgelenk zur Handflaeche hin gebeugt (Grad), schulter: Versatz des Schultergelenks am Rumpf (heben, zurueckziehen)
@@ -146,14 +153,14 @@ export function arme(rumpf, hoch, a) {
   const l2 = J.ellbogen[1] - J.handgelenk[1], lh = J.handgelenk[1] - J.faust[1], flach = !!a.ort;
   const s0 = add(J.schulter, a.schulter || [0, 0, 0]);
   let s = s0, sw, m, yg = null, zg, W, u, yh = null, w = 0; // zg: Stange, yh: Hand, w: so schraeg liegt die Stange in ihr
-  const N = a.griff && !flach ? 14 : 8;
+  const halb = a.quer && (a.anteil ?? 1) < 1, N = a.griff && !flach ? (halb ? 28 : 14) : 8;
   for (let i = 0; i < N; i++) {
     sw = toWorld(rumpf, s);
     W = flach ? a.ort : a.gelenk ? a.gelenk : add(a.griff, mul(yh || norm(sub(sw, a.griff)), lh));
     if (a.blatt) { const d = sub(W, sw), l = Math.hypot(...d); W = add(sw, mul(d, weichStrecken(l, 0.49, 0.513) / l)); }
     m = ik(sw, W, L.oberarm, l2, a.schwenk ? drehV(a.pol, norm(sub(W, sw)), a.schwenk) : a.pol);
     u = norm(sub(m.mid, m.end));
-    if (!flach) { const alt = yg; zg = a.fest ? norm(a.achse) : ortho(a.achse, u); yg = a.quer ? ortho(a.quer, zg) : a.fest ? ortho(u, zg) : u; if (a.knick) yg = drehV(yg, zg, -a.knick); if (a.genau && alt && !a.quer) yg = i === N - 1 ? alt : norm(add(alt, yg));
+    if (!flach) { const alt = yg; zg = a.fest ? norm(a.achse) : ortho(a.achse, u); yg = halb ? ortho(add(mul(ortho(a.quer, zg), a.anteil), mul(ortho(u, zg), 1 - a.anteil)), zg) : a.quer ? ortho(a.quer, zg) : a.fest ? ortho(u, zg) : u; if (a.knick) yg = drehV(yg, zg, -a.knick); if (alt && (halb || (a.genau && !a.quer))) yg = i === N - 1 ? alt : norm(add(alt, yg));
       // Eine Stange darf etwas schraeg in der Faust liegen, bevor das Handgelenk ueber seine Grenze knickt
       const q = Math.asin(clamp(dot(u, zg), -1, 1)) * 57.3, soll = Math.sign(q) * clamp(Math.abs(q) - 32, 0, a.schief ?? 14);
       if (i < N - 1) w = a.griff ? w + 0.4 * (soll - w) : soll; yh = w ? drehV(yg, cross(yg, zg), w) : yg; }
@@ -177,7 +184,7 @@ export function arme(rumpf, hoch, a) {
   // Die Drehung der Hand verteilt sich: der Unterarm macht die Haelfte mit
   const z0 = cross(arm.X, u), z1 = ortho(griff.Z, u);
   const hand = frameYZ(u, a.drall === undefined ? add(mul(z0, 0.5), mul(z1, 0.5)) : drehV(z0, u, a.drall * 90 / Math.PI), J.ellbogen, m.mid);
-  return { arm, hand, griff, flach, ...(a.form ? { form: a.form } : {}) };
+  return { arm, hand, griff, flach, fehlt: flach || a.gelenk ? Math.hypot(...sub(m.end, W)) : Math.hypot(...sub(sub(m.end, mul(yh, lh)), a.griff)), ...(a.form ? { form: a.form } : {}) };
 }
 
 /** Fuss auf dem Ballen: ballen = Ort des Zehengelenks, N = von der Flaeche weg, T = Richtung der Zehen, w = so weit ist die Ferse oben (Grad) */
