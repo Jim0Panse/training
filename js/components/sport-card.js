@@ -8,23 +8,28 @@
 // Nachtragen geht auf der Seite „Hauptsport“. Die ganze Karte fuehrt dorthin (geht aus der Karte auf).
 
 import { $t } from '../lib/i18n.js';
-import { sport, sportLog, cardState, logSport, removeSportEntry, restoreSportEntry, dayLabel, entryStart, entryEnd, sportIcon, occText, slotOf, eventKind, nextText } from '../lib/sport.js';
+import { sports, sportId, sportById, sportLog, cardState, logSport, removeSportEntry, restoreSportEntry, dayLabel, entryStart, entryEnd, sportIcon, occText, slotOf, eventKind, nextText } from '../lib/sport.js';
 import { fmtRelDay, fmtTimeSpan, fromKey, dateKey } from '../lib/format.js';
 import { on, esc, toast } from '../lib/dom.js';
 import { undoBar } from './undo.js';
 import { icon } from '../lib/icons.js';
 
-const btn = (act, label, primary, o) => `<button class="btn btn-sm ${primary ? '' : 'btn-secondary'}" type="button" data-sport="${act}" data-date="${o.date}" data-start="${o.start}" data-min="${o.min}" data-slot="${esc(o.slot ? o.slot.id : '')}">${esc(label)}</button>`;
+const btn = (act, label, primary, o) => `<button class="btn btn-sm ${primary ? '' : 'btn-secondary'}" type="button" data-sport="${act}" data-date="${o.date}" data-start="${o.start}" data-min="${o.min}" data-slot="${esc(o.slot ? o.slot.id : '')}" data-of="${esc((o.slot && o.slot.sportId) || 'main')}">${esc(label)}</button>`;
+/** Seite einer Sportart */
+export const sportHref = (sp) => (sp === sports()[0] ? '#/sport' : `#/sport/${sportId(sp)}`);
 /** „beim Training“, „beim Spiel“ oder „beim Turnier“ */
 const atWhat = (slot) => (slot && slot.event ? $t`beim ${eventKind(slot.event)}` : $t('beim Training'));
 const unitName = (o) => (o.slot && (o.slot.name || '').trim()) || '';
 const cap = (t) => t[0].toUpperCase() + t.slice(1);
 
-/** -> { top: true, wenn die Karte heute etwas fragt (steht dann oben), html } */
+/** Eine Karte je Sportart, die mit einer Frage zuerst -> { top: true, wenn heute eine etwas fragt (steht dann oben), html } */
 export function sportCard(now = new Date()) {
-  const sp = sport();
-  if (!sp) return { top: false, html: '' };
-  const st = cardState(now);
+  const cards = sports().map((sp) => oneCard(sp, now)).sort((a, b) => b.top - a.top);
+  return { top: cards.some((c) => c.top), html: cards.map((c) => c.html).join('') };
+}
+
+function oneCard(sp, now) {
+  const st = cardState(now, sp);
   let q, sub, actions = '', top = true;
   switch (st.kind) {
     case 'done': {
@@ -79,7 +84,7 @@ export function sportCard(now = new Date()) {
 }
 
 function headHTML(sp) {
-  return `<a class="stretch-link" href="#/sport" aria-label="${$t`${esc(sp.name)}: Hauptsport ansehen`}"></a>
+  return `<a class="stretch-link" href="${sportHref(sp)}" aria-label="${$t`${esc(sp.name)} ansehen`}"></a>
   <div class="sport-head">
     <span class="icon-disc sport sm">${icon(sportIcon(sp))}</span>
     <span class="grow">${esc(sp.name)}</span>${icon('chevronRight', 'chev')}
@@ -90,11 +95,11 @@ function headHTML(sp) {
 export function bindSportCard(root) {
   const offs = [
     on(root, 'click', '[data-sport]', async (e, b) => {
-      const sp = sport();
+      const sp = sportById(b.dataset.of);
       if (!sp) return;
       const now = new Date();
       const act = b.dataset.sport;
-      const entry = { date: b.dataset.date, start: b.dataset.start, min: Number(b.dataset.min), slotId: b.dataset.slot || null };
+      const entry = { date: b.dataset.date, start: b.dataset.start, min: Number(b.dataset.min), slotId: b.dataset.slot || null, sportId: b.dataset.of };
       if (act === 'go') {
         await logSport(entry);
         toast(entry.date === dateKey(now) && entryStart(entry) > now ? $t('Eingetragen – viel Spaß!') : $t`${sp.name} eingetragen`);

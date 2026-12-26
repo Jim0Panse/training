@@ -27,7 +27,8 @@ const DATA_STORES = ['bodyweight', 'exercises', 'templates', 'sessions', 'capsul
 // 6: Uebungen 61-90 daraus (SEED_6)
 // 7: Uebungen 91-180 daraus (SEED_7)
 // 8: Uebungen 181-300 daraus (SEED_8)
-export const SEED_VERSION = 8;
+// 9: deutsche Namen fuer Uebungen, die englisch hiessen (RENAMED); keine Tipps fuer alle, die die App schon kennen
+export const SEED_VERSION = 9;
 
 export const DEFAULT_SETTINGS = {
   theme: 'system',
@@ -43,6 +44,7 @@ export const DEFAULT_SETTINGS = {
   // Hauptsport und eingetragene Trainings (Aufbau in lib/sport.js). Vorbelegt mit Badminton ohne
   // Trainingszeiten; null = kein Hauptsport (bleibt null, auch wenn hier etwas vorbelegt ist).
   sport: DEFAULT_SPORT,
+  sportMore: [], // weitere Sportarten, gebaut wie sport, dazu id
   sportLog: [],
   sportCustom: [], // eigene Sportarten [{ id, name, icon, primary, secondary, intensity }]
   // Intervalltimer (data/timers.js): eigene, zuletzt gestarteter, Signale 'tone', 'voice' (dazu Ansagen) oder 'off'
@@ -61,6 +63,8 @@ export const DEFAULT_SETTINGS = {
   cyclePeriods: [],
   cycleLog: [],
   homeOrder: null, // eigene Reihenfolge der Kacheln auf Start (views/home.js), null = ab Werk
+  tips: {}, // schon gezeigte Tipps (components/tip.js): { rest, balance }
+  yearSeen: 0, // letzter Jahresrueckblick, den man geoeffnet oder ausgeblendet hat
   seedVersion: SEED_VERSION,
   createdAt: null,
 };
@@ -208,7 +212,8 @@ async function upgradeData() {
  * Neue Seed-Daten (einmal je SEED_VERSION, auch nach dem Import eines aelteren Backups).
  * Ab 4: nur die Uebungen aus SEED_ADDED der neueren Versionen ergaenzen, ausser der Nutzer hat schon eine eigene mit demselben Namen.
  * Auf 3: nur die Stretching-Uebungen ergaenzen; Vorlagen und geloeschte Uebungen bleiben, wie sie sind.
- * Auf 2: fehlende vorgespeicherte Uebungen ergaenzen und unveraenderte Namen aus RENAMED anpassen.
+ * Auf 2: fehlende vorgespeicherte Uebungen ergaenzen.
+ * Namen aus RENAMED der neueren Versionen anpassen, wenn sie noch unveraendert sind und niemand sonst den neuen traegt.
  * Vorlagen fasst keine Migration an: Sie gehoeren dem Nutzer.
  */
 async function upgradePlan() {
@@ -221,11 +226,13 @@ async function upgradePlan() {
   // Geloeschte Uebungen bleiben geloescht: ergaenzt wird nur, was erst nach dem Stand „from“ dazukam
   const added = EXERCISES.filter((e) => !known.has(e.id)
     && (since.has(e.id) ? since.get(e.id) > from && !names.has(e.name.toLowerCase()) : first || (from < 3 && e.category === 'stretching'))).map(clone);
-  const renamed = (first ? RENAMED : []).map(([id, oldName, to]) => {
-    const e = exIndex.get(id);
-    return e && e.name === oldName ? { ...e, name: to } : null;
+  const seedNames = new Map(EXERCISES.map((e) => [e.id, e.name]));
+  const renamed = Object.entries(RENAMED).filter(([v]) => Number(v) > from).flatMap(([, list]) => list).map(([id, oldName]) => {
+    const e = exIndex.get(id), to = seedNames.get(id);
+    return e && e.name === oldName && !names.has(to.toLowerCase()) ? { ...e, name: to } : null;
   }).filter(Boolean);
   const settings = { ...state.settings, seedVersion: SEED_VERSION };
+  if (from < 9) settings.tips = { rest: true, balance: true };
   const tx = idb.transaction(['exercises', 'settings'], 'readwrite');
   [...added, ...renamed].forEach((e) => tx.objectStore('exercises').put(e));
   tx.objectStore('settings').put(settings, 'app');

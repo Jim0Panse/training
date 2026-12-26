@@ -1,5 +1,6 @@
 // Verlauf: Punkte-Kalender (3 Monate nebeneinander, wischen -> fruehere Monate; antippen -> ganzes
 // Jahr) und Liste aller Workouts (neueste oben). Tipp -> Workout-Detail, nach links wischen loescht.
+// Das Plus oben traegt ein vergessenes Workout nach (lib/late-workout.js).
 
 import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
@@ -8,11 +9,13 @@ import { actionSheet } from '../components/sheet.js';
 import { sloth } from '../components/sloth.js';
 import { sessionsByDay, calendarData, monthHTML, legendHTML } from '../components/calendar.js';
 import { sessionVolume, sessionWorkSets, sessionDuration } from '../lib/stats.js';
+import { prepareLate } from '../lib/late-workout.js';
 import { runningIcon, runningText } from '../lib/workout.js';
 import { fmtDuration, fmtVolume, fmtMonthShort, fmtMonthYear, fmtDateShort, fmtTimeOf, fmtClock, fromKey, addMonths, startOfMonth } from '../lib/format.js';
 import { on, esc } from '../lib/dom.js';
 import { swipeRows, delButton } from '../lib/swipe.js';
 import { undoBar } from '../components/undo.js';
+import { openEventSheet } from '../components/event-sheet.js';
 import { openPauseInfo } from '../components/pause-sheet.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
@@ -87,7 +90,8 @@ export function render(root) {
     // Kleines Faultier oben rechts auf dem Kalender. Nicht bei laufendem Workout (es saesse auf dem
     // Banner) und nicht ohne Workouts (dann schlaeft es schon in der leeren Liste darunter).
     root.innerHTML = `
-      ${pageHead({ title: $t('Verlauf'), subtitle: done.length ? $t`${done.length} ${done.length === 1 ? $t('Workout##Anzahl') : $t('Workouts##Anzahl')} insgesamt` : '' })}
+      ${pageHead({ title: $t('Verlauf'), subtitle: done.length ? $t`${done.length} ${done.length === 1 ? $t('Workout##Anzahl') : $t('Workouts##Anzahl')} insgesamt` : '',
+        actions: `<button class="icon-btn" type="button" data-late aria-label="${$t('Workout nachtragen')}">${icon('plus')}</button>` })}
       ${active ? `<a class="banner mb-12" href="#/workout" data-zoom="workout">${icon(runningIcon(active))}<span class="grow">${runningText(active)}\u2003<span class="num" id="hist-clock">${fmtClock(sessionDuration(active))}</span><span class="banner-sub">${esc(active.name)}</span></span><span class="banner-action">${$t('Fortsetzen')}</span></a>` : ''}
       <div class="cal-wrap">
         <section class="card cal-card" id="cal" data-zoom="kalender">${calendarHTML()}</section>
@@ -141,8 +145,21 @@ export function render(root) {
     if (a && c) c.textContent = fmtClock(sessionDuration(a));
   }, 1000);
 
+  /** Ein Workout von Hand nachtragen: erst die Vorlage, dann Datum, Dauer und Saetze (session-detail.js) */
+  async function addLate() {
+    const v = await actionSheet({
+      title: $t('Welches Workout nachtragen?'),
+      actions: [...db.state.templates.map((t) => ({ label: t.name, value: t.id, icon: 'dumbbell' })), { label: $t('Freies Workout'), value: 'free', icon: 'bolt' }],
+    });
+    if (!v) return;
+    prepareLate(v === 'free' ? null : db.template(v));
+    navigate('#/nachtragen');
+  }
+
   const offs = [
+    on(root, 'click', '[data-late]', addLate),
     on(root, 'click', '[data-cal]', (e, b) => shift(Number(b.dataset.cal) * 3)),
+    on(root, 'click', '[data-cup]', (e, b) => openEventSheet({ id: b.dataset.cup })),
     on(root, 'click', '[data-pause]', (e, b) => openPauseInfo(b.dataset.pause)),
     on(root, 'click', '[data-day]', async (e, b) => {
       const list = sessionsByDay().get(b.dataset.day) || [];

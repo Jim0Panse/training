@@ -265,9 +265,9 @@ export async function capsuleMenu(c) {
 // ---------- Versiegeln ----------
 const drafts = new Map(); // je Uebung, falls das Blatt aus Versehen zugeht; gilt, solange die App offen ist
 
-export function openSealSheet(ex) {
-  const first = suggestKg(ex.id);
-  const d = drafts.get(ex.id) || { kg: first, reps: 1, text: '', photo: null, audio: null, audioSec: 0 };
+/** goal: { kg, reps } vom Zielgewicht der Uebung */
+export function openSealSheet(ex, goal0 = null) {
+  const d = { ...(drafts.get(ex.id) || { kg: suggestKg(ex.id), reps: 1, text: '', photo: null, audio: null, audioSec: 0 }), ...(goal0 || {}) };
   drafts.set(ex.id, d);
   let rec = null, stopPlayer = () => {}, busy = false, sealed = false, undo = null;
   const plus = ex.tracking === 'zusatzgewicht_wdh' && ex.category !== 'plyometrie';

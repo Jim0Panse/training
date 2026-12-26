@@ -11,7 +11,7 @@ import { bodyMapHTML, legendBalance } from './body-map.js';
 import { analyzeBalance, byNeed, ratioText, waitText, STATUS_LABEL, PAIR_LABEL } from '../lib/balance.js';
 import { analyzePlan, planStatus } from '../lib/plan.js';
 import { conflictsHTML, adviceHTML, takeMove } from './plan-parts.js';
-import { sport, sportInBalance, saveSport } from '../lib/sport.js';
+import { sports, sportId, countBySport, sportInBalance, saveSport } from '../lib/sport.js';
 import { MUSCLES, TARGETS } from '../data/muscles.js';
 import { fmtNum, fmtPct, fmtDayMonthShort } from '../lib/format.js';
 import { on, esc } from '../lib/dom.js';
@@ -25,7 +25,7 @@ let showHowto = false; // Lesehilfe hinter dem i, bleibt offen, solange die App 
 const trendHTML = (v) => `<span class="trend ${Math.round(v * 100) > 0 ? 'up' : 'down'}">${esc(fmtPct(v))}</span>`;
 const setsWord = (n) => (n === 1 ? $t('Satz') : $t('Sätze'));
 
-const unitsText = (res) => (res.units ? `\u2003${res.units}× ${sport().name}` : '');
+const unitsText = (res) => countBySport(res.units || []).map((t) => `\u2003${t}`).join('');
 
 function periodText(res) {
   if (res.plan) return res.enough ? $t`Geplante Woche\u2003${res.workouts} ${res.workouts === 1 ? $t('Workout##klein') : $t('Workouts##klein')}${unitsText(res)}` : $t('Noch nichts geplant');
@@ -182,14 +182,12 @@ function howtoHTML(res) {
   return `<div class="info-fold ${showHowto ? 'open' : ''}" id="bal-howto" ${showHowto ? '' : 'inert'}><div class="info-fold-in"><p class="bal-howto">${res.plan ? $t('Die Farbe zeigt, wie viele Sätze ein Muskel pro Woche laut Plan bekommt.') : $t('Die Farbe zeigt, wie viele Sätze ein Muskel pro Woche im Schnitt bekommen hat.')} <strong>${$t`${std.from}–${std.to} sind ideal`}</strong>${$t`, bei oft mitarbeitenden Muskeln wie Bauch oder Unterarmen reichen ${small.from}–${small.to}.`}</p></div></div>`;
 }
 
-/** Schalter: Zaehlt der Hauptsport in allen drei Zeitraeumen mit? */
+/** Schalter je Sportart: Zaehlt sie in allen drei Zeitraeumen mit? */
 function sportHTML() {
-  const sp = sport();
-  if (!sp) return '';
-  return `<div class="set-line">
-      <label class="grow" for="bal-sport"><span class="row-title">${$t`${esc(sp.name)} mitzählen`}</span></label>
-      <label class="switch"><input type="checkbox" id="bal-sport" ${sportInBalance(sp) ? 'checked' : ''}><span></span></label>
-    </div>`;
+  return sports().map((sp, i) => `<div class="set-line">
+      <label class="grow" for="bal-sport-${i}"><span class="row-title">${$t`${esc(sp.name)} mitzählen`}</span></label>
+      <label class="switch"><input type="checkbox" id="bal-sport-${i}" data-bal-sport="${esc(sportId(sp))}" ${sportInBalance(sp) ? 'checked' : ''}><span></span></label>
+    </div>`).join('');
 }
 
 function figureHTML(res, range) {
@@ -236,7 +234,7 @@ export function balanceSection(range) {
 export function bindBalance(root, { res, setRange, draw }) {
   return [
     on(root, 'click', '[data-range]', (e, b) => { if (!b.classList.contains('on')) setRange(b.dataset.range); }),
-    on(root, 'change', '#bal-sport', (e, inp) => saveSport({ countBalance: inp.checked })),
+    on(root, 'change', '[data-bal-sport]', (e, inp) => saveSport({ countBalance: inp.checked }, inp.dataset.balSport)),
     on(root, 'click', '[data-plan-move]', () => takeMove(res() && res().move)),
     on(root, 'click', '[data-info]', () => {
       showInfo = !showInfo;

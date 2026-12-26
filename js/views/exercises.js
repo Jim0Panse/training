@@ -1,4 +1,4 @@
-// Uebungen-Tab: Suche, Filter-Symbol oben (Muskelgruppe, Kategorie, Archivierte), alphabetische Liste.
+// Uebungen-Tab: Suche, Filter-Symbol oben (mehrere zugleich), Favoriten zuerst, dann alphabetisch.
 // Suche, Filter und „+“ bleiben beim Scrollen erreichbar: Die beiden Knoepfe kleben oben (.xd-acts), der
 // Titel wandert hinaus, und die Suche rueckt an seine Stelle neben die Knoepfe. Beim Hochrollen macht sie
 // ihnen Platz (.narrow), oben angekommen liegt unter der Reihe die Glasleiste (.docked). Gehalten wird
@@ -8,7 +8,7 @@ import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { openSheet } from '../components/sheet.js';
 import { MUSCLE_GROUPS } from '../data/muscles.js';
-import { CATEGORIES } from '../data/exercises.js';
+import { CATEGORIES, EQUIPMENT } from '../data/exercises.js';
 import { filterExercises, firstLetter } from '../lib/exercise-search.js';
 import { on, esc } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
@@ -16,22 +16,22 @@ import { navigate } from '../router.js';
 import { prefill } from './exercise-edit.js';
 
 // Bleibt beim Zurueckkehren aus dem Detail erhalten
-const ui = { q: '', group: null, cat: null, archived: false };
+const ui = { q: '', groups: [], cats: [], equip: [], fav: false, archived: false };
 
-const activeCount = () => (ui.group ? 1 : 0) + (ui.cat ? 1 : 0) + (ui.archived ? 1 : 0);
-const resetFilters = () => { ui.group = null; ui.cat = null; ui.archived = false; };
+const activeCount = () => ui.groups.length + ui.cats.length + ui.equip.length + (ui.fav ? 1 : 0) + (ui.archived ? 1 : 0);
+const resetFilters = () => Object.assign(ui, { groups: [], cats: [], equip: [], fav: false, archived: false });
 
 function filterSummary() {
   const parts = [];
-  if (ui.group) parts.push(MUSCLE_GROUPS.find((g) => g.id === ui.group)?.name);
-  if (ui.cat) parts.push(CATEGORIES[ui.cat]);
+  if (ui.fav) parts.push($t('Favoriten'));
+  parts.push(...ui.groups.map((id) => MUSCLE_GROUPS.find((g) => g.id === id)?.name), ...ui.cats.map((id) => CATEGORIES[id]), ...ui.equip.map((id) => EQUIPMENT[id]));
   if (ui.archived) parts.push($t('mit archivierten'));
   return parts.filter(Boolean).join(', ');
 }
 
 const rowHTML = (ex) => `<a class="row" href="#/uebung/${esc(ex.id)}">
     <span class="grow"><span class="row-title ellipsis">${esc(ex.name)}</span><span class="row-sub ellipsis">${esc(CATEGORIES[ex.category] || '')}</span></span>
-    ${ex.archived ? '<span class="chip-sm">' + $t('Archiviert') + '</span>' : ''}${icon('chevronRight', 'chev')}
+    ${ex.fav ? `<span class="fav-mark" role="img" aria-label="${$t('Favorit')}">${icon('star')}</span>` : ''}${ex.archived ? '<span class="chip-sm">' + $t('Archiviert') + '</span>' : ''}${icon('chevronRight', 'chev')}
   </a>`;
 
 function filterBtnHTML() {
@@ -50,7 +50,8 @@ function listHTML() {
   }
   const count = `<p class="list-count">${list.length} ${list.length === 1 ? $t('Übung##Anzahl') : $t('Übungen##Anzahl')}${n ? `\u2003${esc(filterSummary())}${reset}` : ''}</p>`;
   if (ui.q) return `${count}<div class="list">${list.map(rowHTML).join('')}</div>`;
-  const groups = new Map();
+  const favs = ui.fav ? [] : list.filter((ex) => ex.fav);
+  const groups = new Map(favs.length ? [[$t('Favoriten'), favs]] : []);
   list.forEach((ex) => {
     const l = firstLetter(ex.name);
     if (!groups.has(l)) groups.set(l, []);
@@ -61,13 +62,17 @@ function listHTML() {
 
 /** Filter-Blatt: Aenderungen wirken sofort auf die Liste dahinter */
 function openFilters(onChange) {
+  const chips = (kind, list) => list.map(([id, name]) => `<button class="chip ${ui[kind].includes(id) ? 'on' : ''}" type="button" data-kind="${kind}" data-id="${id}" aria-pressed="${ui[kind].includes(id)}">${esc(name)}</button>`).join('');
   const body = () => {
     const archivedCount = db.state.exercises.filter((e) => e.archived).length;
     return `
-      <div class="field-label">${$t('Muskelgruppe')}</div>
-      <div class="chips mt-8">${MUSCLE_GROUPS.map((g) => `<button class="chip ${ui.group === g.id ? 'on' : ''}" type="button" data-group="${g.id}" aria-pressed="${ui.group === g.id}">${esc(g.name)}</button>`).join('')}</div>
+      ${db.state.exercises.some((e) => e.fav) || ui.fav ? `<div class="chips"><button class="chip ${ui.fav ? 'on' : ''}" type="button" data-fav aria-pressed="${ui.fav}">${icon('star')}${$t('Nur Favoriten')}</button></div>` : ''}
+      <div class="field-label ${db.state.exercises.some((e) => e.fav) || ui.fav ? 'mt-16' : ''}">${$t('Muskelgruppe')}</div>
+      <div class="chips mt-8">${chips('groups', MUSCLE_GROUPS.map((g) => [g.id, g.name]))}</div>
       <div class="field-label mt-16">${$t('Kategorie')}</div>
-      <div class="chips mt-8">${Object.entries(CATEGORIES).map(([id, name]) => `<button class="chip ${ui.cat === id ? 'on' : ''}" type="button" data-cat="${id}" aria-pressed="${ui.cat === id}">${esc(name)}</button>`).join('')}</div>
+      <div class="chips mt-8">${chips('cats', Object.entries(CATEGORIES))}</div>
+      <div class="field-label mt-16">${$t('Equipment')}</div>
+      <div class="chips mt-8">${chips('equip', Object.entries(EQUIPMENT))}</div>
       ${archivedCount ? `<div class="set-line">
         <label class="grow" for="f-archived"><span class="row-title">${$t('Archivierte anzeigen')}</span><span class="row-sub">${archivedCount} ${archivedCount === 1 ? $t('Übung##Anzahl') : $t('Übungen##Anzahl')}</span></label>
         <label class="switch"><input type="checkbox" id="f-archived" ${ui.archived ? 'checked' : ''}><span></span></label>
@@ -80,10 +85,13 @@ function openFilters(onChange) {
   const s = openSheet({ title: $t('Filter'), body: body() });
   const changed = () => { s.body.innerHTML = body(); onChange(); };
   s.body.addEventListener('click', (e) => {
-    const g = e.target.closest('[data-group]');
-    if (g) { ui.group = ui.group === g.dataset.group ? null : g.dataset.group; changed(); return; }
-    const c = e.target.closest('[data-cat]');
-    if (c) { ui.cat = ui.cat === c.dataset.cat ? null : c.dataset.cat; changed(); return; }
+    const c = e.target.closest('[data-kind]');
+    if (c) {
+      const { kind, id } = c.dataset;
+      ui[kind] = ui[kind].includes(id) ? ui[kind].filter((x) => x !== id) : [...ui[kind], id];
+      changed(); return;
+    }
+    if (e.target.closest('[data-fav]')) { ui.fav = !ui.fav; changed(); return; }
     if (e.target.closest('[data-f-reset]')) { resetFilters(); changed(); return; }
     if (e.target.closest('[data-f-done]')) s.close();
   });
@@ -94,6 +102,7 @@ function openFilters(onChange) {
 
 export function render(root) {
   if (!db.state.exercises.some((e) => e.archived)) ui.archived = false;
+  if (!db.state.exercises.some((e) => e.fav)) ui.fav = false;
   root.classList.add('xd-view');
   root.innerHTML = `
     <div class="xd-acts"><span class="contents" id="ex-filter">${filterBtnHTML()}</span><a class="icon-btn" href="#/neue-uebung" aria-label="${$t('Neue Übung')}">${icon('plus')}</a></div>

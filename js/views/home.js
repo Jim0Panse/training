@@ -11,6 +11,8 @@ import { sloth } from '../components/sloth.js';
 import { bodyCardInner, getBodyMode, setBodyMode } from '../components/body-card.js';
 import { breathe } from '../components/body-map.js';
 import { openBodyweight, openQuickWeight } from '../components/bodyweight-sheet.js';
+import { openSearchAll, bindPullSearch } from '../components/search-all.js';
+import { reviewYear } from '../lib/year-review.js';
 import { sportCard, bindSportCard } from '../components/sport-card.js';
 import { wishForEvent } from '../components/sloth-wish.js';
 import { streakCard, togglePlan, playStreak } from '../components/dot-gauge.js';
@@ -23,7 +25,7 @@ import { runningIcon, runningText } from '../lib/workout.js';
 import { cycleRing, ringState, cycleLines } from '../components/cycle-ring.js';
 import { energyHTML, periodButton, bindCycleInputs } from '../components/cycle-sheet.js';
 import * as cy from '../lib/cycle.js';
-import { sport, sportIcon, doneEntries } from '../lib/sport.js';
+import { sport, sportIcon, sportLabel, countBySport, doneEntries } from '../lib/sport.js';
 import * as db from '../db.js';
 import { latest, avgChange, weightGoal, goalBase } from '../lib/bodyweight.js';
 import { rollSwap } from '../lib/roll.js';
@@ -63,6 +65,12 @@ function bannersHTML() {
       <span class="grow">${runningText(a)}\u2003<span class="num" id="run-clock">${fmtClock(sessionDuration(a))}</span>
         <span class="banner-sub">${esc(a.name)}</span></span>
       <span class="banner-action">${$t('Fortsetzen')}</span></a>`;
+  }
+  const year = reviewYear();
+  if (year && (db.state.settings.yearSeen || 0) < year) {
+    out += `<div class="banner banner-soft year-banner"><span class="icon-disc sm">${icon('star')}</span>
+      <a class="grow" href="#/rueckblick/${year}">${$t`Dein Jahr ${year}`}<span class="banner-sub">${$t('Workouts, Stunden und deine größte Steigerung')}</span></a>
+      <button class="icon-btn plain sm" type="button" data-year-close="${year}" aria-label="${$t('Ausblenden')}">${icon('close')}</button></div>`;
   }
   if (backupDue()) {
     const d = daysSinceBackup();
@@ -131,9 +139,8 @@ function weekHTML() {
     : '';
 
   // Hauptsport diese Woche als eigene Zeile, z. B. „2× Badminton“
-  const sp = sport();
-  const played = sp ? doneEntries(startOfWeek(new Date()).getTime(), addDays(startOfWeek(new Date()), 7).getTime()).length : 0;
-  const sportLine = played ? `<div class="tile-line"><i class="pt sport"></i><span>${played}× ${esc(sp.name)}</span></div>` : '';
+  const sportLine = countBySport(doneEntries(startOfWeek(new Date()).getTime(), addDays(startOfWeek(new Date()), 7).getTime()))
+    .map((x) => `<div class="tile-line"><i class="pt sport"></i><span>${esc(x)}</span></div>`).join('');
 
   const done = weekDone();
   const fill = done && firstDone() ? 'fill-anim' : '';
@@ -185,7 +192,7 @@ const TILES = {
   bw: { name: () => $t('Körpergewicht'), icon: 'scale', half: true },
   week: { name: () => $t('Diese Woche'), icon: 'calendar', half: true },
   cycle: { name: () => $t('Zyklus'), icon: 'drop' },
-  sport: { name: () => sport()?.name || '', icon: () => sportIcon() },
+  sport: { name: () => (sport() ? sportLabel() : ''), icon: () => sportIcon() },
   body: { name: () => $t('Muskeln'), icon: 'body' },
 };
 function tileOrder(sportTop) {
@@ -207,7 +214,7 @@ export function render(root) {
       title: greeting(now),
       subtitle: headSub(now),
       cls: 'inline', // Datum neben der Begruessung: spart eine Zeile
-      actions: `<a class="icon-btn" href="#/einstellungen" aria-label="${$t('Einstellungen')}" data-zoom="einstellungen">${icon('gear')}</a>`,
+      actions: `<button class="icon-btn" type="button" data-search aria-label="${$t('Suche')}">${icon('search')}</button><a class="icon-btn" href="#/einstellungen" aria-label="${$t('Einstellungen')}" data-zoom="einstellungen">${icon('gear')}</a>`,
     })}
     <div class="stack">
       <div class="contents" id="home-banners">${bannersHTML()}</div>
@@ -361,6 +368,9 @@ export function render(root) {
     on(root, 'click', '[data-bw-today]', () => openQuickWeight()),
     on(root, 'click', '[data-plan-toggle]', (e, b) => togglePlan(b)),
     on(root, 'click', '[data-plan-day]', (e, b) => openDayPlan(Number(b.dataset.planDay))),
+    on(root, 'click', '[data-search]', () => openSearchAll()),
+    bindPullSearch(root, () => sorting),
+    on(root, 'click', '[data-year-close]', (e, b) => db.saveSettings({ yearSeen: Number(b.dataset.yearClose) })),
     on(root, 'click', '[data-snooze]', snooze),
     on(root, 'click', '[data-backup]', async () => {
       const r = await exportBackup();

@@ -6,12 +6,14 @@ import * as db from '../db.js';
 import { topbar } from '../components/header.js';
 import { actionSheet } from '../components/sheet.js';
 import { sessionsByDay, calendarData, monthHTML, legendHTML } from '../components/calendar.js';
-import { sport, doneEntries } from '../lib/sport.js';
+import { sports, sportLabel, doneEntries } from '../lib/sport.js';
 import { fmtDateShort, fmtTimeOf, fmtNum, fromKey } from '../lib/format.js';
 import { on, esc } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
 import { pager } from '../lib/pager.js';
+import { openEventSheet } from '../components/event-sheet.js';
+import { canReview } from '../lib/year-review.js';
 import { openPauseInfo } from '../components/pause-sheet.js';
 
 /** Fruehestes Jahr mit Daten (Workout oder Hauptsport), sonst das laufende */
@@ -35,7 +37,7 @@ export function render(root, params) {
     let workouts = 0, played = 0;
     const days = new Set(); // aktive Tage: mit Workout oder Hauptsport
     for (const [k, list] of data.byDay) if (k.startsWith(p)) { workouts += list.length; days.add(k); }
-    for (const k of data.sportDays) if (k.startsWith(p)) { played += 1; days.add(k); }
+    for (const [k, names] of data.sportDays) if (k.startsWith(p)) { played += names.length; days.add(k); }
     return { workouts, days: days.size, played };
   };
 
@@ -49,18 +51,18 @@ export function render(root, params) {
   const bodyHTML = () => {
     const data = calendarData();
     const s = sums(data);
-    const sp = sport();
     const months = Array.from({ length: 12 }, (_, i) => new Date(year, i, 1));
     return `<div class="stat-row">
         <div class="card stat-mini"><div class="v">${s.workouts}</div><div class="l">${s.workouts === 1 ? $t('Workout##Anzahl') : $t('Workouts##Anzahl')}</div></div>
         <div class="card stat-mini"><div class="v">${s.days}</div><div class="l">${$t('aktive Tage')}</div></div>
-        ${sp || s.played ? `<div class="card stat-mini"><div class="v">${s.played}</div><div class="l">${esc(sp ? sp.name : $t('Sport'))}</div></div>`
+        ${sports().length || s.played ? `<div class="card stat-mini"><div class="v">${s.played}</div><div class="l">${esc(sportLabel())}</div></div>`
           : `<div class="card stat-mini"><div class="v">${s.days ? fmtNum(s.workouts / Math.max(1, weeksIn(year)), 1) : '–'}</div><div class="l">${$t('pro Woche')}</div></div>`}
       </div>
       <section class="card cal-card year-card mt-12">
         <div class="cal-months year-months">${months.map((m) => monthHTML(m, data, { yearInTitle: true })).join('')}</div>
         ${legendHTML(data)}
-      </section>`;
+      </section>
+      ${canReview(year) ? `<a class="card cap-new mt-12" href="#/rueckblick/${year}"><span class="icon-disc sm">${icon('star')}</span><span class="grow"><strong>${$t`Dein Jahr ${year}`}</strong><small>${$t('Workouts, Stunden und deine größte Steigerung')}</small></span>${icon('chevronRight', 'chev')}</a>` : ''}`;
   };
 
   const draw = () => {
@@ -85,6 +87,7 @@ export function render(root, params) {
 
   const offs = [
     on(root, 'click', '[data-year]', (e, b) => pg.slide(Number(b.dataset.year))),
+    on(root, 'click', '[data-cup]', (e, b) => openEventSheet({ id: b.dataset.cup })),
     on(root, 'click', '[data-pause]', (e, b) => openPauseInfo(b.dataset.pause)),
     on(root, 'click', '[data-day]', async (e, b) => {
       const list = sessionsByDay().get(b.dataset.day) || [];

@@ -13,7 +13,7 @@ import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { streak, weekGoal, pauseOn, pauses, PAUSE_WHY } from '../lib/streak.js';
 import { weekPlan } from '../lib/plan.js';
-import { sport, weekdayIdx, eventTitle, WEEKDAYS, WEEKDAYS_SHORT } from '../lib/sport.js';
+import { sports, sportOf, weekdayIdx, eventTitle, WEEKDAYS, WEEKDAYS_SHORT } from '../lib/sport.js';
 import { isDark } from '../lib/theme.js';
 import { accentRGB, mix, toHex } from '../lib/skin.js';
 import { icon } from '../lib/icons.js';
@@ -79,7 +79,7 @@ const weeks = (n) => `${n} ${n === 1 ? $t('Woche##klein') : $t('Wochen##klein')}
 /** Wochenplan als Punkte: je Tag ein Punkt pro Einheit. Ein Tipp auf den Tag (data-plan-day) zeigt, was dort steht:
  *  Die Ansicht oeffnet dafuer openDayPlan() aus plan-parts.js */
 export function weekDotsHTML(now = new Date()) {
-  const sp = sport();
+  const all = sports();
   const wp = weekPlan(now, now);
   const today = weekdayIdx(now);
   const list = pauses();
@@ -94,7 +94,7 @@ export function weekDotsHTML(now = new Date()) {
       ...d.units.map((u) => (u.s.event && u.s.event.kind !== 'spiel' ? `<i class="sd-cup ${u.done ? 'done' : ''}">${icon('trophy')}</i>` : `<i class="sd sport ${u.done ? 'done' : ''}"></i>`)),
     ].join('');
     const text = [...d.slots.map((s) => `${s.t.name}${s.done ? $t(', erledigt') : ''}`),
-      ...d.units.map((u) => `${u.s.event ? eventTitle(u.s.event) : (sp ? sp.name : $t('Sport'))}${u.done ? $t(', erledigt') : ''}`)].join(', ') || $t('frei');
+      ...d.units.map((u) => `${u.s.event ? eventTitle(u.s.event) : sportOf(u.s).name}${u.done ? $t(', erledigt') : ''}`)].join(', ') || $t('frei');
     return `<li><button class="sw-d ${i === today ? 'today' : ''} ${i < today ? 'past' : ''} ${paused ? 'paused' : ''}" type="button" data-plan-day="${i}">
         <span class="sw-l" aria-hidden="true">${l}</span>
         <span class="sw-dots" aria-hidden="true">${dots}</span>
@@ -102,7 +102,7 @@ export function weekDotsHTML(now = new Date()) {
       </button></li>`;
   }).join('');
   return `<ul class="sw-week">${cells}</ul>
-    <div class="sw-legend"><span><i class="sd gym done"></i>${$t('Krafttraining')}</span>${sp ? `<span><i class="sd sport done"></i>${esc(sp.name)}</span>` : ''}</div>
+    <div class="sw-legend"><span><i class="sd gym done"></i>${$t('Krafttraining')}</span>${all.length ? `<span><i class="sd sport done"></i>${esc(all.map((x) => x.name).join(', '))}</span>` : ''}</div>
     <a class="sw-link" href="#/wochenplan" data-zoom="wochenplan">${$t('Wochenplan bearbeiten')}${icon('chevronRight')}</a>`;
 }
 

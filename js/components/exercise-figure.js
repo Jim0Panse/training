@@ -157,7 +157,8 @@ async function uebersetzt(U) {
   };
 }
 
-function figure(id, { howto: offen = false } = {}) {
+/** howto: Ausfuehrung gleich offen; muscles: false laesst die Muskelliste weg, wenn sie daneben schon steht */
+function figure(id, { howto: offen = false, muscles = true } = {}) {
   const node = el(`<section class="card exfig">
       <div class="exfig-stage no-sheet-drag"><canvas tabindex="0" role="img" aria-label="${$t('Animation der Übung. Ziehen dreht die Ansicht.')}"></canvas>
         <svg class="exfig-lines" aria-hidden="true"></svg>
@@ -239,7 +240,8 @@ function figure(id, { howto: offen = false } = {}) {
       U = await uebersetzt(await laden(id));
       const E = U.ERKLAERUNG;
       $('.exfig-howto').innerHTML = `<h3>${$t('Ausführung')}</h3><ol>${E.ausfuehrung.map((x) => `<li>${esc(x)}</li>`).join('')}</ol><h3>${$t('Darauf achten')}</h3><ul>${E.achten.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
-      $('.exfig-muscles').innerHTML = U.MUSKELN.map((m) => `<li class="${m.art === 'Nebenmuskel' ? 'sec' : ''}" aria-label="${esc(m.name)}, ${ART[m.art] || esc(m.art)}">${esc(m.name)}</li>`).join('');
+      if (!muscles) $('.exfig-muscles').remove();
+      else $('.exfig-muscles').innerHTML = U.MUSKELN.map((m) => `<li class="${m.art === 'Nebenmuskel' ? 'sec' : ''}" aria-label="${esc(m.name)}, ${ART[m.art] || esc(m.art)}">${esc(m.name)}</li>`).join('');
       $('.exfig-gear').textContent = U.GERAET;
       showPhase(U.ablauf(s.t).phase);
       const [{ Buehne }, { FAULTIER }, koerper] = await Promise.all([import('../figure/render.js'), import('../figure/faultier.js'), mesh(MODULES[id], art)]);

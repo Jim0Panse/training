@@ -26,7 +26,7 @@ import { MUSCLES, MUSCLE, muscleTarget } from '../data/muscles.js';
 import { muscleSets, doneWorkSets } from './muscle-load.js';
 import { exerciseSeries, exerciseUseCount, isWeighted } from './stats.js';
 import { templateKind } from './workout.js';
-import { doneEntries, entryMuscleSets, sportInBalance } from './sport.js';
+import { doneEntries, entryMuscleSets, sportInBalance, sportOf } from './sport.js';
 import { listText } from './i18n.js';
 import { startOfDay, addDays, dayDiff, dateKey, fromKey, fmtNum } from './format.js';
 import { clamp } from './dom.js';
@@ -307,7 +307,7 @@ export function analyzeBalance({ weeks = 4, now = new Date(), trends = true } = 
     if (s.templateId) tplCount.set(s.templateId, (tplCount.get(s.templateId) || 0) + 1);
     tallyWorkout(tally, s.items.map((it) => [db.exercise(it.exerciseId), doneWorkSets(it).length]));
   }
-  const units = sportInBalance() ? doneEntries(t0, tn) : [];
+  const units = doneEntries(t0, tn).filter((e) => sportInBalance(sportOf(e)));
   units.forEach((e) => tallyLoad(tally, entryMuscleSets(e)));
   const tplFreq = new Map([...tplCount].map(([id, c]) => [id, c / wk]));
   const { muscles, pairs, suggestions } = evaluateTally(tally, wk, {
@@ -323,7 +323,7 @@ export function analyzeBalance({ weeks = 4, now = new Date(), trends = true } = 
   }
 
   return {
-    weeks, from, days, weeksEff: wk, first, sessions: list.length, units: units.length,
+    weeks, from, days, weeksEff: wk, first, sessions: list.length, units,
     enough: days >= MIN_DAYS && list.length >= MIN_SESSIONS,
     muscles, pairs, notes, tplFreq,
     suggestions: list.length ? suggestions : [],

@@ -1,4 +1,4 @@
-// Hauptsport (z. B. Badminton): feste Trainingszeiten, eingetragene Trainings und ihre Belastung fuer
+// Hauptsport (z. B. Badminton) und weitere Sportarten: feste Trainingszeiten, eingetragene Trainings und ihre Belastung fuer
 // Erholung und Wochen-Saetze.
 //
 // Alles liegt in den Einstellungen und kommt so ohne Extra-Aufwand ins Backup:
@@ -10,12 +10,15 @@
 //   Seit 1.14 (alle optional): name („Vereinstraining“), place (Ort), focus (Schwerpunkt als Text),
 //   intensity (eigene Belastung, sonst die des Sports), primary/secondary (eigene Muskeln, sonst die des
 //   Sports). Belastung und Muskeln der Einheit gehen in Erholung und Wochen-Saetze ein.
+// - settings.sportMore: weitere Sportarten (seit 1.72), jede gebaut wie settings.sport, dazu id. Eintraege, Termine und
+//   Einheiten einer weiteren Sportart tragen ihre sportId; fehlt sie, gehoeren sie zum Hauptsport ('main').
+//   sports() liefert alle, der Hauptsport steht vorn. Wird er entfernt, rueckt der naechste nach und behaelt seine id.
 // - settings.sportLog: [{ id, date: 'YYYY-MM-DD', start: 'HH:MM', min, status: 'done' | 'skipped', slotId }]
-//   Hoechstens ein Eintrag je Tag. 'skipped' merkt sich ein „Nein“, damit die Frage nicht wiederkommt.
+//   Hoechstens ein Eintrag je Tag und Sportart. 'skipped' merkt sich ein „Nein“, damit die Frage nicht wiederkommt.
 //   slotId: die Einheit, zu der der Eintrag gehoert (fehlt sie, gilt die Einheit am selben Wochentag).
 // - settings.sportEvents: Spiele und Turniere [{ id, kind: 'spiel' | 'turnier', name, place, date: 'YYYY-MM-DD',
 //   days (1-3), start, end, week }]. week: die Woche gilt als Turnierwoche (lib/plan.js). An ihren Tagen
-//   ersetzen sie die festen Trainingszeiten (slotsOn), auch fuer Start-Karte und Erholung.
+//   ersetzen sie die festen Trainingszeiten ihrer Sportart (slotsOn), auch fuer Start-Karte und Erholung.
 // - settings.sportCustom: eigene Sportarten [{ id, name, icon, primary, secondary, intensity }], damit
 //   ihre Muskeln beim Wechsel zu einer anderen Sportart nicht verloren gehen.
 //
@@ -37,7 +40,22 @@ const BASE = { locker: 2, mittel: 3, intensiv: 4 }; // gleichwertige Saetze fuer
 export const DEFAULT_MIN = 90;
 const ASK_DAYS = 2; // so viele Tage zurueck fragt die Start-Karte nach einem verpassten Eintrag
 
+/** Der Hauptsport */
 export const sport = () => db.state.settings.sport || null;
+const moreSports = () => (Array.isArray(db.state.settings.sportMore) ? db.state.settings.sportMore : []);
+/** Alle Sportarten, der Hauptsport zuerst */
+export const sports = () => (sport() ? [sport(), ...moreSports()] : []);
+export const sportId = (sp) => (sp && sp.id) || 'main';
+export const sportById = (id) => sports().find((sp) => sportId(sp) === id) || null;
+/** Sportart eines Eintrags, Termins oder einer Einheit (null, wenn es sie nicht mehr gibt); ohne Angabe der Hauptsport */
+export const sportOf = (x) => (x ? sportById(x.sportId || 'main') : sport());
+const tagged = (x, sp) => (sportId(sp) === 'main' ? x : { ...x, sportId: sportId(sp) });
+/** Name fuer mehrere zusammen: der einzige oder „Sport“ */
+export const sportLabel = (list = sports()) => (list.length === 1 ? list[0].name : $t('Sport'));
+/** „2× Badminton  1× Laufen“ aus Eintraegen oder Einheiten -> [text] */
+export function countBySport(list) {
+  return sports().map((sp) => [sp, list.filter((x) => sportOf(x) === sp).length]).filter(([, n]) => n).map(([sp, n]) => `${n}× ${sp.name}`);
+}
 export const sportLog = () => (Array.isArray(db.state.settings.sportLog) ? db.state.settings.sportLog : []);
 export const customSports = () => (Array.isArray(db.state.settings.sportCustom) ? db.state.settings.sportCustom : []);
 
@@ -80,9 +98,9 @@ export const entryEnd = (e) => new Date(entryStart(e).getTime() + (e.min || DEFA
 /** Hat die Einheit eigene Muskeln? */
 export const ownMuscles = (s) => !!s && Array.isArray(s.primary) && Array.isArray(s.secondary);
 /** Belastung einer Einheit: eigene, sonst die des Sports */
-export const slotIntensity = (s, sp = sport()) => (s && BASE[s.intensity] ? s.intensity : (sp && sp.intensity) || 'mittel');
+export const slotIntensity = (s, sp = sportOf(s)) => (s && BASE[s.intensity] ? s.intensity : (sp && sp.intensity) || 'mittel');
 /** Muskeln einer Einheit: eigene, sonst die des Sports -> { primary, secondary } */
-export function slotMuscles(s, sp = sport()) {
+export function slotMuscles(s, sp = sportOf(s)) {
   if (ownMuscles(s)) return { primary: s.primary, secondary: s.secondary };
   return { primary: (sp && sp.primary) || [], secondary: (sp && sp.secondary) || [] };
 }
@@ -100,11 +118,11 @@ const BIG = {
 /**
  * Bezeichnungen der Termine fuer den Sport: title (Abschnitt im Wochenplan), add (Knopf), kinds (Arten zur
  * Wahl), first (Vorgabe fuer neue Termine), big (Name der grossen Art), week/weeks (Turnierwoche).
- * Eigene Sportarten: Spiele und Turniere.
+ * Eigene Sportarten: Spiele und Turniere. Ohne sp fuer alle Sportarten zusammen.
  */
-export function eventWords(sp = sport()) {
-  const p = presetOf(sp);
-  const term = (p && p.events) || null;
+export function eventWords(sp = null) {
+  const terms = [...new Set((sp ? [sp] : sports()).map((x) => (presetOf(x) || {}).events || null))];
+  const term = terms.length === 1 ? terms[0] : null;
   const big = BIG[term] || BIG.turnier;
   const games = !term || term === 'spiel' || term === 'turnier'; // gibt es Spiele?
   const title = term === 'spiel' ? $t('Spiele') : term ? big.many : $t('Spiele und Turniere');
@@ -117,23 +135,22 @@ export function eventWords(sp = sport()) {
 }
 export const EVENT_KIND = { spiel: $t('Spiel'), turnier: $t('Turnier') };
 /** „Spiel“ oder die grosse Art des Sports („Turnier“, „Wettkampf“, „Rennen“) */
-export const eventKind = (e) => (e && e.kind === 'spiel' ? EVENT_KIND.spiel : eventWords().big);
+export const eventKind = (e) => (e && e.kind === 'spiel' ? EVENT_KIND.spiel : eventWords(sportOf(e)).big);
 /** „nächstes Training“, „nächstes Spiel“, „nächster Wettkampf“ (e: Termin oder null fuer ein Training) */
-export const nextText = (e) => (e && e.kind !== 'spiel' && eventWords().bigM ? $t`nächster ${eventKind(e)}` : $t`nächstes ${e ? eventKind(e) : $t('Training##Sport')}`);
+export const nextText = (e) => (e && e.kind !== 'spiel' && eventWords(sportOf(e)).bigM ? $t`nächster ${eventKind(e)}` : $t`nächstes ${e ? eventKind(e) : $t('Training##Sport')}`);
 const savedEvents = () => (Array.isArray(db.state.settings.sportEvents) ? db.state.settings.sportEvents : []);
-/** Alle Termine, der frueheste zuerst; ohne Hauptsport keine (sie bleiben aber gespeichert) */
-export function sportEvents() {
-  if (!sport()) return [];
-  return [...savedEvents()].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : toMin(a.start) - toMin(b.start)));
+/** Termine (einer oder aller Sportarten), der frueheste zuerst; ohne ihre Sportart keine (sie bleiben aber gespeichert) */
+export function sportEvents(sp = null) {
+  return savedEvents().filter((e) => { const x = sportOf(e); return x && (!sp || x === sp); }).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : toMin(a.start) - toMin(b.start)));
 }
 export const eventTitle = (e) => (e.name || '').trim() || eventKind(e);
 /** Letzter Tag eines Termins (dateKey) */
 export const eventEnd = (e) => dateKey(addDays(fromKey(e.date), (e.days || 1) - 1));
-export const eventsOn = (key) => sportEvents().filter((e) => e.date <= key && key <= eventEnd(e));
+export const eventsOn = (key, sp = null) => sportEvents(sp).filter((e) => e.date <= key && key <= eventEnd(e));
 /** Termin in der Form einer Trainingseinheit: zaehlt als intensives Training mit den Muskeln des Sports */
 export const eventSlot = (e, key) => ({
   id: `ev:${e.id}`, event: e, first: key === e.date, day: weekdayIdx(fromKey(key)), start: e.start, end: e.end,
-  name: eventTitle(e), place: e.place || '', intensity: 'intensiv',
+  name: eventTitle(e), place: e.place || '', intensity: 'intensiv', ...(e.sportId ? { sportId: e.sportId } : {}),
 });
 
 /** Termin anlegen (ohne id) oder aendern */
@@ -147,10 +164,10 @@ export async function removeEvent(id) {
 }
 
 /** Einheit eines Eintrags: ueber slotId, sonst Spiel oder Turnier des Tags, sonst die am selben Wochentag mit der naechstgelegenen Startzeit */
-export function slotOf(e, sp = sport()) {
+export function slotOf(e, sp = sportOf(e)) {
   if (!sp || !e || !Array.isArray(sp.schedule)) return null;
-  if (e.slotId) { const s = sp.schedule.find((x) => x.id === e.slotId); if (s) return s; }
-  const evs = eventsOn(e.date);
+  if (e.slotId) { const s = sp.schedule.find((x) => x.id === e.slotId); if (s) return tagged(s, sp); }
+  const evs = eventsOn(e.date, sp);
   if (evs.length) return eventSlot(evs.find((x) => `ev:${x.id}` === e.slotId) || evs[0], e.date);
   const day = weekdayIdx(fromKey(e.date));
   const t = toMin(e.start || '18:00');
@@ -158,7 +175,7 @@ export function slotOf(e, sp = sport()) {
   sp.schedule.forEach((s) => {
     if (s.day === day && (!best || Math.abs(toMin(s.start) - t) < Math.abs(toMin(best.start) - t))) best = s;
   });
-  return best;
+  return best && tagged(best, sp);
 }
 
 // ---------- Belastung ----------
@@ -169,13 +186,13 @@ export function sportLoad(min, sp = sport(), intensity = null) {
 }
 
 /** Saetze pro Muskel fuer ein erledigtes Training: Belastung und Muskeln seiner Einheit */
-export function entryMuscleSets(e, sp = sport()) {
+export function entryMuscleSets(e, sp = sportOf(e)) {
   if (!sp || !e || e.status !== 'done') return {};
   return unitMuscleSets(slotOf(e, sp), e.min || DEFAULT_MIN, sp);
 }
 
 /** Saetze pro Muskel fuer eine Einheit dieser Dauer (slot null = wie der Sport), auch fuer den Wochenplan */
-export function unitMuscleSets(slot, min, sp = sport()) {
+export function unitMuscleSets(slot, min, sp = sportOf(slot)) {
   const out = {};
   const n = sportLoad(min, sp, slotIntensity(slot, sp));
   const { primary, secondary } = slotMuscles(slot, sp);
@@ -184,60 +201,71 @@ export function unitMuscleSets(slot, min, sp = sport()) {
   return out;
 }
 
-/** Erledigte Trainings, deren Tag im Zeitraum [from, to) liegt (Zeitstempel in ms) */
-export function doneEntries(from = -Infinity, to = Infinity) {
-  if (!sport()) return [];
+/** Erledigte Trainings (einer oder aller Sportarten), deren Tag im Zeitraum [from, to) liegt (Zeitstempel in ms) */
+export function doneEntries(from = -Infinity, to = Infinity, sp = null) {
   return sportLog().filter((e) => {
     if (e.status !== 'done') return false;
+    const own = sportOf(e);
+    if (!own || (sp && own !== sp)) return false;
     const t = fromKey(e.date).getTime();
     return t >= from && t < to;
   });
 }
 
-/** Saetze pro Muskel aus dem Sport im Zeitraum, nur wenn er in den Wochen-Saetzen mitzaehlen soll */
+/** Saetze pro Muskel aus allen Sportarten im Zeitraum, je Sportart nur, wenn sie in den Wochen-Saetzen mitzaehlen soll */
 export function sportSetsBetween(from, to) {
-  const sp = sport();
   const out = {};
-  if (!sp || !sp.countWeek) return out;
-  doneEntries(from, to).forEach((e) => {
-    const m = entryMuscleSets(e, sp);
+  doneEntries(from, to).filter((e) => sportOf(e).countWeek).forEach((e) => {
+    const m = entryMuscleSets(e);
     for (const k in m) out[k] = (out[k] || 0) + m[k];
   });
   return out;
 }
 
-/** Zaehlt der Hauptsport in der Muskelbalance mit? Solange dort nichts gewaehlt ist, wie bei den Wochen-Saetzen */
+/** Zaehlt die Sportart in der Muskelbalance mit? Solange dort nichts gewaehlt ist, wie bei den Wochen-Saetzen */
 export function sportInBalance(sp = sport()) {
   return !!sp && !!(sp.countBalance ?? sp.countWeek);
 }
 
 /** Fuer die Erholung: [{ load: { muskel: saetze }, t: Trainingsende in ms }] im Zeitraum (since, until] */
 export function sportLoads(since, until) {
-  const sp = sport();
-  if (!sp) return [];
-  return doneEntries().map((e) => ({ load: entryMuscleSets(e, sp), t: entryEnd(e).getTime() }))
+  return doneEntries().map((e) => ({ load: entryMuscleSets(e), t: entryEnd(e).getTime() }))
     .filter((x) => x.t > since && x.t <= until);
 }
 
-/** Tage mit erledigtem Training (dateKey), fuer die Kalender */
+/** Tage mit erledigtem Training, fuer die Kalender: Map dateKey -> Namen der Sportarten */
 export function sportDays() {
-  return new Set(doneEntries().map((e) => e.date));
+  const map = new Map();
+  doneEntries().forEach((e) => map.set(e.date, [...(map.get(e.date) || []), sportOf(e).name]));
+  return map;
+}
+/** Tage mit Turnier, Wettkampf oder Rennen, fuer die Kalender: Map dateKey -> Termin. Abgesagte („nicht dabei“) fehlen */
+export function cupDays() {
+  const map = new Map();
+  sportEvents().filter((e) => e.kind !== 'spiel').forEach((e) => {
+    for (let i = 0; i < (e.days || 1); i++) {
+      const key = dateKey(addDays(fromKey(e.date), i)), log = entryOn(key, sportOf(e));
+      if (!map.has(key) && !(log && log.status === 'skipped')) map.set(key, e);
+    }
+  });
+  return map;
 }
 
 // ---------- Trainingszeiten ----------
-export const entryOn = (key) => sportLog().find((e) => e.date === key) || null;
+export const entryOn = (key, sp = sport()) => sportLog().find((e) => e.date === key && (e.sportId || 'main') === sportId(sp)) || null;
 
 /**
  * Trainingszeiten an diesem Tag, nach Beginn sortiert; eine Zeit gilt erst ab dem Tag, an dem sie eingetragen
- * wurde. Ein Spiel oder Turnier ersetzt sie.
+ * wurde. Ein Spiel oder Turnier ersetzt sie. Ohne sp von allen Sportarten.
  */
-export function slotsOn(date, sp = sport()) {
-  if (!sp || !Array.isArray(sp.schedule)) return [];
+export function slotsOn(date, sp = null) {
+  if (!sp) return sports().flatMap((x) => slotsOn(date, x)).sort((a, b) => toMin(a.start) - toMin(b.start));
+  if (!Array.isArray(sp.schedule)) return [];
   const i = weekdayIdx(date);
   const key = dateKey(date);
-  const evs = eventsOn(key);
+  const evs = eventsOn(key, sp);
   if (evs.length) return evs.map((e) => eventSlot(e, key));
-  return sp.schedule.filter((s) => s.day === i && (!s.from || s.from <= key)).sort((a, b) => toMin(a.start) - toMin(b.start));
+  return sp.schedule.filter((s) => s.day === i && (!s.from || s.from <= key)).map((s) => tagged(s, sp)).sort((a, b) => toMin(a.start) - toMin(b.start));
 }
 
 /** Konkreter Termin einer Trainingszeit an einem Tag */
@@ -255,31 +283,30 @@ export function occText(o) {
 /** Name einer Einheit, sonst der Wochentag */
 export const slotTitle = (s) => ((s && (s.name || '').trim()) || WEEKDAYS[s ? s.day : 0]);
 
-/** Naechster Termin, der noch nicht vorbei ist (heute oder in den naechsten 7 Tagen); Tage mit Eintrag sind erledigt */
-export function nextSlot(now = new Date()) {
+/** Naechster Termin, der noch nicht vorbei ist (heute oder in den naechsten 7 Tagen); Tage mit Eintrag sind erledigt. Ohne sp von allen Sportarten */
+export function nextSlot(now = new Date(), sp = null) {
   for (let i = 0; i <= 7; i++) {
     const d = addDays(startOfDay(now), i);
-    if (entryOn(dateKey(d))) continue;
-    const o = slotsOn(d).map((s) => occurrence(d, s)).find((x) => x.endAt > now);
+    const o = slotsOn(d, sp).filter((s) => !entryOn(dateKey(d), sportOf(s))).map((s) => occurrence(d, s)).find((x) => x.endAt > now);
     if (o) return o;
   }
   return null;
 }
 
 /** Juengster vergangener Termin ohne Eintrag (bis ASK_DAYS zurueck) – danach fragt die Start-Karte */
-export function dueSlot(now = new Date()) {
+export function dueSlot(now = new Date(), sp = sport()) {
   for (let i = 0; i <= ASK_DAYS; i++) {
     const d = addDays(startOfDay(now), -i);
-    if (entryOn(dateKey(d))) continue;
-    const past = slotsOn(d).map((s) => occurrence(d, s)).filter((x) => x.endAt <= now);
+    if (entryOn(dateKey(d), sp)) continue;
+    const past = slotsOn(d, sp).map((s) => occurrence(d, s)).filter((x) => x.endAt <= now);
     if (past.length) return past[past.length - 1];
   }
   return null;
 }
 
 /** Letztes erledigtes Training */
-export function lastDone() {
-  const list = doneEntries();
+export function lastDone(sp = null) {
+  const list = doneEntries(-Infinity, Infinity, sp);
   return list.length ? list[list.length - 1] : null;
 }
 
@@ -288,14 +315,14 @@ export function lastDone() {
  * die Zeit eingetragen wurde), und wie viele davon mit erledigtem Training. Extra-Trainings an anderen
  * Tagen zaehlen hier nicht, so bleibt die Quote hoechstens 100 %.
  */
-export function quoteBetween(from, to, now = new Date()) {
+export function quoteBetween(from, to, now = new Date(), sp = sport()) {
   let planned = 0, attended = 0;
   for (let d = startOfDay(from); d < to; d = addDays(d, 1)) {
     const key = dateKey(d);
-    const due = slotsOn(d).some((s) => occurrence(d, s).startAt <= now);
+    const due = slotsOn(d, sp).some((s) => occurrence(d, s).startAt <= now);
     if (!due) continue;
     planned += 1;
-    const e = entryOn(key);
+    const e = entryOn(key, sp);
     if (e && e.status === 'done') attended += 1;
   }
   return { planned, attended };
@@ -309,29 +336,30 @@ export function quoteBetween(from, to, now = new Date()) {
  * - today: heute ist Training und noch nicht vorbei -> „Ich gehe hin“ / „Heute nicht“
  * - idle:  sonst -> „War heute da“ / „Gehe jetzt hin“, dazu der naechste Termin
  */
-export function cardState(now = new Date()) {
-  const sp = sport();
+export function cardState(now = new Date(), sp = sport()) {
   if (!sp) return null;
   const today = dateKey(now);
-  const te = entryOn(today);
+  const te = entryOn(today, sp);
   if (te && te.status === 'done') return { kind: 'done', entry: te };
-  const due = dueSlot(now);
+  const due = dueSlot(now, sp);
   if (due) return { kind: 'ask', occ: due };
   if (!te) {
-    const o = slotsOn(now).map((s) => occurrence(now, s)).find((x) => x.endAt > now);
+    const o = slotsOn(now, sp).map((s) => occurrence(now, s)).find((x) => x.endAt > now);
     if (o) return { kind: 'today', occ: o };
   }
-  return { kind: 'idle', next: nextSlot(now), last: lastDone() };
+  return { kind: 'idle', next: nextSlot(now, sp), last: lastDone(sp) };
 }
 
 // ---------- Schreiben ----------
 const byTime = (a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : toMin(a.start) - toMin(b.start));
 
-/** Training eintragen bzw. ersetzen (ein Eintrag je Tag) */
-export async function logSport({ date, start, min, status = 'done', slotId = null }) {
-  const list = sportLog().filter((e) => e.date !== date);
+const sameUnit = (a, b) => a.date === b.date && (a.sportId || 'main') === (b.sportId || 'main');
+/** Training eintragen bzw. ersetzen (ein Eintrag je Tag und Sportart) */
+export async function logSport({ date, start, min, status = 'done', slotId = null, sportId: of = 'main' }) {
+  const list = sportLog().filter((e) => !sameUnit(e, { date, sportId: of }));
   const e = { id: uid(), date, start: start || '18:00', min: Math.max(5, Math.round(min || DEFAULT_MIN)), status };
   if (slotId) e.slotId = slotId;
+  if (of && of !== 'main') e.sportId = of;
   list.push(e);
   await db.saveSettings({ sportLog: list.sort(byTime) });
 }
@@ -342,22 +370,38 @@ export async function removeSportEntry(id) {
 
 /** Geloeschten Eintrag unveraendert zurueckholen (ersetzt einen neueren desselben Tags) */
 export async function restoreSportEntry(entry) {
-  await db.saveSettings({ sportLog: [...sportLog().filter((e) => e.date !== entry.date), entry].sort(byTime) });
+  await db.saveSettings({ sportLog: [...sportLog().filter((e) => !sameUnit(e, entry)), entry].sort(byTime) });
 }
 
-/** Hauptsport aendern (patch) oder entfernen (null) */
-export async function saveSport(patch) {
-  if (patch === null) { await db.saveSettings({ sport: null }); return; }
-  await db.saveSettings({ sport: { ...(sport() || {}), ...patch } });
+/** Eine Sportart aendern; ohne id den Hauptsport */
+export async function saveSport(patch, id = sportId(sport())) {
+  if (!sport() || id === sportId(sport())) await db.saveSettings({ sport: { ...(sport() || {}), ...patch } });
+  else await db.saveSettings({ sportMore: moreSports().map((sp) => (sp.id === id ? { ...sp, ...patch } : sp)) });
+}
+
+/** Sportart entfernen; nach dem Hauptsport rueckt die naechste nach -> Funktion, die alles zurueckholt */
+export async function removeSport(id) {
+  const old = { sport: sport(), sportMore: moreSports() };
+  const [first = null, ...rest] = sports().filter((sp) => sportId(sp) !== id);
+  await db.saveSettings({ sport: first, sportMore: rest });
+  return () => db.saveSettings(old);
+}
+
+/** Eine weitere Sportart zum Hauptsport machen; der bisherige bleibt als weitere */
+export async function makeMain(id) {
+  const next = sportById(id);
+  if (!next) return;
+  const rest = sports().filter((sp) => sp !== next).map((sp) => ({ ...sp, id: sportId(sp) }));
+  await db.saveSettings({ sport: next, sportMore: rest });
 }
 
 /** Trainingszeiten hinzufuegen: [{ day, start, end }], jeder Tag mit eigener Uhrzeit */
-export async function addSlots(list) {
-  const sp = sport();
+export async function addSlots(list, id = sportId(sport())) {
+  const sp = sportById(id);
   const from = dateKey(new Date());
   const schedule = [...(sp.schedule || []), ...list.map(({ day, start, end }) => ({ id: uid(), day, start, end, from }))]
     .sort((a, b) => a.day - b.day || toMin(a.start) - toMin(b.start));
-  await saveSport({ schedule });
+  await saveSport({ schedule }, id);
 }
 
 // ---------- Sportart wechseln ----------
@@ -379,10 +423,11 @@ function keepCustom(list, sp) {
 
 /**
  * Zu einer anderen Sportart wechseln ('p:<vorlage>' oder 'c:<eigene>'). Name, Bild, Muskeln und
- * Belastung kommen von ihr; Trainingszeiten, Mitzaehlen und Eintraege bleiben.
+ * Belastung kommen von ihr; Trainingszeiten, Mitzaehlen und Eintraege bleiben. id: welche Sportart wechselt
+ * (sonst der Hauptsport), 'new': eine weitere kommt dazu -> ihre id.
  */
-export async function chooseSport(key) {
-  const sp = sport();
+export async function chooseSport(key, id = sportId(sport())) {
+  const sp = id === 'new' ? null : sportById(id);
   let custom = keepCustom(customSports(), sp);
   // Ein frei benannter Sport ohne Vorlage (aus 1.13.0) bleibt als eigene Sportart erhalten
   if (sp && !sp.customId && !presetOf(sp) && (sp.name || '').trim()) {
@@ -396,16 +441,22 @@ export async function chooseSport(key) {
     const c = custom.find((x) => x.id === key.slice(2));
     if (c) base = { name: c.name, icon: c.icon || 'sp_eigene', preset: null, customId: c.id, primary: [...c.primary], secondary: [...c.secondary], intensity: c.intensity || 'mittel' };
   }
-  if (!base) return;
+  if (!base) return null;
   const keep = sp ? { countWeek: sp.countWeek, countBalance: sp.countBalance, schedule: sp.schedule || [] } : { countWeek: true, schedule: [] };
-  await db.saveSettings({ sport: { ...keep, ...base }, sportCustom: custom });
+  const next = { ...(sp && sp.id ? { id: sp.id } : {}), ...keep, ...base };
+  if (id === 'new' && sport()) {
+    next.id = uid();
+    await db.saveSettings({ sportMore: [...moreSports(), next], sportCustom: custom });
+  } else if (!sp || sp === sport()) await db.saveSettings({ sport: next, sportCustom: custom });
+  else await db.saveSettings({ sportMore: moreSports().map((x) => (x === sp ? next : x)), sportCustom: custom });
+  return sportId(next);
 }
 
 /** Eigene Sportart anlegen und gleich waehlen; Muskeln waehlt man danach auf der Seite */
-export async function addCustomSport({ name, icon = 'sp_eigene' }) {
+export async function addCustomSport({ name, icon = 'sp_eigene' }, id = sportId(sport())) {
   const c = { id: uid(), name, icon, primary: [], secondary: [], intensity: 'mittel' };
-  await db.saveSettings({ sportCustom: [...keepCustom(customSports(), sport()), c] });
-  await chooseSport(`c:${c.id}`);
+  await db.saveSettings({ sportCustom: [...keepCustom(customSports(), sportById(id)), c] });
+  return chooseSport(`c:${c.id}`, id);
 }
 
 /** Eigene Sportart loeschen (nicht die gerade gewaehlte) -> Funktion, die sie zurueckholt */
@@ -420,26 +471,36 @@ export async function removeCustomSport(id) {
   };
 }
 
-/** Trainingszeit loeschen -> Funktion, die sie zurueckholt (false, wenn es keinen Hauptsport mehr gibt) */
+const slotOwner = (id) => sports().find((sp) => (sp.schedule || []).some((s) => s.id === id)) || null;
+const bySlot = (a, b) => a.day - b.day || toMin(a.start) - toMin(b.start);
+/** Trainingszeit mit dieser id samt ihrer Sportart -> { slot, sp } oder null */
+export const slotById = (id) => { const sp = slotOwner(id); return sp && { sp, slot: sp.schedule.find((s) => s.id === id) }; };
+
+/** Trainingszeit loeschen -> Funktion, die sie zurueckholt (false, wenn es ihre Sportart nicht mehr gibt) */
 export async function removeSlot(id) {
-  const old = (sport().schedule || []).find((s) => s.id === id);
-  await saveSport({ schedule: (sport().schedule || []).filter((s) => s.id !== id) });
+  const found = slotById(id);
+  if (!found) return () => false;
+  const own = sportId(found.sp);
+  await saveSport({ schedule: found.sp.schedule.filter((s) => s.id !== id) }, own);
   return async () => {
-    if (!sport() || !old) return false;
-    await saveSport({ schedule: [...(sport().schedule || []), old].sort((a, b) => a.day - b.day || toMin(a.start) - toMin(b.start)) });
+    const sp = sportById(own);
+    if (!sp) return false;
+    await saveSport({ schedule: [...(sp.schedule || []), found.slot].sort(bySlot) }, own);
     return true;
   };
 }
 
 /** Einheit aendern (Name, Ort, Schwerpunkt, Zeit, Belastung, Muskeln); null-Werte entfernen das Feld */
 export async function updateSlot(id, patch) {
-  const schedule = (sport().schedule || []).map((s) => {
+  const sp = slotOwner(id);
+  if (!sp) return;
+  const schedule = sp.schedule.map((s) => {
     if (s.id !== id) return s;
     const n = { ...s, ...patch };
     Object.keys(n).forEach((k) => { if (n[k] == null || n[k] === '') delete n[k]; });
     return n;
-  }).sort((a, b) => a.day - b.day || toMin(a.start) - toMin(b.start));
-  await saveSport({ schedule });
+  }).sort(bySlot);
+  await saveSport({ schedule }, sportId(sp));
 }
 
 /** Startzeit fuer „Gehe jetzt hin“ und „War heute da“: auf 5 Minuten gerundet */

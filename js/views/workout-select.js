@@ -8,7 +8,7 @@ import * as db from '../db.js';
 import { topbar } from '../components/header.js';
 import { actionSheet, confirmSheet, openSheet } from '../components/sheet.js';
 import { sloth } from '../components/sloth.js';
-import { startWorkout, lastSessionOfTemplate, templateGroups, KIND_LABEL, runningText } from '../lib/workout.js';
+import { startWorkout, lastSessionOfTemplate, templateGroups, KIND_LABEL, runningText, noteOf } from '../lib/workout.js';
 import { sessionDuration } from '../lib/stats.js';
 import { fmtRelDay, fmtClock } from '../lib/format.js';
 import { templateMinutes, fmtEstimate } from '../lib/estimate.js';
@@ -41,7 +41,7 @@ function card(t, kind, isToday) {
       </div>
       <button class="icon-btn plain" data-menu="${esc(t.id)}" aria-label="${$t`Optionen für ${esc(t.name)}`}">${icon('more')}</button>
     </div>
-    ${t.cardNote ? `<p class="tpl-note">${esc(t.cardNote)}</p>` : ''}
+    ${noteOf(t) ? `<p class="tpl-note">${esc(noteOf(t))}</p>` : ''}
   </div>`);
 }
 
@@ -69,13 +69,13 @@ function groupsHTML() {
     </section>`).join('');
 }
 
-/** Kurze Notiz fuer die Karte bearbeiten -> neuer Text ('' = entfernen) oder null (abgebrochen) */
+/** Kurze Notiz bearbeiten -> neuer Text ('' = entfernen) oder null (abgebrochen) */
 function noteSheet(t) {
   return new Promise((resolve) => {
     const s = openSheet({
       title: $t('Notiz'),
-      body: `<input class="input" id="card-note" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="${$t('z. B. Fokus: Beinpresse steigern')}" value="${esc(t.cardNote || '')}" aria-label="${$t`Notiz zu ${esc(t.name)}`}">
-        <p class="field-hint mt-8">${$t`Steht klein auf der Karte von „${esc(t.name)}“. Leer lassen zum Entfernen.`}</p>
+      body: `<textarea class="input" id="card-note" rows="3" maxlength="300" placeholder="${$t('z. B. Fokus: Beinpresse steigern')}" aria-label="${$t`Notiz zu ${esc(t.name)}`}">${esc(noteOf(t))}</textarea>
+        <p class="field-hint mt-8">${$t('Steht auf der Karte des Workouts und oben im Training.')}</p>
         <div class="btn-row start-more mt-16">
           <button class="btn btn-secondary" type="button" data-r="cancel">${$t('Abbrechen')}</button>
           <button class="btn" type="button" data-r="save">${$t('Speichern')}</button>
@@ -83,8 +83,7 @@ function noteSheet(t) {
       onClose: (r) => resolve(typeof r === 'string' ? r : null),
     });
     const inp = s.body.querySelector('#card-note');
-    const done = () => s.close(inp.value.trim().replace(/\s+/g, ' '));
-    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); done(); } });
+    const done = () => s.close(inp.value.trim());
     s.body.addEventListener('click', (e) => {
       const b = e.target.closest('[data-r]');
       if (!b) return;
@@ -144,7 +143,7 @@ export function render(root) {
       title: t.name,
       actions: [
         { label: $t('Ansehen'), value: 'view', icon: 'list' },
-        { label: t.cardNote ? $t('Notiz ändern') : $t('Notiz hinzufügen'), value: 'note', icon: 'note' },
+        { label: noteOf(t) ? $t('Notiz ändern') : $t('Notiz hinzufügen'), value: 'note', icon: 'note' },
         { label: planDays(t).length ? $t('Wochentage ändern') : $t('Wochentage festlegen'), value: 'days', icon: 'calendar' },
         { label: $t('Bearbeiten'), value: 'edit', icon: 'pencil' },
         { label: $t('Duplizieren'), value: 'dup', icon: 'layers' },
@@ -153,10 +152,10 @@ export function render(root) {
     });
     if (v === 'note') {
       const txt = await noteSheet(t);
-      if (txt != null && txt !== (t.cardNote || '')) {
-        await db.putTemplate({ ...db.template(t.id), cardNote: txt });
+      if (txt != null && txt !== noteOf(t)) {
+        await db.putTemplate({ ...db.template(t.id), note: txt, cardNote: '' });
         if (txt) toast($t('Notiz gespeichert'));
-        else undoBar($t('Notiz entfernt'), () => { const now = db.template(t.id); return now ? db.putTemplate({ ...now, cardNote: t.cardNote }) : false; });
+        else undoBar($t('Notiz entfernt'), () => { const now = db.template(t.id); return now ? db.putTemplate({ ...now, note: t.note, cardNote: t.cardNote }) : false; });
       }
     }
     if (v === 'view') navigate(`#/workouts/${t.id}`);

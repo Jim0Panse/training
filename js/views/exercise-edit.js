@@ -15,6 +15,7 @@ import { parseW, wInput, wu, stepKg } from '../lib/format.js';
 import { navigate, goBack, forgetPage } from '../router.js';
 import { undoBar } from '../components/undo.js';
 import { exerciseUseCount } from '../lib/stats.js';
+import { findSameName } from '../lib/exercise-search.js';
 import { normalizeGroups } from '../lib/workout.js';
 
 /** Vorbelegung fuer „neue Uebung“ (z. B. Suchbegriff) und Rueckmeldung an die Uebungsauswahl */
@@ -90,6 +91,12 @@ export function render(root, params) {
     return `<button class="btn btn-text danger mt-12" type="button" data-remove>${icon(used ? 'layers' : 'trash')}${used ? $t('Übung archivieren') : $t('Übung löschen')}</button>`;
   };
 
+  /** Den Namen traegt schon eine Uebung: oeffnen oder, wenn man gerade eine auswaehlt, gleich nehmen */
+  const sameHTML = () => {
+    const same = findSameName(d.name, existing ? existing.id : null);
+    return same ? `<div class="info-note same-name">${icon('info')}<span class="grow">${$t`„${esc(same.name)}“ gibt es schon.`}</span><button class="link-btn" type="button" data-open-same="${esc(same.id)}">${onSaved ? $t('Diese nehmen') : $t('Öffnen')}</button></div>` : '';
+  };
+
   const draw = () => {
     const err = showErrors ? errors() : {};
     root.innerHTML = `
@@ -103,6 +110,7 @@ export function render(root, params) {
           <input class="input ${err.name ? 'invalid' : ''}" name="name" type="text" autocomplete="off" enterkeyhint="done" value="${esc(d.name)}" placeholder="${$t('z. B. Schrägbankdrücken')}" maxlength="80">
           ${err.name ? `<span class="field-error">${err.name}</span>` : ''}
         </label>
+        <div data-same aria-live="polite">${sameHTML()}</div>
 
         <section class="card muscle-pick ${err.muscles ? 'invalid' : ''}">
           <div class="row-flex">
@@ -278,12 +286,18 @@ export function render(root, params) {
       root.querySelector('[data-rec-state]').textContent = d.noHint ? $t('Aus') : $t('An');
       root.querySelector('[data-rec-hint]').textContent = recHint();
     }),
-    on(root, 'input', 'input[name="name"]', () => {
+    on(root, 'input', 'input[name="name"]', (e, inp) => {
+      d.name = inp.value;
+      root.querySelector('[data-same]').innerHTML = sameHTML();
       if (showErrors && root.querySelector('input[name="name"]').value.trim()) {
         root.querySelector('input[name="name"]').classList.remove('invalid');
         const p = root.querySelector('input[name="name"] + .field-error');
         if (p) p.remove();
       }
+    }),
+    on(root, 'click', '[data-open-same]', (e, b) => {
+      const id = b.dataset.openSame;
+      if (onSaved) { onSaved(id); goBack('#/uebungen'); } else navigate(`#/uebung/${id}`, { replace: true });
     }),
     on(root, 'submit', 'form', (e) => { e.preventDefault(); }),
     on(root, 'keydown', 'input', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } }),

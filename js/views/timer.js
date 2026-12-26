@@ -4,7 +4,7 @@
 // legt einen eigenen an (settings.timers, `for` 'gym' oder 'sport'; ohne Angabe zaehlt er zum Gym).
 // Der laufende Timer hat eine eigene Seite (timer-run.js), Ablauf und Uhr stehen in lib/timer.js.
 
-import { $t } from '../lib/i18n.js';
+import { $t, listText } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { topbar } from '../components/header.js';
 import { openSheet, actionSheet, confirmSheet } from '../components/sheet.js';
@@ -13,7 +13,7 @@ import { timerEditor, timerFacts, sameTimer } from '../components/timer-editor.j
 import { KINDS, GYM_TIMERS } from '../data/timers.js';
 import { startTimer, timerActive } from '../lib/timer.js';
 import { soundMode, wakeSound, play, say, hasVoice, voices, currentVoice, onVoices } from '../lib/timer-sound.js';
-import { sport } from '../lib/sport.js';
+import { sport, sports } from '../lib/sport.js';
 import { on, esc, uid, toast } from '../lib/dom.js';
 import { swipeRows, delButton } from '../lib/swipe.js';
 import { icon } from '../lib/icons.js';
@@ -24,7 +24,8 @@ const SOUNDS = [['tone', $t('Töne')], ['voice', $t('Mit Stimme')], ['off', $t('
 
 const own = () => db.state.settings.timers || [];
 const forSport = (t) => t.for === 'sport' && !!sport();
-/** Eigene Timer fuer den Hauptsport (auch fuer die Zeile auf dessen Seite) */
+const forText = () => $t`Für ${listText(sports().map((sp) => sp.name))}`;
+/** Eigene Timer fuer den Sport (auch fuer die Zeile auf dessen Seite) */
 export const sportTimers = () => own().filter(forSport);
 const find = (id) => [...own(), ...GYM_TIMERS].find((t) => t.id === id);
 /** Name eines Timers: der eines gleichen fertigen oder eigenen, sonst die Art */
@@ -38,7 +39,7 @@ function timerSheet({ cfg, timer = null, target = 'gym' }) {
   const s = openSheet({
     title: timer ? $t('Timer bearbeiten') : $t('Timer hinzufügen'),
     body: `<input class="input" id="tm-name" type="text" maxlength="40" autocomplete="off" enterkeyhint="done" placeholder="${$t('Name, z. B. Beine zum Schluss')}" value="${esc(timer ? timer.name : '')}" aria-label="${$t('Name')}">
-      ${sp ? `<div class="seg mt-12" role="tablist" aria-label="${$t('Wofür')}">${[['gym', $t('Fürs Gym')], ['sport', $t`Für ${sp.name}`]].map(([v, l]) => `<button type="button" data-to="${v}" class="${to === v ? 'on' : ''}" role="tab" aria-selected="${to === v}">${esc(l)}</button>`).join('')}</div>` : ''}
+      ${sp ? `<div class="seg mt-12" role="tablist" aria-label="${$t('Wofür')}">${[['gym', $t('Fürs Gym')], ['sport', forText()]].map(([v, l]) => `<button type="button" data-to="${v}" class="${to === v ? 'on' : ''}" role="tab" aria-selected="${to === v}">${esc(l)}</button>`).join('')}</div>` : ''}
       <div class="tm-edit mt-12"></div>
       <button class="btn mt-16" type="button" data-ok>${$t('Speichern')}</button>`,
     onClose: () => { if (ed) ed.off(); },
@@ -117,7 +118,7 @@ export function render(root) {
   function drawLists() {
     const sp = sport();
     root.querySelector('#tm-lists').innerHTML = listHTML($t('Fürs Gym'), [...GYM_TIMERS, ...own().filter((t) => !forSport(t))], 'gym')
-      + (sp ? listHTML($t`Für ${sp.name}`, sportTimers(), 'sport') : '');
+      + (sp ? listHTML(forText(), sportTimers(), 'sport') : '');
   }
   const drawSound = () => {
     root.querySelector('#tm-sound').innerHTML = `<button class="row" type="button" data-signals><span class="grow">${$t('Signale')}</span><span class="row-value">${SOUNDS.find(([v]) => v === soundMode())[1]}</span>${icon('chevronRight', 'chev')}</button>`;

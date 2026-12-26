@@ -7,7 +7,7 @@ import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { topbar } from '../components/header.js';
 import { confirmSheet, openSheet } from '../components/sheet.js';
-import { bodyMapHTML, bodySex } from '../components/body-map.js';
+import { bodySex } from '../components/body-map.js';
 import { unlockAudio, beep } from '../components/stopwatch.js';
 import { applyTheme, isDark } from '../lib/theme.js';
 import { exportBackup, readBackupFile, summaryText } from '../lib/backup.js';
@@ -18,10 +18,10 @@ import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
 import { enter as enterSandbox } from './sandbox.js';
 import { APP_VERSION } from '../version.js';
-import { sport, sportIcon, WEEKDAYS_SHORT } from '../lib/sport.js';
+import { sport, sports, sportIcon, WEEKDAYS_SHORT } from '../lib/sport.js';
 import { THEMES, accentName } from './appearance.js';
 import { startTour } from '../components/tour.js';
-import { tracksWeight } from '../lib/setup.js';
+import { tracksWeight, GOALS } from '../lib/setup.js';
 import { timeSliderHTML, bindTimeSlider, REST } from '../components/time-slider.js';
 import { latest, avgChange, weightGoal } from '../lib/bodyweight.js';
 import { openBodyweight } from '../components/bodyweight-sheet.js';
@@ -43,10 +43,10 @@ function devMode() {
 }
 
 /** „Di, Do 19:00“ bzw. „Keine festen Zeiten“ */
-function slotText(sp) {
-  const list = sp.schedule || [];
+function slotText(all) {
+  const list = all.flatMap((sp) => sp.schedule || []);
   if (!list.length) return $t('Keine festen Trainingszeiten');
-  const days = [...new Set(list.map((s) => s.day))].map((d) => WEEKDAYS_SHORT[d]).join(', ');
+  const days = [...new Set(list.map((s) => s.day))].sort((a, b) => a - b).map((d) => WEEKDAYS_SHORT[d]).join(', ');
   return $t`Training ${days}`;
 }
 
@@ -89,10 +89,61 @@ function typedConfirm() {
 const openInfo = new Set();
 let restOpen = false; // ebenso die Pausen-Stoppuhr
 /** Ueberschrift mit ⓘ rechts; key verbindet sie mit infoHTML() */
-const infoTitle = (title, key) => `<h2 class="section-title">${title}<button class="info-btn ${openInfo.has(key) ? 'on' : ''}" type="button" data-info="${key}"
+const infoTitle = (title, key) => `<h2 class="section-title" id="set-${key}">${title}<button class="info-btn ${openInfo.has(key) ? 'on' : ''}" type="button" data-info="${key}"
     aria-expanded="${openInfo.has(key)}" aria-controls="info-${key}" aria-label="${$t`Erklärung zu ${title}`}">${icon('info')}</button></h2>`;
 /** Aufklappbarer Text unter der Ueberschrift */
 const infoHTML = (key, html) => `<div class="info-fold ${openInfo.has(key) ? 'open' : ''}" id="info-${key}" ${openInfo.has(key) ? '' : 'inert'}><div class="info-fold-in">${html}</div></div>`;
+
+// ---------- Fuer die Suche auf Start (components/search-all.js) ----------
+/** Was man in den Einstellungen findet; at: Abschnitt (id „set-…“), words: weitere Suchwoerter */
+export const SETTINGS_INDEX = [
+  { at: 'look', title: $t('Erscheinungsbild'), words: $t('hell dunkel Farbe Design Hauptfarbe Kacheln'), href: '#/erscheinungsbild' },
+  { at: 'lang', title: $t('Sprache'), words: 'Deutsch Englisch English German' },
+  { at: 'unit', title: $t('Einheit'), words: $t('Kilogramm kg Pfund lbs Gewicht') },
+  { at: 'sex', title: $t('Geschlecht'), words: $t('männlich weiblich Körper Figur') },
+  { at: 'goals', title: $t('Ziele'), words: $t('Hauptziel Muskeln aufbauen abnehmen') },
+  { at: 'sport', title: $t('Hauptsport'), words: $t('Sportart Trainingszeiten Turnier'), href: '#/sport' },
+  { at: 'sw', title: $t('Pausen-Stoppuhr'), words: $t('Pause Pausenzeit Ton Signal automatisch') },
+  { at: 'weight', title: $t('Körpergewicht'), words: $t('Gewicht Waage Zielgewicht') },
+  { at: 'cycle', title: $t('Zyklus und Training'), words: $t('Periode'), href: '#/zyklus' },
+  { at: 'help', title: $t('Rundgang'), words: $t('Hilfe') },
+  { at: 'help', title: $t('Einrichtung wiederholen'), words: $t('Hilfe'), href: '#/einrichtung' },
+  { at: 'data', title: $t('Backup exportieren'), words: $t('Sicherung sichern Daten iCloud') },
+  { at: 'data', title: $t('Backup importieren'), words: $t('Sicherung wiederherstellen Daten') },
+  { at: 'data', title: $t('Alle Daten löschen'), words: $t('zurücksetzen') },
+  { at: 'info', title: $t('Version'), words: $t('Info Update') },
+  { title: $t('Wochenplan'), words: $t('Trainingstage Tage'), href: '#/wochenplan' },
+  { title: $t('Intervalltimer'), words: 'Timer EMOM AMRAP', href: '#/timer' },
+];
+let jumpTo = null;
+/** Einstellungen oeffnen und zu einem Abschnitt scrollen */
+export function openSettingsAt(at) { jumpTo = at; navigate('#/einstellungen'); }
+
+const goalNames = () => (db.state.settings.goals || []).map((id) => (GOALS.find((g) => g.id === id) || {}).name).filter(Boolean);
+/** Ziele an- und abwaehlen; das erste ist das Hauptziel und laesst sich hier wechseln. Gilt sofort */
+function openGoals() {
+  const s = openSheet({ title: $t('Deine Ziele') });
+  const now = () => db.state.settings.goals || [];
+  const draw = () => {
+    const list = now();
+    s.body.innerHTML = `<div class="list">${GOALS.map((g) => { const on = list.includes(g.id), main = list[0] === g.id; return `<div class="row pick-row goal-row">
+        <button class="goal-main" type="button" data-goal="${g.id}" aria-pressed="${on}"><span class="pick-dot ${on ? 'on' : ''}">${on ? icon('check') : ''}</span>
+          <span class="grow"><span class="row-title">${esc(g.name)}</span>${main ? `<span class="row-sub">${$t('Hauptziel')}</span>` : ''}</span></button>
+        ${on && !main ? `<button class="link-btn" type="button" data-first="${g.id}">${$t('Als Hauptziel')}</button>` : ''}</div>`; }).join('')}</div>
+      <p class="field-hint mt-12">${$t('Deine Workouts ändern sich dadurch nicht.')}</p>
+      <button class="btn mt-16" type="button" data-ok>${$t('Fertig')}</button>`;
+  };
+  draw();
+  s.body.addEventListener('click', async (e) => {
+    const t = (q) => e.target.closest(q);
+    if (t('[data-ok]')) { s.close(); return; }
+    const list = now();
+    const id = t('[data-goal]')?.dataset.goal, first = t('[data-first]')?.dataset.first;
+    if (!id && !first) return;
+    await db.saveSettings({ goals: first ? [first, ...list.filter((x) => x !== first)] : list.includes(id) ? list.filter((x) => x !== id) : [...list, id] });
+    draw();
+  });
+}
 
 export function render(root) {
   root.classList.add('has-topbar');
@@ -142,39 +193,40 @@ export function render(root) {
           <span class="grow"><span class="row-title">${$t('Testbereich')}</span><span class="row-sub">${db.inSandbox ? $t('Aktiv: Beispieldaten statt deiner Daten') : $t('Beispieldaten ausprobieren')}</span></span>${icon('chevronRight', 'chev')}</button>
       </div>
 
-      <h2 class="section-title">${$t('Darstellung')}</h2>
+      <h2 class="section-title" id="set-look">${$t('Darstellung')}</h2>
       <div class="list">
         <a class="row" href="#/erscheinungsbild"><span class="icon-disc sm">${icon(isDark() ? 'moon' : 'sun')}</span>
           <span class="grow"><span class="row-title">${$t('Erscheinungsbild')}</span>
             <span class="row-sub">${esc(`${(THEMES.find(([v]) => v === st.theme) || THEMES[0])[1]}\u2003${accentName()}`)}</span></span>${icon('chevronRight', 'chev')}</a>
       </div>
 
-      <h2 class="section-title">${$t('Sprache')}</h2>
+      <h2 class="section-title" id="set-lang">${$t('Sprache')}</h2>
       <div class="seg" role="tablist" aria-label="${$t('Sprache')}">
         ${LANGS.map(([v, l]) => `<button type="button" data-lang="${v}" class="${langPref() === v ? 'on' : ''}" role="tab" aria-selected="${langPref() === v}">${l}</button>`).join('')}
       </div>
-      <p class="field-hint set-hint">${$t('„System“ folgt der Einstellung des iPhones.')}</p>
 
-      <h2 class="section-title">${$t('Einheit')}</h2>
+      <h2 class="section-title" id="set-unit">${$t('Einheit')}</h2>
       <div class="seg" role="tablist" aria-label="${$t('Gewichtseinheit')}">
         ${UNITS.map(([v, l]) => `<button type="button" data-unit="${v}" class="${weightUnit() === v ? 'on' : ''}" role="tab" aria-selected="${weightUnit() === v}">${l}</button>`).join('')}
       </div>
-      <p class="field-hint set-hint">${$t('Gilt für alle Gewichte in der App. Ein Wechsel rechnet nur die Anzeige um, deine Daten bleiben gleich.')}</p>
 
-      <h2 class="section-title">${$t('Geschlecht')}</h2>
-      <div class="card set-card">
-        <div class="seg" role="tablist" aria-label="${$t('Geschlecht')}">
-          ${SEXES.map(([v, l]) => `<button type="button" data-sex="${v}" class="${bodySex() === v ? 'on' : ''}" role="tab" aria-selected="${bodySex() === v}">${l}</button>`).join('')}
-        </div>
-        ${bodyMapHTML({ cls: 'set-body' })}
+      <h2 class="section-title" id="set-sex">${$t('Geschlecht')}</h2>
+      <div class="seg" role="tablist" aria-label="${$t('Geschlecht')}">
+        ${SEXES.map(([v, l]) => `<button type="button" data-sex="${v}" class="${bodySex() === v ? 'on' : ''}" role="tab" aria-selected="${bodySex() === v}">${l}</button>`).join('')}
       </div>
-      <p class="field-hint set-hint">${$t('Bestimmt, welcher Körper in allen Muskelansichten erscheint. Deine Daten und die Bewertungen bleiben gleich.')}</p>
+      <p class="field-hint set-hint">${$t('Bestimmt, welcher Körper in den Muskelansichten erscheint.')}</p>
 
-      <h2 class="section-title">${$t('Hauptsport')}</h2>
+      <h2 class="section-title" id="set-goals">${$t('Ziele')}</h2>
+      <div class="list">
+        <button class="row" type="button" data-goals><span class="icon-disc sm">${icon('trophy')}</span>
+          <span class="grow"><span class="row-title">${esc(goalNames()[0] || $t('Noch kein Ziel'))}</span><span class="row-sub">${esc(goalNames().slice(1).join(', ') || (goalNames().length ? $t('Hauptziel') : $t('Was möchtest du erreichen?')))}</span></span>${icon('chevronRight', 'chev')}</button>
+      </div>
+
+      <h2 class="section-title" id="set-sport">${$t('Hauptsport')}</h2>
       <div class="list">
         <a class="row" href="#/sport" data-zoom="sport"><span class="icon-disc sport sm">${icon(sp ? sportIcon(sp) : 'sp_eigene')}</span>
-          <span class="grow"><span class="row-title">${sp ? esc(sp.name) : $t('Nicht eingetragen')}</span>
-            <span class="row-sub">${sp ? esc(slotText(sp)) : $t('Z. B. Badminton: Trainings mit einem Tipp festhalten')}</span></span>${icon('chevronRight', 'chev')}</a>
+          <span class="grow"><span class="row-title">${sp ? esc(sports().map((x) => x.name).join(', ')) : $t('Nicht eingetragen')}</span>
+            <span class="row-sub">${sp ? esc(slotText(sports())) : $t('Z. B. Badminton: Trainings mit einem Tipp festhalten')}</span></span>${icon('chevronRight', 'chev')}</a>
       </div>
 
       ${infoTitle($t('Pausen-Stoppuhr'), 'sw')}
@@ -193,17 +245,17 @@ export function render(root) {
         </div></div></div>
       </div>
 
-      <h2 class="section-title">${$t('Körpergewicht')}</h2>
+      <h2 class="section-title" id="set-weight">${$t('Körpergewicht')}</h2>
       ${weightCard()}
 
-      <h2 class="section-title">${$t('Zyklus')}</h2>
+      <h2 class="section-title" id="set-cycle">${$t('Zyklus')}</h2>
       <div class="list">
         <a class="row" href="#/zyklus" data-zoom="zyklus"><span class="icon-disc sm">${icon('drop')}</span>
           <span class="grow"><span class="row-title">${$t('Zyklus und Training')}</span>
             <span class="row-sub">${!cycleOn() ? $t('Periode eintragen, Empfehlungen fürs Training') : cycleDay() ? $t`Tag ${cycleDay()} des Zyklus` : $t('Noch keine Periode eingetragen')}</span></span>${icon('chevronRight', 'chev')}</a>
       </div>
 
-      <h2 class="section-title">${$t('Hilfe')}</h2>
+      <h2 class="section-title" id="set-help">${$t('Hilfe')}</h2>
       <div class="list">
         <button class="row" type="button" data-tour><span class="icon-disc sm">${icon('play')}</span>
           <span class="grow"><span class="row-title">${$t('Rundgang')}</span><span class="row-sub">${$t('Das Faultier zeigt dir die App')}</span></span>${icon('chevronRight', 'chev')}</button>
@@ -298,7 +350,15 @@ export function render(root) {
   }
 
   draw();
+  // Aus der Suche: gleich zum Abschnitt, nachdem der Router oben angefangen hat
+  const jump = jumpTo && setTimeout(() => {
+    const h = root.querySelector(`#set-${at}`);
+    if (h) window.scrollTo(0, Math.max(0, window.scrollY + h.getBoundingClientRect().top - 90));
+  }, 60);
+  const at = jumpTo;
+  jumpTo = null;
   const offs = [
+    on(root, 'click', '[data-goals]', openGoals),
     on(root, 'click', '[data-sandbox]', () => (db.inSandbox ? navigate('#/testbereich') : enterSandbox())),
     // Viele Texte stehen in Konstanten, darum laedt die App fuer die neue Sprache neu; die Seite bleibt dieselbe
     on(root, 'click', '[data-lang]', async (e, b) => {
@@ -358,6 +418,6 @@ export function render(root) {
     }),
     db.subscribe(() => { if (!quiet) draw(); }),
   ];
-  return () => { saveRest.flush(); offs.forEach((f) => f()); };
+  return () => { clearTimeout(jump); saveRest.flush(); offs.forEach((f) => f()); };
 }
 

@@ -15,7 +15,7 @@ import { fmtNum, fmtKg, fmtW, toW, wu, fmtInt, fmtHours, fmtDM, isoWeek, addDays
 import { on, esc } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
-import { sport, sportSetsBetween } from '../lib/sport.js';
+import { sports, sportLabel, sportSetsBetween } from '../lib/sport.js';
 
 const chosen = new Map(); // Muskel -> gewaehlte Uebung fuer den e1RM-Graphen
 const STRENGTH = { plyo: false, sport: false }; // nur Kraftsaetze, vergleichbar mit dem Richtwert
@@ -65,8 +65,7 @@ export function render(root, { id }) {
     const now = new Date();
     const week = weekSets(now, STRENGTH)[id] || 0;
     const plyoWeek = Math.max(0, (weekSets(now, { plyo: true, sport: false })[id] || 0) - week);
-    const sp = sport();
-    const sportWeek = sp && sp.countWeek ? (sportSetsBetween(startOfWeek(now).getTime(), addDays(startOfWeek(now), 7).getTime())[id] || 0) : 0;
+    const sportWeek = (sportSetsBetween(startOfWeek(now).getTime(), addDays(startOfWeek(now), 7).getTime())[id] || 0);
     const rec = recovery(now)[id];
 
     // Uebungen fuer diesen Muskel
@@ -133,7 +132,7 @@ export function render(root, { id }) {
         <div class="card stat-tile">
           <div class="card-sub">${$t('Diese Woche')}</div>
           <div class="big-md">${esc(fmtNum(week, 1))}<span class="unit">${week === 1 ? $t('Satz##Anzahl') : $t('Sätze##Anzahl')}</span></div>
-          <div class="tile-sub">${$t`KW ${isoWeek(now).week}\u2003Ziel ${T.from}–${T.to}${plyoWeek > 0 ? `<br>${$t`zzgl. ${esc(fmtNum(plyoWeek, 1))} explosiv`}` : ''}${sportWeek > 0 ? `<br>${$t`zzgl. ${esc(fmtNum(sportWeek, 1))} ${esc(sp.name)}`}` : ''}`}</div>
+          <div class="tile-sub">${$t`KW ${isoWeek(now).week}\u2003Ziel ${T.from}–${T.to}${plyoWeek > 0 ? `<br>${$t`zzgl. ${esc(fmtNum(plyoWeek, 1))} explosiv`}` : ''}${sportWeek > 0 ? `<br>${$t`zzgl. ${esc(fmtNum(sportWeek, 1))} ${esc(sportLabel(sports().filter((x) => x.countWeek)))}`}` : ''}`}</div>
         </div>
         <div class="card stat-tile">
           <div class="card-sub md-rec-label">${$t('Erholung')} <button class="icon-btn plain sm md-info" type="button" data-info aria-label="${$t('Wie wird das berechnet?')}">${icon('info')}</button></div>

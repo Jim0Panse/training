@@ -68,9 +68,10 @@ function swipeAway(bar, { hold, resume, away }) {
  * undoBar(text, undo) -> { close() }
  * text: was geloescht wurde („Satz 2 gelöscht“).
  * undo: stellt es wieder her (darf async sein); false = ging nicht mehr, hat sich selbst gemeldet.
+ * done: Meldung danach.
  * Gilt das Zurueckholen nur in einer Ansicht (Entwurf, laufendes Workout), ruft sie beim Verlassen close().
  */
-export function undoBar(text, undo, { ms = SHOW_MS } = {}) {
+export function undoBar(text, undo, { ms = SHOW_MS, done = $t('Wiederhergestellt') } = {}) {
   if (current) current.close();
   const bar = el(`<div class="undo-bar" role="status">
     <span class="undo-text">${esc(text)}</span>
@@ -100,7 +101,7 @@ export function undoBar(text, undo, { ms = SHOW_MS } = {}) {
     const a = document.activeElement; // offene Eingabe erst abschliessen, die Ansicht zeichnet gleich neu
     if (a && a.matches && a.matches('input, textarea')) a.blur();
     try {
-      if (await undo() !== false) toast($t('Wiederhergestellt'));
+      if (await undo() !== false) toast(done);
     } catch (err) {
       console.error(err);
       toast($t('Wiederherstellen hat nicht geklappt'));

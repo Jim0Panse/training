@@ -207,7 +207,7 @@ export function render(root) {
       },
       ok: () => !!a.sport && (a.sport !== 'own' || !!a.ownName.trim()),
       save: async () => {
-        if (a.sport === 'none') { await db.saveSettings({ sport: null }); return; }
+        if (a.sport === 'none') { await db.saveSettings({ sport: null, sportMore: [] }); return; }
         if (a.sport === 'own') await addCustomSport({ name: a.ownName.trim(), icon: a.ownIcon });
         else if (!sport() || a.sport !== sportKey()) await chooseSport(a.sport);
         if (!hadSlots && a.sportDays.length) await addSlots(a.sportDays.map((day) => ({ day, start: a.from, end: a.to })));

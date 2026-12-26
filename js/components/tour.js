@@ -1,4 +1,5 @@
-// Rundgang: Das Faultier fuehrt einmal durch die ganze App. Es sitzt auf einer Karte mit dem Text; die Stelle,
+// Rundgang: Das Faultier zeigt in fuenf Halten das Wichtigste (Start, Workout, Satz abhaken, Uebungen, Sicherung). Alles
+// Weitere erklaeren Tipps im richtigen Moment (components/tip.js). Es sitzt auf einer Karte mit dem Text; die Stelle,
 // um die es geht, bleibt hell, der Rest dunkelt ab. Gezeigt werden die echten Seiten (navigate, ohne
 // Bewegung). Scrollen und Zurueckwischen ruhen (router.js, canSwipe, kennt .guide), die App ist inert.
 // An manchen Halten macht man selbst mit: Dann ist nur die Stelle bedienbar, um die es geht, alles andere bleibt
@@ -20,16 +21,11 @@ import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { sloth } from './sloth.js';
 import { closeAllSheets } from './sheet.js';
-import { setupState, setSetupState, tracksWeight } from '../lib/setup.js';
-import { sport } from '../lib/sport.js';
-import { streak } from '../lib/streak.js';
-import { getBodyMode, setBodyMode } from './body-card.js';
+import { setupState, setSetupState } from '../lib/setup.js';
 import { wu, fmtKg, parseNum, weightUnit, LB_KG } from '../lib/format.js';
 import { el, esc, on, flash } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate, currentHash } from '../router.js';
-
-const FIGURE = 'bankdruecken-lh'; // Uebung, deren 3D-Animation gezeigt wird
 
 // ---------- Uebungssaetze: sehen aus und reagieren wie im Workout (active-workout.js), speichern aber nichts ----------
 const LAST = { get kg() { return weightUnit() === 'lb' ? 135 * LB_KG : 60; }, reps: 8 };
@@ -67,54 +63,14 @@ function trySets({ box, task, done }) {
   return () => { off(); offKey(); };
 }
 
-/** Umschalter auf der Muskelkarte: einmal zur anderen Ansicht wechseln. Danach steht wieder die alte da. */
-const otherMode = () => (getBodyMode() === 'recovery' ? $t('Woche') : $t('Erholung'));
-function tryBody({ target, done }) {
-  const before = getBodyMode();
-  const onClick = () => setTimeout(() => {
-    if (getBodyMode() !== before) done(before === 'week' ? $t('Genau. So siehst du vor dem Training, was wieder bereit ist.') : $t('Genau. So siehst du, was du diese Woche trainiert hast.'));
-  });
-  target?.addEventListener('click', onClick);
-  return () => { target?.removeEventListener('click', onClick); setBodyMode(before); };
-}
-
-/** 3D-Figur: einmal ein Stueck gedreht */
-function tryTurn({ target, done }) {
-  let x = null;
-  const down = (e) => { if (e.target.closest('canvas')) x = e.clientX; };
-  const move = (e) => { if (x != null && Math.abs(e.clientX - x) > 40) { x = null; done($t('Schön gedreht. So siehst du jede Bewegung von allen Seiten.')); } };
-  const up = () => { x = null; };
-  target?.addEventListener('pointerdown', down);
-  window.addEventListener('pointermove', move);
-  window.addEventListener('pointerup', up);
-  return () => { target?.removeEventListener('pointerdown', down); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
-}
-
 const STOPS = [
-  { page: '#/start', title: $t('Komm mit, ich zeig dir alles'), text: $t('Der Rundgang dauert etwa eine Minute.') },
-  { page: '#/start', at: '[data-tile="goal"] .dg-card', title: $t('Deine Streak'),
-    text: () => (streak().on ? $t('Jedes geplante Workout füllt den Bogen. Ist er am Sonntag voll, wächst die Flamme um eine Woche.') : $t('Gib deinen Workouts im Wochenplan feste Tage. Dann zählt die Flamme, wie viele Wochen in Folge du ihn schaffst.')) },
-  { page: '#/start', at: '[data-tile="bw"]', when: tracksWeight, title: $t('Dein Körpergewicht'),
-    text: $t('Hier trägst du dein Gewicht ein. Hältst du eine Kachel gedrückt, kannst du sie verschieben.') },
-  { page: '#/start', at: '[data-tile="week"]', when: () => !tracksWeight(), title: $t('Deine Kacheln'),
-    text: $t('Hältst du eine Kachel gedrückt, kannst du sie verschieben.') },
-  { page: '#/start', at: '.sport-card', when: () => !!sport(), title: () => sport().name,
-    text: $t('Hier hältst du dein Training mit einem Tipp fest. Es zählt dann bei der Erholung deiner Muskeln mit.') },
-  { page: '#/start', at: '#body-card', title: $t('Deine Muskeln'), text: $t('„Woche“ zeigt, was du trainiert hast. „Erholung“ zeigt, was wieder bereit ist.'),
-    task: () => $t`Tippe oben auf „${otherMode()}“.`, use: '#body-card [data-bodymode]', live: tryBody },
+  { page: '#/start', title: $t('Komm mit, ich zeig dir das Wichtigste'), text: $t('Das ist Start: deine Woche, deine Streak und deine Muskeln auf einen Blick. Zieh die Seite nach unten, um alles zu durchsuchen.') },
   { page: '#/start', at: '.tab-play', fixed: true, title: $t('Hier startet jedes Workout'), text: $t('Mit diesem Knopf geht es los, egal in welchem Menü du gerade bist. Hältst du ihn gedrückt, startet das heutige Workout sofort.'),
     task: $t('Tippe auf den Knopf.'), tap: '.tab-play' },
-  { page: '#/workout-auswahl', at: '.tpl-pick', title: $t('Such dir ein Workout aus'), text: $t('Hier wählst du aus, was du heute trainierst.') },
   { page: '#/workout-auswahl', title: $t('So läuft ein Workout'), html: setsHTML, text: $t('Hast du einen Satz geschafft, hakst du ihn ab. Grau steht, was du beim letzten Mal geschafft hast.'),
     task: $t('Tippe beim ersten Satz auf den Haken.'), live: trySets },
-  { page: '#/wochenplan', at: '.plan-week', title: $t('Dein Wochenplan'), text: $t('Tippe auf einen Tag, um Workouts hinzuzufügen oder zu verschieben. Du kommst über deine Streak auf Start hierher.') },
-  { page: '#/verlauf', at: '#cal', title: $t('Verlauf'), text: $t('Jedes Workout landet hier im Kalender und darunter in der Liste.') },
-  { page: '#/statistik', at: '#view .grid-2', title: $t('Statistik'), text: $t('Sieh nach, wie du dich über Wochen und Monate steigerst. Weiter unten zeigt die Muskelbalance, welche Muskeln zu kurz kommen.') },
   { page: '#/uebungen', at: '.search', title: $t('Alle Übungen'), text: () => $t`${db.state.exercises.length} Übungen warten hier. Fehlt eine, legst du sie mit dem Plus an.`, low: true, plain: true },
-  { page: `#/uebung/${FIGURE}`, at: '.exfig-stage', when: () => !!db.exercise(FIGURE), title: $t('So geht die Übung'), text: $t('Die Figur macht dir jede Übung vor, mit Atmung und Tipps.'),
-    task: $t('Dreh die Figur mit dem Finger.'), use: '.exfig-stage canvas', live: tryTurn },
-  { page: '#/einstellungen', at: '[data-export]', title: $t('Sichere deine Daten'), text: $t('Alles liegt nur auf diesem Gerät. Exportiere hier ab und zu ein Backup. Auch Farben, Hauptsport und Einheit änderst du in den Einstellungen.') },
-  { page: '#/start', last: true, title: $t('Jetzt bist du dran'), text: $t('Mehr musst du nicht wissen. Tippst du mich irgendwo an, habe ich immer einen Spruch für dich.') },
+  { page: '#/einstellungen', at: '[data-export]', last: true, title: $t('Sichere deine Daten'), text: $t('Alles liegt nur auf diesem Gerät. Exportiere hier ab und zu ein Backup. Mehr musst du nicht wissen, jetzt bist du dran!') },
 ];
 
 const GAP = 12;    // Abstand zwischen heller Stelle, Faultier und Karte
@@ -231,8 +187,8 @@ export function startTour() {
     target = node;
     const first = n === 0, last = !!stop.last;
     const startLabel = hadWorkouts ? $t('Fertig') : $t('Erstes Workout starten');
-    wrap.querySelector('.tour-sit').innerHTML = first || last ? sloth('lift', { quotes: 'motivate' }) : sloth('sit');
-    wrap.classList.toggle('big', first || last);
+    wrap.querySelector('.tour-sit').innerHTML = (first || last) && !stop.at ? sloth('lift', { quotes: 'motivate' }) : sloth('sit');
+    wrap.classList.toggle('big', (first || last) && !stop.at);
     wrap.classList.toggle('plain', !!stop.plain);
     inner.innerHTML = `
       <h2 id="tour-title" tabindex="-1">${esc(val(stop.title))}</h2>

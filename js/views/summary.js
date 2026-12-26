@@ -7,6 +7,7 @@
 // Direkt nach dem Beenden (markFresh) zaehlen die Kennzahlen hoch und die Rekorde blitzen golden auf.
 // Der Pfeil oben links oeffnet das Workout wieder (lib/workout.js, reopenWorkout), solange kein anderes laeuft.
 // Ging ein Gewicht mit Zeitkapsel (lib/capsules.js), oeffnet das Faultier zuerst den Umschlag; danach bleibt eine Karte.
+// Rekorde und Uebungen fuehren zur Seite der Uebung, Rekorde gleich zu ihrem Diagramm.
 // Ein freies Workout laesst sich hier als Vorlage speichern (components/save-template.js).
 // „Teilen“ macht daraus ein Bild (components/share-sheet.js).
 
@@ -28,6 +29,7 @@ import { esc, on, toast, flash } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
 import { dueIn, openedIn, capsule, goalText } from '../lib/capsules.js';
+import { goalsReachedIn } from '../lib/ex-goal.js';
 import { playCapsule, playCapsules } from '../components/capsule.js';
 import { saveTemplateHTML, openSaveTemplate } from '../components/save-template.js';
 
@@ -141,6 +143,7 @@ export function render(root, { id }) {
     </section>
     ${milestone ? `<div class="ms-wrap sum-in" style="--i:1"><section class="card ms-glow"><span class="ms-num" aria-hidden="true">${milestone}</span><span class="grow"><strong>${$t`Dein ${milestone}. Workout`}</strong><small>${$t('Ein Meilenstein. Stark, dass du dranbleibst!')}</small></span></section></div>` : ''}
     ${isFirstWorkout(s) && sets ? `<button class="card milestone ms-first sum-in" style="--i:1" type="button" data-first><span class="ms-num" aria-hidden="true">1</span><span class="grow"><strong>${$t('Dein erstes Workout')}</strong><small>${$t('Was jetzt alles möglich ist')}</small></span>${icon('chevronRight', 'chev')}</button>` : ''}
+    ${goalsReachedIn(s).map((ex) => `<a class="card milestone ms-first sum-in" style="--i:1" href="#/uebung/${esc(ex.id)}/diagramm"><span class="icon-disc gold">${icon('trophy')}</span><span class="grow"><strong>${$t('Ziel geschafft')}</strong><small>${esc(ex.name)}\u2003${esc(goalText(ex.goal, ex).replaceAll(" ", "\u00a0"))}</small></span>${icon('chevronRight', 'chev')}</a>`).join('')}
     <div data-capsules class="sum-in" style="--i:1">${capsuleCards(s)}</div>
     <div class="sum-facts ${volume > 0 ? 'three' : ''} sum-in" style="--i:1">
       <div class="card"><span class="l">${$t('Dauer')}</span><span class="v" data-count="dur">${esc(durTile(dur))}</span></div>
@@ -151,9 +154,9 @@ export function render(root, { id }) {
     ${recs.length ? `<h2 class="section-title sum-in" style="--i:2">${$t('Neue Rekorde')} <span class="count">${recs.length}</span></h2>
     <div class="list sum-in" style="--i:2">${recs.map((r, i) => {
       const ex = db.exercise(r.exerciseId);
-      return `<div class="row rec-row" style="--r:${i}"><span class="icon-disc gold">${icon('trophy')}</span>
+      return `<a class="row rec-row" href="#/uebung/${esc(r.exerciseId)}/diagramm" style="--r:${i}"><span class="icon-disc gold">${icon('trophy')}</span>
         <span class="grow"><span class="row-title">${esc(ex ? ex.name : '–')}</span><span class="row-sub">${esc(RECORD_LABEL[r.type] || '')}</span></span>
-        <span class="row-value"><strong>${esc(recordValue(r, ex))}</strong><small>${esc(recordPrev(r, ex))}</small></span></div>`;
+        <span class="row-value"><strong>${esc(recordValue(r, ex))}</strong><small>${esc(recordPrev(r, ex))}</small></span>${icon('chevronRight', 'chev')}</a>`;
     }).join('')}</div>` : ''}
 
     <h2 class="section-title sum-in" style="--i:3">${$t('Trainierte Muskeln')}</h2>
@@ -164,9 +167,10 @@ export function render(root, { id }) {
       const ex = db.exercise(it.exerciseId);
       const done = it.sets.filter((x) => x.done);
       const work = doneWorkSets(it).length;
-      return `<div class="row"><span class="grow"><span class="row-title">${esc(ex ? ex.name : '–')}</span>
+      const tag = ex ? 'a' : 'div';
+      return `<${tag} class="row" ${ex ? `href="#/uebung/${esc(ex.id)}"` : ''}><span class="grow"><span class="row-title">${esc(ex ? ex.name : '–')}</span>
         <span class="row-sub sets-line">${done.map((x) => `${x.type === 'warmup' ? $t('A: ##Aufwärmsatz') : ''}${esc(ex ? setLabel(x, ex) : '')}`).join('\u2003')}</span></span>
-        <span class="row-value">${work} ${work === 1 ? $t('Satz##Anzahl') : $t('Sätze##Anzahl')}</span></div>`;
+        <span class="row-value">${work} ${work === 1 ? $t('Satz##Anzahl') : $t('Sätze##Anzahl')}</span>${ex ? icon('chevronRight', 'chev') : ''}</${tag}>`;
     }).join('')}</div>
     ${s.note ? `<div class="info-note mt-12">${icon('note')}<span>${esc(s.note)}</span></div>` : ''}
     <div data-tpl class="sum-in" style="--i:4">${saveTemplateHTML(s)}</div>

@@ -2,6 +2,8 @@
 // Bearbeiten: Werte korrigieren, Saetze hinzufuegen/loeschen, Satzart wechseln, Uebungen
 // hinzufuegen/entfernen, Name und Notiz. Loeschen mit Bestaetigung. Beide Knoepfe stehen in der Kopfleiste,
 // davor „Teilen“ (Bild des Workouts, components/share-sheet.js). Ein freies Workout laesst sich als Vorlage speichern.
+// Ohne ID (Route #/nachtragen) legt dieselbe Seite ein Workout nach: gleich im Bearbeiten, mit Datum, Beginn und Dauer
+// (lib/late-workout.js).
 // Statistiken und Rekorde werden immer live berechnet und passen sich danach automatisch an.
 
 import { $t } from '../lib/i18n.js';
@@ -13,9 +15,10 @@ import { openShareSheet } from '../components/share-sheet.js';
 import { saveTemplateHTML, openSaveTemplate } from '../components/save-template.js';
 import { sessionVolume, sessionWorkSets, sessionDuration, sessionRecords, setLabel, isPlyo } from '../lib/stats.js';
 import { groupInfo, newSet, sessionItem, normalizeGroups, takeItem } from '../lib/workout.js';
+import { takeLate, setTimes } from '../lib/late-workout.js';
 import { undoBar } from '../components/undo.js';
 import { dropSession } from './history.js';
-import { fmtDuration, fmtVolume, fmtDateFull, fmtTimeOf, fmtTimeSpan } from '../lib/format.js';
+import { fmtDuration, fmtVolume, fmtDateFull, fmtTimeOf, fmtTimeSpan, dateKey, fromKey } from '../lib/format.js';
 import { on, esc, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { goBack, navigate } from '../router.js';
@@ -40,7 +43,30 @@ export function render(root, { id }) {
   let original = '';       // fuer „Änderungen verwerfen?“
   let errors = new Set();  // "item:satz:feld"
 
+  const isNew = id == null;
   const session = () => db.session(id);
+  if (isNew) {
+    draft = takeLate();
+    if (!draft) { navigate('#/verlauf', { replace: true }); return; }
+    original = JSON.stringify(draft);
+  }
+  // Datum, Beginn und Dauer beim Nachtragen; erst beim Speichern geprueft
+  const clock = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  const when = isNew ? { date: dateKey(new Date(draft.startedAt)), time: clock(new Date(draft.startedAt)), min: String(Math.round(sessionDuration(draft) / 6e4)) } : null;
+  const whenHTML = () => `<div class="card late-when">
+      <label class="field"><span class="field-label">${$t('Datum')}</span><input class="input" type="date" data-when="date" max="${dateKey(new Date())}" value="${esc(when.date)}"></label>
+      <div class="late-row"><label class="field"><span class="field-label">${$t('Beginn')}</span><input class="input" type="time" data-when="time" value="${esc(when.time)}"></label>
+        <label class="field"><span class="field-label">${$t('Dauer')}</span><span class="input-unit"><input class="input" type="text" inputmode="numeric" data-when="min" maxlength="3" value="${esc(when.min)}"><span>min</span></span></label></div>
+    </div>`;
+  /** Zeiten uebernehmen -> Fehlertext oder '' */
+  function applyWhen() {
+    const min = parseInt(when.min, 10), start = new Date(`${when.date}T${when.time}`);
+    if (!/^\d{4}-\d\d-\d\d$/.test(when.date) || !/^\d\d:\d\d/.test(when.time) || Number.isNaN(start.getTime())) return $t('Bitte Datum und Beginn angeben.');
+    if (!(min > 0) || min > 600) return $t('Bitte eine Dauer zwischen 1 und 600 Minuten angeben.');
+    if (start.getTime() + min * 6e4 > Date.now() + 6e4) return $t('Das Workout liegt noch in der Zukunft.');
+    setTimes(draft, start, min);
+    return '';
+  }
 
   // ---------- Ansicht ----------
   function viewHTML(s) {
@@ -67,9 +93,9 @@ export function render(root, { id }) {
         <div class="list">${recEx.map((exId) => {
           const ex = db.exercise(exId);
           const mine = recs.filter((r) => r.exerciseId === exId);
-          return `<div class="row rec-row"><span class="icon-disc gold">${icon('trophy')}</span>
+          return `<a class="row rec-row" href="#/uebung/${esc(exId)}/diagramm"><span class="icon-disc gold">${icon('trophy')}</span>
             <span class="grow"><span class="row-title">${esc(ex ? ex.name : '–')}</span>
-              <span class="row-sub">${mine.map((r) => `${esc(SHORT_LABEL[r.type] || '')} ${esc(recordValue(r, ex))}`).join('\u2003')}</span></span></div>`;
+              <span class="row-sub">${mine.map((r) => `${esc(SHORT_LABEL[r.type] || '')} ${esc(recordValue(r, ex))}`).join('\u2003')}</span></span>${icon('chevronRight', 'chev')}</a>`;
         }).join('')}</div>` : ''}
       <h2 class="section-title">${$t('Übungen')} <span class="count">${s.items.length}</span></h2>
       <div class="list">
@@ -114,13 +140,14 @@ export function render(root, { id }) {
     return `
       <header class="topbar">
         <button class="icon-btn" type="button" data-cancel aria-label="${$t('Abbrechen')}">${icon('close')}</button>
-        <h1 class="topbar-title">${$t('Workout bearbeiten')}</h1>
+        <h1 class="topbar-title">${isNew ? $t('Workout nachtragen') : $t('Workout bearbeiten')}</h1>
         <div class="topbar-right"></div>
       </header>
       <div class="field mt-8">
         <label class="field-label" for="sd-name">${$t('Name')}</label>
         <input class="input" id="sd-name" value="${esc(d.name)}" maxlength="60" autocomplete="off">
       </div>
+      ${isNew ? `<div class="mt-12">${whenHTML()}</div>${d.items.length ? `<p class="field-hint mt-12">${$t('Vorausgefüllt mit deinen letzten Werten. Ändere, was anders war, und lösche, was du nicht gemacht hast.')}</p>` : ''}` : ''}
       <p class="field-hint mt-8">${$t('Satznummer antippen wechselt zwischen Arbeits- und Aufwärmsatz („A“).')}</p>
       <div class="stack mt-12">
         ${d.items.map((it, ii) => {
@@ -147,7 +174,8 @@ export function render(root, { id }) {
   }
 
   function draw() {
-    const s = session();
+    const s = isNew ? draft : session();
+    if (!s && isNew) return; // gespeichert oder verworfen, die Seite geht gerade zu
     if (!s) {
       root.innerHTML = `${topbar({ title: $t('Workout'), back: '#/verlauf' })}<div class="empty"><strong>${$t('Workout nicht gefunden')}</strong>${$t('Vielleicht wurde es gelöscht.')}</div>`;
       return;
@@ -188,16 +216,19 @@ export function render(root, { id }) {
     window.scrollTo(0, 0);
   }
   async function cancelEdit() {
-    if (draft && JSON.stringify(draft) !== original) {
+    if (draft && (JSON.stringify(draft) !== original)) {
       const ok = await confirmSheet({ title: $t('Änderungen verwerfen?'), confirm: $t('Verwerfen'), cancel: $t('Weiter bearbeiten'), danger: true });
       if (!ok) return;
     }
     draft = null;
+    if (isNew) { goBack('#/verlauf'); return; }
     draw();
   }
 
   async function saveEdit() {
     const d = draft;
+    const wrong = isNew ? applyWhen() : '';
+    if (wrong) { toast(wrong, 2600); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
     errors = new Set();
     // Leere Saetze fallen weg, unvollstaendige werden markiert
     d.items.forEach((it, ii) => {
@@ -215,6 +246,7 @@ export function render(root, { id }) {
     const items = d.items
       .map((it) => ({ ...it, sets: it.sets.filter(hasValue).map((x) => ({ ...x, done: true, doneAt: x.doneAt || doneAt })) }))
       .filter((it) => it.sets.length);
+    if (!items.length && isNew) { toast($t('Trag mindestens einen Satz ein.')); return; }
     if (!items.length) {
       const ok = await confirmSheet({ title: $t('Keine Sätze mehr'), message: $t('Ein Workout ohne Sätze wird gelöscht. Stattdessen löschen?'), confirm: $t('Workout löschen'), cancel: $t('Zurück'), danger: true });
       if (!ok) return;
@@ -226,7 +258,8 @@ export function render(root, { id }) {
     d.name = (d.name || '').trim() || $t('Workout');
     draft = null;
     await db.putSession(d);
-    toast($t('Gespeichert'));
+    toast(isNew ? $t('Workout nachgetragen') : $t('Gespeichert'));
+    if (isNew) navigate(`#/verlauf/${d.id}`, { replace: true });
   }
 
   const locate = (el) => {
@@ -261,6 +294,7 @@ export function render(root, { id }) {
     on(root, 'click', '[data-cancel]', cancelEdit),
     on(root, 'click', '[data-save]', saveEdit),
     on(root, 'input', '#sd-name', (e, inp) => { if (draft) draft.name = inp.value; }),
+    on(root, 'input', '[data-when]', (e, inp) => { when[inp.dataset.when] = inp.value; }),
     on(root, 'input', '#sd-note', (e, inp) => { if (draft) draft.note = inp.value; }),
     on(root, 'input', '.set-in', (e, inp) => {
       const { set } = locate(inp);

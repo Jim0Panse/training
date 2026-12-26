@@ -9,7 +9,7 @@ import { topbar } from '../components/header.js';
 import { actionSheet, confirmSheet } from '../components/sheet.js';
 import { openDaysSheet } from '../components/plan-parts.js';
 import { undoBar } from '../components/undo.js';
-import { startWorkout, groupInfo, sessionWarmup, targetText } from '../lib/workout.js';
+import { startWorkout, groupInfo, sessionWarmup, targetText, noteOf } from '../lib/workout.js';
 import { lastPerformance, setLabel } from '../lib/stats.js';
 import { planDays } from '../lib/plan.js';
 import { on, esc, uid, toast } from '../lib/dom.js';
@@ -44,9 +44,8 @@ function viewHTML(t) {
     <header class="detail-head">
       <h1 class="title-lg">${esc(t.name)}</h1>
       <p class="subtitle">${templateFacts(t)}</p>
-      ${t.cardNote ? `<p class="tpl-detail-note">${esc(t.cardNote)}</p>` : ''}
     </header>
-    ${t.note ? `<div class="info-note mb-12">${icon('info')}<span>${esc(t.note)}</span></div>` : ''}
+    ${noteOf(t) ? `<div class="info-note mb-12">${icon('note')}<span>${esc(noteOf(t))}</span></div>` : ''}
     <h2 class="section-title">${$t('Übungen')} <span class="count">${items.length}</span></h2>
     ${items.length ? `<div class="list">${items.map(({ it, ex, g }) => {
       const sub = [targetText(it), lastBest(ex)].filter(Boolean).map((x) => `<span class="nowrap">${esc(x)}</span>`).join('\u2003');

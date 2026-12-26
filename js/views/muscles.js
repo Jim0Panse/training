@@ -15,7 +15,8 @@ import { balanceSection, bindBalance } from '../components/balance-section.js';
 import { weekSets, recovery, recoveryClasses, RECOVERY_LABEL } from '../lib/muscle-load.js';
 import { MUSCLES, MUSCLE, muscleName } from '../data/muscles.js';
 import { isoWeek, startOfWeek, addDays, fmtDayMonthShort, fmtNum, fmtHours, fmtSpan } from '../lib/format.js';
-import { sport, nextSlot, dayLabel, sportLoad, defaultMin, sportIcon, slotMuscles, nextText } from '../lib/sport.js';
+import { showTip } from '../components/tip.js';
+import { sport, sports, sportOf, nextSlot, dayLabel, sportLoad, defaultMin, sportIcon, slotMuscles, nextText } from '../lib/sport.js';
 import { on, esc } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
@@ -26,19 +27,20 @@ let lastRange = '4';   // Zeitraum der Balance, bleibt beim Hin- und Herwechseln
 
 /** Hinweis unter den Wochen-Saetzen: was zaehlt, und ob der Hauptsport mitzaehlt */
 function weekNote() {
-  const sp = sport();
   let t = $t('Hauptmuskel zählt 1 Satz, Nebenmuskel 0,5 – ohne Aufwärmsätze. Sprung- und Explosivsätze zählen nur für die Erholung.');
-  if (sp && sp.countWeek) t += $t` ${esc(sp.name)} zählt mit: je Training etwa ${esc(fmtNum(sportLoad(defaultMin(sp), sp), 1))} Sätze für die Hauptmuskeln.`;
-  else if (sp) t += $t` ${esc(sp.name)} zählt nur für die Erholung.`;
+  sports().forEach((sp) => {
+    if (sp.countWeek) t += $t` ${esc(sp.name)} zählt mit: je Training etwa ${esc(fmtNum(sportLoad(defaultMin(sp), sp), 1))} Sätze für die Hauptmuskeln.`;
+    else t += $t` ${esc(sp.name)} zählt nur für die Erholung.`;
+  });
   return `<p class="small muted mt-12 center">${t}</p>`;
 }
 
 /** Erholung: naechstes Training im Hauptsport und ob seine Hauptmuskeln bis dahin erholt sind */
 function sportPlanHTML(rec) {
-  const sp = sport();
-  if (!sp) return '';
+  if (!sport()) return '';
   const now = new Date();
   const n = nextSlot(now);
+  const sp = n ? sportOf(n.slot) : sport();
   // Muskeln der naechsten Einheit (eigene oder die des Sports)
   const pri = slotMuscles(n ? n.slot : null, sp).primary.filter((id) => MUSCLE[id]);
   let when = $t('Noch keine Trainingszeit'), msg = $t('Trag deine Trainingszeiten ein, dann siehst du hier, ob deine Muskeln bis dahin erholt sind.');
@@ -71,6 +73,8 @@ export function render(root, params = {}, { isBack } = {}) {
   let bal = null; // gezeigte Auswertung der Balance
   const isCurrent = () => week.getTime() === startOfWeek(new Date()).getTime();
 
+  let hideTip = null;
+
   const row = (m, cls, value, sub = '') => `<button class="row muscle-row" data-muscle="${m.id}">
       <span class="dot ${cls || ''}"></span>
       <span class="grow"><span class="row-title">${esc(m.name)}</span>${sub ? `<span class="row-sub" style="display:block">${sub}</span>` : ''}</span>
@@ -85,6 +89,7 @@ export function render(root, params = {}, { isBack } = {}) {
       const { html, res } = balanceSection(st.range);
       bal = res;
       root.innerHTML = `${head()}${html}`;
+      if (res.enough && !hideTip) hideTip = showTip('balance'); // nur einmal: Das Merken zeichnet die Seite neu
       return;
     }
     let classes, rows, rec;
@@ -116,7 +121,7 @@ export function render(root, params = {}, { isBack } = {}) {
         ${bodyMapHTML({ classes, cls: 'tappable', hit: true })}
         <div class="mt-12">${mode === 'week' ? legendWeek() : legendRecovery()}</div>
       </div>
-      ${mode === 'recovery' ? `${sportPlanHTML(rec)}<div class="info-note mt-12">${icon('info')}<span>${$t('Richtwert auf Basis von Trainingsvolumen und typischer Erholungszeit der Muskelgruppe – dein Körpergefühl geht vor.')}</span></div>` : ''}
+      ${mode === 'recovery' ? `${sportPlanHTML(rec)}<div class="info-note mt-12">${icon('info')}<span>${$t('Richtwert typischer Erholungszeit: dein Körpergefühl geht vor.')}</span></div>` : ''}
       <h2 class="section-title">${mode === 'week' ? $t('Effektive Sätze') : $t('Status')}</h2>
       <div class="list muscle-list">${rows.join('')}</div>
       ${mode === 'week' ? weekNote() : ''}`;
@@ -149,5 +154,5 @@ export function render(root, params = {}, { isBack } = {}) {
     on(root, 'click', '[data-muscle]', (e, b) => navigate('#/muskel/' + b.dataset.muscle)),
     db.subscribe(draw),
   ];
-  return () => { offs.forEach((f) => f()); pg.destroy(); };
+  return () => { offs.forEach((f) => f()); pg.destroy(); if (hideTip) hideTip(); };
 }

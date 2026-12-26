@@ -28,11 +28,12 @@ export function remainingMinutes(s) {
   items.forEach((it) => {
     const ex = db.exercise(it.exerciseId);
     const plyo = !!ex && ex.category === 'plyometrie';
+    const cardio = ex && ex.category === 'cardio' && it.target ? (it.target.seconds || 0) / 60 : 0; // Zielzeit statt Faustregel
     // Ein offener Aufwaermsatz gilt als uebersprungen, sobald die Arbeitssaetze der Uebung laufen
     const working = it.sets.some((x) => !isWarm(x) && x.done);
     it.sets.forEach((x) => {
       const open = !x.done && !(isWarm(x) && working);
-      if (plyo) { plyoAll++; if (open) plyoOpen++; } else if (open) min += isWarm(x) ? MINUTES.warmup : MINUTES.work;
+      if (plyo) { plyoAll++; if (open) plyoOpen++; } else if (open) min += isWarm(x) ? MINUTES.warmup : cardio || MINUTES.work;
     });
   });
   if (plyoAll) min += MINUTES.plyoBlock * plyoOpen / plyoAll;

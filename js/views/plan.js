@@ -10,10 +10,10 @@ import { topbar } from '../components/header.js';
 import { bodyMapHTML, legendBalance } from '../components/body-map.js';
 import { findingHTML, stripHTML } from '../components/balance-parts.js';
 import { boxHTML, bits, eventsListHTML, slotHTML, unitHTML, dayRowHTML, openDaySheet, conflictsHTML, adviceHTML, takeMove } from '../components/plan-parts.js';
-import { openEventSheet } from '../components/event-sheet.js';
+import { openEventSheet, pickSport } from '../components/event-sheet.js';
 import { analyzePlan, analyzeWeek, weekPlan, planStatus, isOver, hasPlan, hasEventPlan, workoutsOn, nameList } from '../lib/plan.js';
 import { byNeed, topFindings } from '../lib/balance.js';
-import { sport, sportEvents, eventTitle, eventEnd, eventWords, weekdayIdx, WEEKDAYS } from '../lib/sport.js';
+import { sport, sports, sportOf, sportLabel, countBySport, sportEvents, eventTitle, eventEnd, eventWords, weekdayIdx, WEEKDAYS } from '../lib/sport.js';
 import { dateKey, fromKey, startOfWeek, addDays, dayDiff, fmtDateShort, fmtDayMonthShort } from '../lib/format.js';
 import { pager } from '../lib/pager.js';
 import { on, esc, toast } from '../lib/dom.js';
@@ -27,9 +27,9 @@ let rememberedWeek = null;
 /** Zeile ueber der Woche: „4 Workouts  2× Badminton  1 Tag frei“ */
 function summaryText(wp) {
   const n = wp.slots.length;
-  const units = wp.days.reduce((a, d) => a + d.units.filter((u) => !u.s.event).length, 0);
+  const units = countBySport(wp.days.flatMap((d) => d.units.map((u) => u.s).filter((s) => !s.event)));
   const free = wp.days.filter((d) => !d.slots.length && !d.units.length).length;
-  return [n ? `${n} ${n === 1 ? $t('Workout##Anzahl') : $t('Workouts##Anzahl')}` : $t('Noch kein Workout'), units ? `${units}× ${sport().name}` : '',
+  return [n ? `${n} ${n === 1 ? $t('Workout##Anzahl') : $t('Workouts##Anzahl')}` : $t('Noch kein Workout'), ...units,
     !free ? $t('Kein Tag frei') : free === 1 ? $t('1 Tag frei') : $t`${free} Tage frei`].filter(Boolean).join('\u2003');
 }
 
@@ -83,7 +83,7 @@ function ratingHTML(res) {
       <div class="mt-12">${legendBalance()}</div>
       <p class="st-hint">${$t('Muskel antippen für Details')}</p>
     </section>
-    <p class="st-foot">${$t`Gezählt werden die geplanten Sätze deiner Kraftübungen${res.sportCounts ? $t` und ${esc(sport().name)}` : ''} in einer ${res.weeks > 1 ? $t('typischen Woche, bei Workouts im Wechsel im Schnitt') : $t('Woche##Fließtext')}. „Überlastet“ heißt: kommt noch müde wieder dran oder bekommt sehr viele Sätze (ab 20 pro Woche, kleine Muskeln ab 12).`}</p>`;
+    <p class="st-foot">${$t`Gezählt werden die geplanten Sätze deiner Kraftübungen${res.units.length ? $t` und ${esc(sportLabel(sports().filter((sp) => res.units.some((u) => sportOf(u) === sp))))}` : ''} in einer ${res.weeks > 1 ? $t('typischen Woche, bei Workouts im Wechsel im Schnitt') : $t('Woche##Fließtext')}. „Überlastet“ heißt: kommt noch müde wieder dran oder bekommt sehr viele Sätze (ab 20 pro Woche, kleine Muskeln ab 12).`}</p>`;
 }
 
 /** Woche mit Spiel oder Turnier: Ist man bis dahin erholt? */
@@ -158,9 +158,10 @@ export function render(root, params, { isBack } = {}) {
       openDaySheet(day, { mode: weekPlan(week).mode, date: addDays(week, day), onEvent: showEvent });
     }),
     on(root, 'click', '[data-event]', (e, b) => openEventSheet({ id: b.dataset.event, onSaved: showEvent })),
-    on(root, 'click', '[data-event-add]', () => {
+    on(root, 'click', '[data-event-add]', async () => {
       if (!sport()) { toast($t('Wähle zuerst deinen Hauptsport')); navigate('#/sport'); return; }
-      openEventSheet({ date: dateKey(addDays(week, 5)), onSaved: showEvent }); // meist am Samstag
+      const sportId = await pickSport();
+      if (sportId) openEventSheet({ sportId, date: dateKey(addDays(week, 5)), onSaved: showEvent }); // meist am Samstag
     }),
     on(root, 'click', '[data-plan-move]', () => takeMove(res && res.move)),
     on(root, 'click', '[data-muscle]', (e, b) => navigate('#/muskel/' + b.dataset.muscle)),

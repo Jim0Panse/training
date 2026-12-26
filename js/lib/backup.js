@@ -6,7 +6,7 @@ import * as db from '../db.js';
 import { dateKey, fmtDateNum } from './format.js';
 import { shareFile } from './share-file.js';
 
-export const backupFileName = (d = new Date()) => `training-backup-${dateKey(d)}.json`;
+export const backupFileName = (d = new Date()) => `SlothyCoach-${dateKey(d)}.json`;
 
 /**
  * Muss direkt aus einem Tipp heraus aufgerufen werden (vor dem ersten await),
@@ -45,8 +45,9 @@ export function validateBackup(d) {
   if (evs != null && (!Array.isArray(evs) || evs.some((e) => !isObj(e) || !isStr(e.id) || !/^\d{4}-\d{2}-\d{2}$/.test(e.date) || !isStr(e.start) || !isStr(e.end)))) {
     fail($t('Die Spiele und Turniere im Backup sind beschädigt.'));
   }
-  const sp = d.settings && d.settings.sport;
-  if (sp != null && (!isObj(sp) || !Array.isArray(sp.primary) || !Array.isArray(sp.secondary) || !Array.isArray(sp.schedule))) {
+  const badSport = (sp) => !isObj(sp) || !Array.isArray(sp.primary) || !Array.isArray(sp.secondary) || !Array.isArray(sp.schedule);
+  const { sport: sp, sportMore: more } = d.settings || {}; // weitere Sportarten seit 1.72
+  if ((sp != null && badSport(sp)) || (more != null && (!Array.isArray(more) || more.some((x) => badSport(x) || !isStr(x.id))))) {
     fail($t('Der Hauptsport im Backup ist beschädigt.'));
   }
   const own = d.settings && d.settings.sportCustom;
@@ -133,7 +134,7 @@ const EVERY = 30; // Tage bis zur naechsten
 /** Abgeschlossene Workouts, die in keiner Sicherung stecken */
 export function unsavedWorkouts() {
   const t = db.state.settings.lastBackupAt;
-  return db.doneSessions().filter((s) => !t || new Date(s.endedAt || s.startedAt) > new Date(t)).length;
+  return db.doneSessions().filter((s) => !t || new Date(s.addedAt || s.endedAt || s.startedAt) > new Date(t)).length;
 }
 
 /**

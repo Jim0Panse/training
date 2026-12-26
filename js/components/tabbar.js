@@ -26,6 +26,7 @@ export const TABS = [
 
 const MIN_PRESS = 160; // so lange bleibt der Tab mindestens gross, auch bei einem schnellen Tipp
 const DRAG = 6;        // ab so vielen px zur Seite folgt die Linse dem Finger
+const DOUBLE_MS = 400; // zwei Tipps in dieser Zeit sind ein Doppeltipp
 const HOLD_MS = 520;   // so lange haelt man den Play-Knopf bis zum Sofortstart
 const stretch = (v) => 12 * Math.tanh(v / 30); // ueber die Enden hinaus nur gebremst
 
@@ -86,9 +87,21 @@ export function renderTabbar(nav) {
     navigate('#/workout');
   });
   const tabs = [...nav.querySelectorAll('.tab')];
+  let lastTap = { id: '', t: 0 };
   nav.addEventListener('click', (e) => {
     const a = e.target.closest('.tab');
     if (!a) return;
+    // Doppeltipp auf Uebungen: gleich in die Suche. Der Fokus muss im Tipp selbst liegen, sonst oeffnet iOS keine Tastatur
+    const now = performance.now(), twice = lastTap.id === a.dataset.tab && now - lastTap.t < DOUBLE_MS;
+    lastTap = { id: a.dataset.tab, t: twice ? 0 : now };
+    const search = twice && a.dataset.tab === 'uebungen' && document.querySelector('.xd-head .search input');
+    if (search) {
+      e.preventDefault(); e.stopPropagation();
+      window.scrollTo(0, 0);
+      search.focus();
+      search.select();
+      return;
+    }
     // Erneutes Tippen auf den aktiven Tab: nach oben scrollen
     if (location.hash === a.getAttribute('href')) {
       e.preventDefault();

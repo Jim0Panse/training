@@ -51,8 +51,8 @@ const MAP = {
     };
   },
   settings(st, to) {
-    const sp = st.sport;
-    return sp && !sp.customId && sports[to].has(sp.name) ? { ...st, sport: { ...sp, name: sports[to].get(sp.name) } } : st;
+    const own = (sp) => (sp && !sp.customId && sports[to].has(sp.name) ? { ...sp, name: sports[to].get(sp.name) } : sp);
+    return st.sport || st.sportMore ? { ...st, sport: own(st.sport), ...(Array.isArray(st.sportMore) ? { sportMore: st.sportMore.map(own) } : {}) } : st;
   },
 };
 

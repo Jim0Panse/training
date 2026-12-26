@@ -6,6 +6,7 @@ import { uid, toast } from './dom.js';
 import { navigate } from '../router.js';
 import { MOBILITY } from '../data/mobility.js';
 import { fmtSec } from './stats.js';
+import { fmtNum } from './format.js';
 import { lightDay } from './cycle.js';
 
 export const newSet = (type = 'work') => ({ type, kg: null, reps: null, seconds: null, km: null, done: false, doneAt: null });
@@ -37,7 +38,7 @@ export function sessionWarmup(t) {
 }
 
 /**
- * Uebung in einer Session; t = Vorlagen-Eintrag (Saetze, Wdh.-Bereich oder Zielzeit in Sekunden, Notiz, Startgewicht).
+ * Uebung in einer Session; t = Vorlagen-Eintrag (Saetze, Wdh.-Bereich oder Zielzeit in Sekunden und Strecke in km, Notiz, Startgewicht).
  * warmup: true -> bei Kraftuebungen mit Gewicht steht ein Aufwaermsatz vor den Arbeitssaetzen.
  */
 export function sessionItem(exerciseId, t = {}, setCount = null, { warmup = false } = {}) {
@@ -48,10 +49,13 @@ export function sessionItem(exerciseId, t = {}, setCount = null, { warmup = fals
     exerciseId,
     supersetGroup: t.supersetGroup ?? null,
     note: t.note || '',
-    target: { sets: t.sets ?? null, repsMin: t.repsMin ?? null, repsMax: t.repsMax ?? null, seconds: t.seconds ?? null, startKg: t.startKg ?? null },
+    target: { sets: t.sets ?? null, repsMin: t.repsMin ?? null, repsMax: t.repsMax ?? null, seconds: t.seconds ?? null, km: t.km ?? null, startKg: t.startKg ?? null },
     sets: [...(warm ? [newSet('warmup')] : []), ...Array.from({ length: n }, () => newSet())],
   };
 }
+
+/** Notiz einer Vorlage. Bis 1.71 gab es zwei (cardNote auf der Karte, note beim Training); der Editor legt sie beim Speichern zusammen */
+export const noteOf = (t) => [...new Set([t.cardNote, t.note].map((x) => (x || '').trim()).filter(Boolean))].join('\n');
 
 export function newSession(template = null) {
   return {
@@ -62,7 +66,7 @@ export function newSession(template = null) {
     startedAt: new Date().toISOString(),
     endedAt: null,
     note: '',
-    templateNote: template ? template.note || '' : '',
+    templateNote: template ? noteOf(template) : '',
     warmup: sessionWarmup(template),
     items: template ? template.items.filter((it) => db.exercise(it.exerciseId)).map((it) => sessionItem(it.exerciseId, it, null, { warmup: true })) : [],
     stopwatch: { startedAt: null },
@@ -268,11 +272,31 @@ export function templateGroups(list = db.state.templates) {
   return groups.sort((a, b) => (a.kind ? 0 : 1) - (b.kind ? 0 : 1));
 }
 
-/** Vorgabe einer Uebung in der Vorlage: „3 × 8–10 Wdh.“, „3 × 45 s“ oder „3 Sätze“ */
+const REP_BASED = new Set(['gewicht_wdh', 'zusatzgewicht_wdh', 'wdh']);
+/** Neue Uebung in einer Vorlage, mit ueblichen Vorgaben; Uebungen auf Zeit beginnen mit 45 Sekunden */
+export function newTemplateItem(exerciseId) {
+  const ex = db.exercise(exerciseId);
+  const plyo = ex && ex.category === 'plyometrie';
+  const reps = ex && REP_BASED.has(ex.tracking);
+  return {
+    exerciseId, sets: ex && ex.tracking === 'distanz_zeit' ? 1 : 3,
+    repsMin: reps ? (plyo ? 5 : 8) : null,
+    repsMax: reps ? (plyo ? 5 : 10) : null,
+    seconds: ex && ex.tracking === 'zeit' ? 45 : null, km: null,
+    supersetGroup: null, note: '', startKg: null,
+  };
+}
+
+/** Vorgabe einer Uebung in der Vorlage: „3 × 8–10 Wdh.“, „3 × 45 s“, „5 km, 30 min“ oder „3 Sätze“ */
 export function targetText(it) {
   const n = it.sets || 0;
   const lo = it.repsMin, hi = it.repsMax;
-  if (it.seconds > 0 && (db.exercise(it.exerciseId) || {}).tracking === 'zeit') return `${n} × ${fmtSec(it.seconds)}`;
+  const { tracking } = db.exercise(it.exerciseId) || {};
+  if (it.seconds > 0 && tracking === 'zeit') return `${n} × ${fmtSec(it.seconds)}`;
+  if (tracking === 'distanz_zeit' && (it.km > 0 || it.seconds > 0)) {
+    const goal = [it.km > 0 ? `${fmtNum(it.km, 2)} km` : '', it.seconds > 0 ? $t`${fmtNum(it.seconds / 60, 1)} min` : ''].filter(Boolean).join(', ');
+    return n > 1 ? `${n} × ${goal}` : goal;
+  }
   if (lo == null) return `${n} ${n === 1 ? $t('Satz##Anzahl') : $t('Sätze##Anzahl')}`;
   return $t`${n} × ${hi != null && hi !== lo ? `${lo}–${hi}` : lo} Wdh.`;
 }

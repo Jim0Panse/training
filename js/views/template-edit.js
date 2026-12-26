@@ -1,16 +1,18 @@
 // Workout-Vorlage anlegen / bearbeiten: Name, Hinweis, feste Wochentage (Wochenplan), Uebungen (Karte gedrueckt halten
 // und ziehen zum Sortieren, wie im laufenden Workout: lib/hold-sort.js),
-// pro Uebung Saetze, Wdh. von–bis (bei Zeituebungen wie Planks die Zielzeit), Notiz; Supersatz zwischen zwei Uebungen
+// pro Uebung Saetze, Wdh. von–bis (bei Zeituebungen die Zielzeit, bei Cardio Strecke und Zeit), Startgewicht, Notiz; Supersatz zwischen zwei Uebungen
 // verbinden/loesen.
 
 import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { actionSheet, confirmSheet } from '../components/sheet.js';
 import { pickExercises } from '../components/exercise-picker.js';
-import { groupInfo, toggleLink, normalizeGroups, takeItem } from '../lib/workout.js';
+import { groupInfo, toggleLink, normalizeGroups, takeItem, newTemplateItem, noteOf } from '../lib/workout.js';
 import { undoBar } from '../components/undo.js';
 import { holdSort, glide } from '../lib/hold-sort.js';
 import { on, esc, uid, toast, clamp } from '../lib/dom.js';
+import { parseNum, parseW, wInput, numToInput, wu } from '../lib/format.js';
+import { isWeighted } from '../lib/stats.js';
 import { icon } from '../lib/icons.js';
 import { navigate, goBack } from '../router.js';
 import { prefill } from './exercise-edit.js';
@@ -22,19 +24,6 @@ import { dayChipsHTML, busyText } from '../components/plan-parts.js';
 let draft = null;
 
 const REP_BASED = new Set(['gewicht_wdh', 'zusatzgewicht_wdh', 'wdh']);
-
-function newItem(exerciseId) {
-  const ex = db.exercise(exerciseId);
-  const plyo = ex && ex.category === 'plyometrie';
-  const reps = ex && REP_BASED.has(ex.tracking);
-  return {
-    exerciseId, sets: 3,
-    repsMin: reps ? (plyo ? 5 : 8) : null,
-    repsMax: reps ? (plyo ? 5 : 10) : null,
-    seconds: null,
-    supersetGroup: null, note: '', startKg: null,
-  };
-}
 
 const intOrNull = (v) => {
   const s = String(v ?? '').replace(/\D/g, '');
@@ -71,7 +60,8 @@ export function render(root, params, { isBack } = {}) {
     const t = existing
       ? JSON.parse(JSON.stringify(existing))
       : { id: uid(), name: '', builtIn: false, order: Math.max(-1, ...db.state.templates.map((x) => x.order ?? 0)) + 1, note: '', cardNote: '', items: [] };
-    t.cardNote = t.cardNote || '';
+    t.note = noteOf(t);
+    t.cardNote = '';
     t.days = planDays(t);
     t.warmup = t.warmup || '';
     t.mobility = MOBILITY[t.mobility] ? t.mobility : '';
@@ -111,6 +101,12 @@ export function render(root, params, { isBack } = {}) {
             </div></div>` : ''}
           ${ex && ex.tracking === 'zeit' ? `<label class="tpl-field"><span class="field-label">${$t('Zielzeit')}</span>
             <span class="reps-range"><input class="input input-sm" data-secs data-i="${i}" type="text" inputmode="numeric" pattern="[0-9]*" value="${it.seconds ?? ''}" placeholder="–" aria-label="${$t('Zielzeit in Sekunden')}"><span>${$t('Sek.')}</span></span></label>` : ''}
+          ${ex && ex.tracking === 'distanz_zeit' ? `<label class="tpl-field"><span class="field-label">${$t('Strecke')}</span>
+            <span class="reps-range"><input class="input input-sm" data-km data-i="${i}" type="text" inputmode="decimal" value="${it.km != null ? numToInput(it.km) : ''}" placeholder="–" aria-label="${$t('Strecke in Kilometern')}"><span>km</span></span></label>
+            <label class="tpl-field"><span class="field-label">${$t('Zielzeit')}</span>
+            <span class="reps-range"><input class="input input-sm" data-min data-i="${i}" type="text" inputmode="decimal" value="${it.seconds > 0 ? numToInput(Math.round(it.seconds / 6) / 10) : ''}" placeholder="–" aria-label="${$t('Zielzeit in Minuten')}"><span>min</span></span></label>` : ''}
+          ${ex && isWeighted(ex) ? `<label class="tpl-field"><span class="field-label">${$t('Startgewicht')}</span>
+            <span class="reps-range"><input class="input input-sm wide" data-start-kg data-i="${i}" type="text" inputmode="decimal" value="${it.startKg != null ? esc(wInput(it.startKg)) : ''}" placeholder="–" aria-label="${$t`Startgewicht in ${wu()}`}"><span>${wu()}</span></span></label>` : ''}
         </div>
         <input class="input input-sm tpl-note" data-note="${i}" type="text" value="${esc(it.note)}" placeholder="${$t('Notiz (optional)')}" aria-label="${$t('Notiz')}" enterkeyhint="done">
       </div>
@@ -134,8 +130,9 @@ export function render(root, params, { isBack } = {}) {
           ${nameErr ? '<span class="field-error">' + $t('Bitte gib einen Namen ein.') + '</span>' : ''}
         </label>
         <label class="field">
-          <span class="field-label">${$t('Notiz auf der Auswahlkarte (optional)')}</span>
-          <input class="input" name="cardNote" type="text" autocomplete="off" enterkeyhint="done" maxlength="80" value="${esc(t.cardNote)}" placeholder="${$t('z. B. Fokus: Beinpresse steigern')}">
+          <span class="field-label">${$t('Notiz (optional)')}</span>
+          <textarea class="input" name="note" rows="2" maxlength="300" placeholder="${$t('z. B. Fokus: Beinpresse steigern')}">${esc(t.note || '')}</textarea>
+          <span class="field-hint">${$t('Steht auf der Karte des Workouts und oben im Training.')}</span>
         </label>
         <div class="field">
           <span class="field-label">${$t('Feste Wochentage (optional)')}</span>
@@ -151,13 +148,10 @@ export function render(root, params, { isBack } = {}) {
           <div class="seg" role="group" aria-label="${$t('Mobility-Routine')}">${MOBILITY_OPTIONS.map(([k, l]) => `<button type="button" class="${t.mobility === k ? 'on' : ''}" data-mob="${k}">${l}</button>`).join('')}</div>
           ${MOBILITY[t.mobility] ? `<span class="field-hint">${MOBILITY[t.mobility].items.map((m) => esc(m.name)).join('\u2003')}</span>` : ''}
         </div>
-        <label class="field">
-          <span class="field-label">${$t('Hinweis beim Training (optional)')}</span>
-          <textarea class="input" name="note" rows="2" placeholder="${$t('z. B. Heute Technik vor Gewicht')}">${esc(t.note || '')}</textarea>
-        </label>
       </div>
       <h2 class="section-title">${$t('Übungen')} <span class="count">${t.items.length || ''}</span></h2>
       ${t.items.length ? `<div class="tpl-list" id="tpl-list">${t.items.map((it, i) => itemHTML(it, i, info)).join('')}</div>` : `<div class="card empty ${itemsErr ? 'invalid' : ''}"><strong>${$t('Noch keine Übungen')}</strong>${$t('Füge Übungen hinzu; gedrückt halten und ziehen sortiert sie.')}</div>`}
+      ${t.items.some((it) => { const ex = db.exercise(it.exerciseId); return ex && isWeighted(ex); }) ? `<p class="field-hint mt-12">${$t('Das Startgewicht gilt, solange du eine Übung noch nie gemacht hast. Danach zählt dein letztes Gewicht.')}</p>` : ''}
       <button class="btn btn-card mt-12" data-add>${$t`${icon('plus')}Übung hinzufügen`}</button>
       ${t.items.length > 1 ? '<p class="small muted center mt-12">' + $t('Übung gedrückt halten und ziehen zum Sortieren\u2003„Supersatz“ verbindet zwei Übungen') + '</p>' : ''}
       ${existing ? `<button class="btn btn-text danger mt-12" data-delete>${$t`${icon('trash')}Workout löschen`}</button>` : ''}
@@ -198,11 +192,9 @@ export function render(root, params, { isBack } = {}) {
   const readTop = () => {
     const n = root.querySelector('input[name="name"]');
     const no = root.querySelector('textarea[name="note"]');
-    const cn = root.querySelector('input[name="cardNote"]');
     const wu = root.querySelector('input[name="warmup"]');
     if (n) t.name = n.value;
     if (no) t.note = no.value;
-    if (cn) t.cardNote = cn.value;
     if (wu) t.warmup = wu.value;
   };
   const isDirty = () => { readTop(); return JSON.stringify(t) !== D.original; };
@@ -210,10 +202,10 @@ export function render(root, params, { isBack } = {}) {
   async function addExercises() {
     readTop();
     const res = await pickExercises({ title: $t('Übungen hinzufügen'), multi: true });
-    res.ids.forEach((id) => t.items.push(newItem(id)));
+    res.ids.forEach((id) => t.items.push(newTemplateItem(id)));
     if (res.create != null) {
       prefill.name = res.create;
-      prefill.onSaved = (id) => { t.items.push(newItem(id)); };
+      prefill.onSaved = (id) => { t.items.push(newTemplateItem(id)); };
       navigate('#/neue-uebung');
       return;
     }
@@ -239,8 +231,8 @@ export function render(root, params, { isBack } = {}) {
     if (v === 'swap') {
       const res = await pickExercises({ title: $t('Übung tauschen'), multi: false });
       if (res.ids[0]) {
-        const fresh = newItem(res.ids[0]);
-        t.items[i] = { ...it, exerciseId: res.ids[0], warmup: undefined, startKg: null, repsMin: it.repsMin ?? fresh.repsMin, repsMax: it.repsMax ?? fresh.repsMax };
+        const fresh = newTemplateItem(res.ids[0]);
+        t.items[i] = { ...it, exerciseId: res.ids[0], warmup: undefined, startKg: null, repsMin: it.repsMin ?? fresh.repsMin, repsMax: it.repsMax ?? fresh.repsMax, seconds: fresh.seconds, km: null };
         draw();
       } else if (res.create != null) {
         prefill.name = res.create;
@@ -272,7 +264,6 @@ export function render(root, params, { isBack } = {}) {
     normalizeGroups(t.items);
     t.name = t.name.trim().replace(/\s+/g, ' ');
     t.note = (t.note || '').trim();
-    t.cardNote = (t.cardNote || '').trim().replace(/\s+/g, ' ');
     t.warmup = (t.warmup || '').trim().replace(/\s+/g, ' ');
     const before = db.template(t.id);
     await altNewDays(t.id, planDays(before), planDays(t));
@@ -298,7 +289,6 @@ export function render(root, params, { isBack } = {}) {
       if (D.showErrors && n.value.trim()) { n.classList.remove('invalid'); const p = n.parentElement.querySelector('.field-error'); if (p) p.remove(); }
     }),
     on(root, 'input', 'textarea[name="note"]', (e, n) => { t.note = n.value; }),
-    on(root, 'input', 'input[name="cardNote"]', (e, n) => { t.cardNote = n.value; }),
     on(root, 'input', 'input[name="warmup"]', (e, n) => { t.warmup = n.value; }),
     on(root, 'click', '[data-mob]', (e, b) => { readTop(); t.mobility = b.dataset.mob; draw(); }),
     on(root, 'click', '[data-tday]', (e, b) => {
@@ -326,6 +316,9 @@ export function render(root, params, { isBack } = {}) {
       if (clean !== inp.value) inp.value = clean;
       t.items[Number(inp.dataset.i)].seconds = parseInt(clean, 10) || null;
     }),
+    on(root, 'input', '[data-km]', (e, inp) => { const v = parseNum(inp.value); t.items[Number(inp.dataset.i)].km = v > 0 && v < 1000 ? v : null; }),
+    on(root, 'input', '[data-min]', (e, inp) => { const v = parseNum(inp.value); t.items[Number(inp.dataset.i)].seconds = v > 0 && v < 1440 ? Math.round(v * 60) : null; }),
+    on(root, 'input', '[data-start-kg]', (e, inp) => { const v = parseW(inp.value); t.items[Number(inp.dataset.i)].startKg = v != null && v >= 0 && v <= 1000 ? v : null; }),
     on(root, 'input', '[data-note]', (e, inp) => { t.items[Number(inp.dataset.note)].note = inp.value; }),
     on(root, 'keydown', 'input', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } }),
     on(root, 'click', '[data-step]', (e, b) => {

@@ -27,6 +27,7 @@ import * as activeWorkout from './views/active-workout.js';
 import * as summary from './views/summary.js';
 import * as historyView from './views/history.js';
 import * as calendarYear from './views/calendar-year.js';
+import * as yearReviewView from './views/year-review.js';
 import * as sessionDetail from './views/session-detail.js';
 import * as stats from './views/stats.js';
 import * as muscles from './views/muscles.js';
@@ -58,6 +59,7 @@ defineRoutes([
   { pattern: '/erscheinungsbild', view: appearance, tab: 'start' },
   { pattern: '/workout-auswahl', view: workoutSelect, tab: 'start' },
   { pattern: '/sport', view: sport, tab: 'start' },
+  { pattern: '/sport/:id', view: sport, tab: 'start' },
   { pattern: '/bewegung/:sport', view: sportMoveView, tab: 'start' },
   { pattern: '/timer', view: timer, tab: 'start' },
   { pattern: '/timer/lauf', view: timerRun, tabbar: false },
@@ -77,8 +79,10 @@ defineRoutes([
   { pattern: '/muskel/:id', view: muscleDetail },
   { pattern: '/verlauf', view: historyView, tab: 'verlauf', root: true },
   { pattern: '/verlauf/:id', view: sessionDetail, tab: 'verlauf' },
+  { pattern: '/nachtragen', view: sessionDetail, tabbar: false },
   { pattern: '/kalender', view: calendarYear, tab: 'verlauf' },
   { pattern: '/kalender/:year', view: calendarYear, tab: 'verlauf' },
+  { pattern: '/rueckblick/:year', view: yearReviewView, tab: 'verlauf' },
   { pattern: '/statistik', view: stats, tab: 'statistik', root: true },
   { pattern: '/statistik/:period', view: stats, tab: 'statistik', root: true },
   // Dieselbe Seite „Muskeln“, gleich mit der Balance: aus der Statistik und vom Wochenplan (der Tab bleibt, wo er ist)
@@ -87,6 +91,7 @@ defineRoutes([
   { pattern: '/uebungen', view: exercises, tab: 'uebungen', root: true },
   { pattern: '/neue-uebung', view: exerciseEdit, tabbar: false },
   { pattern: '/uebung/:id', view: exerciseDetail, tab: 'uebungen' },
+  { pattern: '/uebung/:id/diagramm', view: { render: (root, params, o) => exerciseDetail.render(root, { ...params, focus: 'chart' }, o) }, tab: 'uebungen' },
   { pattern: '/uebung/:id/bearbeiten', view: exerciseEdit, tabbar: false },
 ]);
 

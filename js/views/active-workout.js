@@ -28,6 +28,8 @@ import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { openSheet, confirmSheet, actionSheet } from '../components/sheet.js';
 import { undoBar } from '../components/undo.js';
+import { showTip } from '../components/tip.js';
+import { editExerciseNote } from '../components/exercise-actions.js';
 import { pickExercises } from '../components/exercise-picker.js';
 import { pickSwap } from '../components/swap-sheet.js';
 import { openExercise } from '../components/exercise-sheet.js';
@@ -190,7 +192,10 @@ function suggestionFor(item, idx, last) {
   const reps = targetReps(item);
   if (reps != null) return { ...(prev || { kg: null, seconds: null, km: null }), reps };
   const secs = item.target?.seconds;
-  if (secs > 0 && db.exercise(item.exerciseId)?.tracking === 'zeit') return { kg: null, reps: null, km: null, ...prev, seconds: secs };
+  const tracking = db.exercise(item.exerciseId)?.tracking;
+  if (secs > 0 && tracking === 'zeit') return { kg: null, reps: null, km: null, ...prev, seconds: secs };
+  const km = item.target?.km;
+  if (tracking === 'distanz_zeit' && (km > 0 || secs > 0)) return { kg: null, reps: null, km: km > 0 ? km : null, seconds: secs > 0 ? secs : null };
   return prev;
 }
 
@@ -780,13 +785,14 @@ export function render(root, params, { isBack = false } = {}) {
    * bis dahin ruht auch eine Pause, die noch von der Runde davor laeuft, sonst klingelte sie mitten in den Satz.
    */
   let restDue = false; // die ruhende Pause war von Hand gestartet und geht nach der Runde weiter
+  let hideTip = () => {};
   function startRest(item, idx) {
     if (!sw) return;
     const want = db.state.settings.stopwatchAutoStart || sw.running() || restDue;
     restDue = false;
     if (!want) return;
     const block = blockOf(item) || [item];
-    if (block.some((it) => it.sets[idx] && isOpen(it, it.sets[idx]))) { restDue = true; sw.stop(); } else sw.restart();
+    if (block.some((it) => it.sets[idx] && isOpen(it, it.sets[idx]))) { restDue = true; sw.stop(); } else { sw.restart(); hideTip(); hideTip = showTip('rest'); }
   }
 
   /** Play-Knopf einer Zeituebung: die eingetragene (sonst vorgeschlagene) Zeit laeuft ab, danach ist der Satz abgehakt */
@@ -994,7 +1000,7 @@ export function render(root, params, { isBack = false } = {}) {
       ],
     });
     if (v === 'swap') return swap(item);
-    if (v === 'note') editExerciseNote(ex);
+    if (v === 'note') editNote(ex);
     if (v === 'history') { save.flush(); navigate(`#/uebung/${ex.id}`); }
     if (v === 'remove') {
       if (item.sets.some((x) => x.done)) {
@@ -1009,33 +1015,8 @@ export function render(root, params, { isBack = false } = {}) {
     }
   }
 
-  // Die Notiz gehoert zur Uebung (gilt in allen Workouts, steht auf ihrer Seite unter „Übungen“).
-  // Sie wird beim Schliessen gespeichert, egal wie: „Fertig“, Wischen nach unten oder Tipp daneben.
-  function editExerciseNote(ex) {
-    let ta = null;
-    const sh = openSheet({
-      title: $t('Notiz zur Übung'),
-      body: `<p class="small muted mb-12">${esc(ex.name)}</p>
-        <textarea class="input" rows="4" maxlength="300" placeholder="${$t('z. B. Sitz Stufe 4, Griff eng')}">${esc(ex.note || '')}</textarea>
-        <button class="btn mt-12" data-ok>${$t`${icon('check')}Fertig`}</button>`,
-      onClose: async () => {
-        const note = ta.value.trim();
-        const cur = db.exercise(ex.id);
-        if (!cur || note === (cur.note || '').trim()) return;
-        await db.putExercise({ ...cur, note });
-        if (!finished && !gone) draw();
-        if (!note && ex.note) {
-          undo = undoBar($t('Notiz entfernt'), async () => {
-            await db.putExercise({ ...db.exercise(ex.id), note: ex.note });
-            if (!finished && !gone) draw();
-          });
-        }
-      },
-    });
-    ta = sh.body.querySelector('textarea');
-    setTimeout(() => ta.focus(), 320);
-    sh.body.querySelector('[data-ok]').addEventListener('click', () => sh.close());
-  }
+  const redraw = () => { if (!finished && !gone) draw(); };
+  const editNote = (ex) => editExerciseNote(ex, { onSaved: redraw, onUndo: (bar) => { undo = bar; } });
 
   // Mitten in den Saetzen gewechselt: Die angefangene Uebung zaehlt, ihr Ersatz fuer den Rest nicht
   const plannedItems = () => s.items.filter((it) => !it.splitFrom || !itemById(it.splitFrom));
@@ -1051,7 +1032,7 @@ export function render(root, params, { isBack = false } = {}) {
       return {
         exerciseId: it.exerciseId,
         sets: t.sets || Math.max(1, it.sets.filter((x) => !isWarm(x)).length) || 3,
-        repsMin: t.repsMin ?? null, repsMax: t.repsMax ?? null, seconds: t.seconds ?? null,
+        repsMin: t.repsMin ?? null, repsMax: t.repsMax ?? null, seconds: t.seconds ?? null, km: t.km ?? null,
         supersetGroup: it.supersetGroup, note: it.note || '', startKg: null,
       };
     });
@@ -1327,7 +1308,7 @@ export function render(root, params, { isBack = false } = {}) {
       toast($t`Aufwärmsatz: ${fmtKg(kg)} ${wu()}`);
     }),
     on(root, 'click', '[data-ex-menu]', (e, b) => { const it = itemById(b.closest('[data-item]').dataset.item); if (it) itemMenu(it); }),
-    on(root, 'click', '[data-ex-note]', (e, b) => { const it = itemById(b.closest('[data-item]').dataset.item); if (it && db.exercise(it.exerciseId)) editExerciseNote(db.exercise(it.exerciseId)); }),
+    on(root, 'click', '[data-ex-note]', (e, b) => { const it = itemById(b.closest('[data-item]').dataset.item); if (it && db.exercise(it.exerciseId)) editNote(db.exercise(it.exerciseId)); }),
     on(root, 'click', '[data-wu-toggle]', () => {
       const w = s.warmup;
       if (!w) return;
@@ -1368,6 +1349,7 @@ export function render(root, params, { isBack = false } = {}) {
   return () => {
     swiper.destroy(); // zuerst: Ein Satz, der gerade hinausfliegt, wird noch geloescht
     gone = true;
+    hideTip();
     if (hold) hold.close();
     if (scroller()) scrollMemory.set(s.id, scroller().scrollTop);
     offs.forEach((f) => f());

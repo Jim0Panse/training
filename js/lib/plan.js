@@ -25,7 +25,7 @@ import * as db from '../db.js';
 import { MUSCLE } from '../data/muscles.js';
 import { muscleSets, sessionMuscleSets, fatigueAfter, TIRED } from './muscle-load.js';
 import { newTally, tallyLoad, tallyWorkout, evaluateTally, volumeNote } from './balance.js';
-import { sport, sportInBalance, unitMuscleSets, slotMin, toMin, weekdayIdx, entryOn, sportEvents, eventsOn, eventSlot, eventEnd } from './sport.js';
+import { sports, sportId, sportOf, sportInBalance, unitMuscleSets, slotMin, toMin, weekdayIdx, entryOn, sportEvents, eventsOn, eventSlot, eventEnd } from './sport.js';
 import { templateMinutes } from './estimate.js';
 import { listText } from './i18n.js';
 import { startOfWeek, addDays, dateKey } from './format.js';
@@ -72,10 +72,11 @@ export function slotName(ts) {
   return same ? `${base} ${words.map((w) => w[w.length - 1]).join('/')}` : ts.map((t) => t.name).join(' / ');
 }
 
-/** Feste Trainingszeiten des Hauptsports an einem Wochentag */
-export function sportUnitsOn(day) {
-  const sp = sport();
-  return ((sp && sp.schedule) || []).filter((s) => s.day === day).sort((a, b) => toMin(a.start) - toMin(b.start));
+/** Feste Trainingszeiten einer oder aller Sportarten, jede mit ihrer sportId */
+const sportUnits = (sp = null) => (sp ? [sp] : sports()).flatMap((x) => (x.schedule || []).map((s) => ({ ...s, sportId: sportId(x) })));
+/** ... an einem Wochentag */
+export function sportUnitsOn(day, sp = null) {
+  return sportUnits(sp).filter((s) => s.day === day).sort((a, b) => toMin(a.start) - toMin(b.start));
 }
 
 /** Hat man einen eigenen Plan fuer Turnierwochen festgelegt? (er darf auch leer sein) */
@@ -185,9 +186,11 @@ export function weekPlan(week = new Date(), now = new Date()) {
   w.eventWeek = isEventWeek(start);
   w.days = ALL_DAYS.map((day) => {
     const date = addDays(start, day), key = dateKey(date);
-    const e = entryOn(key), evs = eventsOn(key);
-    const units = evs.length ? evs.map((x) => eventSlot(x, key)) : sportUnitsOn(day);
-    return { date, slots: w.slots.filter((s) => s.day === day), units: units.map((s) => ({ s, done: !!e && e.status === 'done', skipped: !!e && e.status === 'skipped' })) };
+    const units = sports().flatMap((sp) => {
+      const e = entryOn(key, sp), evs = eventsOn(key, sp);
+      return (evs.length ? evs.map((x) => eventSlot(x, key)) : sportUnitsOn(day, sp)).map((s) => ({ s, done: !!e && e.status === 'done', skipped: !!e && e.status === 'skipped' }));
+    }).sort((a, b) => toMin(a.s.start) - toMin(b.s.start));
+    return { date, slots: w.slots.filter((s) => s.day === day), units };
   });
   return w;
 }
@@ -225,7 +228,7 @@ const planEntries = (t) => (t.items || []).map((it) => [db.exercise(it.exerciseI
 
 /** Baustein fuer die Wochenprobe: alles, was sich beim Verschieben auf einen anderen Tag nicht aendert */
 const gymBase = (t) => ({ kind: 'gym', name: t.name, at: usualStart(t), min: Math.max(20, templateMinutes(t)), load: muscleSets(planEntries(t), { plyo: true }) });
-const sportBase = (s, sp) => ({ kind: s.event ? 'event' : 'sport', event: s.event || null, name: (s.name || '').trim() || sp.name, at: toMin(s.start), min: slotMin(s), load: unitMuscleSets(s, slotMin(s), sp) });
+const sportBase = (s) => ({ kind: s.event ? 'event' : 'sport', event: s.event || null, name: (s.name || '').trim() || sportOf(s).name, at: toMin(s.start), min: slotMin(s), load: unitMuscleSets(s, slotMin(s)) });
 
 /**
  * Termine mit Beginn und Ende; ueberschneiden sich zwei, beginnt der zweite nach dem ersten.
@@ -358,7 +361,6 @@ function planCycle() {
  * Ein Muskel mit tight: true steht im Plan auf „ueberlastet“, weil er ermuedet wieder drankommt.
  */
 export function analyzePlan() {
-  const sp = sport();
   const tally = newTally();
   const tplFreq = new Map();
   const list = [];
@@ -371,12 +373,12 @@ export function analyzePlan() {
     list.push({ ...base.get(t.id), slot, day: slot.day, week });
   }
   const workouts = slots.length;
-  const units = (sp && sp.schedule) || [];
-  const counts = sportInBalance(sp);
+  const units = sportUnits();
+  const counted = units.filter((s) => sportInBalance(sportOf(s)));
   for (const s of units) {
-    const b = sportBase(s, sp);
+    const b = sportBase(s);
     for (let week = 0; week < weeks; week++) {
-      if (counts) tallyLoad(tally, b.load);
+      if (counted.includes(s)) tallyLoad(tally, b.load);
       list.push({ ...b, day: s.day, week });
     }
   }
@@ -388,8 +390,7 @@ export function analyzePlan() {
   const vol = workouts ? volumeNote(muscles) : null;
   const res = {
     plan: true, workouts, weeks, enough: workouts > 0,
-    sportCounts: counts && units.length > 0,
-    units: counts ? units.length : 0,
+    units: counted,
     muscles, pairs, notes: vol ? [vol] : [], tplFreq,
     suggestions: workouts ? suggestions : [],
     conflicts: workouts ? conflicts : [],
@@ -411,7 +412,6 @@ function oncePerDay(conflicts) {
  * -> { events: noch kommende Termine [einheit], tired: [konflikt] davor, conflicts: [konflikt] alle }
  */
 export function analyzeWeek(wp, now = new Date()) {
-  const sp = sport();
   const today = wp.current ? weekdayIdx(now) : 0;
   const events = wp.days.slice(today).flatMap((d) => d.units.map((u) => u.s)).filter((s) => s.event && s.first);
   if (!events.length) return { events, tired: [], conflicts: [] };
@@ -419,7 +419,7 @@ export function analyzeWeek(wp, now = new Date()) {
   const add = (slots, units, week) => {
     slots.filter((s) => s.done || week === 0 || s.day >= today) // Verpasstes macht nicht muede
       .forEach((s) => list.push({ ...gymBase(s.t), day: s.done ? s.on : s.day, week }));
-    units.forEach((s) => list.push({ ...sportBase(s, sp), first: s.first, day: s.day, week }));
+    units.forEach((s) => list.push({ ...sportBase(s), first: s.first, day: s.day, week }));
   };
   add(wp.slots, wp.days.flatMap((d) => d.units.filter((u) => !u.skipped).map((u) => u.s)), 1);
   const prev = addDays(wp.start, -7);

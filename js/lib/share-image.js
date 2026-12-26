@@ -21,7 +21,7 @@ import { figureArt } from '../components/body-map.js';
 import { MUSCLE_GROUPS } from '../data/muscles.js';
 import { sessionVolume, sessionWorkSets, sessionDuration, sessionRecords, doneWorkSets, setLoad } from './stats.js';
 import { sessionMuscleSets } from './muscle-load.js';
-import { fmtVolume, fmtInt, fmtNum, fmtDayMonth, fmtWeekday, dateKey, sameDay } from './format.js';
+import { fmtVolume, fmtInt, fmtPct, fmtNum, fmtDayMonth, fmtWeekday, dateKey, sameDay } from './format.js';
 import { weighIn, thingFor } from './compare.js';
 import { accent, toRGB, toHex, mix } from './skin.js';
 import { PILE_ART, pileFor, variantOf } from '../components/pile.js';
@@ -297,17 +297,40 @@ function muskeln(d) {
   );
 }
 
+// ---------- Jahresrueckblick (lib/year-review.js) ----------
+const yearFacts = (r) => [[fmtInt(r.workouts), r.workouts === 1 ? $t('Workout##Anzahl') : $t('Workouts##Anzahl')], [fmtInt(r.hours), Math.round(r.hours) === 1 ? $t('Stunde') : $t('Stunden')]];
+export const yearText = (r) => `${$t`Mein Jahr ${r.year}`}: ${yearFacts(r).map((f) => f.join(' ')).join(', ')}${r.gain ? `, ${r.gain.ex.name} ${fmtPct(r.gain.pct)}` : ''}`;
+function yearSVG(r) {
+  const ink = '#15110E', muted = '#685F57', c = accent();
+  const glow = (id, t, o) => { const h = toHex(mix(toRGB(c), [255, 255, 255], t)); return `<radialGradient id="${id}"><stop offset="0" stop-color="${h}" stop-opacity="${o}"/><stop offset=".45" stop-color="${h}" stop-opacity="${o * 0.42}"/><stop offset="1" stop-color="${h}" stop-opacity="0"/></radialGradient>`; };
+  const left = { fill: ink, anchor: 'start' }, title = $t`Mein Jahr ${r.year}`;
+  const big = yearFacts(r).map(([n, l], i) => { const y = 640 + i * 340; return `${text(70, y, n, fit(n, 560, 280, 120, 800), { ...left, weight: 800 })}${text(80, y + 82, l, 62, { ...left, fill: muted, weight: 600 })}`; }).join('');
+  const g = r.gain, name = g && clip(g.ex.name, 900, 64);
+  return svg(
+    `${glow('g1', 0, 0.8)}${glow('g2', 0.12, 0.6)}${glow('g3', 0.38, 0.75)}`,
+    `<rect width="${W}" height="${H}" fill="#EFE6DA"/><ellipse cx="0" cy="0" rx="900" ry="900" fill="url(#g1)"/><ellipse cx="1080" cy="800" rx="620" ry="640" fill="url(#g2)"/><ellipse cx="160" cy="1920" rx="900" ry="760" fill="url(#g3)"/>
+    ${brand(180, 'url(#icon-bg)', { x: 80, fill: ink, size: 76, fs: 46 })}
+    ${text(76, 372, title, fit(title, 920, 92, 50), left)}
+    ${big}
+    ${g ? `${text(80, 1260, $t('Größte Steigerung'), 50, { ...left, fill: muted, weight: 600 })}${text(76, 1430, fmtPct(g.pct), 170, { ...left, weight: 800 })}${text(80, 1520, name, 64, left)}` : ''}
+    <g transform="translate(815 560) scale(4.4)">${slothArt('lift', { band: c })}</g>`,
+  );
+}
+
 const DRAW = { stapel, hantel, muskeln };
 export const shareSVG = (d, design) => DRAW[design](d);
 
 // ---------- PNG ----------
 /** Zeichnet das Design und liefert ein PNG (Blob) */
-export async function renderShareImage(d, design) {
+export const renderShareImage = (d, design) => toPNG(shareSVG(d, design));
+export const renderYearImage = (r) => toPNG(yearSVG(r));
+
+async function toPNG(svgText) {
   const img = new Image(W, H);
   await new Promise((resolve, reject) => {
     img.onload = resolve;
     img.onerror = () => reject(new Error($t('Das Bild ließ sich nicht zeichnen.')));
-    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(shareSVG(d, design))}`;
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgText)}`;
   });
   const canvas = document.createElement('canvas');
   canvas.width = W;

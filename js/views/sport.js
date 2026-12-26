@@ -1,4 +1,4 @@
-// Hauptsport: Sportart (Vorlage oder eigene, ueber „Anpassen“), feste Trainingszeiten, beanspruchte
+// Hauptsport oder eine weitere Sportart (#/sport/:id): Sportart (Vorlage oder eigene, ueber „Anpassen“), feste Trainingszeiten, beanspruchte
 // Muskeln, Belastung, ob er in der Muskelübersicht mitzaehlt, und die eingetragenen Trainings.
 // Jede Aenderung gilt sofort (wie in den Einstellungen). Daten und Rechnungen: lib/sport.js.
 
@@ -11,7 +11,7 @@ import { openMusclePicker } from '../components/muscle-picker.js';
 import { MUSCLES, MUSCLE } from '../data/muscles.js';
 import { SPORT_PRESETS } from '../data/sports.js';
 import {
-  sport, sportLog, saveSport, addSlots, removeSlot, logSport, removeSportEntry, restoreSportEntry, doneEntries, quoteBetween,
+  sport, sports, sportId, sportById, sportOf, slotById, entryOn, makeMain, removeSport, sportLog, saveSport, addSlots, removeSlot, logSport, removeSportEntry, restoreSportEntry, doneEntries, quoteBetween,
   sportLoad, defaultMin, slotMin, toMin, fromMin, entryStart, entryEnd, WEEKDAYS, WEEKDAYS_SHORT, INTENSITY, DEFAULT_MIN,
   customSports, presetOf, sportIcon, sportKey, chooseSport, addCustomSport, removeCustomSport, SPORT_ICONS,
   updateSlot, slotOf, slotTitle, slotIntensity, slotMuscles, ownMuscles, intensityLabel, weekdayIdx, eventWords,
@@ -24,18 +24,19 @@ import { undoBar } from '../components/undo.js';
 import { sportTimers } from './timer.js';
 import { sportMove } from '../data/sport-moves.js';
 import { icon } from '../lib/icons.js';
+import { navigate, goBack } from '../router.js';
 
 const LOG_ROWS = 8;
 let lastSlot = { start: '19:00', end: '21:00' }; // Vorschlag fuer die naechste Trainingszeit
 
 /** Kennzahlen oben: diesen Monat, Quote der letzten 4 Wochen, zuletzt */
-function statsHTML() {
+function statsHTML(sp) {
   const now = new Date();
-  const month = doneEntries(startOfMonth(now).getTime(), Infinity).length;
+  const month = doneEntries(startOfMonth(now).getTime(), Infinity, sp).length;
   const from = addDays(startOfDay(now), -27);
-  const q = quoteBetween(from, addDays(startOfDay(now), 1), now);
+  const q = quoteBetween(from, addDays(startOfDay(now), 1), now, sp);
   const quote = q.planned ? `${Math.round((q.attended / q.planned) * 100)}<small>%</small>` : '–';
-  const last = doneEntries().slice(-1)[0];
+  const last = doneEntries(-Infinity, Infinity, sp).slice(-1)[0];
   return `<div class="stat-row">
     <div class="card stat-mini"><div class="v">${month}</div><div class="l">${$t('diesen Monat')}</div></div>
     <div class="card stat-mini"><div class="v">${quote}</div><div class="l">${$t('Quote 4 Wochen')}</div></div>
@@ -68,7 +69,7 @@ function slotsHTML(sp) {
 }
 
 function logHTML(sp) {
-  const list = sportLog().slice(-LOG_ROWS).reverse();
+  const list = sportLog().filter((e) => sportOf(e) === sp).slice(-LOG_ROWS).reverse();
   const rows = list.map((e) => {
     const d = fromKey(e.date);
     const done = e.status === 'done';
@@ -103,18 +104,19 @@ function kindHTML(sp) {
     <span class="sport-edit">${$t('Anpassen')}</span>${icon('chevronRight', 'chev')}`;
 }
 
-/** Liste zum Waehlen: Vorlagen, eigene Sportarten, „Eigene Sportart hinzufügen“ */
+/** Liste zum Waehlen: Vorlagen, eigene Sportarten, „Eigene Sportart hinzufügen“. Was schon eine andere Sportart ist, fehlt */
 function chooserHTML(cur) {
+  const taken = sports().map(sportKey).filter((k) => k && k !== cur);
   const row = (key, ic, name, del = '') => `<div class="row sk-row ${key === cur ? 'on' : ''}">
       <button class="sk-main" type="button" data-choose="${esc(key)}" aria-pressed="${key === cur}">
         <span class="icon-disc sport sm">${icon(ic)}</span><span class="grow row-title">${esc(name)}</span>${key === cur ? icon('check', 'sk-check') : ''}
       </button>${del}</div>`;
-  const own = customSports();
+  const own = customSports().filter((c) => !taken.includes(`c:${c.id}`));
   return `<div class="list"><button class="row add-row" type="button" data-own-new>${icon('plus')}<span class="grow">${$t('Eigene Sportart hinzufügen')}</span></button></div>
     ${own.length ? `<p class="sk-label">${$t('Eigene')}</p><div class="list">${own.map((c) => row(`c:${c.id}`, c.icon || 'sp_eigene', c.name,
       `c:${c.id}` === cur ? '' : `<button class="icon-btn plain sm" type="button" data-own-del="${esc(c.id)}" aria-label="${$t`${esc(c.name)} löschen##Name`}">${icon('trash')}</button>`)).join('')}</div>` : ''}
     <p class="sk-label">${$t('Vorlagen')}</p>
-    <div class="list">${SPORT_PRESETS.map((p) => row(`p:${p.id}`, p.icon, p.name)).join('')}</div>`;
+    <div class="list">${SPORT_PRESETS.filter((p) => !taken.includes(`p:${p.id}`)).map((p) => row(`p:${p.id}`, p.icon, p.name)).join('')}</div>`;
 }
 
 /** Formular „Eigene Sportart“: Name und Bild */
@@ -130,12 +132,14 @@ function ownFormHTML(sel) {
   </div>`;
 }
 
-/** Blatt „Sportart“: waehlen oder eigene anlegen */
-function openChooser({ form = false } = {}) {
-  const s = openSheet({ title: $t('Sportart'), cls: 'sk-sheet', body: chooserHTML(sportKey()) });
+/** Blatt „Sportart“: waehlen oder eigene anlegen. id: Sportart, die wechselt, 'new': eine weitere */
+function openChooser({ form = false, id = sportId(sport()) } = {}) {
+  const now = () => (id === 'new' ? null : sportById(id));
+  const keyNow = () => (now() ? sportKey(now()) : '');
+  const s = openSheet({ title: $t('Sportart'), cls: 'sk-sheet', body: chooserHTML(keyNow()) });
   const head = s.el.querySelector('.sheet-head h2');
   let sel = 'sp_eigene';
-  const showList = () => { head.textContent = $t('Sportart'); s.body.innerHTML = chooserHTML(sportKey()); };
+  const showList = () => { head.textContent = $t('Sportart'); s.body.innerHTML = chooserHTML(keyNow()); };
   const showForm = () => {
     head.textContent = $t('Eigene Sportart');
     sel = 'sp_eigene';
@@ -152,16 +156,18 @@ function openChooser({ form = false } = {}) {
     const t = (sel2) => e.target.closest(sel2);
     if (t('[data-choose]')) {
       const key = t('[data-choose]').dataset.choose;
-      if (key !== sportKey()) {
+      if (key !== keyNow()) {
         // Geaenderte Muskeln einer Vorlage gehen beim Wechsel verloren (eigene Sportarten merken sie sich)
-        const cur = sport();
-        const p = presetOf(cur);
+        const cur = now();
+        const p = cur && presetOf(cur);
         if (p && (!sameSet(cur.primary, p.primary) || !sameSet(cur.secondary, p.secondary) || cur.intensity !== p.intensity)) {
           const ok = await confirmSheet({ title: $t('Sportart wechseln?'), message: $t`Deine angepassten Muskeln für ${p.name} werden durch die der neuen Sportart ersetzt. Trainingszeiten und Einträge bleiben.`, confirm: $t('Wechseln') });
           if (!ok) return;
         }
-        await chooseSport(key);
-        toast($t`${sport().name} gewählt`);
+        const got = await chooseSport(key, id);
+        s.close();
+        if (id === 'new') { toast($t`${sportById(got).name} hinzugefügt`); navigate(`#/sport/${got}`); } else toast($t`${sportById(got).name} gewählt`);
+        return;
       }
       s.close();
     } else if (t('[data-own-del]')) {
@@ -183,8 +189,9 @@ function openChooser({ form = false } = {}) {
     } else if (t('[data-own-save]')) {
       const name = s.body.querySelector('#own-name').value.trim().replace(/\s+/g, ' ');
       if (!name) return;
-      await addCustomSport({ name, icon: sel });
+      const got = await addCustomSport({ name, icon: sel }, id);
       s.close();
+      if (id === 'new') navigate(`#/sport/${got}`);
       toast($t`„${name}“ angelegt – wähle jetzt die Muskeln`);
     }
   });
@@ -214,35 +221,46 @@ function setupHTML() {
     <div class="sk-inline">${chooserHTML('')}</div>`;
 }
 
-export function render(root) {
+/** Die uebrigen Sportarten und „Sportart hinzufügen“ */
+function othersHTML(sp) {
+  return `<div class="list">${sports().filter((x) => x !== sp).map((x) => `<a class="row" href="#/sport/${esc(sportId(x))}"><span class="icon-disc sport sm">${icon(sportIcon(x))}</span>
+      <span class="grow"><span class="row-title">${esc(x.name)}</span></span>${icon('chevronRight', 'chev')}</a>`).join('')}
+    <button class="row add-row" type="button" data-sport-more>${icon('plus')}<span class="grow">${$t('Sportart hinzufügen')}</span></button></div>`;
+}
+
+/** Ohne id der Hauptsport, sonst eine weitere Sportart (#/sport/:id) */
+export function render(root, { id: own } = {}) {
   root.classList.add('has-topbar');
+  const cur = () => (own ? sportById(own) : sport());
+  const isMain = () => cur() === sport();
+  const save = (patch) => saveSport(patch, sportId(cur()));
   let lastTap = '';
 
-  const state = (m) => { const sp = sport(); return !sp ? '' : (sp.primary || []).includes(m) ? 'pri' : (sp.secondary || []).includes(m) ? 'sec' : ''; };
+  const state = (m) => { const sp = cur(); return !sp ? '' : (sp.primary || []).includes(m) ? 'pri' : (sp.secondary || []).includes(m) ? 'sec' : ''; };
   const classes = () => Object.fromEntries(MUSCLES.map((m) => [m.id, state(m.id)]));
   // Wie im Uebungs-Editor: 1× Haupt, 2× Neben, 3× entfernen. Speichert sofort.
   const cycle = (m) => {
-    const sp = sport();
+    const sp = cur();
     const s = state(m);
     let primary = (sp.primary || []).filter((x) => x !== m);
     let secondary = (sp.secondary || []).filter((x) => x !== m);
     if (s === '') primary = [...primary, m];
     else if (s === 'pri') secondary = [...secondary, m];
-    saveSport({ primary, secondary });
+    save({ primary, secondary });
     const now = s === '' ? 'pri' : s === 'pri' ? 'sec' : '';
     lastTap = `${MUSCLE[m].name}: ${now === 'pri' ? $t('Hauptmuskel') : now === 'sec' ? $t('Nebenmuskel') : $t('entfernt')}`;
     return lastTap;
   };
 
   const draw = () => {
-    const sp = sport();
+    const sp = cur();
     if (!sp) {
-      root.innerHTML = `${topbar({ title: $t('Hauptsport'), back: '#/start' })}${setupHTML()}`;
+      root.innerHTML = `${topbar({ title: own ? $t('Sportart') : $t('Hauptsport'), back: '#/start' })}${own ? `<div class="empty"><strong>${$t('Diese Sportart gibt es nicht mehr')}</strong></div>` : setupHTML()}`;
       return;
     }
     root.innerHTML = `
-      ${topbar({ title: $t('Hauptsport'), back: '#/start' })}
-      <div id="sp-stats">${statsHTML()}</div>
+      ${topbar({ title: isMain() ? $t('Hauptsport') : esc(sp.name), back: '#/start' })}
+      <div id="sp-stats">${statsHTML(sp)}</div>
 
       <h2 class="section-title">${$t('Sportart')}</h2>
       <button class="card card-tap sport-kind" type="button" id="sp-kind" data-sport-change>${kindHTML(sp)}</button>
@@ -251,8 +269,8 @@ export function render(root) {
       <h2 class="section-title">${$t('Trainingszeiten')}<a class="link" href="#/wochenplan">${$t('Wochenplan')}</a></h2>
       <div id="sp-slots">${slotsHTML(sp)}</div>
 
-      <h2 class="section-title">${esc(eventWords().title)}</h2>
-      <div id="sp-events">${eventsListHTML()}</div>
+      <h2 class="section-title">${esc(eventWords(sp).title)}</h2>
+      <div id="sp-events">${eventsListHTML(new Date(), sp)}</div>
 
       <h2 class="section-title">${$t('Beanspruchte Muskeln')}</h2>
       <section class="card muscle-pick">
@@ -279,21 +297,26 @@ export function render(root) {
       <h2 class="section-title">${$t('Eingetragen')}</h2>
       <div id="sp-log">${logHTML(sp)}</div>
 
-      <button class="btn btn-text danger mt-16" type="button" data-sport-remove>${$t`${icon('trash')}Hauptsport entfernen`}</button>`;
+      <h2 class="section-title">${$t('Weitere Sportarten')}</h2>
+      <div id="sp-more">${othersHTML(sp)}</div>
+
+      ${isMain() ? '' : `<button class="btn btn-secondary mt-16" type="button" data-sport-main>${$t('Zum Hauptsport machen')}</button>`}
+      <button class="btn btn-text danger mt-16" type="button" data-sport-remove>${icon('trash')}${isMain() ? $t('Hauptsport entfernen') : $t('Sportart entfernen')}</button>`;
   };
 
   // Nach dem Speichern: nur neu zeichnen, was sich geaendert haben kann. Die Figur wird
   // umgefaerbt statt neu gebaut (sonst bricht das Antippen ab).
   const refresh = () => {
-    const sp = sport();
+    const sp = cur();
     if (!sp || !root.querySelector('#sp-kind')) { draw(); return; }
     root.querySelector('#sp-kind').innerHTML = kindHTML(sp);
     root.querySelector('#sp-timer').innerHTML = moveHTML(sp) + timerHTML();
-    root.querySelector('#sp-stats').innerHTML = statsHTML();
+    root.querySelector('#sp-stats').innerHTML = statsHTML(sp);
     root.querySelector('#sp-slots').innerHTML = slotsHTML(sp);
-    root.querySelector('#sp-events').innerHTML = eventsListHTML();
-    root.querySelector('#sp-events').previousElementSibling.textContent = eventWords().title;
+    root.querySelector('#sp-events').innerHTML = eventsListHTML(new Date(), sp);
+    root.querySelector('#sp-events').previousElementSibling.textContent = eventWords(sp).title;
     root.querySelector('#sp-log').innerHTML = logHTML(sp);
+    root.querySelector('#sp-more').innerHTML = othersHTML(sp);
     root.querySelector('#sp-load').textContent = loadText(sp);
     root.querySelector('#sp-week').checked = !!sp.countWeek;
     applyClasses(root.querySelector('.edit-fig'), classes());
@@ -310,15 +333,17 @@ export function render(root) {
 
   const offs = [
     // Sportart
-    on(root, 'click', '[data-sport-change]', () => openChooser()),
+    on(root, 'click', '[data-sport-change]', () => openChooser({ id: sportId(cur()) })),
     on(root, 'click', '.sk-inline [data-choose]', (e, b) => chooseSport(b.dataset.choose)),
     on(root, 'click', '.sk-inline [data-own-new]', () => openChooser({ form: true })),
     on(root, 'click', '.sk-inline [data-own-del]', async (e, b) => {
       const c = customSports().find((x) => x.id === b.dataset.ownDel);
       if (c && await confirmSheet({ title: $t`„${c.name}“ löschen?`, confirm: $t('Löschen'), danger: true })) undoBar($t`„${c.name}“ gelöscht`, await removeCustomSport(c.id));
     }),
+    on(root, 'click', '[data-sport-more]', () => openChooser({ id: 'new' })),
+    on(root, 'click', '[data-sport-main]', async () => { const { name } = cur(); await makeMain(sportId(cur())); draw(); toast($t`${name} ist jetzt dein Hauptsport`); }),
     // Trainingszeiten
-    on(root, 'click', '[data-slot-add]', () => openSlotSheet()),
+    on(root, 'click', '[data-slot-add]', () => openSlotSheet({ sportId: sportId(cur()) })),
     on(root, 'click', '[data-slot]', (e, b) => openUnitSheet(b.dataset.slot)),
     // Spiele und Turniere (Liste aus plan-parts.js); neue Termine meist am kommenden Samstag
     on(root, 'click', '[data-event]', (e, b) => openEventSheet({ id: b.dataset.event })),
@@ -326,7 +351,7 @@ export function render(root) {
       const today = startOfDay(new Date());
       let sat = addDays(startOfWeek(today), 5);
       if (sat < today) sat = addDays(sat, 7);
-      openEventSheet({ date: dateKey(sat) });
+      openEventSheet({ sportId: sportId(cur()), date: dateKey(sat) });
     }),
     // Muskeln: Muskel antippen schaltet um, der Hintergrund der Figur oeffnet das Vollbild
     on(root, 'click', '[data-bigpick]', () => bigPick()),
@@ -338,10 +363,10 @@ export function render(root) {
       bigPick(figs.indexOf(e.target.closest('figure')) === 1 ? 'back' : 'front');
     }),
     // Belastung
-    on(root, 'click', '[data-intensity]', (e, b) => saveSport({ intensity: b.dataset.intensity })),
-    on(root, 'change', '#sp-week', (e, inp) => saveSport({ countWeek: inp.checked })),
+    on(root, 'click', '[data-intensity]', (e, b) => save({ intensity: b.dataset.intensity })),
+    on(root, 'change', '#sp-week', (e, inp) => save({ countWeek: inp.checked })),
     // Eintraege
-    on(root, 'click', '[data-log-add]', () => openLogSheet()),
+    on(root, 'click', '[data-log-add]', () => openLogSheet(cur())),
     on(root, 'click', '[data-log]', async (e, b) => {
       const entry = sportLog().find((x) => x.id === b.dataset.log);
       if (!entry) return;
@@ -358,15 +383,17 @@ export function render(root) {
     }),
     // Entfernen
     on(root, 'click', '[data-sport-remove]', async () => {
+      const sp = cur();
       const ok = await confirmSheet({
-        title: $t('Hauptsport entfernen?'),
-        message: $t('Die Startseite zeigt dann keine Sport-Karte mehr, und Trainings zählen nicht mehr für die Erholung. Eingetragene Trainings bleiben gespeichert.'),
+        title: $t`${sp.name} entfernen?`,
+        message: $t('Die Startseite fragt dann nicht mehr danach, und Trainings zählen nicht mehr für die Erholung. Eingetragene Trainings bleiben gespeichert.'),
         confirm: $t('Entfernen'), danger: true,
       });
       if (!ok) return;
-      const old = sport();
-      await saveSport(null);
-      undoBar($t`${old.name || $t('Hauptsport')} entfernt`, () => db.saveSettings({ sport: old }));
+      if (own) goBack('#/sport');
+      const putBack = await removeSport(sportId(sp));
+      if (!own) draw();
+      undoBar($t`${sp.name || $t('Hauptsport')} entfernt`, putBack);
     }),
     db.subscribe(refresh),
   ];
@@ -378,7 +405,7 @@ export function render(root) {
  * zuerst gewaehlte Tag gibt die Uhrzeit vor; bei den weiteren steht sie nur grau als Vorschlag im Feld
  * und gilt, bis man dort eine eigene eintraegt. day: schon gewaehlter Tag (vom Wochenplan aus).
  */
-export function openSlotSheet({ day = null } = {}) {
+export function openSlotSheet({ day = null, sportId: of = sportId(sport()) } = {}) {
   const order = [];  // gewaehlte Tage in der Reihenfolge des Antippens; order[0] gibt die Zeit vor
   const vals = {};   // Tag -> { start, end } ('' = Vorschlag des ersten Tags)
   const TIME = /^\d\d:\d\d$/;
@@ -446,7 +473,7 @@ export function openSlotSheet({ day = null } = {}) {
       const l = lead();
       lastSlot = { ...l };
       const list = order.map((d) => ({ day: d, start: vals[d].start || l.start, end: vals[d].end || l.end }));
-      await addSlots(list);
+      await addSlots(list, of);
       s.close();
       toast(list.length > 1 ? $t('Trainingszeiten hinzugefügt') : $t('Trainingszeit hinzugefügt'));
     }
@@ -490,9 +517,9 @@ export function openSlotSheet({ day = null } = {}) {
  * eigene Wahl die des Sports. Gespeichert wird erst mit „Speichern“.
  */
 export function openUnitSheet(id) {
-  const sp = sport();
-  const slot = sp && (sp.schedule || []).find((x) => x.id === id);
-  if (!slot) return;
+  const found = slotById(id);
+  if (!found) return;
+  const { sp, slot } = found;
   let intensity = slot.intensity || null;          // null = wie der Sport
   let mus = ownMuscles(slot) ? { primary: [...slot.primary], secondary: [...slot.secondary] } : null; // null = wie der Sport
   const TIME = /^\d\d:\d\d$/;
@@ -583,8 +610,7 @@ export function openUnitSheet(id) {
 }
 
 /** Blatt „Training nachtragen“: Datum, von, bis. Hat der Wochentag eine Einheit, gibt sie die Zeit vor. */
-function openLogSheet() {
-  const sp = sport();
+function openLogSheet(sp) {
   const today = dateKey(new Date());
   const unitOn = (key) => (sp.schedule || []).find((x) => x.day === weekdayIdx(fromKey(key))) || null;
   const slot = unitOn(today) || (sp.schedule || [])[0];
@@ -611,7 +637,7 @@ function openLogSheet() {
     const ok = /^\d{4}-\d\d-\d\d$/.test(date.value);
     const u = ok ? unitOn(date.value) : null;
     if (u && !touched) { from.value = u.start; to.value = u.end; }
-    const there = ok && sportLog().find((e) => e.date === date.value);
+    const there = ok && entryOn(date.value, sp);
     info.textContent = [u && (u.name || '').trim() ? $t`Einheit: ${u.name.trim()}` : '', there ? $t('An diesem Tag gibt es schon einen Eintrag – er wird ersetzt.') : ''].filter(Boolean).join('\u2003');
   };
   date.addEventListener('input', update);
@@ -622,7 +648,7 @@ function openLogSheet() {
       info.textContent = $t('Bitte Datum (nicht in der Zukunft) und Uhrzeiten angeben.');
       return;
     }
-    await logSport({ date: date.value, start: from.value, min: slotMin({ start: from.value, end: to.value }) });
+    await logSport({ date: date.value, start: from.value, min: slotMin({ start: from.value, end: to.value }), sportId: sportId(sp) });
     s.close();
     toast($t('Training eingetragen'));
   });

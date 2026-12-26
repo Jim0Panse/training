@@ -25,7 +25,7 @@ export function checkPlans(only = /./) {
         if (!only.test(plan)) continue;
         const list = starterPlan({ ...answers, split: split.id, minutes });
         db.state.templates = list;
-        db.state.settings = { ...settings, sport: null, sportEvents: [], plan: {} };
+        db.state.settings = { ...settings, sport: null, sportMore: [], sportEvents: [], plan: {} };
         const res = analyzePlan();
         const by = (s) => res.muscles.filter((m) => planStatus(m) === s).map((m) => m.id);
         const min = list.map((t) => Math.round(templateMinutes(t)));

@@ -1,4 +1,4 @@
-// Uebungsauswahl als Bottom-Sheet: Suche + Muskelfilter, Mehrfach- oder Einzelauswahl.
+// Uebungsauswahl als Bottom-Sheet: Suche, Favoriten und Muskelfilter (mehrere zugleich), Mehrfach- oder Einzelauswahl.
 // pickExercises({ title, multi, confirmLabel }) -> Promise<{ ids: string[], create: string|null }>
 
 import { $t } from '../lib/i18n.js';
@@ -10,7 +10,7 @@ import { icon } from '../lib/icons.js';
 
 export function pickExercises({ title = $t('Übung hinzufügen'), multi = true, confirmLabel = $t('Hinzufügen') } = {}) {
   return new Promise((resolve) => {
-    const ui = { q: '', group: null };
+    const ui = { q: '', groups: [], fav: false };
     const picked = [];
     let result = { ids: [], create: null };
 
@@ -26,7 +26,8 @@ export function pickExercises({ title = $t('Übung hinzufügen'), multi = true, 
         </button>`;
       }).join('')}</div><div class="list mt-12">${create}</div>`;
     };
-    const chips = () => `<button class="chip ${!ui.group ? 'on' : ''}" data-group="">${$t('Alle##Muskeln')}</button>${MUSCLE_GROUPS.map((g) => `<button class="chip ${ui.group === g.id ? 'on' : ''}" data-group="${g.id}">${esc(g.name)}</button>`).join('')}`;
+    const hasFav = filterExercises({ fav: true }).length > 0;
+    const chips = () => `<button class="chip ${!ui.groups.length && !ui.fav ? 'on' : ''}" data-group="">${$t('Alle##Muskeln')}</button>${hasFav ? `<button class="chip ${ui.fav ? 'on' : ''}" data-fav aria-pressed="${ui.fav}">${icon('star')}${$t('Favoriten')}</button>` : ''}${MUSCLE_GROUPS.map((g) => `<button class="chip ${ui.groups.includes(g.id) ? 'on' : ''}" data-group="${g.id}" aria-pressed="${ui.groups.includes(g.id)}">${esc(g.name)}</button>`).join('')}`;
     const footer = () => `${icon('plus')}${esc(confirmLabel)}${picked.length ? ` (${picked.length})` : ''}`;
 
     const s = openSheet({
@@ -53,8 +54,13 @@ export function pickExercises({ title = $t('Übung hinzufügen'), multi = true, 
     on(body, 'input', 'input', () => { ui.q = input.value; refresh(); });
     on(body, 'keydown', 'input', (e) => { if (e.key === 'Enter') input.blur(); });
     on(body, 'click', '[data-group]', (e, b) => {
-      const g = b.dataset.group || null;
-      ui.group = ui.group === g ? null : g;
+      const g = b.dataset.group;
+      if (!g) { ui.groups = []; ui.fav = false; } else ui.groups = ui.groups.includes(g) ? ui.groups.filter((x) => x !== g) : [...ui.groups, g];
+      body.querySelector('.picker-chips').innerHTML = chips();
+      refresh();
+    });
+    on(body, 'click', '[data-fav]', () => {
+      ui.fav = !ui.fav;
       body.querySelector('.picker-chips').innerHTML = chips();
       refresh();
     });

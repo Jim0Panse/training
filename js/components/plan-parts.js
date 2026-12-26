@@ -5,9 +5,9 @@
 import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { openSheet } from './sheet.js';
-import { openEventSheet } from './event-sheet.js';
+import { openEventSheet, pickSport } from './event-sheet.js';
 import { planDays, workoutsOn, sportUnitsOn, isAlt, setAlt, hasEventPlan, weekPlan, toggleDay, applyMove, slotName, nameList } from '../lib/plan.js';
-import { sport, sportIcon, eventsOn, eventTitle, eventKind, eventWords, sportEvents, eventEnd, WEEKDAYS, WEEKDAYS_SHORT } from '../lib/sport.js';
+import { sports, sportOf, sportLabel, sportIcon, eventsOn, eventTitle, eventKind, eventWords, sportEvents, eventEnd, WEEKDAYS, WEEKDAYS_SHORT } from '../lib/sport.js';
 import { templateKind, KIND_LABEL } from '../lib/workout.js';
 import { templateMinutes, fmtEstimate } from '../lib/estimate.js';
 import { pauseOn, weekGoal } from '../lib/streak.js';
@@ -44,9 +44,9 @@ export function slotHTML(s) {
 
 /** Training, Spiel oder Turnier */
 export function unitHTML({ s, done, skipped }) {
-  const name = (s.name || '').trim();
-  const what = !name ? '' : s.event ? (name === eventKind(s.event) ? '' : eventKind(s.event)) : sport().name;
-  return itemHTML(unitKind(s), name || sport().name, bits([fmtSpan(s.start, s.end), what, (s.place || '').trim(), skipped ? $t('nicht dabei') : '']), done);
+  const name = (s.name || '').trim(), sp = sportOf(s) || {};
+  const what = !name ? '' : s.event ? (name === eventKind(s.event) ? '' : eventKind(s.event)) : sp.name;
+  return itemHTML(unitKind(s), name || sp.name, bits([fmtSpan(s.start, s.end), what, (s.place || '').trim(), skipped ? $t('nicht dabei') : '']), done);
 }
 
 /** Zeile eines Tages; date: Tag im Monat (fehlt im Plan fuer Turnierwochen) */
@@ -121,7 +121,7 @@ export function openDaySheet(day, { mode = 'normal', date = null, onEvent = null
   const s = openSheet({ title: date ? `${WEEKDAYS[day]}, ${fmtDayMonth(date)}` : WEEKDAYS[day], cls: 'plan-sheet', onClose: () => off() });
   const draw = () => {
     if (s.closed) return;
-    const sp = sport();
+    const all = sports();
     const on = workoutsOn(day, mode), alt = isAlt(day, mode);
     const rows = db.state.templates.map((t) => {
       const isOn = on.includes(t);
@@ -133,11 +133,11 @@ export function openDaySheet(day, { mode = 'normal', date = null, onEvent = null
     }).join('');
     const seg = (v, label) => `<button type="button" data-alt="${v ? 1 : 0}" class="${alt === v ? 'on' : ''}" role="tab" aria-selected="${alt === v}">${label}</button>`;
     const evs = date ? eventsOn(dateKey(date)) : [];
-    const units = sp && date ? [
+    const units = all.length && date ? [
       ...evs.map((e) => `<button class="row" type="button" data-event="${esc(e.id)}">${boxHTML('event', false)}
           <span class="grow"><span class="row-title">${esc(eventTitle(e))}</span><span class="row-sub">${bits([fmtSpan(e.start, e.end), (e.place || '').trim()])}</span></span>${icon('chevronRight', 'chev')}</button>`),
       ...sportUnitsOn(day).map((u) => `<button class="row" type="button" data-unit="${esc(u.id)}">${boxHTML('sport', false)}
-          <span class="grow"><span class="row-title">${esc((u.name || '').trim() || sp.name)}</span><span class="row-sub">${bits([fmtSpan(u.start, u.end), evs.length ? $t`entfällt am ${fmtDM(date)}` : (u.place || '').trim()])}</span></span>${icon('chevronRight', 'chev')}</button>`),
+          <span class="grow"><span class="row-title">${esc((u.name || '').trim() || sportOf(u).name)}</span><span class="row-sub">${bits([fmtSpan(u.start, u.end), evs.some((e) => sportOf(e) === sportOf(u)) ? $t`entfällt am ${fmtDM(date)}` : (u.place || '').trim()])}</span></span>${icon('chevronRight', 'chev')}</button>`),
     ].join('') : '';
     const y = s.body.scrollTop;
     s.body.innerHTML = `
@@ -146,7 +146,7 @@ export function openDaySheet(day, { mode = 'normal', date = null, onEvent = null
       ${on.length > 1 ? `<div class="plan-alt">
         <div class="seg" role="tablist" aria-label="${$t('Mehrere Workouts an einem Tag')}">${seg(true, $t('Im Wechsel'))}${seg(false, on.length === 2 ? $t('Beide') : $t('Alle##Workouts'))}</div>
         <p class="field-hint mt-8">${alt ? esc(turnText(day, date)) : on.length === 2 ? $t('An diesem Tag stehen beide Workouts an.') : $t`An diesem Tag stehen alle ${on.length} Workouts an.`}</p></div>` : ''}
-      ${sp && date ? `<p class="sk-label">${esc(sp.name)}</p>
+      ${all.length && date ? `<p class="sk-label">${esc(sportLabel())}</p>
         <div class="list">${units}<button class="row add-row" type="button" data-unit-add>${icon('plus')}<span class="grow">${$t('Trainingszeit hinzufügen')}</span></button>
           <button class="row add-row" type="button" data-event-add>${icon('trophy')}<span class="grow">${esc(eventWords().add)}</span></button></div>` : ''}
       <button class="btn mt-16" type="button" data-ok>${$t('Fertig')}</button>`;
@@ -154,14 +154,14 @@ export function openDaySheet(day, { mode = 'normal', date = null, onEvent = null
   };
   const off = db.subscribe(draw);
   draw();
-  s.body.addEventListener('click', (e) => {
+  s.body.addEventListener('click', async (e) => {
     const t = (q) => e.target.closest(q);
     if (t('[data-pick]')) toggleDay(t('[data-pick]').dataset.pick, day, mode);
     else if (t('[data-alt]')) setAlt(day, t('[data-alt]').dataset.alt === '1', mode);
     else if (t('[data-event]')) openEventSheet({ id: t('[data-event]').dataset.event, onSaved: onEvent });
-    else if (t('[data-event-add]')) openEventSheet({ date: dateKey(date), onSaved: onEvent });
+    else if (t('[data-event-add]')) { const sportId = await pickSport(); if (sportId) openEventSheet({ sportId, date: dateKey(date), onSaved: onEvent }); }
     else if (t('[data-unit]')) openUnitSheet(t('[data-unit]').dataset.unit);
-    else if (t('[data-unit-add]')) openSlotSheet({ day });
+    else if (t('[data-unit-add]')) { const sportId = await pickSport(); if (sportId) openSlotSheet({ sportId, day }); }
     else if (t('[data-new]')) { s.close(); navigate('#/vorlage/neu'); }
     else if (t('[data-ok]')) s.close();
   });
@@ -172,9 +172,8 @@ export const dayChipsHTML = (days, attr) => `<div class="day-chips">${WEEKDAYS_S
 
 /** Was an den Tagen sonst schon steht: „Di Badminton, Do Upper B“ */
 export function busyText(exceptId = null) {
-  const sp = sport();
   const parts = WEEKDAYS_SHORT.map((l, i) => {
-    const names = [...workoutsOn(i).filter((t) => t.id !== exceptId).map((t) => t.name), ...(sportUnitsOn(i).length ? [sp.name] : [])];
+    const names = [...workoutsOn(i).filter((t) => t.id !== exceptId).map((t) => t.name), ...new Set(sportUnitsOn(i).map((u) => sportOf(u).name))];
     return names.length ? `${l}\u00a0${listText(names)}` : '';
   }).filter(Boolean);
   return parts.length ? $t`Schon im Plan: ${parts.join(', ')}. Teilen sich zwei Workouts einen Tag, wechseln sie sich Woche für Woche ab.` : '';
@@ -253,9 +252,9 @@ export async function takeMove(mv) {
 // ---------- Spiele und Turniere ----------
 /** Kommende Termine des Hauptsports mit „Turnier eintragen“ und dem Plan fuer Turnierwochen (Wochenplan und
  *  Hauptsport). Die Ansicht faengt data-event und data-event-add selbst. */
-export function eventsListHTML(now = new Date()) {
-  const W = eventWords();
-  const list = sportEvents().filter((e) => eventEnd(e) >= dateKey(now));
+export function eventsListHTML(now = new Date(), sp = null) {
+  const W = eventWords(sp);
+  const list = sportEvents(sp).filter((e) => eventEnd(e) >= dateKey(now));
   const rows = list.map((e) => `<button class="row" type="button" data-event="${esc(e.id)}">${boxHTML('event', false)}
       <span class="grow"><span class="row-title">${esc(eventTitle(e))}</span><span class="row-sub">${bits([
     e.days > 1 ? $t`${fmtDateShort(fromKey(e.date))} bis ${fmtDateShort(fromKey(eventEnd(e)))}` : fmtDateShort(fromKey(e.date)), fmtSpan(e.start, e.end), (e.place || '').trim()])}</span></span>${icon('chevronRight', 'chev')}</button>`).join('');

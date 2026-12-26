@@ -3,8 +3,8 @@
 // Die Woerter kommen vom Sport (eventWords): Fussball traegt zuerst ein Spiel ein, Laufen nur Wettkaempfe.
 
 import { $t } from '../lib/i18n.js';
-import { openSheet, confirmSheet } from './sheet.js';
-import { sport, sportEvents, saveEvent, removeEvent, eventTitle, eventKind, eventWords, weekdayIdx } from '../lib/sport.js';
+import { openSheet, confirmSheet, actionSheet } from './sheet.js';
+import { sport, sports, sportId, sportById, sportOf, sportIcon, sportEvents, saveEvent, removeEvent, eventTitle, eventKind, eventWords, weekdayIdx } from '../lib/sport.js';
 import { hasEventPlan, sportUnitsOn } from '../lib/plan.js';
 import { listText } from '../lib/i18n.js';
 import { dateKey, fromKey, addDays, fmtDateShort } from '../lib/format.js';
@@ -14,15 +14,22 @@ import { icon } from '../lib/icons.js';
 
 const TIMES = { spiel: ['19:00', '21:00'], turnier: ['09:00', '17:00'] };
 
-/** id: vorhandenen Termin aendern, sonst neu am Tag date (dateKey). onSaved(termin) nach dem Speichern */
-export function openEventSheet({ id = null, date = null, onSaved = null } = {}) {
-  const sp = sport();
-  if (!sp) return;
+/** Fuer welche Sportart? Fragt nur, wenn es mehrere gibt -> id oder null (abgebrochen) */
+export async function pickSport() {
+  const list = sports();
+  if (list.length < 2) return list.length ? sportId(list[0]) : null;
+  return actionSheet({ title: $t('Für welche Sportart?'), actions: list.map((sp) => ({ label: sp.name, value: sportId(sp), icon: sportIcon(sp) })) });
+}
+
+/** id: vorhandenen Termin aendern, sonst neu am Tag date (dateKey) fuer die Sportart of (sonst Hauptsport). onSaved(termin) nach dem Speichern */
+export function openEventSheet({ id = null, date = null, sportId: of = null, onSaved = null } = {}) {
   const old = id ? sportEvents().find((e) => e.id === id) : null;
   if (id && !old) return;
+  const sp = old ? sportOf(old) : of ? sportById(of) : sport();
+  if (!sp) return;
   const W = eventWords(sp);
   const first = W.first;
-  const ev = old ? { days: 1, ...old } : { kind: first, name: '', place: '', date: date || dateKey(new Date()), days: 1, start: TIMES[first][0], end: TIMES[first][1], week: first === 'turnier' };
+  const ev = old ? { days: 1, ...old } : { kind: first, name: '', place: '', date: date || dateKey(new Date()), days: 1, start: TIMES[first][0], end: TIMES[first][1], week: first === 'turnier', ...(sportId(sp) === 'main' ? {} : { sportId: sportId(sp) }) };
   if (!W.kinds.includes(ev.kind)) ev.kind = 'turnier'; // Sport ohne Spiele (z. B. Laufen)
   let timeSet = !!old, weekSet = !!old; // selbst gewaehlt: nicht mehr von der Art vorgeben lassen
   const seg = (attr, list, label) => `<div class="seg sm" role="tablist" aria-label="${label}">${list.map(([v, l]) => `<button type="button" data-${attr}="${v}" role="tab">${l}</button>`).join('')}</div>`;
@@ -32,7 +39,7 @@ export function openEventSheet({ id = null, date = null, onSaved = null } = {}) 
   const s = openSheet({
     title: old ? eventTitle(old) : eventKind(ev),
     body: `<div class="stack unit-form">
-      ${W.kinds.length > 1 ? seg('ev-kind', W.kinds.map((k) => [k, eventKind({ kind: k })]), $t('Art')) : ''}
+      ${W.kinds.length > 1 ? seg('ev-kind', W.kinds.map((k) => [k, eventKind({ ...ev, kind: k })]), $t('Art')) : ''}
       ${txt('ev-name', $t('Name'), ev.name, $t('z. B. Stadtmeisterschaft'), 40)}
       <label class="field"><span class="field-label">${$t('Datum')}</span><input class="input" type="date" id="ev-date" value="${esc(ev.date)}"></label>
       <div class="field" id="ev-days"><span class="field-label">${$t('Dauer')}</span>${seg('ev-days', [[1, $t('1 Tag')], [2, $t('2 Tage')], [3, $t('3 Tage')]], $t('Dauer'))}</div>
@@ -65,7 +72,7 @@ export function openEventSheet({ id = null, date = null, onSaved = null } = {}) 
     if (validDate()) {
       const n = ev.kind === 'turnier' ? ev.days : 1;
       const days = Array.from({ length: n }, (_, i) => addDays(fromKey($('#ev-date').value), i));
-      const lost = days.filter((d) => sportUnitsOn(weekdayIdx(d)).length);
+      const lost = days.filter((d) => sportUnitsOn(weekdayIdx(d), sp).length);
       if (lost.length) info = lost.length === 1 ? $t`Deine feste Trainingszeit entfällt dafür am ${fmtDateShort(lost[0])}` : $t`Deine festen Trainingszeiten entfallen dafür am ${listText(lost.map(fmtDateShort))}`;
     }
     $('#ev-info').textContent = info;
