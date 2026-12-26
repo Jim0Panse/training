@@ -69,7 +69,7 @@ function bannersHTML() {
   const year = reviewYear();
   if (year && (db.state.settings.yearSeen || 0) < year) {
     out += `<div class="banner banner-soft year-banner"><span class="icon-disc sm">${icon('star')}</span>
-      <a class="grow" href="#/rueckblick/${year}">${$t`Dein Jahr ${year}`}<span class="banner-sub">${$t('Workouts, Stunden und deine größte Steigerung')}</span></a>
+      <a class="grow" href="#/rueckblick/${year}">${$t`Dein Jahr ${year}`}<span class="banner-sub">${$t('Dein Faultier klettert durch deine Erfolge')}</span></a>
       <button class="icon-btn plain sm" type="button" data-year-close="${year}" aria-label="${$t('Ausblenden')}">${icon('close')}</button></div>`;
   }
   if (backupDue()) {
@@ -368,7 +368,7 @@ export function render(root) {
     on(root, 'click', '[data-bw-today]', () => openQuickWeight()),
     on(root, 'click', '[data-plan-toggle]', (e, b) => togglePlan(b)),
     on(root, 'click', '[data-plan-day]', (e, b) => openDayPlan(Number(b.dataset.planDay))),
-    on(root, 'click', '[data-search]', () => openSearchAll()),
+    on(root, 'click', '[data-search]', (e, b) => openSearchAll(b.getBoundingClientRect())),
     bindPullSearch(root, () => sorting),
     on(root, 'click', '[data-year-close]', (e, b) => db.saveSettings({ yearSeen: Number(b.dataset.yearClose) })),
     on(root, 'click', '[data-snooze]', snooze),

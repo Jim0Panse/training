@@ -194,6 +194,9 @@ function slideCSS(kind, dir = 1) {
 }
 
 let vtStyle = null;
+let moving = null; // laufender Seitenwechsel
+/** Laufenden Seitenwechsel sofort zu Ende bringen: Solange er laeuft, liegt sein Bild ueber der Seite */
+export function finishMove() { if (moving) moving.skipTransition(); }
 /** Neue Ansicht zeichnen und dabei mit der gegebenen Bewegung wechseln */
 function transit(css, opts) {
   if (vtStyle) vtStyle.remove();
@@ -203,7 +206,8 @@ function transit(css, opts) {
   document.head.appendChild(style);
   const vt = document.startViewTransition(() => draw(opts));
   vt.ready.catch(() => {});
-  vt.finished.catch(() => {}).finally(() => { style.remove(); if (vtStyle === style) vtStyle = null; });
+  moving = vt;
+  vt.finished.catch(() => {}).finally(() => { style.remove(); if (vtStyle === style) vtStyle = null; if (moving === vt) moving = null; });
   return vt.updateCallbackDone.catch(() => {});
 }
 

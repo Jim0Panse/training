@@ -6,13 +6,15 @@
 // (app.css, lens-stretch). Die Beruehrung auf dem aktiven Tab gehoert der Leiste: Das Zurueckwischen
 // vom Rand (router.js) beginnt dort nicht.
 //
+// Ein Doppeltipp auf „Uebungen“ oeffnet von jeder Seite aus die Uebungssuche (bindDoubleTap).
+//
 // Der Play-Knopf fuehrt mit einem Tipp zur Auswahl. Haelt man ihn gedrueckt (ein Ring laeuft um), startet sofort das
 // Workout, das laut Wochenplan heute dran ist; steht heute nichts an, geht es zur Auswahl.
 
 import { $t } from '../lib/i18n.js';
 import { icon } from '../lib/icons.js';
 import * as db from '../db.js';
-import { navigate, zoomNext } from '../router.js';
+import { navigate, zoomNext, finishMove } from '../router.js';
 import { todayPlan } from '../lib/plan.js';
 import { startWorkout } from '../lib/workout.js';
 import { toast } from '../lib/dom.js';
@@ -26,7 +28,7 @@ export const TABS = [
 
 const MIN_PRESS = 160; // so lange bleibt der Tab mindestens gross, auch bei einem schnellen Tipp
 const DRAG = 6;        // ab so vielen px zur Seite folgt die Linse dem Finger
-const DOUBLE_MS = 400; // zwei Tipps in dieser Zeit sind ein Doppeltipp
+const DOUBLE_MS = 450; // zwei Tipps in dieser Zeit sind ein Doppeltipp
 const HOLD_MS = 520;   // so lange haelt man den Play-Knopf bis zum Sofortstart
 const stretch = (v) => 12 * Math.tanh(v / 30); // ueber die Enden hinaus nur gebremst
 
@@ -72,6 +74,59 @@ function bindPlay(btn) {
   btn.addEventListener('dragstart', (e) => e.preventDefault());
 }
 
+const searchField = () => document.querySelector('.xd-head .search input');
+/** Uebungssuche oeffnen, auch wenn ihre Seite noch gar nicht gezeichnet ist. iOS zeigt die Tastatur nur, wenn der Fokus
+ *  im Tipp selbst gesetzt wird: Fehlt das Feld noch, nimmt ein unsichtbares ihn an und gibt ihn weiter. */
+function openExerciseSearch() {
+  if (location.hash !== '#/uebungen') navigate('#/uebungen', { still: true });
+  finishMove();
+  const go = (inp) => { window.scrollTo(0, 0); inp.focus({ preventScroll: true }); inp.select(); };
+  if (searchField()) { go(searchField()); return; }
+  const stand = document.createElement('input');
+  stand.className = 'focus-stand';
+  stand.setAttribute('aria-hidden', 'true');
+  document.body.append(stand);
+  stand.focus({ preventScroll: true });
+  const until = performance.now() + 1500;
+  const wait = setInterval(() => {
+    const inp = searchField();
+    if (!inp && performance.now() < until) return;
+    clearInterval(wait);
+    if (inp) go(inp);
+    stand.remove();
+  }, 16);
+}
+
+/** Doppeltipp auf „Uebungen“. Der erste Tipp wechselt die Seite, und waehrend des Wechsels liegt sein Bild ueber der
+ *  Leiste: Der zweite Tipp trifft dann nicht den Tab, sondern die Seite als Ganzes. Darum zaehlt hier, wo der Finger
+ *  liegt, und die Zeit der Beruehrung selbst, nicht die ihrer Bearbeitung (das Zeichnen kann sie aufhalten). */
+function bindDoubleTap(tab) {
+  let last = -1e9, down = null, touched = -1e9;
+  const hit = (e, x, y) => {
+    if (document.querySelector('.guide, .sheet-wrap') || document.body.classList.contains('no-tabbar')) return false;
+    if (e.target !== document.documentElement && !tab.contains(e.target)) return false;
+    const r = tab.getBoundingClientRect();
+    return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+  };
+  const tap = (e, x, y) => {
+    if (!hit(e, x, y)) { last = -1e9; return; }
+    if (e.timeStamp - last > DOUBLE_MS) { last = e.timeStamp; return; }
+    last = -1e9;
+    if (e.cancelable) e.preventDefault();
+    e.stopPropagation();
+    openExerciseSearch();
+  };
+  document.addEventListener('touchstart', (e) => { const t = e.touches[0]; down = e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null; }, { capture: true, passive: true });
+  document.addEventListener('touchend', (e) => {
+    touched = e.timeStamp;
+    const t = e.changedTouches[0];
+    if (down && Math.hypot(t.clientX - down.x, t.clientY - down.y) < 14) tap(e, t.clientX, t.clientY);
+    down = null;
+  }, { capture: true, passive: false });
+  // Mit der Maus; der Klick nach einer Beruehrung ist schon gezaehlt
+  document.addEventListener('click', (e) => { if (e.timeStamp - touched > 800 && e.detail) tap(e, e.clientX, e.clientY); }, true);
+}
+
 export function renderTabbar(nav) {
   nav.style.setProperty('--tab-n', TABS.length);
   nav.innerHTML = TABS.map((t) =>
@@ -87,21 +142,10 @@ export function renderTabbar(nav) {
     navigate('#/workout');
   });
   const tabs = [...nav.querySelectorAll('.tab')];
-  let lastTap = { id: '', t: 0 };
+  bindDoubleTap(tabs[TABS.findIndex((t) => t.id === 'uebungen')]);
   nav.addEventListener('click', (e) => {
     const a = e.target.closest('.tab');
     if (!a) return;
-    // Doppeltipp auf Uebungen: gleich in die Suche. Der Fokus muss im Tipp selbst liegen, sonst oeffnet iOS keine Tastatur
-    const now = performance.now(), twice = lastTap.id === a.dataset.tab && now - lastTap.t < DOUBLE_MS;
-    lastTap = { id: a.dataset.tab, t: twice ? 0 : now };
-    const search = twice && a.dataset.tab === 'uebungen' && document.querySelector('.xd-head .search input');
-    if (search) {
-      e.preventDefault(); e.stopPropagation();
-      window.scrollTo(0, 0);
-      search.focus();
-      search.select();
-      return;
-    }
     // Erneutes Tippen auf den aktiven Tab: nach oben scrollen
     if (location.hash === a.getAttribute('href')) {
       e.preventDefault();

@@ -23,15 +23,16 @@ export const sheetOpen = () => open.length > 0;
 export function closeAllSheets() { [...open].forEach((s) => s.close()); }
 
 /**
- * openSheet({ title, body, full, cls, headRight, onClose }) -> { el, body, close(result) }
- * body: HTML-String oder Element
+ * openSheet({ title, body, full, cls, headRight, onClose, label, enter }) -> { el, body, close(result) }
+ * body: HTML-String oder Element. label: Name fuer Vorleser, wenn es keinen Titel gibt.
+ * enter(sheet, wrap): Das Blatt steht sofort an seinem Platz und faehrt nicht hoch; enter bewegt es selbst herein
  */
-export function openSheet({ title = '', body = '', full = false, cls = '', headRight = '', onClose } = {}) {
+export function openSheet({ title = '', body = '', full = false, cls = '', headRight = '', onClose, label = title, enter = null } = {}) {
   bindKeyboard();
   const host = document.getElementById('sheets');
   const wrap = el(`<div class="sheet-wrap">
     <div class="sheet-backdrop"></div>
-    <section class="sheet ${full ? 'full' : ''} ${cls}" role="dialog" aria-modal="true"${title ? ` aria-label="${esc(title)}"` : ''}>
+    <section class="sheet ${full ? 'full' : ''} ${cls}" role="dialog" aria-modal="true"${label ? ` aria-label="${esc(label)}"` : ''}>
       <div class="sheet-grab" aria-hidden="true"><span></span></div>
       ${title ? `<header class="sheet-head"><h2>${esc(title)}</h2>${headRight}</header>` : ''}
       <div class="sheet-body"></div>
@@ -45,7 +46,13 @@ export function openSheet({ title = '', body = '', full = false, cls = '', headR
   // Hochfahren mit leichtem Nachfedern: etwas ueber das Ziel hinaus, dann zurueck. Der Ueberstand ist in px
   // fest, damit hohe und niedrige Blaetter gleich federn; unten haengt das Blatt dafuer ueber den Rand.
   let rise = null;
-  requestAnimationFrame(() => requestAnimationFrame(() => {
+  if (enter) {
+    sheet.classList.add('rising');
+    wrap.classList.add('open');
+    enter(sheet, wrap);
+    void sheet.offsetWidth;
+    sheet.classList.remove('rising');
+  } else requestAnimationFrame(() => requestAnimationFrame(() => {
     wrap.classList.add('open');
     if (closed || still()) return;
     sheet.classList.add('rising');
@@ -93,7 +100,7 @@ export function openSheet({ title = '', body = '', full = false, cls = '', headR
   return api;
 }
 
-const still = () => !Element.prototype.animate || !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+export const still = () => !Element.prototype.animate || !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 // Gummiband: Nach oben gezogen gibt das Blatt immer weniger nach, hoechstens RUBBER px
 const RUBBER = 36;
 const rubber = (d) => RUBBER * (1 - 1 / (1 + d / (RUBBER * 2.2)));

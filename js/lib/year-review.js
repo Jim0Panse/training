@@ -51,26 +51,37 @@ function longestStreak(year, now) {
 
 export function yearReview(year, now = new Date()) {
   const list = sessionsOfYear(year);
+  const leaves = Array.from({ length: 12 }, () => []); // Baum: je Monat ein Eintrag pro Workout, true = goldenes Blatt
   const months = Array(12).fill(0), uses = new Map(), days = new Set();
-  let ms = 0, volume = 0, sets = 0, records = 0;
+  const rich = []; // Workouts mit Rekord: [Anzahl, Monat, Stelle]
+  let ms = 0, volume = 0, sets = 0, reps = 0, records = 0;
   for (const s of list) {
     const d = new Date(s.startedAt);
     months[d.getMonth()] += 1;
     days.add(dateKey(d));
     ms += sessionDuration(s);
     volume += sessionVolume(s);
-    records += new Set(sessionRecords(s).list.map((r) => r.exerciseId)).size;
+    const best = new Set(sessionRecords(s).list.map((r) => r.exerciseId)).size;
+    records += best;
+    const m = d.getMonth();
+    if (best) rich.push([best, m, leaves[m].length]);
+    leaves[m].push(false);
     new Set(s.items.filter((it) => doneWorkSets(it).length).map((it) => it.exerciseId)).forEach((id) => uses.set(id, (uses.get(id) || 0) + 1));
     sets += s.items.reduce((n, it) => n + doneWorkSets(it).length, 0);
+    reps += s.items.reduce((n, it) => n + doneWorkSets(it).reduce((m, x) => m + (x.reps || 0), 0), 0);
   }
   const top = [...uses].filter(([id]) => db.exercise(id)).sort((a, b) => b[1] - a[1])[0];
+  // Golden wird hoechstens jedes vierte Blatt: Wer viel dazulernt, hat fast in jedem Workout einen Rekord
+  rich.sort((a, b) => b[0] - a[0]).slice(0, Math.ceil(list.length / 4)).forEach(([, m, i]) => { leaves[m][i] = true; });
   const max = Math.max(...months);
+  const practice = doneEntries(new Date(year, 0, 1).getTime(), new Date(year + 1, 0, 1).getTime());
   return {
-    year, workouts: list.length, days: days.size, ms, hours: ms / 36e5, volume, sets, records, months,
+    year, workouts: list.length, days: days.size, ms, hours: ms / 36e5, volume, sets, reps, records, months, leaves,
+    trained: days, practiced: new Set(practice.map((e) => e.date)), // Tage als dateKey
     bestMonth: max > 0 ? months.indexOf(max) : null,
     favorite: top ? { ex: db.exercise(top[0]), n: top[1] } : null,
     gain: biggestGain(year),
     streak: longestStreak(year, now),
-    sport: countBySport(doneEntries(new Date(year, 0, 1).getTime(), new Date(year + 1, 0, 1).getTime())),
+    sport: countBySport(practice),
   };
 }

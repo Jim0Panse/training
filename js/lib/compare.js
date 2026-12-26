@@ -50,10 +50,12 @@ const AS = [
 export const asIndex = (s) => db.doneSessions().filter((x) => x.startedAt < s.startedAt).length % AS.length;
 
 /** „1.130 Faultiere“, „5,7 Kleinwagen“, „4 % Blauwal“ -> { id, num, name }; i zaehlt reihum weiter */
-export const volumeAs = (kg, i) => {
-  const [id, w, one, many] = AS[i % AS.length];
+export const volumeAs = (kg, i) => inThing(kg, AS[i % AS.length]);
+/** Dasselbe mit einem bestimmten Ding: asThing(kg, 'blauwal') -> { id, n, num, name } */
+export const asThing = (kg, id) => inThing(kg, AS.find((x) => x[0] === id));
+function inThing(kg, [id, w, one, many]) {
   const n = kg / w;
-  if (n < 0.95) return { id, num: `${fmtNum(n * 100, n < 0.01 ? 2 : n < 0.095 ? 1 : 0)}${PCT}`, name: one };
+  if (n < 0.95) return { id, n, num: `${fmtNum(n * 100, n < 0.01 ? 2 : n < 0.095 ? 1 : 0)}${PCT}`, name: one };
   const num = fmtNum(n, n < 9.95 ? 1 : 0);
-  return { id, num, name: num === '1' ? one : many };
-};
+  return { id, n, num, name: num === '1' ? one : many };
+}

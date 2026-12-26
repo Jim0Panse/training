@@ -15,6 +15,8 @@
 //   pullup (gerade nirgends im Einsatz) haengt von hinten gesehen an einer Kante (Unterkante y = 0) und
 //          macht Klimmzuege: beim Scrollen und beim Antippen je eine Wiederholung (sloth-motion.js
 //          bewegt es ueber pullupPose); dreht den Kopf zur Seite, solange die Sprechblase steht
+//   climb  klettert an einem Stamm (Jahresrueckblick, year-climb.js; Koerpermitte y = 0, Stamm bei x = 0): von hinten gesehen,
+//          greift abwechselnd nach oben (climbPose); steht es still, schaut es nach vorne
 // Solange ein Faultier spricht, traegt es die Klasse .speaking (sloth-talk.js); CSS blendet dann
 // das zweite Gesicht (.sl-face-alt) ein.
 // slothHead(el) -> Kopfmitte auf dem Bildschirm (fuer die Sprechblase)
@@ -256,6 +258,26 @@ function pawsUp(hx) {
     + claws([-1, 1].flatMap((s) => [[s * hx - 2.6, -0.8, s * 0.3, -4], [s * hx, -1.8, 0, -4.4], [s * hx + 2.6, -0.8, -s * 0.3, -4]]));
 }
 
+// ---------- Klettern am Stamm ----------
+function climbGeo(ph) {
+  const s = Math.sin(ph);
+  return {
+    arms: [-1, 1].map((d) => { const y = -46 + 9 * s * d; return { y, d: `M${d * 10} -8 C${d * 27} ${r1(-10 + (y + 46) * 0.4)} ${d * 30} ${r1(y + 16)} ${d * 15} ${r1(y + 2)}` }; }),
+    legs: [-1, 1].map((d) => { const y = 38 - 6 * s * d; return { y, d: `M${d * 8} 22 C${d * 24} ${r1(22 + (y - 38) * 0.5)} ${d * 27} ${r1(y - 3)} ${d * 15} ${r1(y)}` }; }),
+    lean: r1(4 * s),
+  };
+}
+/** Griffe des kletternden Faultiers: ph = Stand des Schritts (Pi = ein Griff), climbing = schaut den Stamm hinauf */
+export function climbPose(el, ph, climbing) {
+  const g = climbGeo(ph);
+  [['arm', g.arms], ['leg', g.legs]].forEach(([k, list]) => list.forEach((l, i) => {
+    el.querySelectorAll(`.sl-cl-${k}`)[i].setAttribute('d', l.d);
+    el.querySelectorAll(`.sl-cl-${k}-paw`)[i].setAttribute('transform', `translate(${(i ? 1 : -1) * 15} ${r1(l.y)})`);
+  }));
+  el.querySelector('.sl-cl-body').setAttribute('transform', `rotate(${g.lean})`);
+  el.classList.toggle('sl-climbing', climbing);
+}
+
 // ---------- Haltungen ----------
 const POSES = {
   hang: {
@@ -327,6 +349,20 @@ const POSES = {
         + `<ellipse cx="-8.4" cy="-1" rx="6.8" ry="5.2" fill="${C.furD}"/><ellipse cx="8.4" cy="-1" rx="6.8" ry="5.2" fill="${C.furD}"/>`
         + `<g class="sl-headg">${head(0, -45, 4, { mouth: 'calm', alt: { eye: 'happy', mouth: 'open', blush: 0.95 } })}</g>`
         + hands(hx);
+    },
+  },
+  climb: {
+    box: '-36 -58 72 106',
+    head: [0, -20], top: -52,
+    draw: (live) => {
+      const g = climbGeo(live ? 0 : 0.7);
+      const part = (k, list) => list.map((l, i) => {
+        const d = i ? 1 : -1;
+        return `${limb(l.d, 8.4).replace('<path ', `<path class="sl-cl-${k}" `)}<g class="sl-cl-${k}-paw" transform="translate(${d * 15} ${r1(l.y)})"><circle r="5" fill="${C.furD}"/>${claws([[-d * 1.4, -3, -d * 4.6, 0.6], [-d * 2.2, 0, -d * 4.8, 0.8], [-d * 1.4, 3, -d * 4.6, 1]])}</g>`;
+      }).join('');
+      const face = head(0, -20, live ? 0 : 5, { eye: 'happy', mouth: 'open' });
+      return part('leg', g.legs) + `<g class="sl-cl-body" transform="rotate(${live ? 0 : g.lean})"><ellipse cx="0" cy="9" rx="16" ry="20" fill="${C.fur}"/><ellipse cx="0" cy="27.6" rx="3.6" ry="3" fill="${C.furD}"/>`
+        + (live ? `<g class="sl-cl-back" transform="translate(0 -20)">${headBack()}</g><g class="sl-cl-face">${face}</g>` : face) + '</g>' + part('arm', g.arms);
     },
   },
   pullup: {

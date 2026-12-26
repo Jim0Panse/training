@@ -48,10 +48,12 @@ const ART = {
   },
 };
 
+/** Zeichnung eines Dings als eigenes Bild */
+export const thingArt = (id) => `<svg viewBox="${ART[id].box}" aria-hidden="true">${ART[id].draw(accent())}</svg>`;
 /** Der Vergleich unter der Zahl: kleines Bild, daneben „24 Waschmaschinen“ */
 export function volumeAsHTML(kg, i) {
   const { id, num, name } = volumeAs(kg, i);
-  return `<svg viewBox="${ART[id].box}" aria-hidden="true">${ART[id].draw(accent())}</svg><span><strong>${esc(num)}</strong> ${esc(name)}</span>`;
+  return `${thingArt(id)}<span><strong>${esc(num)}</strong> ${esc(name)}</span>`;
 }
 
 /** Inhalt der Kachel; badge: Marke „±x %“ zum letzten Mal, schon als HTML; i: welcher Vergleich dran ist (asIndex) */

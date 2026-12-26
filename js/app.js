@@ -82,7 +82,7 @@ defineRoutes([
   { pattern: '/nachtragen', view: sessionDetail, tabbar: false },
   { pattern: '/kalender', view: calendarYear, tab: 'verlauf' },
   { pattern: '/kalender/:year', view: calendarYear, tab: 'verlauf' },
-  { pattern: '/rueckblick/:year', view: yearReviewView, tab: 'verlauf' },
+  { pattern: '/rueckblick/:year', view: yearReviewView, tabbar: false },
   { pattern: '/statistik', view: stats, tab: 'statistik', root: true },
   { pattern: '/statistik/:period', view: stats, tab: 'statistik', root: true },
   // Dieselbe Seite „Muskeln“, gleich mit der Balance: aus der Statistik und vom Wochenplan (der Tab bleibt, wo er ist)
