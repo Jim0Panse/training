@@ -58,15 +58,15 @@ function ratingHTML(res) {
   const classes = Object.fromEntries(res.muscles.map((m) => [m.id, `b-${planStatus(m)}`]));
   const conf = conflictsHTML(res);
   // Urteil, Figur und Befunde in einer Kachel: Die Farben der Figur und die Anzahl darunter sind dieselbe Rechnung
-  return `<section class="card body-card bal-fig bal-plan" data-zoom="balance">
-      <a class="bal-head" href="#/muskelbalance/plan">
+  return `<a class="card card-tap body-card bal-fig bal-plan" href="#/muskelbalance/plan" data-zoom="balance">
+      <div class="bal-head">
         <span class="grow"><span class="card-title">${esc(res.verdict.title)}</span><span class="card-sub">${$t('Geplante Sätze pro Woche')}</span></span>
         ${icon('chevronRight', 'chev')}
-      </a>
-      ${bodyMapHTML({ classes, cls: 'tappable', hit: true })}
+      </div>
+      ${bodyMapHTML({ classes })}
       ${stripHTML(ms, { statusOf: planStatus, bar: false })}
       ${finds.length ? `<ul class="bal-find">${finds.map(findingHTML).join('')}</ul>` : '<p class="bal-wait">' + $t('Kein Muskel kommt zu kurz.') + '</p>'}
-    </section>
+    </a>
     <div class="mt-12">${adviceHTML()}</div>
     ${conf ? `<h3 class="plan-h3">${$t('Zu wenig Erholung')}</h3>${conf}` : ''}
     <p class="st-foot">${$t`Gezählt werden die geplanten Sätze deiner Kraftübungen${res.units.length ? $t` und ${esc(sportLabel(sports().filter((sp) => res.units.some((u) => sportOf(u) === sp))))}` : ''} in einer ${res.weeks > 1 ? $t('typischen Woche, bei Workouts im Wechsel im Schnitt') : $t('Woche##Fließtext')}. „Überlastet“ heißt: kommt noch müde wieder dran oder bekommt sehr viele Sätze (ab 20 pro Woche, kleine Muskeln ab 12).`}</p>`;
@@ -150,7 +150,6 @@ export function render(root, params, { isBack } = {}) {
       if (sportId) openEventSheet({ sportId, date: dateKey(addDays(week, 5)), onSaved: showEvent }); // meist am Samstag
     }),
     on(root, 'click', '[data-plan-move]', () => takeMove(res && res.move)),
-    on(root, 'click', '[data-muscle]', (e, b) => navigate('#/muskel/' + b.dataset.muscle)),
     db.subscribe(redraw),
   ];
   return () => { clearInterval(clock); pg.destroy(); offs.forEach((f) => f()); };

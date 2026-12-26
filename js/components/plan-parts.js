@@ -19,8 +19,8 @@ import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
 import { openSlotSheet, openUnitSheet } from '../views/sport.js';
 
-/** Kleines Kaestchen: Hantel, Bild des Sports oder Pokal (Spiel, Turnier), erledigt gruener Haken */
-export const boxHTML = (kind, done) => `<span class="pbox ${done ? 'done' : kind}" aria-hidden="true">${icon(done ? 'check' : kind === 'sport' ? sportIcon() : kind === 'event' ? 'trophy' : 'dumbbell')}</span>`;
+/** Kleines Kaestchen: Hantel, Bild des Sports oder Pokal (Spiel, Turnier); erledigt wird es samt Bild gruen */
+export const boxHTML = (kind, done) => `<span class="pbox ${kind} ${done ? 'done' : ''}" aria-hidden="true">${icon(kind === 'sport' ? sportIcon() : kind === 'event' ? 'trophy' : 'dumbbell')}</span>`;
 const unitKind = (s) => (s.event ? 'event' : 'sport');
 
 /** Angaben nebeneinander, die nur zwischeneinander umbrechen */
@@ -28,7 +28,7 @@ export const bits = (list) => list.filter(Boolean).map((x) => `<span class="nowr
 const kindText = (t) => [KIND_LABEL[templateKind(t)], fmtEstimate(templateMinutes(t))];
 
 // ---------- Zeilen der Tage ----------
-/** state: Stand fuer Vorleser („erledigt“, „nicht dabei“). Zu sehen ist er nur am Kaestchen: gruener Haken oder nicht */
+/** state: Stand fuer Vorleser („erledigt“, „nicht dabei“). Zu sehen ist er nur am Kaestchen: gruen oder nicht */
 function itemHTML(kind, title, sub, done = false, state = done ? $t('erledigt') : '') {
   return `<span class="plan-item">${boxHTML(kind, done)}
       <span class="grow"><span class="row-title">${esc(title)}</span>${sub ? `<span class="row-sub">${sub}</span>` : ''}${state ? `<span class="sr-only">${state}</span>` : ''}</span></span>`;
