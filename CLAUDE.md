@@ -276,7 +276,8 @@ Ein Code, drei Staende. Sie unterscheiden sich nur darin, welche Commits sie hab
 - `js/channel.js` entscheidet nach der Adresse (`TEST`). Unbekannte Adressen gelten als freigegeben. Was noch erprobt wird, haengt an `TEST`. Lokal zeigt `?kanal=frei` die freigegebene Ansicht, `?kanal=test` wieder die Testversion.
 - Alles Neue kommt zuerst nach `main`. „Uebernehmen“ heisst: die gewaehlte Aenderung nach `vorschau` bringen (`git cherry-pick`), darum je Aenderung ein eigener Commit. „Veroeffentlichen“ heisst: `stabil` auf `vorschau` vorziehen, mit neuer Version und „Was ist neu“.
 - Nach `vorschau` und `stabil` nur auf ausdrueckliche Ansage des Nutzers.
-- Das Hosting fuer `vorschau` und `stabil` steht noch aus (eigene Adressen, nicht unter `jim0panse.github.io`: gleicher Speicher, und der Service Worker loescht fremde Caches).
+- Hosting: Cloudflare Workers, Projekt `slothycoach` (`wrangler.jsonc`, `.assetsignore`), baut bei jedem Push. `stabil`: https://slothycoach.sparren-hochebene-5s.workers.dev , `vorschau`: https://vorschau-slothycoach.sparren-hochebene-5s.workers.dev . Eine eigene Domain fuer die Tester fehlt noch; vorher geht der Tester-Link an niemanden.
+- `main` pushen aktualisiert nur die Testversion. Cloudflare baut dabei auch eine unbenutzte Vorschau von `main`; das ist harmlos.
 
 ## Releasing
 
