@@ -369,7 +369,7 @@ export function render(root) {
     on(root, 'click', '[data-plan-toggle]', (e, b) => togglePlan(b)),
     on(root, 'click', '[data-plan-day]', (e, b) => openDayPlan(Number(b.dataset.planDay))),
     on(root, 'click', '[data-search]', (e, b) => openSearchAll(b.getBoundingClientRect())),
-    bindPullSearch(root, () => sorting),
+    bindPullSearch(root, head, () => sorting),
     on(root, 'click', '[data-year-close]', (e, b) => db.saveSettings({ yearSeen: Number(b.dataset.yearClose) })),
     on(root, 'click', '[data-snooze]', snooze),
     on(root, 'click', '[data-backup]', async () => {

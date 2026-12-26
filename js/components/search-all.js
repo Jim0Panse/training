@@ -1,7 +1,7 @@
 // Suche ueber alles: auf Start nach unten ziehen oder auf die Lupe tippen. Findet Uebungen, Vorlagen, Workouts aus dem
 // Verlauf (Name, Notiz, Datum) und Einstellungen. Rechtschreibung verzeiht sie wie die Uebungssuche (exercise-search.js).
 //
-// Beim Ziehen kommt die Lupe von oben herein, und um sie schliesst sich ein Ring. Ist er zu, fuellt sich die Scheibe:
+// Beim Ziehen waechst die Lupe in der Luecke ueber der Begruessung, und um sie schliesst sich ein Ring. Ist er zu, fuellt sich die Scheibe:
 // Loslassen oeffnet die Suche. Die Scheibe wird dann selbst zum Suchfeld (grow), und darunter klappt das Blatt auf.
 
 import { $t } from '../lib/i18n.js';
@@ -66,7 +66,7 @@ export function openSearchAll(from = null) {
   const all = new Set(); // Abschnitte, die ganz gezeigt werden
   let q = '';
   const s = openSheet({
-    label: $t('Suche'), full: true, cls: 'sa-sheet', enter: (sheet, wrap) => grow(sheet, wrap, from),
+    label: $t('Suche'), full: true, underKb: true, cls: 'sa-sheet', enter: (sheet, wrap) => grow(sheet, wrap, from),
     body: `<label class="search">${icon('search')}<input class="input" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${$t('Alles durchsuchen')}" aria-label="${$t('Alles durchsuchen')}">
         <button class="search-clear hidden" type="button" aria-label="${$t('Suche leeren')}">${icon('close')}</button></label>
       <div data-hits aria-live="polite"></div>`,
@@ -92,67 +92,86 @@ export function openSearchAll(from = null) {
   return s;
 }
 
-const PULL = 140;     // so weit ziehen (Finger), dann ist der Ring zu und Loslassen oeffnet die Suche
-const FOLLOW_MS = 38; // so schnell folgt die Lupe dem Finger: kurz genug, um an ihm zu kleben, lang genug, um Spruenge zu glaetten
-const BACK_MS = 75;   // und so schnell laeuft sie zurueck
+const PULL = 200;     // so weit ueber den Anfang hinaus ziehen (Finger), dann ist der Ring zu
+const SHOW = 60;      // vorher zeigt sich nichts: ein wenig zu weit gescrollt ist noch kein Ziehen
+const HOLD_MS = 110;  // so lange muss der Finger dort bleiben, sonst reichte ein schneller Wisch nach oben
+const FOLLOW_MS = 38; // so schnell folgt der Ring dem Finger: kurz genug, um an ihm zu kleben, lang genug, um Spruenge zu glaetten
+const BACK_MS = 75;   // und so schnell laeuft er zurueck
+const SIZE = 56, GAP = 6; // Scheibe und ihr Abstand nach oben und unten
 const clamp1 = (x) => Math.max(0, Math.min(1, x));
 
-/** Auf Start ganz oben nach unten ziehen oeffnet die Suche. blocked(): gerade etwas anderes, z. B. Kacheln schieben */
-export function bindPullSearch(root, blocked = () => false) {
-  let start = null, far = 0;
-  let disc = null, ring = null, now = 0, goal = 0, tau = FOLLOW_MS, raf = 0, last = 0;
+/**
+ * Auf Start ganz oben nach unten ziehen oeffnet die Suche. blocked(): gerade etwas anderes, z. B. Kacheln schieben.
+ * Die Scheibe steht immer in der Luecke zwischen Statusleiste und head, die beim Ziehen entsteht, und waechst mit ihr:
+ * So verdeckt sie nie etwas. Die Luecke oeffnet iOS selbst (dort wird scrollY negativ); wo es das nicht gibt, schiebt
+ * die App den Inhalt. Der Finger darf zwischendurch zurueck und die Seite sogar scrollen: Gezaehlt wird immer ab der
+ * Stelle, an der der Anfang der Seite wieder erreicht ist (zero).
+ */
+export function bindPullSearch(root, head, blocked = () => false) {
+  const bounces = !!(window.CSS && CSS.supports('-webkit-touch-callout', 'none')); // iOS
+  let g = null; // laufende Geste: { x, y, zero, on, over, since, ready }
+  let disc = null, ring = null, top = 0, safe = 0, pos = 0, raf = 0, last = 0;
 
-  const paint = () => {
-    const p = Math.min(1, now), more = Math.max(0, now - 1); // ueber das Ziel hinaus nur noch gebremst
-    disc.style.transform = `translate3d(-50%, ${(p * 122 + 26 * Math.tanh(more * 1.4)).toFixed(2)}px, 0) scale(${(0.72 + p * 0.28).toFixed(4)})`;
-    disc.style.opacity = clamp1(now / 0.22).toFixed(3);
-    ring.style.strokeDashoffset = (1 - clamp1((now - 0.16) / 0.84)).toFixed(4);
-  };
-  const clear = () => { cancelAnimationFrame(raf); raf = 0; if (disc) disc.remove(); disc = null; now = goal = 0; };
+  const own = (px) => { if (!bounces) root.style.transform = px > 0.5 ? `translateY(${px.toFixed(2)}px)` : ''; };
+  const clear = () => { cancelAnimationFrame(raf); raf = 0; if (disc) disc.remove(); disc = null; pos = 0; own(0); };
   const frame = (t) => {
-    const dt = last ? Math.min(50, t - last) : 16;
+    const goal = g ? g.over : 0, dt = last ? Math.min(50, t - last) : 16;
     last = t;
-    now += (goal - now) * (1 - Math.exp(-dt / tau));
-    if (!start && goal === 0 && now < 0.012) { clear(); return; }
-    paint();
-    raf = Math.abs(goal - now) < 0.0004 ? 0 : requestAnimationFrame(frame);
+    pos += (goal - pos) * (1 - Math.exp(-dt / (g ? FOLLOW_MS : BACK_MS)));
+    const pulled = bounces ? Math.max(0, -window.scrollY) : 800 * (1 - 1 / (pos * 0.55 / 800 + 1));
+    own(pulled);
+    const p = clamp1((pos - SHOW) / (PULL - SHOW)), room = top + pulled - safe - 2 * GAP;
+    if (!g && (pos < 1 || (bounces && room < 12))) { clear(); return; }
+    if (g) {
+      if (g.over >= PULL) { g.since = g.since || t; if (t - g.since >= HOLD_MS) g.ready = true; } else { g.since = 0; if (g.over < PULL - 16) g.ready = false; }
+    }
+    disc.classList.toggle('ready', !!(g && g.ready));
+    disc.style.transform = `translate3d(-50%, ${(GAP + room / 2 - SIZE / 2).toFixed(2)}px, 0) scale(${clamp1(room / SIZE).toFixed(4)})`;
+    disc.style.opacity = (clamp1(p / 0.18) * clamp1((room - 12) / 20)).toFixed(3);
+    ring.style.strokeDashoffset = (1 - clamp1((p - 0.1) / 0.9)).toFixed(4);
+    raf = requestAnimationFrame(frame);
   };
-  const run = (to, ms) => { goal = to; tau = ms; if (!raf) { last = 0; raf = requestAnimationFrame(frame); } };
-  const drop = () => { start = null; far = 0; if (disc) { disc.classList.remove('ready'); run(0, BACK_MS); } };
+  const show = () => {
+    if (!disc) {
+      disc = el(`<div class="pull-search" aria-hidden="true"><svg class="ps-ring" viewBox="0 0 56 56"><circle cx="28" cy="28" r="25.5"/><circle class="on" cx="28" cy="28" r="25.5" pathLength="1"/></svg><i></i>${icon('search')}</div>`);
+      ring = disc.querySelector('.on');
+      document.body.append(disc);
+      safe = parseFloat(getComputedStyle(disc).top) || 0;
+    }
+    if (!raf) { last = 0; raf = requestAnimationFrame(frame); }
+  };
 
   const onStart = (e) => {
-    drop();
-    if (e.touches.length !== 1 || window.scrollY > 0 || blocked() || document.querySelector('.sheet-wrap, .guide')) return;
+    g = null;
+    if (e.touches.length !== 1 || window.scrollY > 1 || blocked() || document.querySelector('.sheet-wrap, .guide')) return;
     const t = e.touches[0];
     if (t.clientX < 24) return; // der linke Rand gehoert dem Zurueckwischen
-    start = { x: t.clientX, y: t.clientY, on: false };
+    if (!disc) top = Math.min(...[...head.children].map((n) => n.getBoundingClientRect().top)) + window.scrollY;
+    g = { x: t.clientX, y: t.clientY, zero: t.clientY, on: false, over: 0, since: 0, ready: false };
   };
   const onMove = (e) => {
-    if (!start) return;
-    const t = e.touches[0], dy = t.clientY - start.y, dx = Math.abs(t.clientX - start.x);
-    if (e.touches.length !== 1 || blocked() || window.scrollY > 0 || (!start.on && (dy < -6 || dx > Math.max(12, dy)))) { drop(); return; }
-    if (!start.on) {
-      if (dy < 10) return;
-      start.on = true;
-      if (!disc) {
-        disc = el(`<div class="pull-search" aria-hidden="true"><svg class="ps-ring" viewBox="0 0 56 56"><circle cx="28" cy="28" r="25.5"/><circle class="on" cx="28" cy="28" r="25.5" pathLength="1"/></svg><i></i>${icon('search')}</div>`);
-        ring = disc.querySelector('.on');
-        document.body.append(disc);
-      }
+    if (!g) return;
+    if (e.touches.length !== 1 || blocked()) { g = null; return; }
+    const t = e.touches[0], y = t.clientY;
+    if (!g.on) {
+      const dx = Math.abs(t.clientX - g.x), dy = Math.abs(y - g.y);
+      if (Math.max(dx, dy) < 8) return;
+      if (dx > dy) { g = null; return; }
+      g.on = true;
     }
-    far = dy;
-    disc.classList.toggle('ready', dy >= PULL);
-    run(Math.max(0, dy - 10) / (PULL - 10), FOLLOW_MS);
+    if (window.scrollY > 0) g.zero = y + window.scrollY;
+    g.over = Math.max(0, y - g.zero);
+    if (g.over > 10) show();
   };
   const onEnd = (e) => {
-    const go = disc && start && start.on && far >= PULL && e.type === 'touchend';
-    if (!go) { drop(); return; }
+    const go = disc && g && g.ready && g.over >= PULL - 16 && e.type === 'touchend';
+    g = null;
+    if (!go) return; // frame() laeuft weiter und raeumt auf
     const from = disc.getBoundingClientRect();
-    start = null; far = 0;
     clear();
     openSearchAll(from);
   };
-  const own = [['touchstart', onStart], ['touchmove', onMove], ['touchend', onEnd], ['touchcancel', onEnd]];
-  own.forEach(([t, f]) => root.addEventListener(t, f, { passive: true }));
-  return () => { own.forEach(([t, f]) => root.removeEventListener(t, f)); start = null; clear(); };
+  const events = [['touchstart', onStart], ['touchmove', onMove], ['touchend', onEnd], ['touchcancel', onEnd]];
+  events.forEach(([t, f]) => root.addEventListener(t, f, { passive: true }));
+  return () => { events.forEach(([t, f]) => root.removeEventListener(t, f)); g = null; clear(); };
 }

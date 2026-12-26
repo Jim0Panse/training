@@ -23,16 +23,17 @@ export const sheetOpen = () => open.length > 0;
 export function closeAllSheets() { [...open].forEach((s) => s.close()); }
 
 /**
- * openSheet({ title, body, full, cls, headRight, onClose, label, enter }) -> { el, body, close(result) }
+ * openSheet({ title, body, full, cls, headRight, onClose, label, enter, underKb }) -> { el, body, close(result) }
  * body: HTML-String oder Element. label: Name fuer Vorleser, wenn es keinen Titel gibt.
+ * underKb: Das Blatt bleibt hinter der Tastatur stehen, statt darueber zu enden; beim Herunterziehen geht sie sofort zu
  * enter(sheet, wrap): Das Blatt steht sofort an seinem Platz und faehrt nicht hoch; enter bewegt es selbst herein
  */
-export function openSheet({ title = '', body = '', full = false, cls = '', headRight = '', onClose, label = title, enter = null } = {}) {
+export function openSheet({ title = '', body = '', full = false, cls = '', headRight = '', onClose, label = title, enter = null, underKb = false } = {}) {
   bindKeyboard();
   const host = document.getElementById('sheets');
   const wrap = el(`<div class="sheet-wrap">
     <div class="sheet-backdrop"></div>
-    <section class="sheet ${full ? 'full' : ''} ${cls}" role="dialog" aria-modal="true"${label ? ` aria-label="${esc(label)}"` : ''}>
+    <section class="sheet ${full ? 'full' : ''} ${underKb ? 'under-kb' : ''} ${cls}" role="dialog" aria-modal="true"${label ? ` aria-label="${esc(label)}"` : ''}>
       <div class="sheet-grab" aria-hidden="true"><span></span></div>
       ${title ? `<header class="sheet-head"><h2>${esc(title)}</h2>${headRight}</header>` : ''}
       <div class="sheet-body"></div>
@@ -80,7 +81,9 @@ export function openSheet({ title = '', body = '', full = false, cls = '', headR
       if (closed) return;
       closed = true;
       stopRise();
-      if (document.activeElement && sheet.contains(document.activeElement)) document.activeElement.blur();
+      // Die Tastatur geht gleichzeitig zu: Das Blatt behaelt dabei Platz und Hoehe, sonst springt es mitten im Hinausfahren
+      wrap.style.setProperty('--kb', getComputedStyle(document.documentElement).getPropertyValue('--kb'));
+      dropFocus(sheet);
       void sheet.offsetWidth;
       wrap.classList.remove('open');
       wrap.querySelector('.sheet-backdrop').style.opacity = '';
@@ -95,9 +98,42 @@ export function openSheet({ title = '', body = '', full = false, cls = '', headR
     },
   };
   wrap.querySelector('.sheet-backdrop').addEventListener('click', () => api.close());
-  enableDrag(sheet, bodyEl, () => api.close(), stopRise, wrap.querySelector('.sheet-backdrop'));
+  keepInside(wrap);
+  enableDrag(sheet, bodyEl, () => api.close(), stopRise, wrap.querySelector('.sheet-backdrop'), underKb);
   open.push(api);
   return api;
+}
+
+function dropFocus(sheet) {
+  if (document.activeElement && sheet.contains(document.activeElement)) document.activeElement.blur();
+}
+
+/**
+ * Die Seite dahinter steht still: Gibt es unter dem Finger nichts zu scrollen, reicht iOS das Wischen sonst an sie
+ * weiter (overscroll-behavior gilt nur, wo es etwas zu scrollen gibt), und bei offener Tastatur rutscht alles nach oben.
+ */
+function keepInside(wrap) {
+  let from = null, held = false;
+  const scrolls = (n) => {
+    for (; n && n !== wrap; n = n.parentElement) {
+      if (n.scrollHeight - n.clientHeight > 1 && /auto|scroll/.test(getComputedStyle(n).overflowY)) return true;
+    }
+    return false;
+  };
+  wrap.addEventListener('touchstart', (e) => {
+    held = false;
+    from = e.touches.length !== 1 || e.target.closest('input[type="range"]') || scrolls(e.target) ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  }, { passive: true });
+  wrap.addEventListener('touchmove', (e) => {
+    if (!from) return;
+    if (!held) {
+      const dx = Math.abs(e.touches[0].clientX - from.x), dy = Math.abs(e.touches[0].clientY - from.y);
+      if (Math.max(dx, dy) < 3) return; // noch ein Tipp
+      if (dx > dy) { from = null; return; }
+      held = true;
+    }
+    if (e.cancelable) e.preventDefault();
+  }, { passive: false });
 }
 
 export const still = () => !Element.prototype.animate || !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -110,7 +146,7 @@ const rubber = (d) => RUBBER * (1 - 1 / (1 + d / (RUBBER * 2.2)));
  * Der Hintergrund hellt beim Herunterziehen mit auf. Losgelassen faellt es zu (weit genug oder schnell)
  * oder federt an seinen Platz zurueck.
  */
-function enableDrag(sheet, bodyEl, close, stopRise, backdrop) {
+function enableDrag(sheet, bodyEl, close, stopRise, backdrop, underKb) {
   let startY = 0, dy = 0, dragging = false, lastY = 0, lastT = 0, vel = 0, base = 0;
   let settleT = null;
   const start = (y) => {
@@ -132,6 +168,7 @@ function enableDrag(sheet, bodyEl, close, stopRise, backdrop) {
     const now = performance.now();
     vel = (y - lastY) / Math.max(1, now - lastT);
     lastY = y; lastT = now;
+    if (underKb && dy > 8) dropFocus(sheet);
     sheet.style.transform = `translateY(${dy}px)`;
     backdrop.style.opacity = String(Math.max(0.25, 1 - Math.max(0, dy) / Math.max(1, sheet.offsetHeight)));
   };
@@ -165,7 +202,7 @@ function enableDrag(sheet, bodyEl, close, stopRise, backdrop) {
   // Inhalt: nur wenn ganz oben und nach unten gezogen wird
   let ty = null, bodyDrag = false;
   bodyEl.addEventListener('touchstart', (e) => {
-    if (e.touches.length !== 1 || e.target.closest('.no-sheet-drag, input, textarea, select')) { ty = null; return; }
+    if (e.touches.length !== 1 || e.target.closest(underKb ? '.no-sheet-drag' : '.no-sheet-drag, input, textarea, select')) { ty = null; return; }
     ty = e.touches[0].clientY;
     bodyDrag = false;
   }, { passive: true });
