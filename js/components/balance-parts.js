@@ -15,10 +15,10 @@ export function findingHTML(f) {
   return `<li><i class="bdot p-${p.level}"></i><span class="grow">${esc(p.a)} : ${esc(p.b)}</span><b>${esc(ratioText(p))}</b></li>`;
 }
 
-/** Farbstreifen (ein Feld je Muskel) und die Anzahl je Status darunter */
-export function stripHTML(muscles, { statusOf = (m) => m.status } = {}) {
+/** Farbstreifen (ein Feld je Muskel) und die Anzahl je Status darunter; bar: false = nur die Anzahl, wo schon die Figur die Farben zeigt */
+export function stripHTML(muscles, { statusOf = (m) => m.status, bar = true } = {}) {
   const count = {};
   muscles.forEach((m) => { const s = statusOf(m); count[s] = (count[s] || 0) + 1; });
-  return `<div class="bal-strip" aria-hidden="true">${muscles.map((m) => `<i class="b-${statusOf(m)}"></i>`).join('')}</div>
+  return `${bar ? `<div class="bal-strip" aria-hidden="true">${muscles.map((m) => `<i class="b-${statusOf(m)}"></i>`).join('')}</div>` : ''}
     <div class="bal-counts">${STATUS_KEYS.filter((k) => count[k]).map((k) => `<span><i class="bdot b-${k}"></i>${count[k]} ${STATUS_COUNT_LABEL[k]}</span>`).join('')}</div>`;
 }

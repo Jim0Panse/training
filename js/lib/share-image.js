@@ -1,13 +1,14 @@
-// Bild zum Teilen nach dem Workout (Story-Format 1080 × 1920), in vier Designs, alle im Look „Glut“ mit der
-// Hauptfarbe und mit dem Faultier. Oben steht immer die Marke:
+// Bild zum Teilen nach dem Workout (Story-Format 1080 × 1920), in drei Designs, alle im Look „Glut“ mit der
+// Hauptfarbe und mit dem Faultier, jedes hell und dunkel (LOOK). Oben steht immer die Marke:
 //
 //   workout  Was habe ich gemacht? Das bewegte Gewicht gross, darunter eine Karte mit allen Uebungen (Saetze und
-//            bester Satz) und drei Kacheln. Das Faultier sitzt auf der Karte. Hell.
+//            bester Satz) und drei Kacheln. Das Faultier sitzt auf der Karte.
 //   muskeln  Was war dran? Der Koerper von vorne und hinten als Punktraster, trainierte Muskeln gluehen;
-//            dazwischen stemmt das Faultier mit. Dunkel.
-//   rekord   Nur mit einem Rekord: die Zahl als Lichtpunkte, das Faultier sitzt obendrauf. Dunkel.
-//   stapel   Gewogen in Faultieren: „Heute habe ich 1.130 Faultiere gestemmt“, darunter liegt der Berg. Vergleich
-//            und Menge aus lib/compare.js, der Stapel aus lib/pile.js. Hell.
+//            dazwischen stemmt das Faultier mit.
+//   rekord   Nur mit einem Rekord: die Zahl als Lichtpunkte, das Faultier sitzt obendrauf.
+//   stapel   Zurzeit nicht zur Auswahl (Wunsch des Nutzers) und nur hell: „Heute habe ich 1.130 Faultiere gestemmt“,
+//            darunter liegt der Berg. Vergleich und Menge aus lib/compare.js, der Stapel aus lib/pile.js.
+//            Zum Zurueckholen reicht ein Eintrag in DESIGNS.
 //
 // Das Bild ist ein SVG-String; renderShareImage() zeichnet ihn auf ein Canvas und macht ein PNG daraus.
 // Alles passiert auf dem Geraet, es gibt keine Anfrage nach aussen. Was zaehlt, steht zwischen y 170 und 1780:
@@ -35,7 +36,6 @@ const DESIGNS = [
   { id: 'workout', label: $t('Workout') },
   { id: 'muskeln', label: $t('Muskeln') },
   { id: 'rekord', label: $t('Rekord') },
-  { id: 'stapel', label: $t('Stapel') },
 ];
 /** Designs, die zu diesem Workout passen: ohne trainierte Muskeln (nur Cardio) bleibt die Figur leer, ohne Gewicht der Stapel */
 export const shareDesigns = (d) => DESIGNS.filter((x) => (x.id === 'muskeln' ? Object.keys(d.muscles).length : x.id === 'stapel' ? d.volume > 0 : x.id === 'rekord' ? d.best : true));
@@ -195,6 +195,7 @@ const svg = (defs, body) => `<svg xmlns="http://www.w3.org/2000/svg" width="${W}
 // ---------- Gemeinsames ----------
 const INK = '#15110E', MUTED = '#685F57', NIGHT = '#0E0C0A', LIGHT = '#F4EEE7', DIM = '#A39A91';
 const CORE = [255, 236, 214]; // heller Kern der Glut
+const NIGHT_RGB = [14, 12, 10];
 const tone = (t, to = [255, 255, 255]) => toHex(mix(toRGB(accent()), to, t));
 /** Weicher Lichtfleck; ohne Filter, damit iOS ihn auch im SVG-Bild sicher zeichnet */
 const glow = (id, color, o) => `<radialGradient id="${id}"><stop offset="0" stop-color="${color}" stop-opacity="${o}"/><stop offset=".45" stop-color="${color}" stop-opacity="${(o * 0.42).toFixed(3)}"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient>`;
@@ -206,6 +207,14 @@ const night = (y = 760) => `<rect width="${W}" height="${H}" fill="${NIGHT}"/>${
 /** Kopfzeile aller Designs: links die Marke, rechts der Tag */
 const header = (d, dark, day = true) => brand(180, 'url(#icon-bg)', { x: 80, fill: dark ? LIGHT : INK, size: 76, fs: 46 })
   + (day ? text(W - 80, 234, fmtDayMonth(d.date), 40, { weight: 600, fill: dark ? DIM : MUTED, anchor: 'end' }) : '');
+/** Hell und dunkel: Farben, Hintergrund und Glasflaechen. on = Farbe der Schrift in der Hauptfarbe */
+const LOOK = {
+  hell: { ink: INK, mute: MUTED, on: () => tone(0.34, [21, 17, 14]), glass: [0.52, 0.75], shade: ['#5A2A0C', 0.16], defs: PAPER_DEFS, bg: () => PAPER },
+  dunkel: { dark: true, ink: LIGHT, mute: DIM, on: () => tone(0.15), glass: [0.08, 0.15], shade: ['#000000', 0.26], defs: () => NIGHT_DEFS(0.6), bg: () => night(700) },
+};
+/** Helles Papier mit weniger Farbe, wo selbst etwas glueht */
+const softPaper = (y) => `<rect width="${W}" height="${H}" fill="#F3ECE2"/>${spot('g3', W / 2, y, 900, 860)}${spot('g1', 1000, 60, 640, 420)}`;
+const SOFT_DEFS = () => glow('g1', tone(0.1), 0.62) + glow('g3', tone(0.5), 0.5);
 const slothAt = (pose, x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">${glutArt(slothArt(pose), accent())}</g>`;
 /** Stuecke [[Text, 'n'|'u'], …] nebeneinander, Zahl gross und Einheit klein */
 const pieces = (parts, n, u, fill, mute, gap = 0.17) => parts.map(([t, k], i) => [t, k === 'n' ? n : u, { weight: k === 'n' ? 800 : 600, fill: k === 'n' ? fill : mute, gap: i ? Math.round(n * gap) : 0 }]);
@@ -223,7 +232,7 @@ const workoutTiles = (d) => [
 ];
 const setsText = (n) => `${fmtInt(n)} ${n === 1 ? $t('Satz##Anzahl') : $t('Sätze##Anzahl')}`;
 
-function workout(d) {
+function workout(d, L) {
   const rows = d.rows.length > MAX_ROWS ? d.rows.slice(0, MAX_ROWS - 1) : d.rows, more = d.rows.length - rows.length;
   const lines = rows.length + (more ? 1 : 0);
   const X = 80, CW = W - 2 * X, pad = 42, tileH = 172, gap = 24, cap = 78; // cap: Zeile ueber der Liste, in sie haengen die Fuesse des Faultiers
@@ -231,34 +240,34 @@ function workout(d) {
   // Wenige Uebungen: Alles unter der Kopfzeile rueckt etwas zur Mitte
   const top = 772 + Math.min(150, Math.max(0, 1752 - (772 + cardH + gap + tileH)) / 2);
   const ns = Math.min(44, rh * 0.38), ss = Math.min(33, rh * 0.3), vs = Math.min(54, rh * 0.46), pillInk = onColor(accent());
-  const list = text(X + pad, top + 58, $t('Bester Satz je Übung'), 32, { weight: 600, fill: MUTED, anchor: 'start' }) + rows.map((r, i) => {
+  const list = text(X + pad, top + 58, $t('Bester Satz je Übung'), 32, { weight: 600, fill: L.mute, anchor: 'start' }) + rows.map((r, i) => {
     const y = top + cap + i * rh, mid = y + rh / 2;
-    const val = pieces(r.value, vs, vs * 0.64, INK, MUTED), vw = partsWidth(val);
+    const val = pieces(r.value, vs, vs * 0.64, L.ink, L.mute), vw = partsWidth(val);
     const room = CW - 2 * pad - vw - 32, sub = setsText(r.sets), sw = textWidth(sub, ss, 600);
     const pt = $t('Rekord'), pw = textWidth(pt, ss * 0.86, 700) + ss * 0.95;
-    return `<path d="M${X + pad} ${y}H${X + CW - pad}" stroke="${INK}" stroke-opacity=".1" stroke-width="2"/>
-      ${text(X + pad, mid - ss * 0.18, clip(r.name, room, ns * 0.76), fit(r.name, room, ns, ns * 0.76), { fill: INK, anchor: 'start' })}
-      ${text(X + pad, mid + ss * 1.12, sub, ss, { weight: 600, fill: MUTED, anchor: 'start' })}
+    return `<path d="M${X + pad} ${y}H${X + CW - pad}" stroke="${L.ink}" stroke-opacity=".12" stroke-width="2"/>
+      ${text(X + pad, mid - ss * 0.18, clip(r.name, room, ns * 0.76), fit(r.name, room, ns, ns * 0.76), { fill: L.ink, anchor: 'start' })}
+      ${text(X + pad, mid + ss * 1.12, sub, ss, { weight: 600, fill: L.mute, anchor: 'start' })}
       ${r.record ? `<rect x="${X + pad + sw + 18}" y="${mid + ss * 0.17}" width="${pw}" height="${ss * 1.28}" rx="${ss * 0.64}" fill="${accent()}"/>${text(X + pad + sw + 18 + pw / 2, mid + ss * 1.11, pt, ss * 0.86, { fill: pillInk })}` : ''}
       ${row(X + CW - pad - vw / 2, mid + vs * 0.35, val)}`;
-  }).join('') + (more ? text(X + pad, top + cap + rows.length * rh + rh / 2 + ss * 0.35, more === 1 ? $t('und 1 weitere Übung') : $t`und ${more} weitere Übungen`, ss * 1.1, { weight: 600, fill: MUTED, anchor: 'start' }) : '');
-  const glass = (x, y, w, h, r) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="#fff" fill-opacity=".52" stroke="#fff" stroke-opacity=".75" stroke-width="2.500"/>`;
+  }).join('') + (more ? text(X + pad, top + cap + rows.length * rh + rh / 2 + ss * 0.35, more === 1 ? $t('und 1 weitere Übung') : $t`und ${more} weitere Übungen`, ss * 1.1, { weight: 600, fill: L.mute, anchor: 'start' }) : '');
+  const glass = (x, y, w, h, r) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="#fff" fill-opacity="${L.glass[0]}" stroke="#fff" stroke-opacity="${L.glass[1]}" stroke-width="2.500"/>`;
   const tiles = workoutTiles(d), tw = (CW - gap * (tiles.length - 1)) / tiles.length, ty = top + cardH + gap;
   const tile = ([parts, label, hot], i) => {
-    const x = X + i * (tw + gap); let n = 66, ps = pieces(parts, n, 38, INK, MUTED);
-    while (partsWidth(ps) > tw - 40 && n > 40) { n -= 2; ps = pieces(parts, n, n * 0.58, INK, MUTED); }
+    const x = X + i * (tw + gap); let n = 66, ps = pieces(parts, n, 38, L.ink, L.mute);
+    while (partsWidth(ps) > tw - 40 && n > 40) { n -= 2; ps = pieces(parts, n, n * 0.58, L.ink, L.mute); }
     return (hot ? `<rect x="${x}" y="${ty}" width="${tw}" height="${tileH}" rx="44" fill="${accent()}"/>` : glass(x, ty, tw, tileH, 44))
-      + row(x + tw / 2, ty + 88, hot ? ps.map(([t, s, o]) => [t, s, { ...o, fill: pillInk }]) : ps) + text(x + tw / 2, ty + 138, label[0].toUpperCase() + label.slice(1), 34, { weight: 600, fill: hot ? pillInk : MUTED });
+      + row(x + tw / 2, ty + 88, hot ? ps.map(([t, s, o]) => [t, s, { ...o, fill: pillInk }]) : ps) + text(x + tw / 2, ty + 138, label[0].toUpperCase() + label.slice(1), 34, { weight: 600, fill: hot ? pillInk : L.mute });
   };
   const big = d.volume > 0 ? bigText(d).map(([t, k]) => (k === 'u' ? [$t`${t} bewegt`, k] : [t, k])) : bigText(d);
-  let bs = 200, hero = pieces(big, bs, bs * 0.3, INK, MUTED, 0.1);
-  while (partsWidth(hero) > 640 && bs > 90) { bs -= 4; hero = pieces(big, bs, bs * 0.3, INK, MUTED, 0.1); }
+  let bs = 200, hero = pieces(big, bs, bs * 0.3, L.ink, L.mute, 0.1);
+  while (partsWidth(hero) > 640 && bs > 90) { bs -= 4; hero = pieces(big, bs, bs * 0.3, L.ink, L.mute, 0.1); }
   const dy = top - 772, groups = listText(d.groups);
-  return svg(PAPER_DEFS(), `${PAPER}${header(d)}
-    ${heading(d.name, 408 + dy * 0.6, 128, 48, INK)}
-    ${groups ? text(80, 480 + dy * 0.6, clip(groups, 920, 46, 600), 46, { weight: 600, fill: MUTED, anchor: 'start' }) : ''}
+  return svg(L.defs(), `${L.bg()}${header(d, L.dark)}
+    ${heading(d.name, 408 + dy * 0.6, 128, 48, L.ink)}
+    ${groups ? text(80, 480 + dy * 0.6, clip(groups, 920, 46, 600), 46, { weight: 600, fill: L.mute, anchor: 'start' }) : ''}
     ${row(74 + partsWidth(hero) / 2, top - 82, hero)}
-    <ellipse cx="840" cy="${top + 4}" rx="130" ry="13" fill="#5A2A0C" opacity=".16"/>
+    <ellipse cx="840" cy="${top + 4}" rx="130" ry="13" fill="${L.shade[0]}" opacity="${L.shade[1]}"/>
     ${glass(X, top, CW, cardH, 52)}${list}${tiles.map(tile).join('')}${slothAt('sit', 840, top - 2, 3.7)}`);
 }
 
@@ -268,11 +277,12 @@ const levelOf = (sets) => (!sets ? 0 : sets >= 6 ? 4 : sets >= 4 ? 3 : sets >= 2
 
 /** Koerper als Punktraster wie in der App: trainierte Muskeln gluehen, je mehr Saetze desto heller und groesser die Punkte.
  *  Jeder Punkt wird einzeln gesetzt, statt mit <pattern>: das bleibt in jeder Groesse scharf. */
-function glowBody(view, muscles) {
+function glowBody(view, muscles, L) {
   const { outline, muscles: parts, seps } = figurePaths(view), P = 2.9;
   textWidth('0', 10); // legt ctx an
   const body = new Path2D(outline), shapes = parts.map((m) => ({ l: levelOf(muscles[m.id]), path: new Path2D(m.paths.join(' ')) }));
-  const R = [0.55, 0.78, 0.98, 1.16, 1.3], F = [LIGHT, tone(0.6, [14, 12, 10]), tone(0.3, [14, 12, 10]), tone(0), tone(0.42, CORE)];
+  const R = [0.55, 0.78, 0.98, 1.16, 1.3], F = L.dark ? [LIGHT, tone(0.6, NIGHT_RGB), tone(0.3, NIGHT_RGB), tone(0), tone(0.42, CORE)]
+    : [INK, tone(0.45), tone(0.22), tone(0), tone(0.2, NIGHT_RGB)]; // hell: je staerker, desto dunkler
   const dots = F.map(() => ''), faint = [];
   for (let j = 0; j * P < 428; j++) for (let i = 0; i * P < 150; i++) {
     const x = 100 + (i - 25.5) * P, y = 8 + j * P;
@@ -287,23 +297,23 @@ function glowBody(view, muscles) {
     const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), l = levelOf(muscles[m.id]);
     return `<ellipse cx="${((x0 + x1) / 2).toFixed(1)}" cy="${((y0 + y1) / 2).toFixed(1)}" rx="${((x1 - x0) / 2 + 17).toFixed(1)}" ry="${((y1 - y0) / 2 + 17).toFixed(1)}" fill="url(#hot)" opacity="${[0, 0, 0.3, 0.55, 0.8][l]}"/>`;
   })).join('');
-  const line = (l) => (l ? `stroke="${tone(0.35)}" stroke-opacity="${0.3 + l * 0.1}"` : `stroke="${LIGHT}" stroke-opacity=".2"`);
-  return `${hot}<path d="${outline}" fill="${NIGHT}" fill-opacity=".55" stroke="${LIGHT}" stroke-opacity=".34" stroke-width=".8" stroke-linejoin="round"/>
-    <g fill="${LIGHT}" opacity=".16">${faint.join('')}</g>${dots.map((s, l) => (s ? `<g fill="${F[l]}"${l ? '' : ' opacity=".2"'}>${s}</g>` : '')).join('')}
+  const line = (l) => (l ? `stroke="${L.dark ? tone(0.35) : tone(0.3, NIGHT_RGB)}" stroke-opacity="${0.3 + l * 0.1}"` : `stroke="${L.ink}" stroke-opacity=".2"`);
+  return `${hot}<path d="${outline}" fill="${L.dark ? NIGHT : '#FFFFFF'}" fill-opacity=".55" stroke="${L.ink}" stroke-opacity=".34" stroke-width=".8" stroke-linejoin="round"/>
+    <g fill="${L.ink}" opacity=".16">${faint.join('')}</g>${dots.map((s, l) => (s ? `<g fill="${F[l]}"${l ? '' : ' opacity=".2"'}>${s}</g>` : '')).join('')}
     ${parts.map((m) => `<path d="${m.paths.join(' ')}" fill="none" ${line(levelOf(muscles[m.id]))} stroke-width=".55" stroke-linejoin="round"/>`).join('')}
-    ${seps.map((p) => `<path d="${p}" fill="none" stroke="${LIGHT}" stroke-opacity=".12" stroke-width=".5"/>`).join('')}`;
+    ${seps.map((p) => `<path d="${p}" fill="none" stroke="${L.ink}" stroke-opacity=".12" stroke-width=".5"/>`).join('')}`;
 }
 const muscleFacts = (d) => [...(d.volume > 0 ? [bigText(d)] : exFact(d)), setsFact(d), durationParts(d.ms)];
 
-function muskeln(d) {
+function muskeln(d, L) {
   const k = 2.62, top = 506, floor = top + 422 * k;
-  const fig = (view, cx) => `${spot('floor', cx, floor, 150, 13)}<g transform="translate(${cx - 100 * k} ${top - 6 * k}) scale(${k})">${glowBody(view, d.muscles)}</g>`;
+  const fig = (view, cx) => `${spot('floor', cx, floor, 150, 13)}<g transform="translate(${cx - 100 * k} ${top - 6 * k}) scale(${k})">${glowBody(view, d.muscles, L)}</g>`;
   const groups = listText(d.groups);
-  return svg(`${NIGHT_DEFS(0.36)}${glow('hot', tone(0.05), 0.95)}${glow('floor', '#000000', 0.8)}`, `${night(980)}${header(d, true)}
-    ${heading(groups || d.name, 400, 118, 50, LIGHT)}
-    ${groups ? text(80, 470, clip(d.name, 920, 46, 600), 46, { weight: 600, fill: DIM, anchor: 'start' }) : ''}
+  return svg(`${L.dark ? NIGHT_DEFS(0.36) : SOFT_DEFS()}${glow('hot', tone(0.05), 0.95)}${glow('floor', L.shade[0], L.dark ? 0.8 : 0.36)}`, `${L.dark ? night(980) : softPaper(980)}${header(d, L.dark)}
+    ${heading(groups || d.name, 400, 118, 50, L.ink)}
+    ${groups ? text(80, 470, clip(d.name, 920, 46, 600), 46, { weight: 600, fill: L.mute, anchor: 'start' }) : ''}
     ${fig('front', 256)}${fig('back', 824)}${spot('floor', W / 2, floor, 110, 12)}${slothAt('lift', W / 2, floor - 86 * 3.2, 3.2)}
-    ${factsLine(1722, muscleFacts(d), LIGHT, DIM)}`);
+    ${factsLine(1722, muscleFacts(d), L.ink, L.mute)}`);
 }
 
 /** Angaben in einer Zeile, linksbuendig ab x = 80 und immer in der Breite */
@@ -314,7 +324,7 @@ function factsLine(y, facts, fill, mute) {
 }
 
 // ---------- Design „Rekord“ ----------
-function rekord(d) {
+function rekord(d, L) {
   const r = d.best, P = 20, top = 800, bh = 540, left = 66;
   // Die Zahl gross auf ein Canvas zeichnen und je Rasterpunkt die Deckung ablesen
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
@@ -325,7 +335,8 @@ function rekord(d) {
   c2.save(); c2.translate(left, top + bh); c2.scale(sx, bh / gh); c2.fillText(r.num, m.actualBoundingBoxLeft, 0); c2.restore();
   const px = c2.getImageData(0, 0, W, H).data, at = (x, y) => (x < 0 || y < 0 || x >= W || y >= H ? 0 : px[(y * W + x) * 4 + 3] / 255);
   let lit = '', dim = '', low = 0;
-  const heat = (g) => (g <= 0.6 ? tone(0.35 * (1 - g / 0.6), NIGHT_RGB) : tone(((g - 0.6) / 0.4) * 0.72, CORE));
+  // dunkel: nach oben immer heller, hell: nach oben immer satter
+  const heat = (g) => (!L.dark ? (g <= 0.6 ? tone(0.42 * (1 - g / 0.6)) : tone(((g - 0.6) / 0.4) * 0.3, NIGHT_RGB)) : g <= 0.6 ? tone(0.35 * (1 - g / 0.6), NIGHT_RGB) : tone(((g - 0.6) / 0.4) * 0.72, CORE));
   for (let y = P / 2; y < H; y += P) for (let x = P / 2; x < W; x += P) {
     let c = 0;
     for (const a of [-5, 0, 5]) for (const b of [-5, 0, 5]) c += at(x + a, y + b) / 9;
@@ -338,15 +349,14 @@ function rekord(d) {
   const sitX = Math.max(150, Math.min(W - 150, seat.length ? (seat[0] + seat[seat.length - 1]) / 2 : left + bw - lastW / 2));
   const base = Math.max(low, top + bh) + 160, chip = r.plus, cw = chip ? textWidth(chip, 58, 800) + 64 : 0;
   const foot = d.records === 2 ? $t('und 1 weiterer Rekord') : d.records > 2 ? $t`und ${d.records - 1} weitere Rekorde` : '';
-  return svg(`${NIGHT_DEFS(0.62)}${glow('num', tone(0), 0.5)}`, `${night(1000)}${spot('num', left + bw / 2, top + bh / 2, bw * 0.72, 480)}${header(d, true)}
-    ${text(80, 378, $t('Neuer Rekord'), 56, { fill: tone(0.15), anchor: 'start' })}
-    ${heading(r.name, 500, 118, 46, LIGHT)}
-    <g fill="${LIGHT}">${dim}</g>${lit}${slothAt('sit', sitX, top - 2, 3.7)}
-    ${text(80, base, r.unit, fit(r.unit, 880 - cw, 112, 50, 800), { weight: 800, fill: LIGHT, anchor: 'start' })}
+  return svg(`${L.dark ? NIGHT_DEFS(0.62) : SOFT_DEFS()}${glow('num', tone(L.dark ? 0 : 0.3), L.dark ? 0.5 : 0.4)}`, `${L.dark ? night(1000) : softPaper(1000)}${spot('num', left + bw / 2, top + bh / 2, bw * 0.72, 480)}${header(d, L.dark)}
+    ${text(80, 378, $t('Neuer Rekord'), 56, { fill: L.on(), anchor: 'start' })}
+    ${heading(r.name, 500, 118, 46, L.ink)}
+    <g fill="${L.ink}">${dim}</g>${lit}${slothAt('sit', sitX, top - 2, 3.7)}
+    ${text(80, base, r.unit, fit(r.unit, 880 - cw, 112, 50, 800), { weight: 800, fill: L.ink, anchor: 'start' })}
     ${chip ? `<rect x="${W - 80 - cw}" y="${base - 88}" width="${cw}" height="104" rx="52" fill="${accent()}"/>${text(W - 80 - cw / 2, base - 16, chip, 58, { weight: 800, fill: onColor(accent()) })}` : ''}
-    ${text(80, base + 112, clip([d.name, foot].filter(Boolean).join('\u2003'), 920, 42, 600), 42, { weight: 600, fill: DIM, anchor: 'start' })}`);
+    ${text(80, base + 112, clip([d.name, foot].filter(Boolean).join('\u2003'), 920, 42, 600), 42, { weight: 600, fill: L.mute, anchor: 'start' })}`);
 }
-const NIGHT_RGB = [14, 12, 10];
 
 // ---------- Design „Stapel“ ----------
 /** Der Satz in drei Zeilen: [Anfang, Zahl, Rest] */
@@ -413,11 +423,11 @@ function yearSVG(r) {
 }
 
 const DRAW = { workout, muskeln, rekord, stapel };
-export const shareSVG = (d, design) => DRAW[design](d);
+export const shareSVG = (d, design, dark = false) => DRAW[design](d, dark ? LOOK.dunkel : LOOK.hell);
 
 // ---------- PNG ----------
 /** Zeichnet das Design und liefert ein PNG (Blob) */
-export const renderShareImage = (d, design) => toPNG(shareSVG(d, design));
+export const renderShareImage = (d, design, dark = false) => toPNG(shareSVG(d, design, dark));
 export const renderYearImage = (r) => toPNG(yearSVG(r));
 
 async function toPNG(svgText) {

@@ -160,8 +160,25 @@ export function render(root) {
     on(root, 'click', '[data-new]', () => { prefill.name = ui.q.trim(); navigate('#/neue-uebung'); }),
     db.subscribe(refreshAll),
   ];
+  // Bei offener Tastatur steht die Seite still: iOS verschoebe beim Wischen nicht nur die Liste, sondern den ganzen
+  // sichtbaren Ausschnitt; die Suche rutschte oben hinaus und die Tab-Leiste kaeme mit hoch. Das erste Wischen
+  // schliesst darum nur die Tastatur, danach scrollt die Liste wie immer.
+  let hold = null; // Beginn einer Beruehrung bei offener Tastatur: { x, y }
+  const onStart = (e) => { hold = document.activeElement === input && e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; };
+  const onMove = (e) => {
+    if (!hold) return;
+    const dx = Math.abs(e.touches[0].clientX - hold.x), dy = Math.abs(e.touches[0].clientY - hold.y);
+    if (e.target === input && dx > dy) return; // im Feld: Einfuegemarke und langer Text
+    if (e.cancelable) e.preventDefault();
+    if (dy > 8 && dy > dx) input.blur();
+  };
+  root.addEventListener('touchstart', onStart, { passive: true });
+  root.addEventListener('touchmove', onMove, { passive: false });
+
   return () => {
     offs.forEach((f) => f());
+    root.removeEventListener('touchstart', onStart);
+    root.removeEventListener('touchmove', onMove);
     clearTimeout(ready);
     window.removeEventListener('scroll', onScroll);
     root.style.removeProperty('--xd-p');

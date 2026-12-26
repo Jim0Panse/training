@@ -79,7 +79,7 @@ const P = {
   expand: '<path d="M4.5 9.5v-5h5M19.5 9.5v-5h-5M4.5 14.5v5h5M19.5 14.5v5h-5"/>',
   sport: '<circle cx="12" cy="12" r="8.5"/><path d="M5.6 6.2c2.6 3.3 2.6 8.3 0 11.6M18.4 6.2c-2.6 3.3-2.6 8.3 0 11.6"/>',
   // Hauptsport: ein schlichtes Bild je Sportart (data/sports.js), sp_eigene fuer alles andere
-  sp_badminton: '<path d="M9.2 16.2L6 4.6M14.8 16.2L18 4.6M6 4.6c3.9-1.1 8.1-1.1 12 0M10.7 16.2L9.9 4M13.3 16.2l.8-12.2M7.3 9.6h9.4"/><path d="M9.2 16.2h5.6v.9a2.8 2.8 0 0 1-5.6 0z"/>',
+  sp_badminton: '<g transform="rotate(42 12 12)"><path d="M9.3 14.8L4.1 5.2C3.3 2.8 6.6 1.3 8.3 3.5 9.2.9 14.8.9 15.7 3.5 17.4 1.3 20.7 2.8 19.9 5.2L14.7 14.8zM8.3 3.5L11 14.8M15.7 3.5L13 14.8"/><path d="M9.2 18.3h5.6a2.8 2.8 0 0 1-5.6 0z" fill="currentColor"/></g>',
   sp_tennis: '<circle cx="12" cy="12" r="8.5"/><path d="M5.6 6.2c2.6 3.3 2.6 8.3 0 11.6M18.4 6.2c-2.6 3.3-2.6 8.3 0 11.6"/>',
   sp_tischtennis: '<circle cx="10" cy="10" r="6.2"/><path d="M14.4 14.4l5.1 5.1"/><circle cx="18.6" cy="5.4" r="1.6"/>',
   sp_fussball: '<circle cx="12" cy="12" r="8.5"/><path d="M12 8.7l3.1 2.3-1.2 3.7h-3.8L8.9 11z"/><path d="M12 8.7V3.5M15.1 11l4.9-1.6M13.9 14.7l3 4.2M10.1 14.7l-3 4.2M8.9 11L4 9.4"/>',

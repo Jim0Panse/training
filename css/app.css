@@ -1547,11 +1547,16 @@ body.typing .sw-dock { transform: translateY(170%); }
 }
 .share-track::-webkit-scrollbar { display: none; }
 .share-card { flex: none; display: grid; place-items: center; width: var(--share-w); aspect-ratio: 9 / 16; overflow: hidden; border-radius: 18px; scroll-snap-align: center; background: #EFE6DA; }
-.share-muskeln, .share-rekord { background: #0E0C0A; }
+.share-track.dark .share-card { background: #0E0C0A; }
 .share-card img { width: 100%; height: 100%; animation: share-in 240ms ease-out; }
 .share-card img[hidden] { display: none; }
 .share-card p { padding: 20px; color: #A39A91; font-size: 15px; text-align: center; }
 @keyframes share-in { from { opacity: 0; } }
+.share-foot { display: flex; align-items: center; gap: 12px; }
+.share-foot .seg { flex: none; width: 116px; }
+.share-foot .seg button { display: grid; place-items: center; min-height: 44px; }
+.share-foot .seg svg { width: 20px; height: 20px; --ic-w: 2.4; }
+.share-foot .btn { flex: 1; min-width: 0; }
 
 /* ---------- Start: laufendes Workout ---------- */
 .banner .num { font-variant-numeric: tabular-nums; }
@@ -1643,6 +1648,7 @@ body.typing .sw-dock { transform: translateY(170%); }
 .pbox { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 8px; background: var(--gym-soft); color: var(--gym-ink); }
 .pbox svg { width: 18px; height: 18px; --ic-w: 2.5; }
 .pbox.sport { background: var(--sport-soft); color: var(--sport-ink); }
+.pbox.sport svg { width: 20px; height: 20px; --ic-w: 2.4; }
 .pbox.event { background: var(--sport-fill); color: var(--on-sport); }
 .pbox.warn { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn-ink); }
 .pbox.done { background: var(--good-soft); color: var(--good-ink); }
@@ -1676,14 +1682,11 @@ body.typing .sw-dock { transform: translateY(170%); }
 .plan-item { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .plan-item .row-title, .plan-item .row-sub { display: block; }
 .plan-item .row-sub { font-size: 13px; line-height: 1.35; }
-.plan-ok { flex: none; font-size: 13px; font-weight: 600; color: var(--good-ink); }
 /* Blatt eines Tages, zum Ansehen: Workouts mit ihren Uebungen, Sport, Termine */
 .dp-ex { display: block; margin-top: 3px; font-size: 13px; line-height: 1.4; color: var(--text-2); }
 .dp-free { padding: 6px 4px 2px; color: var(--text-2); }
 .plan-free { color: var(--text-2); font-size: 15px; }
 
-.plan-sum { margin: 12px 6px 0; }
-.plan-sum + .set-hint { margin-top: 4px; }
 /* Turnierwoche: welcher Plan gilt */
 .plan-ev { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; padding: 12px 14px; }
 .plan-ev .row-title, .plan-ev .row-sub { display: block; }
@@ -2193,6 +2196,8 @@ html[data-theme="light"] { --kind-upper: #4659E6; --kind-lower: #1F86CF; --kind-
 /* ---------- Deine Workouts (templates.js, template-detail.js) ---------- */
 /* Im Wochenplan: eine Zeile unter der Woche fuehrt zu allen Workouts */
 .plan-lib { margin-top: 16px; }
+.plan-lib .row { min-height: 46px; padding: 7px 12px 7px 10px; gap: 10px; }
+.plan-lib .pbox { width: 30px; height: 30px; border-radius: 13px; } /* 22 px der Kachel minus 8 bis 10 px Abstand */
 .tpl-lib { display: block; }
 .tpl-lib-head { display: flex; align-items: center; gap: 8px; }
 .tpl-lib-head .card-title { flex: 1; min-width: 0; font-size: 19px; overflow-wrap: anywhere; }
@@ -2261,6 +2266,7 @@ html[data-theme="light"] { --b-low: #9A5B34; --b-mid: #B5B01E; --b-much: #F07A2A
 
 /* Detailseite */
 .bal-fig .body-fig { max-height: 330px; }
+.bal-plan .bal-head { margin-bottom: 14px; }
 .body-card.bal-fig > * { pointer-events: auto; } /* kein Link ueber der Kachel: Umschalter, Figur und Schalter nehmen Tipps selbst */
 .body-card.bal-fig > .bal-range { margin: -8px -6px 0; } /* .body-card hat oben 16, seitlich 14 px */
 .bal-period { margin: 12px 0 10px; text-align: center; text-wrap: balance; font-size: 13px; font-weight: 600; line-height: 1.35; color: var(--text-2); }

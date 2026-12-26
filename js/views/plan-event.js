@@ -23,7 +23,7 @@ export function render(root) {
       ${hasEventPlan() ? `
         <p class="plan-lead">${$t`Diese Workouts gelten in jeder ${esc(W.week)} statt deines normalen Plans.`}</p>
         <div class="list plan-week mt-12">${WEEKDAYS.map((_, i) => dayRowHTML(i, [...daySlots(i, 'event').map(slotHTML), ...sportUnitsOn(i).map((s) => unitHTML({ s }))])).join('')}</div>
-        <p class="field-hint set-hint">${$t`Tippe auf einen Tag, um ihn zu ändern. Ob du bis zum ${big} erholt bist, siehst du im Wochenplan in der jeweiligen Woche.`}</p>
+        <p class="field-hint set-hint">${$t('Tippe auf einen Tag, um ihn zu ändern.')}</p>
         <button class="btn btn-text danger mt-8" type="button" data-ep-del>${$t`${icon('trash')}Plan für ${weeks} löschen`}</button>`
       : `<div class="card empty bal-empty">${icon('trophy')}<strong>${$t`Eigener Plan für ${weeks}`}</strong>${$t`Lege fest, was du trainierst, wenn am Ende der Woche ein ${big} ansteht, zum Beispiel weniger Beine. In ${weeks} gilt dann von selbst dieser Plan.`}
           <div class="stack-sm mt-16">${normal ? '<button class="btn" type="button" data-ep="copy">' + $t('Normalen Plan anpassen') + '</button>' : ''}

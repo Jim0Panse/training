@@ -28,25 +28,24 @@ export const bits = (list) => list.filter(Boolean).map((x) => `<span class="nowr
 const kindText = (t) => [KIND_LABEL[templateKind(t)], fmtEstimate(templateMinutes(t))];
 
 // ---------- Zeilen der Tage ----------
-function itemHTML(kind, title, sub, done = false, on = null) {
+/** state: Stand fuer Vorleser („erledigt“, „nicht dabei“). Zu sehen ist er nur am Kaestchen: gruener Haken oder nicht */
+function itemHTML(kind, title, sub, done = false, state = done ? $t('erledigt') : '') {
   return `<span class="plan-item">${boxHTML(kind, done)}
-      <span class="grow"><span class="row-title">${esc(title)}</span>${sub ? `<span class="row-sub">${sub}</span>` : ''}</span>
-      ${done ? `<span class="plan-ok">${on == null ? $t('erledigt') : $t`${WEEKDAYS_SHORT[on]} erledigt`}</span>` : ''}</span>`;
+      <span class="grow"><span class="row-title">${esc(title)}</span>${sub ? `<span class="row-sub">${sub}</span>` : ''}${state ? `<span class="sr-only">${state}</span>` : ''}</span></span>`;
 }
 
-/** Ein Workout im Plan; s.t: das Workout, das dran ist (fehlt es, steht der ganze Wechsel da) */
+/** Ein Workout im Plan; s.t: das Workout, das in dieser Woche dran ist (ohne bestimmte Woche fehlt es, dann steht der ganze Wechsel da) */
 export function slotHTML(s) {
   if (!s.t) return itemHTML('gym', slotName(s.ts), s.alt ? $t('im Wechsel') : bits(kindText(s.ts[0])));
-  const others = s.ts.filter((t) => t !== s.t);
-  const sub = others.length ? bits([fmtEstimate(templateMinutes(s.t)), $t`im Wechsel mit ${others.length > 2 ? $t`${others.length} anderen` : listText(others.map((t) => t.name))}`]) : bits(kindText(s.t));
-  return itemHTML('gym', s.t.name, sub, s.done, s.on === s.day ? null : s.on); // an einem anderen Tag gemacht: „Mo erledigt“
+  const other = s.done && s.on != null && s.on !== s.day; // an einem anderen Tag gemacht: „Mo erledigt“
+  return itemHTML('gym', s.t.name, bits(kindText(s.t)), s.done, other ? $t`${WEEKDAYS_SHORT[s.on]} erledigt` : undefined);
 }
 
 /** Training, Spiel oder Turnier */
 export function unitHTML({ s, done, skipped }) {
   const name = (s.name || '').trim(), sp = sportOf(s) || {};
   const what = !name ? '' : s.event ? (name === eventKind(s.event) ? '' : eventKind(s.event)) : sp.name;
-  return itemHTML(unitKind(s), name || sp.name, bits([fmtSpan(s.start, s.end), what, (s.place || '').trim(), skipped ? $t('nicht dabei') : '']), done);
+  return itemHTML(unitKind(s), name || sp.name, bits([fmtSpan(s.start, s.end), what, (s.place || '').trim()]), done, skipped ? $t('nicht dabei') : undefined);
 }
 
 /** Zeile eines Tages; date: Tag im Monat (fehlt im Plan fuer Turnierwochen) */
