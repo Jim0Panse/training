@@ -105,7 +105,7 @@ export function openSheet({ title = '', body = '', full = false, cls = '', headR
 }
 
 function dropFocus(sheet) {
-  if (document.activeElement && sheet.contains(document.activeElement)) document.activeElement.blur();
+  if (document.activeElement && sheet.parentElement.contains(document.activeElement)) document.activeElement.blur();
 }
 
 /**

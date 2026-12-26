@@ -26,7 +26,8 @@ import { COLS, REQUIRED, fieldValue, fieldText, colLabel, parseField } from './a
 import { recordValue } from './summary.js';
 
 // ‑ = geschuetzter Bindestrich, damit „Satz-Volumen“ nicht am Zeilenende getrennt wird
-const SHORT_LABEL = { weight: $t('Gewicht##Rekord'), e1rm: 'e1RM', reps: $t('Wdh.##Rekord'), volume: $t('Satz‑Volumen'), seconds: $t('Zeit'), km: $t('Distanz') };
+// Bei Wiederholungen sagt es schon der Wert: „8 Wdh. bei 35 kg“
+const SHORT_LABEL = { weight: $t('Gewicht##Rekord'), e1rm: 'e1RM', volume: $t('Satz‑Volumen'), seconds: $t('Zeit'), km: $t('Distanz') };
 const STUB = { id: '', name: $t('Gelöschte Übung'), tracking: 'gewicht_wdh', primary: [], secondary: [] };
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const isWarm = (x) => x.type === 'warmup';
@@ -95,7 +96,7 @@ export function render(root, { id }) {
           const mine = recs.filter((r) => r.exerciseId === exId);
           return `<a class="row rec-row" href="#/uebung/${esc(exId)}/diagramm"><span class="icon-disc gold">${icon('trophy')}</span>
             <span class="grow"><span class="row-title">${esc(ex ? ex.name : '–')}</span>
-              <span class="row-sub">${mine.map((r) => `${esc(SHORT_LABEL[r.type] || '')} ${esc(recordValue(r, ex))}`).join('\u2003')}</span></span>${icon('chevronRight', 'chev')}</a>`;
+              <span class="row-sub">${mine.map((r) => esc([SHORT_LABEL[r.type], recordValue(r, ex)].filter(Boolean).join(' ').replaceAll(' ', '\u00a0'))).join('\u2003')}</span></span>${icon('chevronRight', 'chev')}</a>`;
         }).join('')}</div>` : ''}
       <h2 class="section-title">${$t('Übungen')} <span class="count">${s.items.length}</span></h2>
       <div class="list">

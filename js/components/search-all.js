@@ -30,25 +30,26 @@ function sections(q, typos = false) {
   return list.length || typos ? list : sections(q, true);
 }
 
-/** Aus der runden Lupe (from: ihr Rechteck) wird das Suchfeld, danach oeffnet sich das Blatt von ihm aus nach unten */
+/**
+ * Aus der runden Scheibe (from: ihr Rechteck) wird das Suchfeld, danach oeffnet sich das Blatt von ihm aus nach unten.
+ * Ihre Lupe fliegt nicht mit: Sie staende sonst kurz mitten im Blatt. Die des Suchfelds blendet an ihrem Platz ein.
+ */
 function grow(sheet, wrap, from) {
   const ease = 'cubic-bezier(.3, .9, .25, 1)', back = wrap.querySelector('.sheet-backdrop');
-  if (still() || !from) {
+  if (still()) {
     [back, sheet].forEach((n) => n.animate && n.animate([{ opacity: 0 }, { opacity: 1 }], 180));
     return;
   }
-  const f = sheet.querySelector('.search').getBoundingClientRect(), g = sheet.querySelector('.search > svg').getBoundingClientRect(), s = sheet.getBoundingClientRect();
+  const f = sheet.querySelector('.search').getBoundingClientRect(), s = sheet.getBoundingClientRect();
   const R = parseFloat(getComputedStyle(sheet.querySelector('.search .input')).borderTopLeftRadius) || 16, rad = from.width / 2;
-  const fly = el(`<div class="ps-fly" aria-hidden="true" style="left:${f.left}px;top:${f.top}px;width:${f.width}px;height:${f.height}px"><i></i>${icon('search')}</div>`);
-  const lens = fly.querySelector('svg'), mid = (r) => [r.left + r.width / 2, r.top + r.height / 2];
-  const [fx, fy] = mid(from), [cx, cy] = mid(f), [gx, gy] = mid(g);
-  Object.assign(lens.style, { left: `${gx - f.left}px`, top: `${gy - f.top}px` });
+  const fly = el(`<div class="ps-fly" aria-hidden="true" style="left:${f.left}px;top:${f.top}px;width:${f.width}px;height:${f.height}px"><i></i></div>`);
+  const mid = (r) => [r.left + r.width / 2, r.top + r.height / 2];
+  const [fx, fy] = mid(from), [cx, cy] = mid(f);
   wrap.append(fly);
   const o = { duration: 460, easing: ease };
   fly.animate([
     { transform: `translate(${fx - cx}px, ${fy - cy}px)`, clipPath: `inset(calc(50% - ${rad}px) calc(50% - ${rad}px) round ${rad}px)` },
     { transform: 'none', clipPath: `inset(0px 0px round ${R}px)` }], o);
-  lens.animate([{ transform: `translate(-50%, -50%) translate(${cx - gx}px, ${cy - gy}px) scale(1.15)` }, { transform: 'translate(-50%, -50%)' }], o);
   fly.querySelector('i').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, delay: 60, easing: 'ease-out', fill: 'both' });
   back.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320 });
   // Das Blatt: erst nur so gross wie das Feld, dann nach allen Seiten auf, vor allem nach unten
@@ -58,15 +59,30 @@ function grow(sheet, wrap, from) {
     { clipPath: `inset(${f.top - s.top}px ${s.right - f.right}px calc(100% - ${f.bottom - s.top}px) ${f.left - s.left}px round ${R}px)` },
     { clipPath: 'inset(-40px -20px 0px -20px round 50px)' }], open);
   sheet.querySelector('[data-hits]').animate([{ opacity: 0, transform: 'translateY(-14px)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: 320, easing: ease, fill: 'backwards' });
-  fly.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, delay: 460, fill: 'both' }).onfinish = () => fly.remove();
+  fly.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, delay: 330, fill: 'both' }).onfinish = () => fly.remove();
 }
 
-/** from: Rechteck des Knopfs oder der gezogenen Lupe, aus der das Suchfeld entsteht */
+/** Das Feld kommt erst noch von unten herein, und iOS schoebe die Seite zu ihm hin: Bis es da ist, haelt ein unsichtbares
+ *  den Fokus. Was man bis dahin tippt, wandert mit. */
+function focusLater(s, inp) {
+  const stand = el('<input class="focus-stand" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" aria-hidden="true">');
+  s.wrap.append(stand);
+  stand.focus({ preventScroll: true });
+  setTimeout(() => {
+    if (!s.closed && document.activeElement === stand) {
+      inp.focus({ preventScroll: true });
+      if (stand.value) { inp.value = stand.value; inp.dispatchEvent(new Event('input')); }
+    }
+    stand.remove();
+  }, still() ? 60 : 620);
+}
+
+/** from: Rechteck der gezogenen Scheibe, aus der das Suchfeld entsteht. Ohne (Tipp auf die Lupe) faehrt das Blatt von unten herein */
 export function openSearchAll(from = null) {
   const all = new Set(); // Abschnitte, die ganz gezeigt werden
   let q = '';
   const s = openSheet({
-    label: $t('Suche'), full: true, underKb: true, cls: 'sa-sheet', enter: (sheet, wrap) => grow(sheet, wrap, from),
+    label: $t('Suche'), full: true, underKb: true, cls: 'sa-sheet', enter: from && ((sheet, wrap) => grow(sheet, wrap, from)),
     body: `<label class="search">${icon('search')}<input class="input" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${$t('Alles durchsuchen')}" aria-label="${$t('Alles durchsuchen')}">
         <button class="search-clear hidden" type="button" aria-label="${$t('Suche leeren')}">${icon('close')}</button></label>
       <div data-hits aria-live="polite"></div>`,
@@ -88,7 +104,8 @@ export function openSearchAll(from = null) {
   on(s.body, 'click', '[data-all]', (e, b) => { all.add(b.dataset.all); draw(); });
   on(s.body, 'click', '[data-go]', (e, b) => { s.close(); if (b.dataset.at) openSettingsAt(b.dataset.at); else navigate(b.dataset.go); });
   draw();
-  inp.focus({ preventScroll: true }); // gleich aus der Geste heraus, sonst zeigt iOS keine Tastatur
+  // Der Fokus muss gleich aus der Geste kommen, sonst zeigt iOS keine Tastatur
+  if (from) inp.focus({ preventScroll: true }); else focusLater(s, inp);
   return s;
 }
 

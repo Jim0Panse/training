@@ -103,22 +103,8 @@ export function figureSVG(view, classes = {}, { hit = false, sex = bodySex() } =
   </svg>`;
 }
 
-/**
- * Dieselbe Figur fuer Bilder ausserhalb der App (lib/share-image.js): ohne <svg> drumherum und ohne CSS,
- * alle Farben stehen direkt in den Pfaden. Ausschnitt wie figureSVG: x 26–174, y 6–432.
- * paint: { skin, line, crease, rim, dome, muscle(id) -> Farbe }
- */
-export function figureArt(view, paint, { sex = bodySex() } = {}) {
-  const { outline, [view]: v } = BODIES[sex];
-  return `<path d="${outline}" fill="${paint.skin}" stroke="${paint.line}" stroke-width="1" stroke-linejoin="round"/>`
-    + v.muscles.map((m) => {
-      const d = m.paths.join(' ');
-      return `<path d="${d}" fill="${paint.muscle(m.id)}" stroke="${paint.crease}" stroke-width=".6" stroke-linejoin="round"/>`
-        + m.paths.map((p) => `<path d="${p}" fill="${paint.dome}"/>`).join('');
-    }).join('')
-    + v.seps.map((p) => `<path d="${p}" fill="none" stroke="${paint.crease}" stroke-width=".7" stroke-linecap="round"/>`).join('')
-    + `<path d="${outline}" fill="none" stroke="${paint.rim}" stroke-width=".8" stroke-linejoin="round"/>`;
-}
+/** Die Formen einer Ansicht fuer Bilder ausserhalb der App (lib/share-image.js): { outline, muscles: [{ id, paths }], seps } */
+export const figurePaths = (view, sex = bodySex()) => ({ outline: BODIES[sex].outline, ...BODIES[sex][view] });
 
 /** Vorder- und Rueckansicht nebeneinander. */
 export function bodyMapHTML({ classes = {}, labels = true, cls = '', views = ['front', 'back'], hit = false } = {}) {

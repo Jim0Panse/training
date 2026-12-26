@@ -1546,12 +1546,11 @@ body.typing .sw-dock { transform: translateY(170%); }
   overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
 }
 .share-track::-webkit-scrollbar { display: none; }
-.share-card { flex: none; display: grid; place-items: center; width: var(--share-w); aspect-ratio: 9 / 16; overflow: hidden; border-radius: 18px; scroll-snap-align: center; background: #2F7ACB; }
-.share-stapel { background: #EFE6DA; }
-.share-muskeln { background: #0E264A; }
+.share-card { flex: none; display: grid; place-items: center; width: var(--share-w); aspect-ratio: 9 / 16; overflow: hidden; border-radius: 18px; scroll-snap-align: center; background: #EFE6DA; }
+.share-muskeln, .share-rekord { background: #0E0C0A; }
 .share-card img { width: 100%; height: 100%; animation: share-in 240ms ease-out; }
 .share-card img[hidden] { display: none; }
-.share-card p { padding: 20px; color: #fff; font-size: 15px; text-align: center; }
+.share-card p { padding: 20px; color: #A39A91; font-size: 15px; text-align: center; }
 @keyframes share-in { from { opacity: 0; } }
 
 /* ---------- Start: laufendes Workout ---------- */
@@ -3580,11 +3579,10 @@ body:is(.typing, .sheet-open) .tm-pill, body:has(#view .tm-run, #view .tm-done, 
 .ps-ring .on { stroke: var(--gym); stroke-linecap: round; stroke-dasharray: 1 1; stroke-dashoffset: 1; }
 .pull-search i { position: relative; width: 56px; height: 56px; border-radius: 50%; background: var(--gym); transform: scale(0); transition: transform 170ms cubic-bezier(.4, 0, .6, 1); }
 .pull-search.ready i { transform: none; transition: transform 300ms cubic-bezier(.3, 1.5, .5, 1); }
-.pull-search.ready > svg:not(.ps-ring), .ps-fly svg { color: var(--on-gym, #15110E); }
+.pull-search.ready > svg:not(.ps-ring) { color: var(--on-gym, #15110E); }
 /* Die Scheibe auf dem Weg zum Suchfeld */
 .ps-fly { position: absolute; z-index: 2; background: color-mix(in srgb, var(--fill) 60%, var(--sheet-bg)); pointer-events: none; will-change: transform, clip-path; }
 .ps-fly i { position: absolute; inset: 0; background: var(--gym); }
-.ps-fly svg { position: absolute; width: 20px; height: 20px; transform: translate(-50%, -50%); --ic-w: 2.4; }
 .focus-stand { position: fixed; left: 50%; top: 40%; width: 1px; height: 1px; padding: 0; border: 0; font-size: 16px; opacity: 0; pointer-events: none; }
 
 /* Jahresrueckblick */

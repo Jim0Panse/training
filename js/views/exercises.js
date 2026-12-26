@@ -1,4 +1,4 @@
-// Uebungen-Tab: Suche, Filter-Symbol oben (mehrere zugleich), Favoriten zuerst, dann alphabetisch.
+// Uebungen-Tab: Suche, Filter-Symbol oben (mehrere zugleich), alphabetisch; Favoriten tragen einen Stern und haben einen Filter.
 // Suche, Filter und „+“ bleiben beim Scrollen erreichbar: Die beiden Knoepfe kleben oben (.xd-acts), der
 // Titel wandert hinaus, und die Suche rueckt an seine Stelle neben die Knoepfe. Beim Hochrollen macht sie
 // ihnen Platz (.narrow), oben angekommen liegt unter der Reihe die Glasleiste (.docked). Gehalten wird
@@ -50,8 +50,7 @@ function listHTML() {
   }
   const count = `<p class="list-count">${list.length} ${list.length === 1 ? $t('Übung##Anzahl') : $t('Übungen##Anzahl')}${n ? `\u2003${esc(filterSummary())}${reset}` : ''}</p>`;
   if (ui.q) return `${count}<div class="list">${list.map(rowHTML).join('')}</div>`;
-  const favs = ui.fav ? [] : list.filter((ex) => ex.fav);
-  const groups = new Map(favs.length ? [[$t('Favoriten'), favs]] : []);
+  const groups = new Map();
   list.forEach((ex) => {
     const l = firstLetter(ex.name);
     if (!groups.has(l)) groups.set(l, []);

@@ -397,7 +397,8 @@ export function sloth(pose = 'hang', { cls = '', quotes = pose === 'lift' ? 'rew
 /** Nur die Zeichnung einer Haltung, ohne <svg> drumherum (App-Icon, Bild zum Teilen).
  *  band: andere Farbe fuers Stirnband (und in „lift“ fuer die Hantelscheiben), z. B. auf blauem Grund */
 export function slothArt(pose, { band = C.band } = {}) {
-  return POSES[pose].draw().replaceAll(`fill="${C.band}"`, `fill="${band}"`);
+  // Haltungen mit zwei Gesichtern (das CSS blendet eines aus) bekommen hier nur das froehliche
+  return POSES[pose].draw().replace(/<g class="sl-face">.*?<\/g>(?=<g class="sl-face-alt">)/s, '').replaceAll(`fill="${C.band}"`, `fill="${band}"`);
 }
 
 /** Faultier im Glut-Fell, mitten im Purzeln (Stapel, components/pile.js). Kopf oben, Mitte 0,0; v = Haltung und Gesicht */
