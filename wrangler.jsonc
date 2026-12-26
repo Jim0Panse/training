@@ -3,5 +3,6 @@
   "name": "slothycoach",
   "compatibility_date": "2026-12-26",
   "preview_urls": true,
+  "previews": {},
   "assets": { "directory": "./" }
 }
