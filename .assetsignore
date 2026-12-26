@@ -1,0 +1,12 @@
+# Was nicht zur App gehoert, wird nicht veroeffentlicht
+.git
+.gitignore
+.assetsignore
+.nojekyll
+.claude
+.impeccable
+.wrangler
+node_modules
+wrangler.jsonc
+tools
+*.md

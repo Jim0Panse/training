@@ -17,6 +17,7 @@
 import { $t, listText, isEn } from './i18n.js';
 import * as db from '../db.js';
 import { exerciseSeries, isWeighted, isPlyo } from './stats.js';
+import { TEST } from '../channel.js';
 import { dateKey, fromKey, addDays, dayDiff } from './format.js';
 import { uid } from './dom.js';
 
@@ -40,9 +41,9 @@ export const LEN = [21, 45], BLEED = [2, 10]; // Grenzen der Regler
 
 export const cfg = () => ({ ...DEFAULTS, ...(db.state.settings.cycle || {}) });
 /** Eingerichtet und an? */
-export const isOn = () => { const c = db.state.settings.cycle; return !!c && !c.pending && c.on !== false; };
+export const isOn = () => { const c = db.state.settings.cycle; return TEST && !!c && !c.pending && c.on !== false; };
 /** In der Umfrage gewuenscht, aber noch nicht eingerichtet */
-export const isPending = () => !!(db.state.settings.cycle && db.state.settings.cycle.pending);
+export const isPending = () => TEST && !!(db.state.settings.cycle && db.state.settings.cycle.pending);
 export const saveCfg = (patch) => { const { pending, ...c } = { ...cfg(), ...patch }; return db.saveSettings({ cycle: c }); };
 
 /** Alles, was zum Zyklus gespeichert ist; restore() stellt genau diesen Stand wieder her (fuer „Rückgängig“) */

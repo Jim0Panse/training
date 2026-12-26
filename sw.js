@@ -17,6 +17,7 @@ const FILES = [
   'js/splash.js',
   'js/app.js',
   'js/version.js',
+  'js/channel.js',
   'js/router.js',
   'js/db.js',
   'js/data/muscles.js',
@@ -555,7 +556,7 @@ self.addEventListener('fetch', (event) => {
   // Seitenaufrufe immer mit der gecachten App-Huelle beantworten
   if (req.mode === 'navigate') {
     event.respondWith(
-      caches.match('index.html', { ignoreSearch: true }).then((hit) => hit || fetch(req))
+      caches.match('./', { ignoreSearch: true }).then((hit) => hit || fetch(req))
     );
     return;
   }
