@@ -44,6 +44,7 @@ import * as templateDetail from './views/template-detail.js';
 import * as sandbox from './views/sandbox.js';
 import * as streakView from './views/streak.js';
 import * as cycleView from './views/cycle.js';
+import { TEST } from './channel.js';
 import * as onboarding from './views/onboarding.js';
 import * as timer from './views/timer.js';
 import * as timerRun from './views/timer-run.js';
@@ -93,7 +94,7 @@ defineRoutes([
   { pattern: '/uebung/:id', view: exerciseDetail, tab: 'uebungen' },
   { pattern: '/uebung/:id/diagramm', view: { render: (root, params, o) => exerciseDetail.render(root, { ...params, focus: 'chart' }, o) }, tab: 'uebungen' },
   { pattern: '/uebung/:id/bearbeiten', view: exerciseEdit, tabbar: false },
-]);
+].filter((r) => TEST || !/^\/(testbereich|zyklus)/.test(r.pattern)));
 
 /** Was fest in index.html steht, in der Sprache der App */
 function translatePage() {

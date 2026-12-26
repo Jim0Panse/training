@@ -253,6 +253,21 @@ The app is in German and English. German stands in the code and is the key; `js/
   - Times are always computed from timestamps.
   - Audio must be unlocked by a tap.
 
+## Drei Versionen
+
+Ein Code, drei Staende. Sie unterscheiden sich nur darin, welche Commits sie haben und unter welcher Adresse sie laufen.
+
+| Version | Zweig | Testbereich, `?dev=1`, Zyklus |
+| --- | --- | --- |
+| Test (nur der Nutzer) | `main`, GitHub Pages `jim0panse.github.io/training` | da |
+| Sammelversion (gute Aenderungen sammeln) | `vorschau` | weg |
+| Tester | `stabil` | weg |
+
+- `js/channel.js` entscheidet nach der Adresse (`TEST`). Unbekannte Adressen gelten als freigegeben. Was noch erprobt wird, haengt an `TEST`. Lokal zeigt `?kanal=frei` die freigegebene Ansicht, `?kanal=test` wieder die Testversion.
+- Alles Neue kommt zuerst nach `main`. „Uebernehmen“ heisst: die gewaehlte Aenderung nach `vorschau` bringen (`git cherry-pick`), darum je Aenderung ein eigener Commit. „Veroeffentlichen“ heisst: `stabil` auf `vorschau` vorziehen, mit neuer Version und „Was ist neu“.
+- Nach `vorschau` und `stabil` nur auf ausdrueckliche Ansage des Nutzers.
+- Das Hosting fuer `vorschau` und `stabil` steht noch aus (eigene Adressen, nicht unter `jim0panse.github.io`: gleicher Speicher, und der Service Worker loescht fremde Caches).
+
 ## Releasing
 
 - Once per release, bump `APP_VERSION` in `js/version.js` and `CACHE_VERSION` in `sw.js` together.

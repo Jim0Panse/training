@@ -17,6 +17,7 @@ const FILES = [
   'js/splash.js',
   'js/app.js',
   'js/version.js',
+  'js/channel.js',
   'js/router.js',
   'js/db.js',
   'js/data/muscles.js',

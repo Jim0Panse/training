@@ -9,11 +9,12 @@ import { upgradeExerciseMuscles } from './data/muscles.js';
 import { DEFAULT_SPORT } from './data/sports.js';
 import { toLang, toStore } from './lib/i18n-data.js';
 import { langPref, setLangPref, locale } from './lib/i18n.js';
+import { TEST } from './channel.js';
 
 // Testbereich (views/sandbox.js): eine eigene Datenbank mit Beispieldaten. Welche geoeffnet wird, entscheidet
 // beim Start ein Schalter in localStorage; die echten Daten bleiben im Testbereich unberuehrt.
 export const SANDBOX_KEY = 'training-sandbox';
-export const inSandbox = (() => { try { return localStorage.getItem(SANDBOX_KEY) === '1'; } catch (e) { return false; } })();
+export const inSandbox = TEST && (() => { try { return localStorage.getItem(SANDBOX_KEY) === '1'; } catch (e) { return false; } })();
 /** Eigener localStorage-Schluessel im Testbereich, damit er die Merker der echten App nicht verstellt */
 export const localKey = (k) => (inSandbox ? `${k}-test` : k);
 export const SANDBOX_DB = 'training-test';

@@ -17,6 +17,7 @@ import { undoBar } from '../components/undo.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
 import { enter as enterSandbox } from './sandbox.js';
+import { TEST } from '../channel.js';
 import { APP_VERSION } from '../version.js';
 import { sport, sports, sportIcon, WEEKDAYS_SHORT } from '../lib/sport.js';
 import { THEMES, accentName } from './appearance.js';
@@ -34,6 +35,7 @@ const SEXES = [['m', $t('Männlich')], ['w', $t('Weiblich')]];
 
 /** Entwicklungsmodus: einmal mit ?dev=1 aufrufen (bleibt gemerkt), ?dev=0 schaltet ab. */
 function devMode() {
+  if (!TEST) return false;
   try {
     const p = new URLSearchParams(location.search).get('dev');
     if (p === '1') localStorage.setItem('training-dev', '1');
@@ -105,7 +107,7 @@ export const SETTINGS_INDEX = [
   { at: 'sport', title: $t('Hauptsport'), words: $t('Sportart Trainingszeiten Turnier'), href: '#/sport' },
   { at: 'sw', title: $t('Pausen-Stoppuhr'), words: $t('Pause Pausenzeit Ton Signal automatisch') },
   { at: 'weight', title: $t('Körpergewicht'), words: $t('Gewicht Waage Zielgewicht') },
-  { at: 'cycle', title: $t('Zyklus und Training'), words: $t('Periode'), href: '#/zyklus' },
+  ...(TEST ? [{ at: 'cycle', title: $t('Zyklus und Training'), words: $t('Periode'), href: '#/zyklus' }] : []),
   { at: 'help', title: $t('Rundgang'), words: $t('Hilfe') },
   { at: 'help', title: $t('Einrichtung wiederholen'), words: $t('Hilfe'), href: '#/einrichtung' },
   { at: 'data', title: $t('Backup exportieren'), words: $t('Sicherung sichern Daten iCloud') },
@@ -188,10 +190,10 @@ export function render(root) {
     root.innerHTML = `
       ${topbar({ title: $t('Einstellungen'), back: '#/start' })}
 
-      <div class="list">
+      ${TEST ? `<div class="list">
         <button class="row" type="button" data-sandbox><span class="icon-disc sm">${icon('flask')}</span>
           <span class="grow"><span class="row-title">${$t('Testbereich')}</span><span class="row-sub">${db.inSandbox ? $t('Aktiv: Beispieldaten statt deiner Daten') : $t('Beispieldaten ausprobieren')}</span></span>${icon('chevronRight', 'chev')}</button>
-      </div>
+      </div>` : ''}
 
       <h2 class="section-title" id="set-look">${$t('Darstellung')}</h2>
       <div class="list">
@@ -248,12 +250,12 @@ export function render(root) {
       <h2 class="section-title" id="set-weight">${$t('Körpergewicht')}</h2>
       ${weightCard()}
 
-      <h2 class="section-title" id="set-cycle">${$t('Zyklus')}</h2>
+      ${TEST ? `<h2 class="section-title" id="set-cycle">${$t('Zyklus')}</h2>
       <div class="list">
         <a class="row" href="#/zyklus" data-zoom="zyklus"><span class="icon-disc sm">${icon('drop')}</span>
           <span class="grow"><span class="row-title">${$t('Zyklus und Training')}</span>
             <span class="row-sub">${!cycleOn() ? $t('Periode eintragen, Empfehlungen fürs Training') : cycleDay() ? $t`Tag ${cycleDay()} des Zyklus` : $t('Noch keine Periode eingetragen')}</span></span>${icon('chevronRight', 'chev')}</a>
-      </div>
+      </div>` : ''}
 
       <h2 class="section-title" id="set-help">${$t('Hilfe')}</h2>
       <div class="list">

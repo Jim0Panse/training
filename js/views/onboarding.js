@@ -26,6 +26,7 @@ import { planDays, slotName } from '../lib/plan.js';
 import { sport, sportKey, chooseSport, addCustomSport, addSlots, SPORT_ICONS, WEEKDAYS, WEEKDAYS_SHORT } from '../lib/sport.js';
 import { SPORT_PRESETS } from '../data/sports.js';
 import { isOn as cycleOn, isPending } from '../lib/cycle.js';
+import { TEST } from '../channel.js';
 import { lang, setLangPref } from '../lib/i18n.js';
 import { readBackupFile, summaryText } from '../lib/backup.js';
 import { applyTheme } from '../lib/theme.js';
@@ -180,7 +181,7 @@ export function render(root) {
       id: 'sex', title: $t('Welcher Körper passt zu dir?'), sub: '',
       html: () => `<div class="ob-sex" role="radiogroup" aria-label="${$t('Geschlecht')}">${[['m', $t('Männlich')], ['w', $t('Weiblich')]].map(([v, l]) =>
         `<button class="card ob-body ${a.sex === v ? 'on' : ''}" type="button" data-sex="${v}" role="radio" aria-checked="${a.sex === v}">${figureSVG('front', {}, { sex: v })}<span>${l}</span></button>`).join('')}</div>
-        ${a.sex === 'w' && !cycleOn() ? `<div class="list mt-12"><button class="row ob-opt ${a.cycle ? 'on' : ''}" type="button" data-cycle aria-pressed="${a.cycle}"><span class="icon-disc sm">${icon('drop')}</span>
+        ${TEST && a.sex === 'w' && !cycleOn() ? `<div class="list mt-12"><button class="row ob-opt ${a.cycle ? 'on' : ''}" type="button" data-cycle aria-pressed="${a.cycle}"><span class="icon-disc sm">${icon('drop')}</span>
           <span class="grow"><span class="row-title">${$t('Zyklus mitverfolgen')}</span><span class="row-sub">${$t('Mit Empfehlungen fürs Training. Einrichten geht danach auf Start.')}</span></span><span class="ob-tick" aria-hidden="true">${a.cycle ? icon('check') : ''}</span></button></div>` : ''}`,
       ok: () => !!a.sex,
       save: () => db.saveSettings({ sex: a.sex, ...(a.sex === 'w' && a.cycle && !cycleOn() ? { cycle: { ...(db.state.settings.cycle || {}), pending: true } } : {}) }),
