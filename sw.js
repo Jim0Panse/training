@@ -73,6 +73,7 @@ const FILES = [
   'js/lib/hold-sort.js',
   'js/lib/swipe.js',
   'js/lib/roll.js',
+  'js/lib/safety-copy.js',
   'js/lib/bodyweight.js',
   'js/lib/backup.js',
   'js/lib/share-file.js',

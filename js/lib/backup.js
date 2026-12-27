@@ -129,7 +129,8 @@ export function daysSinceBackup(now = new Date()) {
 }
 
 const FIRST = 5;  // so viele Workouts braucht es fuer die erste Erinnerung
-const EVERY = 30; // Tage bis zur naechsten
+/** Tage bis zur naechsten (settings.backupEvery), 0 = nie erinnern */
+export const REMIND = [[14, $t('Nach 2 Wochen')], [30, $t('Nach 1 Monat')], [90, $t('Nach 3 Monaten')], [0, $t('Nie##Erinnerung')]];
 
 /** Abgeschlossene Workouts, die in keiner Sicherung stecken */
 export function unsavedWorkouts() {
@@ -139,13 +140,15 @@ export function unsavedWorkouts() {
 
 /**
  * Soll die Erinnerung auf der Startseite erscheinen? Erst, wenn wirklich etwas verloren ginge: nach ein paar
- * Workouts, spaeter alle 30 Tage, wenn seit der letzten Sicherung eins dazugekommen ist.
+ * Workouts, spaeter im gewaehlten Abstand, wenn seit der letzten Sicherung eins dazugekommen ist.
  */
 export function backupDue(now = new Date()) {
+  const every = Number(db.state.settings.backupEvery ?? 30);
+  if (!every) return false;
   const snooze = db.state.settings.backupSnoozeUntil;
   if (snooze && new Date(snooze) > now) return false;
   const days = daysSinceBackup(now), n = unsavedWorkouts();
-  return days == null ? n >= FIRST : days >= EVERY && n > 0;
+  return days == null ? n >= FIRST : days >= every && n > 0;
 }
 
 /** Der Grund dazu: „Deine 12 Workouts liegen nur auf diesem iPhone.“ */

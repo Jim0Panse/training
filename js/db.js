@@ -53,6 +53,7 @@ export const DEFAULT_SETTINGS = {
   autoFinishMin: 120, // vergessenes Workout nach so vielen Minuten ohne Aktion beenden, 0 = nie (lib/workout.js)
   lastBackupAt: null,
   backupSnoozeUntil: null,
+  backupEvery: 30, // Tage bis zur naechsten Erinnerung, 0 = nie (lib/backup.js)
   weightGoal: null, // Zielgewicht { kg, date: 'YYYY-MM-DD' (bis wann), startKg (Bezugswert beim Festlegen) }
   // Hauptsport und eingetragene Trainings (Aufbau in lib/sport.js). Vorbelegt mit Badminton ohne
   // Trainingszeiten; null = kein Hauptsport (bleibt null, auch wenn hier etwas vorbelegt ist).

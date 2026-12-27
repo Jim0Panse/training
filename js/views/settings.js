@@ -8,12 +8,13 @@
 import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { topbar } from '../components/header.js';
-import { confirmSheet, openSheet } from '../components/sheet.js';
+import { confirmSheet, openSheet, actionSheet } from '../components/sheet.js';
 import { bodySex } from '../components/body-map.js';
 import { unlockAudio, beep, REST_TONES, REST_VOLUMES } from '../components/stopwatch.js';
 import { isDark } from '../lib/theme.js';
 import { syncLook } from '../lib/look.js';
-import { exportBackup, readBackupFile, summaryText } from '../lib/backup.js';
+import { exportBackup, readBackupFile, summaryText, REMIND } from '../lib/backup.js';
+import { saveCopy, copyInfo, dropCopy, restoreCopy } from '../lib/safety-copy.js';
 import { fmtDateNum, fmtRelDay, fmtKg, fmtSigned, toW, weightUnit, wu } from '../lib/format.js';
 import { on, esc, toast, debounce, clamp } from '../lib/dom.js';
 import { undoBar } from '../components/undo.js';
@@ -109,6 +110,7 @@ export const SETTINGS_INDEX = [
   { at: 'help', title: $t('Einrichtung wiederholen'), words: $t('Hilfe'), href: '#/einrichtung' },
   { at: 'data', title: $t('Backup exportieren'), words: $t('Sicherung sichern Daten iCloud') },
   { at: 'data', title: $t('Backup importieren'), words: $t('Sicherung wiederherstellen Daten') },
+  { at: 'data', title: $t('An Sicherung erinnern'), words: $t('Backup Erinnerung Abstand') },
   { at: 'data', title: $t('Alle Daten löschen'), words: $t('zurücksetzen') },
   { at: 'info', title: $t('Version'), words: $t('Info Update') },
   { title: $t('Wochenplan'), words: $t('Trainingstage Tage'), href: '#/wochenplan' },
@@ -178,6 +180,28 @@ export function render(root) {
   const restNow = () => restSec ?? clamp(Number(db.state.settings.stopwatchIntervalSec) || 0, REST.min, REST.max);
   const restSub = () => [REST.label(restNow()), db.state.settings.stopwatchAutoStart ? $t('Startet von selbst') : $t('Startet per Tipp')].join('\u2003');
   const drawRestSub = () => { root.querySelector('[data-rest-sub]').textContent = restSub(); };
+
+  // Sicherheitskopie (lib/safety-copy.js): liegt in einer eigenen Datenbank, darum kommt sie erst nach dem ersten Zeichnen
+  let copy = null;
+  const copyText = () => `${fmtDateNum(copy.at)}, ${copy.workouts} ${copy.workouts === 1 ? $t('Workout##klein') : $t('Workouts##klein')}`;
+  const loadCopy = async () => {
+    const c = await copyInfo();
+    if (!!c === !!copy && (!c || +c.at === +copy.at)) return;
+    copy = c;
+    if (root.isConnected) draw();
+  };
+  async function openCopy() {
+    const v = await actionSheet({
+      title: $t`Stand vom ${copyText()}`,
+      actions: [{ label: $t('Wiederherstellen'), value: 'back', icon: 'undo' }, { label: $t('Diese Kopie löschen'), value: 'del', icon: 'trash', danger: true }],
+    });
+    if (v === 'del' && await confirmSheet({ title: $t('Kopie löschen?'), message: $t('Deine aktuellen Daten bleiben. Den Stand vor dem Import gibt es danach nicht mehr.'), confirm: $t('Löschen'), danger: true })) await dropCopy();
+    if (v === 'back' && await confirmSheet({ title: $t('Alten Stand wiederherstellen?'), message: $t('Er ersetzt deine aktuellen Daten. Die werden dafür zur neuen Kopie, du kannst also zurückwechseln.'), confirm: $t('Wiederherstellen') })) {
+      await restoreCopy();
+      toast($t('Wiederhergestellt'));
+    }
+    if (v) await loadCopy();
+  }
 
   /** Signalton und Lautstaerke: Der Tipp auf ein Feld spielt es gleich vor */
   const toneSeg = (key, name, list) => `<div class="set-line set-seg"><span class="row-title">${name}</span>
@@ -264,6 +288,8 @@ export function render(root) {
         <div class="info-note">${icon('share')}<span><strong>${$t('Backup:')}</strong> ${$t('eine Datei mit allen Daten. Auf dem iPhone im Teilen-Menü „In Dateien sichern“ wählen. Beim Import werden alle aktuellen Daten ersetzt.')}</span></div></div>`)}
       <div class="list">
         <div class="row"><span class="grow row-title">${$t('Letzte Sicherung')}</span><span class="row-value">${esc(lastBackupText())}</span></div>
+        <button class="row" type="button" data-remind><span class="grow row-title">${$t('An Sicherung erinnern')}</span><span class="row-value">${(REMIND.find(([v]) => v === st.backupEvery) || REMIND[1])[1]}</span>${icon('chevronRight', 'chev')}</button>
+        ${copy ? `<button class="row" type="button" data-copy><span class="grow"><span class="row-title">${$t('Stand vor dem Import')}</span><span class="row-sub">${$t`${copyText()}. Bleibt 30 Tage auf diesem Gerät.`}</span></span>${icon('chevronRight', 'chev')}</button>` : ''}
       </div>
       <div class="stack-sm mt-12">
         <button class="btn" type="button" data-export>${$t`${icon('share')}Backup exportieren`}</button>
@@ -321,11 +347,16 @@ export function render(root) {
     const active = db.activeSession();
     const ok = await confirmSheet({
       title: $t('Backup importieren?'),
-      message: $t`Enthält ${summaryText(res.summary)}. Alle aktuellen Daten auf diesem iPhone werden ersetzt${active ? $t(' – auch das laufende Workout') : ''}. Das lässt sich nicht rückgängig machen.`,
+      message: $t`Enthält ${summaryText(res.summary)}. Alle aktuellen Daten auf diesem iPhone werden ersetzt${active ? $t(' – auch das laufende Workout') : ''}. Der jetzige Stand bleibt 30 Tage als Kopie auf dem Gerät.`,
       confirm: $t('Alle aktuellen Daten ersetzen'),
       danger: true,
     });
     if (!ok) return;
+    let kept = false;
+    try { kept = await saveCopy(); } catch (err) {
+      const go = await confirmSheet({ title: $t('Keine Kopie möglich'), message: $t('Der jetzige Stand ließ sich nicht sichern, vermutlich fehlt Speicherplatz. Exportiere besser zuerst ein Backup.'), confirm: $t('Trotzdem importieren'), danger: true });
+      if (!go) return;
+    }
     try {
       await db.flushAll();
       const other = await db.replaceAll(res.data);
@@ -333,7 +364,8 @@ export function render(root) {
       await db.saveSettings({ lastBackupAt: (res.summary.exportedAt || new Date()).toISOString(), backupSnoozeUntil: null });
       await syncLook();
       if (other) { location.reload(); return; }
-      toast($t('Backup importiert'));
+      await loadCopy();
+      if (kept) undoBar($t('Backup importiert'), restoreCopy, { ms: 12000 }); else toast($t('Backup importiert'));
     } catch (err) {
       console.error(err);
       await confirmSheet({ title: $t('Import fehlgeschlagen'), message: $t('Die Daten konnten nicht gespeichert werden. Bitte noch einmal versuchen.'), confirm: 'OK', cancel: null });
@@ -350,10 +382,11 @@ export function render(root) {
     if (!ok || !(await typedConfirm())) return;
     const st = db.state.settings;
     // onboarding: hier nicht noch einmal mit der Umfrage beginnen (sie steht unter „Hilfe“)
-    const keep = { onboarding: null, lang: st.lang, theme: st.theme, accent: st.accent, black: st.black, glow: st.glow, textSize: st.textSize, unit: st.unit, sex: st.sex, stopwatchIntervalSec: st.stopwatchIntervalSec, stopwatchAutoStart: st.stopwatchAutoStart, restTone: st.restTone, restVolume: st.restVolume, restRepeat: st.restRepeat, autoFinishMin: st.autoFinishMin };
+    const keep = { onboarding: null, lang: st.lang, theme: st.theme, accent: st.accent, black: st.black, glow: st.glow, textSize: st.textSize, unit: st.unit, sex: st.sex, stopwatchIntervalSec: st.stopwatchIntervalSec, stopwatchAutoStart: st.stopwatchAutoStart, restTone: st.restTone, restVolume: st.restVolume, restRepeat: st.restRepeat, autoFinishMin: st.autoFinishMin, backupEvery: st.backupEvery };
     await db.flushAll();
     const before = db.exportData();
     await db.wipeAll();
+    await dropCopy(); // geloescht ist geloescht
     await db.saveSettings(keep); // Darstellung, Einheit, Koerper und Stoppuhr bleiben wie eingestellt
     await syncLook();
     navigate('#/start', { replace: true });
@@ -361,6 +394,7 @@ export function render(root) {
   }
 
   draw();
+  loadCopy();
   // Aus der Suche: gleich zum Abschnitt, nachdem der Router oben angefangen hat
   const jump = jumpTo && setTimeout(() => {
     const h = root.querySelector(`#set-${at}`);
@@ -426,6 +460,11 @@ export function render(root) {
       const r = await exportBackup(); // direkt aus dem Tipp heraus (iOS-Teilen-Menue)
       if (r.ok) toast(r.shared ? $t('Backup erstellt') : $t`Backup gespeichert: ${r.name}`);
     }),
+    on(root, 'click', '[data-remind]', async () => {
+      const v = await actionSheet({ title: $t('Wann soll Start dich an die nächste Sicherung erinnern?'), actions: REMIND.map(([value, label]) => ({ value: String(value), label })) });
+      if (v != null) await db.saveSettings({ backupEvery: Number(v), backupSnoozeUntil: null });
+    }),
+    on(root, 'click', '[data-copy]', openCopy),
     on(root, 'change', '#import-file', (e, inp) => importFile(inp)),
     on(root, 'click', '[data-wipe]', wipe),
     on(root, 'click', '[data-dev-gen]', async () => {

@@ -60,6 +60,7 @@ export async function enter() {
 async function leave() {
   await db.flushAll();
   db.closeDB();
+  indexedDB.deleteDatabase(db.localKey('training-safety')); // lib/safety-copy.js
   // Blockiert ein anderer offener Tab, laeuft das Loeschen weiter, sobald er schliesst
   await new Promise((resolve) => {
     const r = indexedDB.deleteDatabase(db.SANDBOX_DB);
