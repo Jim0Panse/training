@@ -1,7 +1,7 @@
 // Design „Glut“: Beige mit weicher Orange-Glut, Glaskacheln, Punkt-Fortschritt (css/app.css, Teil „Glut“).
 // Seit 1.34 das einzige Design. Hier liegen die Farbe der Statusleiste und die Hauptfarbe.
 //
-// Hauptfarbe (Einstellungen › Erscheinungsbild): Orange ist die Vorgabe und steht von Hand in
+// Hauptfarbe (Einstellungen › Darstellung und Sprache): Orange ist die Vorgabe und steht von Hand in
 // app.css. Jede andere Farbe ergibt hier alle abgeleiteten Tokens fuer hell und dunkel; sie landen als
 // <style id="accent-style"> im Kopf. Gewaehlt wird sie ueber saveAccent() (lib/look.js), das sie auch in den Einstellungen
 // ablegt. Hier merkt sich localStorage den fertigen CSS-Text, damit boot.js ihn schon vor dem ersten Zeichnen einsetzt.

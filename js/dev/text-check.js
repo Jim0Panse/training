@@ -1,4 +1,4 @@
-// Pruefung der Schriftgroesse (Einstellungen > Erscheinungsbild), nur fuer die Entwicklung:
+// Pruefung der Schriftgroesse (Einstellungen > Darstellung und Sprache), nur fuer die Entwicklung:
 //   (await import('/js/dev/text-check.js')).schrift()            alle Seiten der Liste mit 120 %
 //   (await import('/js/dev/text-check.js')).schrift(['#/start'])  nur diese
 // Meldet Stellen, die erst mit grosser Schrift ueberlaufen oder abgeschnitten werden (Vergleich mit 100 %).

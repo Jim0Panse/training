@@ -1,6 +1,6 @@
 // Einstellungen, geordnet danach, wie oft man sie braucht: erst das Training (Pausen-Stoppuhr, Ziele, Hauptsport ->
-// eigene Seite, Koerpergewicht), dann was man einmal einstellt (Darstellung -> Erscheinungsbild, Einheit kg/lbs,
-// Sprache, Geschlecht = Koerperfigur), dann Daten (Backup, alles loeschen), Hilfe (Rundgang, Einrichtung wiederholen)
+// eigene Seite, Koerpergewicht), dann was man einmal einstellt (Darstellung und Sprache -> eigene Seite,
+// views/appearance.js), dann Daten (Backup, alles loeschen), Hilfe (Rundgang, Einrichtung wiederholen)
 // und Info. Ganz unten, nur in der Testversion (channel.js), was vielleicht spaeter kommt: Zyklus (-> eigene Seite),
 // vergessene Workouts beenden, Export als Tabelle, Import aus Strong und Hevy, dazu der Testbereich (views/sandbox.js),
 // mit ?dev=1 auch Testdaten.
@@ -10,7 +10,6 @@ import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { topbar } from '../components/header.js';
 import { confirmSheet, openSheet, actionSheet } from '../components/sheet.js';
-import { bodySex } from '../components/body-map.js';
 import { unlockAudio, beep, REST_TONES, restVolume } from '../components/stopwatch.js';
 import { isDark } from '../lib/theme.js';
 import { syncLook } from '../lib/look.js';
@@ -18,7 +17,7 @@ import { exportBackup, readBackupFile, summaryText, REMIND } from '../lib/backup
 import { saveCopy, copyInfo, dropCopy, restoreCopy } from '../lib/safety-copy.js';
 import { exportWorkouts, exportWeights } from '../lib/csv.js';
 import { openImport } from '../components/import-sheet.js';
-import { fmtDateNum, fmtRelDay, fmtKg, fmtSigned, toW, weightUnit, wu } from '../lib/format.js';
+import { fmtDateNum, fmtRelDay, fmtKg, fmtSigned, toW, wu } from '../lib/format.js';
 import { on, esc, toast, debounce, clamp } from '../lib/dom.js';
 import { undoBar } from '../components/undo.js';
 import { icon } from '../lib/icons.js';
@@ -28,19 +27,14 @@ import { TEST } from '../channel.js';
 import { APP_VERSION } from '../version.js';
 import { sport, sports, sportIcon } from '../lib/sport.js';
 import { AUTO_END } from '../lib/workout.js';
-import { THEMES, accentName } from './appearance.js';
+import { openLookAt } from './appearance.js';
 import { startTour } from '../components/tour.js';
 import { openNews } from '../components/news.js';
 import { tracksWeight, GOALS } from '../lib/setup.js';
 import { timeSliderHTML, bindTimeSlider, REST, VOLUME } from '../components/time-slider.js';
 import { latest, avgChange, weightGoal } from '../lib/bodyweight.js';
 import { openBodyweight } from '../components/bodyweight-sheet.js';
-import { langPref, setLangPref } from '../lib/i18n.js';
 import { isOn as cycleOn, cycleDay } from '../lib/cycle.js';
-
-const UNITS = [['kg', $t('Kilogramm (kg)')], ['lb', $t('Pfund (lbs)')]];
-const LANGS = [['system', 'System'], ['de', 'Deutsch'], ['en', 'English']]; // jede Sprache in ihrer eigenen
-const SEXES = [['m', $t('Männlich')], ['w', $t('Weiblich')]];
 
 /** Entwicklungsmodus: einmal mit ?dev=1 aufrufen (bleibt gemerkt), ?dev=0 schaltet ab. */
 function devMode() {
@@ -100,7 +94,7 @@ const infoHTML = (key, html) => `<div class="info-fold ${openInfo.has(key) ? 'op
 // ---------- Fuer die Suche auf Start (components/search-all.js) ----------
 /** Was man in den Einstellungen findet; at: Abschnitt (id „set-…“), words: weitere Suchwoerter */
 export const SETTINGS_INDEX = [
-  { at: 'look', title: $t('Erscheinungsbild'), words: $t('hell dunkel schwarz Farbe Design Hauptfarbe Farbschein Schriftgröße Kacheln Startseite'), href: '#/erscheinungsbild' },
+  { at: 'look', title: $t('Darstellung und Sprache'), words: $t('Erscheinungsbild Aussehen hell dunkel schwarz Farbe Design Hauptfarbe Farbschein Schriftgröße Kacheln Startseite') },
   { at: 'lang', title: $t('Sprache'), words: 'Deutsch Englisch English German' },
   { at: 'unit', title: $t('Einheit'), words: $t('Kilogramm kg Pfund lbs Gewicht') },
   { at: 'sex', title: $t('Geschlecht'), words: $t('männlich weiblich Körper Figur') },
@@ -125,9 +119,14 @@ export const SETTINGS_INDEX = [
   { title: $t('Wochenplan'), words: $t('Trainingstage Tage'), href: '#/wochenplan' },
   { title: $t('Intervalltimer'), words: 'Timer EMOM AMRAP', href: '#/timer' },
 ];
+const ON_LOOK = ['look', 'lang', 'unit', 'sex']; // stehen auf der Seite „Darstellung und Sprache“
 let jumpTo = null;
 /** Einstellungen oeffnen und zu einem Abschnitt scrollen */
-export function openSettingsAt(at) { jumpTo = at; navigate('#/einstellungen'); }
+export function openSettingsAt(at) {
+  if (ON_LOOK.includes(at)) { openLookAt(at); return; }
+  jumpTo = at;
+  navigate('#/einstellungen');
+}
 
 const goalNames = () => (db.state.settings.goals || []).map((id) => (GOALS.find((g) => g.id === id) || {}).name).filter(Boolean);
 /** Ziele an- und abwaehlen; das erste ist das Hauptziel und laesst sich hier wechseln. Gilt sofort */
@@ -292,28 +291,12 @@ export function render(root) {
       <h2 class="section-title" id="set-weight">${$t('Körpergewicht')}</h2>
       ${weightCard()}
 
-      <h2 class="section-title" id="set-look">${$t('Darstellung')}</h2>
+      <h2 class="section-title">${$t('Allgemein')}</h2>
       <div class="list">
         <a class="row" href="#/erscheinungsbild"><span class="icon-disc sm">${icon(isDark() ? 'moon' : 'sun')}</span>
-          <span class="grow"><span class="row-title">${$t('Erscheinungsbild')}</span>
-            <span class="row-sub">${esc(`${(THEMES.find(([v]) => v === st.theme) || THEMES[0])[1]}\u2003${accentName()}`)}</span></span>${icon('chevronRight', 'chev')}</a>
+          <span class="grow"><span class="row-title">${$t('Darstellung und Sprache')}</span>
+            <span class="row-sub">${$t('Aussehen, Einheit, Geschlecht')}</span></span>${icon('chevronRight', 'chev')}</a>
       </div>
-
-      <h2 class="section-title" id="set-unit">${$t('Einheit')}</h2>
-      <div class="seg" role="tablist" aria-label="${$t('Gewichtseinheit')}">
-        ${UNITS.map(([v, l]) => `<button type="button" data-unit="${v}" class="${weightUnit() === v ? 'on' : ''}" role="tab" aria-selected="${weightUnit() === v}">${l}</button>`).join('')}
-      </div>
-
-      <h2 class="section-title" id="set-lang">${$t('Sprache')}</h2>
-      <div class="seg" role="tablist" aria-label="${$t('Sprache')}">
-        ${LANGS.map(([v, l]) => `<button type="button" data-lang="${v}" class="${langPref() === v ? 'on' : ''}" role="tab" aria-selected="${langPref() === v}">${l}</button>`).join('')}
-      </div>
-
-      <h2 class="section-title" id="set-sex">${$t('Geschlecht')}</h2>
-      <div class="seg" role="tablist" aria-label="${$t('Geschlecht')}">
-        ${SEXES.map(([v, l]) => `<button type="button" data-sex="${v}" class="${bodySex() === v ? 'on' : ''}" role="tab" aria-selected="${bodySex() === v}">${l}</button>`).join('')}
-      </div>
-      <p class="field-hint set-hint">${$t('Bestimmt, welcher Körper in den Muskelansichten erscheint.')}</p>
 
       ${infoTitle($t('Daten'), 'data')}
       ${infoHTML('data', `<div class="stack-sm">
@@ -446,18 +429,10 @@ export function render(root) {
   const offs = [
     on(root, 'click', '[data-goals]', openGoals),
     on(root, 'click', '[data-sandbox]', () => (db.inSandbox ? navigate('#/testbereich') : enterSandbox())),
-    // Viele Texte stehen in Konstanten, darum laedt die App fuer die neue Sprache neu; die Seite bleibt dieselbe
-    on(root, 'click', '[data-lang]', async (e, b) => {
-      const other = setLangPref(b.dataset.lang);
-      await db.saveSettings({ lang: b.dataset.lang });
-      if (other) { await db.flushAll(); location.reload(); }
-    }),
-    on(root, 'click', '[data-unit]', (e, b) => db.saveSettings({ unit: b.dataset.unit })),
     on(root, 'click', '[data-auto-end]', async () => {
       const v = await actionSheet({ title: $t('Wie lange ohne Eingabe? Das Workout endet dann beim letzten abgehakten Satz, pausierte bleiben offen.'), actions: AUTO_END.map(([value, label]) => ({ label, value: String(value) })) });
       if (v != null) db.saveSettings({ autoFinishMin: Number(v) });
     }),
-    on(root, 'click', '[data-sex]', (e, b) => db.saveSettings({ sex: b.dataset.sex })),
     bindTimeSlider(root, (v) => { restSec = v; drawRestSub(); saveRest(); }, REST),
     bindTimeSlider(root, (v) => { vol = v; saveVol(); }, VOLUME),
     on(root, 'pointerup', '.ts-bars[data-ts="volume"]', () => { unlockAudio(); beep(volNow()); }),

@@ -2,7 +2,7 @@
 // aufklappbarem Wochenplan, Koerpergewicht, Diese Woche (mit haengendem Faultier), Hauptsport und Muskel-Mensch
 // (Woche | Erholung). Gestartet wird ueber den Play-Knopf in der Tab-Leiste.
 // Gedrueckt halten und ziehen aendert die Reihenfolge (lib/tile-sort.js, settings.homeOrder), dabei laesst sich eine
-// Kachel auch ausblenden; zurueck kommt sie ueber Einstellungen › Erscheinungsbild. Ohne eigene Reihenfolge
+// Kachel auch ausblenden; zurueck kommt sie ueber Einstellungen › Darstellung und Sprache. Ohne eigene Reihenfolge
 // steht der Hauptsport an Trainingstagen oben, weil er dann etwas fragt, sonst ganz unten.
 // Kacheln mit data-zoom gehen in ihre Seite auf und schrumpfen beim Zurueck wieder hinein (router.js).
 
@@ -197,7 +197,7 @@ const TILES = {
   sport: { name: () => (sport() ? sportLabel() : ''), icon: () => sportIcon() },
   body: { name: () => $t('Muskeln'), icon: 'body' },
 };
-/** Kacheln, die es gerade gibt, in ihrer Reihenfolge -> [{ id, name, icon, on }] (Einstellungen › Erscheinungsbild) */
+/** Kacheln, die es gerade gibt, in ihrer Reihenfolge -> [{ id, name, icon, on }] (Einstellungen › Darstellung und Sprache) */
 export function homeTiles() {
   const there = { cycle: cy.isOn(), sport: !!sport() };
   return tileOrder(false).filter((id) => there[id] !== false).map((id) => {
