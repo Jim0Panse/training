@@ -2119,6 +2119,7 @@ button.cal-d::after { content: ""; position: absolute; inset: -5px; }
 /* Sportart: Bild, Name und „Anpassen“; die Auswahl liegt in einem Blatt */
 .sport-kind { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
 button.sport-kind { width: 100%; text-align: left; }
+.sp-body-in { padding-top: 12px; } /* Muskeln und Belastung, unter der Karte aufgeklappt */
 .sport-edit { flex: none; color: var(--accent); font-size: calc(15px * var(--fs)); font-weight: 600; }
 .sport-kind .chev { flex: none; width: 18px; height: 18px; --ic-w: 2.5; color: var(--text-2); }
 .sport-kind .grow { min-width: 0; }

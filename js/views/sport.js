@@ -8,7 +8,7 @@ import { topbar } from '../components/header.js';
 import { openSheet, confirmSheet, actionSheet } from '../components/sheet.js';
 import { bodyMapHTML, applyClasses } from '../components/body-map.js';
 import { openMusclePicker, pickMuscle, modeSeg, bindMode, PICK_HINT } from '../components/muscle-picker.js';
-import { MUSCLES, MUSCLE } from '../data/muscles.js';
+import { MUSCLES, MUSCLE, muscleName } from '../data/muscles.js';
 import { SPORT_PRESETS } from '../data/sports.js';
 import {
   sport, sports, sportId, sportById, sportOf, slotById, entryOn, makeMain, removeSport, sportLog, saveSport, addSlots, removeSlot, logSport, removeSportEntry, restoreSportEntry, doneEntries, quoteBetween,
@@ -37,12 +37,16 @@ function statsHTML(sp) {
   const q = quoteBetween(from, addDays(startOfDay(now), 1), now, sp);
   const quote = q.planned ? `${Math.round((q.attended / q.planned) * 100)}<small>%</small>` : '–';
   const last = doneEntries(-Infinity, Infinity, sp).slice(-1)[0];
-  return `<div class="stat-row">
+  if (!last && !q.attended) return ''; // lauter Nullen sagen nichts
+  return `<div class="stat-row mb-12">
     <div class="card stat-mini"><div class="v">${month}</div><div class="l">${$t('diesen Monat')}</div></div>
     <div class="card stat-mini"><div class="v">${quote}</div><div class="l">${$t('Quote 4 Wochen')}</div></div>
     <div class="card stat-mini"><div class="v sm">${last ? esc(fmtRelDay(fromKey(last.date), now)) : '–'}</div><div class="l">${$t('zuletzt##Sport')}</div></div>
   </div>`;
 }
+
+/** Zugeklappt: Belastung und Hauptmuskeln in einer Zeile */
+const bodySub = (sp) => [intensityLabel(sp.intensity), (sp.primary || []).map(muscleName).join(', ') || $t('Noch keine Muskeln gewählt')].join('\u2003');
 
 /** Zweite Zeile einer Einheit: Zeit, Ort, Schwerpunkt, eigene Belastung */
 function slotSub(s, sp) {
@@ -235,6 +239,7 @@ export function render(root, { id: own } = {}) {
   const isMain = () => cur() === sport();
   const save = (patch) => saveSport(patch, sportId(cur()));
   let lastTap = '';
+  let bodyOpen = !!cur() && !(cur().primary || []).length; // einmal eingestellt, dann selten gebraucht: nur ohne Muskeln gleich offen
 
   const state = (m) => { const sp = cur(); return !sp ? '' : (sp.primary || []).includes(m) ? 'pri' : (sp.secondary || []).includes(m) ? 'sec' : ''; };
   const classes = () => Object.fromEntries(MUSCLES.map((m) => [m.id, state(m.id)]));
@@ -254,19 +259,24 @@ export function render(root, { id: own } = {}) {
     }
     root.innerHTML = `
       ${topbar({ title: isMain() ? $t('Hauptsport') : esc(sp.name), back: '#/start' })}
-      <div id="sp-stats">${statsHTML(sp)}</div>
-
-      <h2 class="section-title">${$t('Sportart')}</h2>
       <button class="card card-tap sport-kind" type="button" id="sp-kind" data-sport-change>${kindHTML(sp)}</button>
       <div class="list mt-12" id="sp-timer">${moveHTML(sp)}${timerHTML()}</div>
 
       <h2 class="section-title">${$t('Trainingszeiten')}<a class="link" href="#/wochenplan">${$t('Wochenplan')}</a></h2>
       <div id="sp-slots">${slotsHTML(sp)}</div>
 
+      <h2 class="section-title">${$t('Eingetragen')}</h2>
+      <div id="sp-stats">${statsHTML(sp)}</div>
+      <div id="sp-log">${logHTML(sp)}</div>
+
       <h2 class="section-title">${esc(eventWords(sp).title)}</h2>
       <div id="sp-events">${eventsListHTML(new Date(), sp)}</div>
 
-      <h2 class="section-title">${$t('Beanspruchte Muskeln')}</h2>
+      <div class="card rest-set mt-24">
+        <button class="bs-top rest-head" type="button" data-body-fold aria-expanded="${bodyOpen}" aria-controls="body-fold"><span class="icon-disc sm">${icon('body')}</span>
+          <span class="grow"><span class="row-title">${$t('Muskeln und Belastung')}</span><span class="row-sub" id="sp-body">${esc(bodySub(sp))}</span></span>${icon('chevronDown', 'chev')}</button>
+      </div>
+      <div class="info-fold ${bodyOpen ? 'open' : ''}" id="body-fold" ${bodyOpen ? '' : 'inert'}><div class="info-fold-in sp-body-in">
       <section class="card muscle-pick">
         <div class="row-flex">
           <div class="grow"><div class="card-title">${$t('Muskeln')}</div><div class="card-sub">${PICK_HINT}</div></div>
@@ -277,7 +287,6 @@ export function render(root, { id: own } = {}) {
         <p class="tap-status" aria-live="polite">${esc(lastTap)}</p>
       </section>
 
-      <h2 class="section-title">${$t('Belastung')}</h2>
       <div class="card set-card">
         <div class="seg sm" role="tablist" aria-label="${$t('Belastung')}">
           ${INTENSITY.map(([v, l]) => `<button type="button" data-intensity="${v}" class="${sp.intensity === v ? 'on' : ''}" role="tab" aria-selected="${sp.intensity === v}">${l}</button>`).join('')}
@@ -288,9 +297,7 @@ export function render(root, { id: own } = {}) {
           <label class="switch"><input type="checkbox" id="sp-week" ${sp.countWeek ? 'checked' : ''}><span></span></label>
         </div>
       </div>
-
-      <h2 class="section-title">${$t('Eingetragen')}</h2>
-      <div id="sp-log">${logHTML(sp)}</div>
+      </div></div>
 
       <h2 class="section-title">${$t('Weitere Sportarten')}</h2>
       <div id="sp-more">${othersHTML(sp)}</div>
@@ -313,6 +320,7 @@ export function render(root, { id: own } = {}) {
     root.querySelector('#sp-log').innerHTML = logHTML(sp);
     root.querySelector('#sp-more').innerHTML = othersHTML(sp);
     root.querySelector('#sp-load').textContent = loadText(sp);
+    root.querySelector('#sp-body').textContent = bodySub(sp);
     root.querySelector('#sp-week').checked = !!sp.countWeek;
     applyClasses(root.querySelector('.edit-fig'), classes());
     root.querySelector('.tap-status').textContent = lastTap;
@@ -328,6 +336,13 @@ export function render(root, { id: own } = {}) {
 
   const offs = [
     bindMode(root),
+    on(root, 'click', '[data-body-fold]', (e, b) => {
+      bodyOpen = !bodyOpen;
+      b.setAttribute('aria-expanded', bodyOpen);
+      const fold = root.querySelector('#body-fold');
+      fold.classList.toggle('open', bodyOpen);
+      fold.inert = !bodyOpen;
+    }),
     // Sportart
     on(root, 'click', '[data-sport-change]', () => openChooser({ id: sportId(cur()) })),
     on(root, 'click', '.sk-inline [data-choose]', (e, b) => chooseSport(b.dataset.choose)),
