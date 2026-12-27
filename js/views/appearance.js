@@ -1,12 +1,12 @@
 // Einstellungen › Erscheinungsbild (#/erscheinungsbild): Hell, Dunkel oder wie das iPhone, echtes Schwarz, Hauptfarbe,
-// Farbschein im Hintergrund und welche Kacheln Start zeigt. Gespeichert und angewendet wird ueber lib/look.js.
+// Farbschein im Hintergrund, Schriftgroesse und welche Kacheln Start zeigt. Gespeichert und angewendet wird ueber lib/look.js.
 
 import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { topbar } from '../components/header.js';
 import { applyTheme } from '../lib/theme.js';
 import { accent, setAccent, ACCENTS } from '../lib/skin.js';
-import { look, saveLook, saveAccent, GLOWS } from '../lib/look.js';
+import { look, saveLook, saveAccent, GLOWS, TEXT_SIZES } from '../lib/look.js';
 import { on, esc } from '../lib/dom.js';
 import { undoBar } from '../components/undo.js';
 import { icon } from '../lib/icons.js';
@@ -44,6 +44,9 @@ export function render(root) {
       ${seg('data-glow-set', $t('Farbschein'), GLOWS, l.glow)}
       <p class="field-hint set-hint">${$t('Wie stark die Hauptfarbe im Hintergrund leuchtet. Mit echtem Schwarz bleibt der dunkle Modus ganz ohne Schein.')}</p>
 
+      <h2 class="section-title">${$t('Schriftgröße')}</h2>
+      ${seg('data-text-set', $t('Schriftgröße'), TEXT_SIZES, l.textSize)}
+
       <h2 class="section-title">${$t('Startseite')}</h2>
       <div class="list">${homeTiles().map((t) => `<div class="row tile-row">${icon(t.icon)}<label class="grow row-title" for="tile-${t.id}">${esc(t.name)}</label>
           <label class="switch"><input type="checkbox" id="tile-${t.id}" data-tile-on="${t.id}" ${t.on ? 'checked' : ''}><span></span></label></div>`).join('')}</div>
@@ -53,7 +56,7 @@ export function render(root) {
   /** Umschalter und Schalter auf den neuen Stand bringen, ohne die Seite neu zu zeichnen: Der Farbmischer bliebe sonst nicht offen */
   const mark = () => {
     const l = look();
-    const segs = [['data-theme-set', db.state.settings.theme], ['data-glow-set', l.glow]];
+    const segs = [['data-theme-set', db.state.settings.theme], ['data-glow-set', l.glow], ['data-text-set', l.textSize]];
     segs.forEach(([attr, cur]) => root.querySelectorAll(`[${attr}]`).forEach((b) => { const is = b.getAttribute(attr) === String(cur); b.classList.toggle('on', is); b.setAttribute('aria-selected', is); }));
     root.querySelector('#look-black').checked = l.black;
     homeTiles().forEach((t) => { const inp = root.querySelector(`#tile-${t.id}`); if (inp) inp.checked = t.on; });
@@ -70,6 +73,7 @@ export function render(root) {
     }),
     on(root, 'change', '#look-black', (e, inp) => saveLook({ black: inp.checked })),
     on(root, 'click', '[data-glow-set]', (e, b) => saveLook({ glow: b.dataset.glowSet })),
+    on(root, 'click', '[data-text-set]', (e, b) => saveLook({ textSize: Number(b.dataset.textSet) })),
     // Hauptfarbe: gilt sofort. Nie neu zeichnen, solange der Farbmischer offen ist: Er gehoert zum Eingabefeld und
     // schloesse sich mit ihm. Gespeichert wird erst die fertige Wahl
     on(root, 'click', '[data-accent]', (e, b) => { saveAccent(b.dataset.accent); markAccent(root); }),
