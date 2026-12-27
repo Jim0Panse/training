@@ -75,7 +75,6 @@ const P = {
   voice: '<path d="M5 5h14a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-6.5L8 20.5v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M8.5 9.5v2.5M12 8.5v4.5M15.5 9.5v2.5"/>',
   skipNext: '<path d="M6 6v12l9-6zM18 6v12"/>',
   skipBack: '<path d="M18 6v12l-9-6zM6 6v12"/>',
-  shortcut: '<rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="M9 9l6 6M15 9v6H9"/>',
   expand: '<path d="M4.5 9.5v-5h5M19.5 9.5v-5h-5M4.5 14.5v5h5M19.5 14.5v5h-5"/>',
   sport: '<circle cx="12" cy="12" r="8.5"/><path d="M5.6 6.2c2.6 3.3 2.6 8.3 0 11.6M18.4 6.2c-2.6 3.3-2.6 8.3 0 11.6"/>',
   // Hauptsport: ein schlichtes Bild je Sportart (data/sports.js), sp_eigene fuer alles andere

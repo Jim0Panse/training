@@ -1,7 +1,8 @@
-// Einstellungen: Testbereich (views/sandbox.js), Darstellung (-> Erscheinungsbild), Einheit kg/lbs, Geschlecht (Koerperfigur), Hauptsport (-> eigene Seite), Pausen-Stoppuhr,
-// Koerpergewicht auf Start, Zyklus (-> eigene Seite), Hilfe (Rundgang, Einrichtung wiederholen), Daten (Backup
-// exportieren/importieren, alles loeschen), Info. Mit ?dev=1 zusaetzlich Testdaten
-// erzeugen/loeschen. Erklaertexte stehen hinter einem ⓘ rechts neben der Ueberschrift und klappen darunter auf.
+// Einstellungen, von oben nach unten: Darstellung (-> Erscheinungsbild), Sprache, Einheit kg/lbs, Geschlecht
+// (Koerperfigur), Ziele, Hauptsport (-> eigene Seite), Pausen-Stoppuhr, Koerpergewicht auf Start, Hilfe (Rundgang,
+// Einrichtung wiederholen), Daten (Backup exportieren/importieren, alles loeschen), Info. Ganz unten, nur in der
+// Testversion (channel.js): Zyklus (-> eigene Seite) und Testbereich (views/sandbox.js), mit ?dev=1 auch Testdaten.
+// Erklaertexte stehen hinter einem ⓘ rechts neben der Ueberschrift und klappen darunter auf.
 
 import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
@@ -19,7 +20,7 @@ import { navigate } from '../router.js';
 import { enter as enterSandbox } from './sandbox.js';
 import { TEST } from '../channel.js';
 import { APP_VERSION } from '../version.js';
-import { sport, sports, sportIcon, WEEKDAYS_SHORT } from '../lib/sport.js';
+import { sport, sports, sportIcon } from '../lib/sport.js';
 import { THEMES, accentName } from './appearance.js';
 import { startTour } from '../components/tour.js';
 import { tracksWeight, GOALS } from '../lib/setup.js';
@@ -42,14 +43,6 @@ function devMode() {
     if (p === '0') localStorage.removeItem('training-dev');
     return localStorage.getItem('training-dev') === '1';
   } catch (e) { return false; }
-}
-
-/** „Di, Do 19:00“ bzw. „Keine festen Zeiten“ */
-function slotText(all) {
-  const list = all.flatMap((sp) => sp.schedule || []);
-  if (!list.length) return $t('Keine festen Trainingszeiten');
-  const days = [...new Set(list.map((s) => s.day))].sort((a, b) => a - b).map((d) => WEEKDAYS_SHORT[d]).join(', ');
-  return $t`Training ${days}`;
 }
 
 const weightSub = (on) => (on ? $t('Gewicht, Verlauf und Ziel') : $t('Ausgeblendet, deine Einträge bleiben'));
@@ -190,11 +183,6 @@ export function render(root) {
     root.innerHTML = `
       ${topbar({ title: $t('Einstellungen'), back: '#/start' })}
 
-      ${TEST ? `<div class="list">
-        <button class="row" type="button" data-sandbox><span class="icon-disc sm">${icon('flask')}</span>
-          <span class="grow"><span class="row-title">${$t('Testbereich')}</span><span class="row-sub">${db.inSandbox ? $t('Aktiv: Beispieldaten statt deiner Daten') : $t('Beispieldaten ausprobieren')}</span></span>${icon('chevronRight', 'chev')}</button>
-      </div>` : ''}
-
       <h2 class="section-title" id="set-look">${$t('Darstellung')}</h2>
       <div class="list">
         <a class="row" href="#/erscheinungsbild"><span class="icon-disc sm">${icon(isDark() ? 'moon' : 'sun')}</span>
@@ -228,7 +216,7 @@ export function render(root) {
       <div class="list">
         <a class="row" href="#/sport" data-zoom="sport"><span class="icon-disc sport sm">${icon(sp ? sportIcon(sp) : 'sp_eigene')}</span>
           <span class="grow"><span class="row-title">${sp ? esc(sports().map((x) => x.name).join(', ')) : $t('Nicht eingetragen')}</span>
-            <span class="row-sub">${sp ? esc(slotText(sports())) : $t('Z. B. Badminton: Trainings mit einem Tipp festhalten')}</span></span>${icon('chevronRight', 'chev')}</a>
+            ${sp ? '' : `<span class="row-sub">${$t('Z. B. Badminton: Trainings mit einem Tipp festhalten')}</span>`}</span>${icon('chevronRight', 'chev')}</a>
       </div>
 
       ${infoTitle($t('Pausen-Stoppuhr'), 'sw')}
@@ -250,13 +238,6 @@ export function render(root) {
       <h2 class="section-title" id="set-weight">${$t('Körpergewicht')}</h2>
       ${weightCard()}
 
-      ${TEST ? `<h2 class="section-title" id="set-cycle">${$t('Zyklus')}</h2>
-      <div class="list">
-        <a class="row" href="#/zyklus" data-zoom="zyklus"><span class="icon-disc sm">${icon('drop')}</span>
-          <span class="grow"><span class="row-title">${$t('Zyklus und Training')}</span>
-            <span class="row-sub">${!cycleOn() ? $t('Periode eintragen, Empfehlungen fürs Training') : cycleDay() ? $t`Tag ${cycleDay()} des Zyklus` : $t('Noch keine Periode eingetragen')}</span></span>${icon('chevronRight', 'chev')}</a>
-      </div>` : ''}
-
       <h2 class="section-title" id="set-help">${$t('Hilfe')}</h2>
       <div class="list">
         <button class="row" type="button" data-tour><span class="icon-disc sm">${icon('play')}</span>
@@ -268,7 +249,7 @@ export function render(root) {
       ${infoTitle($t('Daten'), 'data')}
       ${infoHTML('data', `<div class="stack-sm">
         <div class="info-note">${icon('lock')}<span><strong>${$t('Alle Daten liegen nur auf diesem iPhone.')}</strong> ${$t('Die App sendet nichts ins Internet.')}</span></div>
-        <div class="info-note">${icon('share')}<span><strong>${$t('Backup:')}</strong> ${$t('eine Datei mit allen Daten. Auf dem iPhone im Teilen-Menü „In Dateien sichern“ wählen, z. B. in iCloud Drive. Beim Import werden alle aktuellen Daten ersetzt.')}</span></div></div>`)}
+        <div class="info-note">${icon('share')}<span><strong>${$t('Backup:')}</strong> ${$t('eine Datei mit allen Daten. Auf dem iPhone im Teilen-Menü „In Dateien sichern“ wählen. Beim Import werden alle aktuellen Daten ersetzt.')}</span></div></div>`)}
       <div class="list">
         <div class="row"><span class="grow row-title">${$t('Letzte Sicherung')}</span><span class="row-value">${esc(lastBackupText())}</span></div>
       </div>
@@ -279,13 +260,21 @@ export function render(root) {
       </div>
       <button class="btn btn-text danger mt-8" type="button" data-wipe>${$t`${icon('trash')}Alle Daten löschen`}</button>
 
-      ${infoTitle($t('Info'), 'info')}
-      ${infoHTML('info', `<div class="info-note">${icon('shortcut')}<span><strong>${$t('Erinnerung ans Training:')}</strong> ${$t('In der Kurzbefehle-App unter „Automation“ eine neue Automation mit „Tageszeit“ anlegen (z. B. 7:00 an Trainingstagen) und als Aktion „App öffnen“ → „SlothyCoach“ wählen.')}</span></div>`)}
+      <h2 class="section-title" id="set-info">${$t('Info')}</h2>
       <div class="list">
         <div class="row"><img class="sloth app-logo" src="icons/icon-${isDark() ? '' : 'hell-'}180.png" alt="" width="44" height="44"
             role="button" tabindex="0" aria-label="${$t('Faultier – antippen für einen Spruch')}" data-sloth="logo" data-quotes="motivate">
           <span class="grow"><span class="row-title">SlothyCoach</span><span class="row-sub">${$t`Version ${esc(APP_VERSION)}`}</span></span></div>
       </div>
+
+      ${TEST ? `<h2 class="section-title" id="set-cycle">${$t('In Erprobung')}</h2>
+      <div class="list">
+        <a class="row" href="#/zyklus" data-zoom="zyklus"><span class="icon-disc sm">${icon('drop')}</span>
+          <span class="grow"><span class="row-title">${$t('Zyklus und Training')}</span>
+            <span class="row-sub">${!cycleOn() ? $t('Periode eintragen, Empfehlungen fürs Training') : cycleDay() ? $t`Tag ${cycleDay()} des Zyklus` : $t('Noch keine Periode eingetragen')}</span></span>${icon('chevronRight', 'chev')}</a>
+        <button class="row" type="button" data-sandbox><span class="icon-disc sm">${icon('flask')}</span>
+          <span class="grow"><span class="row-title">${$t('Testbereich')}</span><span class="row-sub">${db.inSandbox ? $t('Aktiv: Beispieldaten statt deiner Daten') : $t('Beispieldaten ausprobieren')}</span></span>${icon('chevronRight', 'chev')}</button>
+      </div>` : ''}
 
       ${dev ? `
         <h2 class="section-title">${$t('Entwicklung')}</h2>
