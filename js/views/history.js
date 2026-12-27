@@ -1,6 +1,6 @@
 // Verlauf: Punkte-Kalender (3 Monate nebeneinander, wischen -> fruehere Monate; antippen -> ganzes
 // Jahr) und Liste aller Workouts (neueste oben). Tipp -> Workout-Detail, nach links wischen loescht.
-// Das Plus oben traegt ein vergessenes Workout nach (lib/late-workout.js).
+// Das Plus oben traegt ein vergessenes Workout nach (components/late-start.js).
 
 import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
@@ -9,7 +9,7 @@ import { actionSheet } from '../components/sheet.js';
 import { sloth } from '../components/sloth.js';
 import { sessionsByDay, calendarData, monthHTML, legendHTML } from '../components/calendar.js';
 import { sessionVolume, sessionWorkSets, sessionDuration } from '../lib/stats.js';
-import { prepareLate } from '../lib/late-workout.js';
+import { startLate } from '../components/late-start.js';
 import { runningIcon, runningText } from '../lib/workout.js';
 import { fmtDuration, fmtVolume, fmtMonthShort, fmtMonthYear, fmtDateShort, fmtTimeOf, fmtClock, fromKey, addMonths, startOfMonth } from '../lib/format.js';
 import { on, esc } from '../lib/dom.js';
@@ -50,7 +50,7 @@ function rowHTML(s) {
     <span class="hist-date"><strong>${d.getDate()}</strong><small>${WEEKDAY[d.getDay()]}</small></span>
     <span class="grow"><span class="row-title">${esc(s.name)}</span>
       <span class="row-sub">${esc(fmtDuration(sessionDuration(s)))}</span></span>
-    <span class="row-value"><strong>${vol > 0 ? esc(fmtVolume(vol)) : '–'}</strong><small>${sets} ${sets === 1 ? $t('Satz##Anzahl') : $t('Sätze##Anzahl')}</small></span>${icon('chevronRight', 'chev')}
+    <span class="row-value"><strong>${vol > 0 ? esc(fmtVolume(vol)) : '–'}</strong><small>${sets} ${sets === 1 ? $t('Satz##Anzahl') : $t('Sätze##Anzahl')}</small></span>
   </a></div>`;
 }
 
@@ -145,19 +145,8 @@ export function render(root) {
     if (a && c) c.textContent = fmtClock(sessionDuration(a));
   }, 1000);
 
-  /** Ein Workout von Hand nachtragen: erst die Vorlage, dann Datum, Dauer und Saetze (session-detail.js) */
-  async function addLate() {
-    const v = await actionSheet({
-      title: $t('Welches Workout nachtragen?'),
-      actions: [...db.state.templates.map((t) => ({ label: t.name, value: t.id, icon: 'dumbbell' })), { label: $t('Freies Workout'), value: 'free', icon: 'bolt' }],
-    });
-    if (!v) return;
-    prepareLate(v === 'free' ? null : db.template(v));
-    navigate('#/nachtragen');
-  }
-
   const offs = [
-    on(root, 'click', '[data-late]', addLate),
+    on(root, 'click', '[data-late]', () => startLate()),
     on(root, 'click', '[data-cal]', (e, b) => shift(Number(b.dataset.cal) * 3)),
     on(root, 'click', '[data-cup]', (e, b) => openEventSheet({ id: b.dataset.cup })),
     on(root, 'click', '[data-pause]', (e, b) => openPauseInfo(b.dataset.pause)),

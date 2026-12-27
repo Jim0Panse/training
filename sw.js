@@ -106,6 +106,7 @@ const FILES = [
   'js/components/year-climb.js',
   'js/components/dot-gauge.js',
   'js/components/import-sheet.js',
+  'js/components/late-start.js',
   'js/components/news.js',
   'js/components/pause-sheet.js',
   'js/components/sloth-talk.js',

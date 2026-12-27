@@ -216,10 +216,10 @@ export function todayPlan(now = new Date()) {
 
 // ---------- Erholung im Plan ----------
 /** Uebliche Startzeit (Minuten ab Mitternacht): Mittelwert der letzten Workouts dieser Vorlage, sonst aller */
-function usualStart(t) {
+export function usualStart(t) {
   const min = (s) => { const d = new Date(s.startedAt); return d.getHours() * 60 + d.getMinutes(); };
   const all = db.doneSessions();
-  const own = all.filter((s) => s.templateId === t.id).slice(-12);
+  const own = all.filter((s) => t && s.templateId === t.id).slice(-12);
   const list = (own.length >= 3 ? own : all.slice(-12)).map(min).sort((a, b) => a - b);
   return list.length ? list[Math.floor(list.length / 2)] : DEFAULT_START;
 }
