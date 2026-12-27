@@ -7,11 +7,10 @@ import { $t } from '../lib/i18n.js';
 
 export const NEWS = [
   { v: '1.78.0', items: [
-    { icon: 'sun', title: $t('Dein Aussehen'), text: $t('Echtes Schwarz, Farbschein von aus bis kräftig, größere Schrift und nur die Kacheln auf Start, die du willst.') },
+    { icon: 'sun', title: $t('Dein Aussehen'), text: $t('Echtes Schwarz, ein Regler für den Farbschein und vier Schriftgrößen.') },
+    { icon: 'eyeOff', title: $t('Start, wie du es willst'), text: $t('Halte auf der Startseite ein Feld gedrückt, um es zu verschieben oder auszublenden.') },
     { icon: 'timer', title: $t('Pausen nach deinem Takt'), text: $t('Jede Übung kann ihre eigene Pausenzeit haben. Signalton und Lautstärke wählst du in den Einstellungen.') },
-    { icon: 'download', title: $t('Umzug aus Strong oder Hevy'), text: $t('Nimm deine alten Workouts mit. Die Übungen ordnet die App selbst zu.') },
     { icon: 'lock', title: $t('Import ohne Risiko'), text: $t('Vor jedem Import legt die App eine Kopie an, zu der du 30 Tage zurückkannst.') },
-    { icon: 'list', title: $t('Deine Daten als Tabelle'), text: $t('Alle Sätze und dein Körpergewicht für Excel oder Numbers.') },
   ] },
   { v: '1.77.0', items: [
     { icon: 'expand', title: $t('Mehr Platz beim Lesen'), text: $t('Die Menüleiste wird beim Scrollen nach unten klein und bei einer Berührung wieder groß.') },

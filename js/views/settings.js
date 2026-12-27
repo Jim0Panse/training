@@ -1,8 +1,9 @@
 // Einstellungen, geordnet danach, wie oft man sie braucht: erst das Training (Pausen-Stoppuhr, Ziele, Hauptsport ->
 // eigene Seite, Koerpergewicht), dann was man einmal einstellt (Darstellung -> Erscheinungsbild, Einheit kg/lbs,
 // Sprache, Geschlecht = Koerperfigur), dann Daten (Backup, alles loeschen), Hilfe (Rundgang, Einrichtung wiederholen)
-// und Info. Ganz unten, nur in der Testversion (channel.js): Zyklus (-> eigene Seite) und Testbereich
-// (views/sandbox.js), mit ?dev=1 auch Testdaten.
+// und Info. Ganz unten, nur in der Testversion (channel.js), was vielleicht spaeter kommt: Zyklus (-> eigene Seite),
+// vergessene Workouts beenden, Export als Tabelle, Import aus Strong und Hevy, dazu der Testbereich (views/sandbox.js),
+// mit ?dev=1 auch Testdaten.
 // Erklaertexte stehen hinter einem ⓘ rechts neben der Ueberschrift und klappen darunter auf.
 
 import { $t } from '../lib/i18n.js';
@@ -106,15 +107,17 @@ export const SETTINGS_INDEX = [
   { at: 'goals', title: $t('Ziele'), words: $t('Hauptziel Muskeln aufbauen abnehmen') },
   { at: 'sport', title: $t('Hauptsport'), words: $t('Sportart Trainingszeiten Turnier'), href: '#/sport' },
   { at: 'sw', title: $t('Pausen-Stoppuhr'), words: $t('Pause Pausenzeit Ton Signalton Lautstärke laut leise automatisch') },
-  { at: 'end', title: $t('Vergessene Workouts beenden'), words: $t('automatisches Ende Stunden') },
   { at: 'weight', title: $t('Körpergewicht'), words: $t('Gewicht Waage Zielgewicht') },
-  ...(TEST ? [{ at: 'cycle', title: $t('Zyklus und Training'), words: $t('Periode'), href: '#/zyklus' }] : []),
+  ...(TEST ? [
+    { at: 'trial', title: $t('Zyklus und Training'), words: $t('Periode'), href: '#/zyklus' },
+    { at: 'trial', title: $t('Vergessene Workouts beenden'), words: $t('automatisches Ende Stunden') },
+    { at: 'trial', title: $t('Als Tabelle exportieren'), words: 'CSV Excel Numbers' },
+    { at: 'trial', title: $t('Aus Strong oder Hevy importieren'), words: $t('CSV andere App übernehmen umziehen') },
+  ] : []),
   { at: 'help', title: $t('Rundgang'), words: $t('Hilfe') },
   { at: 'help', title: $t('Einrichtung wiederholen'), words: $t('Hilfe'), href: '#/einrichtung' },
   { at: 'data', title: $t('Backup exportieren'), words: $t('Sicherung sichern Daten iCloud') },
   { at: 'data', title: $t('Backup importieren'), words: $t('Sicherung wiederherstellen Daten') },
-  { at: 'data', title: $t('Als Tabelle exportieren'), words: 'CSV Excel Numbers' },
-  { at: 'data', title: $t('Aus Strong oder Hevy importieren'), words: $t('CSV andere App übernehmen umziehen') },
   { at: 'data', title: $t('An Sicherung erinnern'), words: $t('Backup Erinnerung Abstand') },
   { at: 'data', title: $t('Alle Daten löschen'), words: $t('zurücksetzen') },
   { at: 'info', title: $t('Version'), words: $t('Info Update') },
@@ -237,6 +240,8 @@ export function render(root) {
     });
   }
 
+  const endSub = () => { const x = AUTO_END.find(([v]) => v === db.state.settings.autoFinishMin); return x && x[0] ? $t`Nach ${x[1]} ohne Eingabe` : $t('Aus##Vergessene Workouts'); };
+
   /** Signalton: Der Tipp auf ein Feld spielt ihn gleich vor */
   const toneSeg = (key, name, list) => `<div class="set-line set-seg"><span class="row-title">${name}</span>
       <div class="seg sm" role="tablist" aria-label="${name}">${list.map(([v, l]) => { const is = db.state.settings[key] === v; return `<button type="button" data-tone="${key}" data-v="${v}" class="${is ? 'on' : ''}" role="tab" aria-selected="${is}">${l}</button>`; }).join('')}</div></div>`;
@@ -287,12 +292,6 @@ export function render(root) {
       <h2 class="section-title" id="set-weight">${$t('Körpergewicht')}</h2>
       ${weightCard()}
 
-      <h2 class="section-title" id="set-end">${$t('Vergessene Workouts beenden')}</h2>
-      <div class="seg" role="tablist" aria-label="${$t('Vergessene Workouts beenden')}">
-        ${AUTO_END.map(([v, l]) => `<button type="button" data-auto-end="${v}" class="${st.autoFinishMin === v ? 'on' : ''}" role="tab" aria-selected="${st.autoFinishMin === v}">${l}</button>`).join('')}
-      </div>
-      <p class="field-hint set-hint">${$t('So lange ohne Eingabe, dann endet ein Workout von selbst beim letzten abgehakten Satz. Pausierte Workouts bleiben offen.')}</p>
-
       <h2 class="section-title" id="set-look">${$t('Darstellung')}</h2>
       <div class="list">
         <a class="row" href="#/erscheinungsbild"><span class="icon-disc sm">${icon(isDark() ? 'moon' : 'sun')}</span>
@@ -330,11 +329,6 @@ export function render(root) {
         <label class="btn btn-secondary" for="import-file">${$t`${icon('download')}Backup importieren`}</label>
         <input class="file-input" type="file" id="import-file" accept="application/json,.json">
       </div>
-      <div class="list mt-12">
-        <button class="row tile-row" type="button" data-csv>${icon('list')}<span class="grow"><span class="row-title">${$t('Als Tabelle exportieren')}</span><span class="row-sub">${$t('CSV für Excel oder Numbers')}</span></span>${icon('chevronRight', 'chev')}</button>
-        <label class="row tile-row" for="csv-file">${icon('download')}<span class="grow"><span class="row-title">${$t('Aus Strong oder Hevy importieren')}</span><span class="row-sub">${$t('Workouts aus deren CSV-Export')}</span></span>${icon('chevronRight', 'chev')}</label>
-        <input class="file-input" type="file" id="csv-file" accept=".csv,text/csv,text/comma-separated-values,text/plain">
-      </div>
       <button class="btn btn-text danger mt-8" type="button" data-wipe>${$t`${icon('trash')}Alle Daten löschen`}</button>
 
       <h2 class="section-title" id="set-help">${$t('Hilfe')}</h2>
@@ -353,14 +347,21 @@ export function render(root) {
         <button class="row" type="button" data-news><span class="icon-disc sm">${icon('bolt')}</span><span class="grow row-title">${$t('Was ist neu')}</span>${icon('chevronRight', 'chev')}</button>
       </div>
 
-      ${TEST ? `<h2 class="section-title" id="set-cycle">${$t('In Erprobung')}</h2>
+      ${TEST ? `<h2 class="section-title" id="set-trial">${$t('In Erprobung')}</h2>
       <div class="list">
         <a class="row" href="#/zyklus" data-zoom="zyklus"><span class="icon-disc sm">${icon('drop')}</span>
           <span class="grow"><span class="row-title">${$t('Zyklus und Training')}</span>
             <span class="row-sub">${!cycleOn() ? $t('Periode eintragen, Empfehlungen fürs Training') : cycleDay() ? $t`Tag ${cycleDay()} des Zyklus` : $t('Noch keine Periode eingetragen')}</span></span>${icon('chevronRight', 'chev')}</a>
+        <button class="row" type="button" data-auto-end><span class="icon-disc sm">${icon('timer')}</span>
+          <span class="grow"><span class="row-title">${$t('Vergessene Workouts beenden')}</span><span class="row-sub">${endSub()}</span></span>${icon('chevronRight', 'chev')}</button>
+        <button class="row" type="button" data-csv><span class="icon-disc sm">${icon('list')}</span>
+          <span class="grow"><span class="row-title">${$t('Als Tabelle exportieren')}</span><span class="row-sub">${$t('CSV für Excel oder Numbers')}</span></span>${icon('chevronRight', 'chev')}</button>
+        <label class="row" for="csv-file"><span class="icon-disc sm">${icon('download')}</span>
+          <span class="grow"><span class="row-title">${$t('Aus Strong oder Hevy importieren')}</span><span class="row-sub">${$t('Workouts aus deren CSV-Export')}</span></span>${icon('chevronRight', 'chev')}</label>
         <button class="row" type="button" data-sandbox><span class="icon-disc sm">${icon('flask')}</span>
           <span class="grow"><span class="row-title">${$t('Testbereich')}</span><span class="row-sub">${db.inSandbox ? $t('Aktiv: Beispieldaten statt deiner Daten') : $t('Beispieldaten ausprobieren')}</span></span>${icon('chevronRight', 'chev')}</button>
-      </div>` : ''}
+      </div>
+      <input class="file-input" type="file" id="csv-file" accept=".csv,text/csv,text/comma-separated-values,text/plain">` : ''}
 
       ${dev ? `
         <h2 class="section-title">${$t('Entwicklung')}</h2>
@@ -452,7 +453,10 @@ export function render(root) {
       if (other) { await db.flushAll(); location.reload(); }
     }),
     on(root, 'click', '[data-unit]', (e, b) => db.saveSettings({ unit: b.dataset.unit })),
-    on(root, 'click', '[data-auto-end]', (e, b) => db.saveSettings({ autoFinishMin: Number(b.dataset.autoEnd) })),
+    on(root, 'click', '[data-auto-end]', async () => {
+      const v = await actionSheet({ title: $t('Wie lange ohne Eingabe? Das Workout endet dann beim letzten abgehakten Satz, pausierte bleiben offen.'), actions: AUTO_END.map(([value, label]) => ({ label, value: String(value) })) });
+      if (v != null) db.saveSettings({ autoFinishMin: Number(v) });
+    }),
     on(root, 'click', '[data-sex]', (e, b) => db.saveSettings({ sex: b.dataset.sex })),
     bindTimeSlider(root, (v) => { restSec = v; drawRestSub(); saveRest(); }, REST),
     bindTimeSlider(root, (v) => { vol = v; saveVol(); }, VOLUME),
