@@ -38,7 +38,7 @@ export const RUMPF = J.schulter[1] - J.huefte[1];
  *   gelenk: Ort des Handgelenks statt griff
  *   drall: so weit ist die Hand gegen den Oberarm gedreht (Bogenmass, fortlaufend gezaehlt). Ohne Angabe klappt der Unterarm um, wenn sie ueber 180 Grad kommt
  *   knick: Handgelenk zur Handflaeche hin gebeugt (Grad), schulter: Versatz des Schultergelenks am Rumpf (heben, zurueckziehen)
- *   form: 'zange' statt der Faust
+ *   form: 'zange' oder 'umfasst' statt der Faust
  * beinRe, armRe: eigene Haltung der rechten Seite, Orte gespiegelt angegeben (x positiv = rechts)
  * einseitig: nur die linke Seite arbeitet und leuchtet (mit armRe von selbst)
  * beuge: Ruecken nach vorn gerundet (Grad, negativ = gestreckt). rumpf ist dann die Richtung des Beckens, der Brustkorb steht bei rumpf - beuge.

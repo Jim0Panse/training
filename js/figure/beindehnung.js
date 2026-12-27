@@ -148,28 +148,28 @@ export function jefferson() {
 }
 
 // ---------- Oberschenkel vorne und aussen ----------
-/** Die linke Hand haelt den linken Fuss hinter dem Gesaess */
+/** Die linke Hand haelt den linken Fuss hinter dem Gesaess: die Handflaeche an der Aussenkante, die Finger um den Spann, der Daumen auf der Sohle */
 const fussHalten = (o, bein, beinRe, armRe, pol) => {
   const f = figur({ ...o, bein, beinRe, arm: anHuefte([0, 0.9, 0]), armRe }).fuss;
-  return figur({ ...o, bein, beinRe, einseitig: true, armRe, arm: { griff: toWorld(f, [0.1, 0.052, 0.11]), achse: mul(f.X, -1), pol } });
+  return figur({ ...o, bein, beinRe, einseitig: true, armRe, arm: { griff: toWorld(f, [0.169, 0.039, 0.07]), achse: mul(f.Z, -1), pol, fest: true, schief: 8, form: 'umfasst' } });
 };
 export function quadStand() {
   // Der Fuss bleibt so nah am Gesaess, dass die Hand ihn die ganze Zeit haelt; nur das Knie wandert nach hinten
   const pose = (k) => { const g = mix(-89, -107, k); return fussHalten({ huefte: EINBEIN, rumpf: mix(90, 92, k), kopf: 0 }, { winkel: [g, g - mix(150, 147, k), 60], x: 0.03, xu: 0.02 }, STANDBEIN, AN_WAND, [0.6, 0, -1]); };
-  return { ...DEHNEN, ...mitRuhe(pose, { hueft: 5, knie: 50, heb: 20, flach: false, flachRe: true, einseitig: true }), PLATZ: 1, ...neben, KAMERA: { ...WKAMERA, az: 24 } };
+  return { ...DEHNEN, ...mitRuhe(pose, { hueft: 5, knie: 50, heb: 20, flach: false, flachRe: true, form: 'umfasst', formRe: 'flach', einseitig: true }), PLATZ: 1, ...neben, KAMERA: { ...WKAMERA, az: 24 } };
 }
 export function quadSeite() {
   const V = [-0.06, 0, 0.02], pose = (k) => {
     const o = { huefte: [0.02, SEITE, 0], liegt: true, rumpf: 4, wende: 90, kopf: { neige: -24 } }, l = rumpfLage(o), b = amKoerper(l.becken), R = amKoerper(l.rumpf).p([-J.schulter[0] - V[0], J.schulter[1], V[2]]), w = (g) => b.v(dirDeg(g)), g = mix(-89, -107, k);
     return fussHalten(o, { ober: add(w(g), [0, -0.02, 0]), unter: w(g - mix(150, 147, k)), streck: 60 }, { ober: [-0.62, -0.07, -1], unter: [0.25, -0.02, -1], streck: 20 }, { ort: N(R[0] + 0.12, HAND_Y + 0.012, R[2] + 0.45), oben: [0, -1, 0], finger: [-0.25, 0, 1], pol: [-1, 0, 0.3], schulter: V }, b.v([0.6, 0.1, -1]));
   };
-  return { ...DEHNEN, ...mitRuhe(pose, { hueft: 5, knie: 50, heb: 88, flach: false, flachRe: true, einseitig: true }), PLATZ: 1, ...aufMatte(-0.98, 1.02, 0.46), KAMERA: { az: 32, el: 24, ziel: [0, 0.22, 0], breite: 2.2, hoehe: 1.35 } };
+  return { ...DEHNEN, ...mitRuhe(pose, { hueft: 5, knie: 50, heb: 88, flach: false, flachRe: true, form: 'umfasst', formRe: 'flach', einseitig: true }), PLATZ: 1, ...aufMatte(-0.98, 1.02, 0.46), KAMERA: { az: 32, el: 24, ziel: [0, 0.22, 0], breite: 2.2, hoehe: 1.35 } };
 }
 /** Das linke Bein kreuzt hinter dem rechten, der Oberkoerper neigt sich nach rechts, die Huefte schiebt nach links */
 export function aussenseite() {
   const pose = (k) => {
     const o = { huefte: [0.02 + 0.085 * k, STEH - 0.018 - 0.05 * k, 0], rumpf: 89, kipp: -15 * k, neige: -20 * k, kopf: { neige: -4 * k }, einseitig: true }, b = amKoerper(rumpfLage(o).rumpf), S = b.p(add(J.schulter, [-0.014, 0.045, 0])), d = b.v(norm([0.1 - 0.3 * k, 1, 0.03]));
-    return figur({ ...o, bein: { knoechel: [-0.12, 0.075, -0.13], vorn: [0, 0, 1], spitze: [0.06, 0, 1] }, beinRe: { knoechel: [0.05, 0.075, 0.06], vorn: [0.02, 0, 1], spitze: [0.1, 0, 1] }, arm: { ort: add(S, mul(d, 0.506)), oben: b.v([1, 0.2, 0]), finger: d, pol: b.v([1, 0, -0.2]) }, armRe: anHuefteRe(o) });
+    return figur({ ...o, bein: { knoechel: [-0.12, 0.075, -0.13], vorn: [0, 0, 1], spitze: [0.06, 0, 1] }, beinRe: { knoechel: [0.05, 0.075, 0.06], vorn: [0.02, 0, 1], spitze: [0.1, 0, 1] }, arm: { ort: add(S, mul(d, 0.506)), oben: b.v([1, 0.2, 0]), finger: d, pol: b.v([0, 0, 1]) }, armRe: { ...anHuefteRe(o), schulter: [-0.008, -0.02, 0] } }); // der linke Ellbogen zeigt nach vorn und die rechte Schulter haengt: sonst steht sie als Spitze heraus
   };
   return { ...DEHNEN, ...mitRuhe(pose, { heb: 150, einseitig: true }), PLATZ: 1, ...OHNE, KAMERA: { az: 48, el: 7, ziel: [0, 1.06, 0], breite: 1.9, hoehe: 2.5 } };
 }

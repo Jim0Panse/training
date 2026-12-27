@@ -196,7 +196,7 @@ export function buildBody(pose, ziele) {
   const karte = ziele === 'karte', WERTE = karte ? 24 : 20;
   if (karte) ziele = [];
   const targets = [0, 1, 2].map((i) => (ziele[i] || '-').split('+')); // je Ecke drei Farben: zwei fuer Hauptmuskeln, eine fuer Nebenmuskeln ('a+b' = beide)
-  // Handform: faust (um einen Griff), box (geballt), flach (aufgestuetzt), locker oder zange (Pinzettengriff); die rechte Hand darf eine andere haben
+  // Handform: faust (um einen Griff), box (geballt), flach (aufgestuetzt), locker, zange (Pinzettengriff) oder umfasst (um einen Fuss); die rechte Hand darf eine andere haben
   const form = pose.form || (pose.flach ? 'flach' : 'faust'), formRe = pose.re ? pose.re.form || (pose.re.flach ? 'flach' : 'faust') : form;
   let teile = stelle(pose, form);
   // Arm nur an der Schulter weich mit dem Rumpf verbinden; Fusssohle eben abschneiden
