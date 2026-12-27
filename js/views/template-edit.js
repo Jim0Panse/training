@@ -1,17 +1,17 @@
 // Workout-Vorlage anlegen / bearbeiten: Name, Hinweis, feste Wochentage (Wochenplan), Uebungen (Karte gedrueckt halten
 // und ziehen zum Sortieren, wie im laufenden Workout: lib/hold-sort.js),
 // pro Uebung Saetze, Wdh. von–bis (bei Zeituebungen die Zielzeit, bei Cardio Strecke und Zeit), Startgewicht, Notiz; Supersatz zwischen zwei Uebungen
-// verbinden/loesen.
+// verbinden/loesen. Die Uebungen sind schmale Zeilen; ein Tipp klappt eine zum Bearbeiten auf (D.open), die vorige zu.
 
 import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { actionSheet, confirmSheet } from '../components/sheet.js';
 import { pickExercises } from '../components/exercise-picker.js';
-import { groupInfo, toggleLink, normalizeGroups, takeItem, newTemplateItem, noteOf } from '../lib/workout.js';
+import { groupInfo, toggleLink, normalizeGroups, takeItem, newTemplateItem, noteOf, targetText } from '../lib/workout.js';
 import { undoBar } from '../components/undo.js';
 import { holdSort, glide } from '../lib/hold-sort.js';
 import { on, esc, uid, toast, clamp } from '../lib/dom.js';
-import { parseNum, parseW, wInput, numToInput, wu } from '../lib/format.js';
+import { parseNum, parseW, wInput, numToInput, wu, fmtKg } from '../lib/format.js';
 import { isWeighted } from '../lib/stats.js';
 import { icon } from '../lib/icons.js';
 import { navigate, goBack } from '../router.js';
@@ -66,27 +66,31 @@ export function render(root, params, { isBack } = {}) {
     t.warmup = t.warmup || '';
     t.mobility = MOBILITY[t.mobility] ? t.mobility : '';
     t.items.forEach((it) => { it.note = it.note || ''; });
-    draft = { key: params.id, t, original: JSON.stringify(t), showErrors: false };
+    draft = { key: params.id, t, original: JSON.stringify(t), showErrors: false, open: null };
   }
   const D = draft;
   const t = D.t;
+  /** Zugeklappt: Vorgabe, Startgewicht und Notiz in einer Zeile */
+  const sumHTML = (it, ex) => [targetText(it), ex && isWeighted(ex) && it.startKg != null ? $t`ab ${fmtKg(it.startKg)} ${wu()}` : '', (it.note || '').trim()].filter(Boolean).map(esc).join('\u2003');
   // data-block = Index der Uebung (Kennung beim Umsortieren, lib/hold-sort.js)
   const itemHTML = (it, i, info) => {
     const ex = db.exercise(it.exerciseId);
     const g = info[i];
     const linked = info[i] && info[i + 1] && it.supersetGroup === t.items[i + 1].supersetGroup;
     const reps = !ex || REP_BASED.has(ex.tracking);
-    return `<div class="tpl-item ${g ? 'in-ss' : ''} ${g && g.first ? 'ss-first' : ''} ${g && g.last ? 'ss-last' : ''}" data-idx="${i}" data-block="${i}">
+    const open = it === D.open;
+    return `<div class="tpl-item ${open ? 'open' : ''} ${g ? 'in-ss' : ''} ${g && g.first ? 'ss-first' : ''} ${g && g.last ? 'ss-last' : ''}" data-idx="${i}" data-block="${i}">
       <div class="card tpl-card">
         <div class="tpl-top">
-          <div class="grow">
-            <div class="tpl-name">${g ? `<span class="ss-badge">${g.letter}${g.pos}</span>` : ''}${esc(ex ? ex.name : $t('Unbekannte Übung'))}</div>
-            ${ex && ex.archived ? '<div class="row-sub">' + $t('Archiviert') + '</div>' : ''}
-          </div>
+          <button class="tpl-main" type="button" data-fold="${i}" aria-expanded="${open}">
+            <span class="grow"><span class="tpl-name">${g ? `<span class="ss-badge">${g.letter}${g.pos}</span>` : ''}${esc(ex ? ex.name : $t('Unbekannte Übung'))}</span>
+              ${ex && ex.archived ? '<span class="row-sub">' + $t('Archiviert') + '</span>' : ''}${open ? '' : `<span class="tpl-sum">${sumHTML(it, ex)}</span>`}</span>
+            ${icon('chevronDown', 'chev')}
+          </button>
           <button class="icon-btn plain sm" type="button" data-more="${i}" aria-label="${$t('Optionen')}">${icon('more')}</button>
           <span class="ex-grip" aria-hidden="true">${icon('grip')}</span>
         </div>
-        <div class="tpl-fields">
+        ${!open ? '' : `<div class="tpl-fields">
           <div class="tpl-field"><span class="field-label">${$t('Sätze##Spalte')}</span>
             <div class="stepper">
               <button type="button" data-step="-1" data-i="${i}" aria-label="${$t('Ein Satz weniger')}">${icon('minus')}</button>
@@ -109,6 +113,7 @@ export function render(root, params, { isBack } = {}) {
             <span class="reps-range"><input class="input input-sm wide" data-start-kg data-i="${i}" type="text" inputmode="decimal" value="${it.startKg != null ? esc(wInput(it.startKg)) : ''}" placeholder="–" aria-label="${$t`Startgewicht in ${wu()}`}"><span>${wu()}</span></span></label>` : ''}
         </div>
         <input class="input input-sm tpl-note" data-note="${i}" type="text" value="${esc(it.note)}" placeholder="${$t('Notiz (optional)')}" aria-label="${$t('Notiz')}" enterkeyhint="done">
+        ${ex && isWeighted(ex) ? `<p class="field-hint mt-8">${$t('Das Startgewicht gilt, solange du eine Übung noch nie gemacht hast. Danach zählt dein letztes Gewicht.')}</p>` : ''}`}
       </div>
       ${i < t.items.length - 1 ? `<div class="link-zone"><button type="button" class="ss-link ${linked ? 'on' : ''}" data-link="${i}">${icon(linked ? 'unlink' : 'link')}${linked ? $t('Supersatz lösen') : $t('Supersatz')}</button></div>` : ''}
     </div>`;
@@ -151,9 +156,8 @@ export function render(root, params, { isBack } = {}) {
       </div>
       <h2 class="section-title">${$t('Übungen')} <span class="count">${t.items.length || ''}</span></h2>
       ${t.items.length ? `<div class="tpl-list" id="tpl-list">${t.items.map((it, i) => itemHTML(it, i, info)).join('')}</div>` : `<div class="card empty ${itemsErr ? 'invalid' : ''}"><strong>${$t('Noch keine Übungen')}</strong>${$t('Füge Übungen hinzu; gedrückt halten und ziehen sortiert sie.')}</div>`}
-      ${t.items.some((it) => { const ex = db.exercise(it.exerciseId); return ex && isWeighted(ex); }) ? `<p class="field-hint mt-12">${$t('Das Startgewicht gilt, solange du eine Übung noch nie gemacht hast. Danach zählt dein letztes Gewicht.')}</p>` : ''}
       <button class="btn btn-card mt-12" data-add>${$t`${icon('plus')}Übung hinzufügen`}</button>
-      ${t.items.length > 1 ? '<p class="small muted center mt-12">' + $t('Übung gedrückt halten und ziehen zum Sortieren\u2003„Supersatz“ verbindet zwei Übungen') + '</p>' : ''}
+      ${t.items.length > 1 ? '<p class="small muted center mt-12">' + $t('Antippen zum Bearbeiten\u2003Halten und ziehen zum Sortieren\u2003„Supersatz“ verbindet zwei Übungen') + '</p>' : ''}
       ${existing ? `<button class="btn btn-text danger mt-12" data-delete>${$t`${icon('trash')}Workout löschen`}</button>` : ''}
       <div class="sticky-actions"><button class="btn" data-save>${$t`${icon('check')}Speichern`}</button></div>`;
   };
@@ -197,15 +201,30 @@ export function render(root, params, { isBack } = {}) {
     if (no) t.note = no.value;
     if (wu) t.warmup = wu.value;
   };
+  /** Uebung auf- oder zuklappen; die angetippte bleibt dabei unter dem Finger, die anderen gleiten */
+  const fold = (i, keys) => {
+    readTop();
+    const cards = () => [...root.querySelectorAll('#tpl-list > .tpl-item')];
+    const tops = cards().map((c) => c.getBoundingClientRect().top);
+    D.open = D.open === t.items[i] ? null : t.items[i];
+    draw();
+    window.scrollBy(0, cards()[i].getBoundingClientRect().top - tops[i]);
+    glide(new Map(cards().map((c, k) => [c, tops[k]])));
+    if (keys) root.querySelector(`[data-fold="${i}"]`).focus({ preventScroll: true });
+    // Reicht die offene Karte hinter „Speichern“, rueckt sie nach
+    const c = cards()[i].firstElementChild.getBoundingClientRect(), save = root.querySelector('.sticky-actions .btn').getBoundingClientRect().top;
+    if (D.open && c.bottom > save - 12) window.scrollBy({ top: Math.min(c.bottom - save + 12, c.top - 120), behavior: 'smooth' });
+  };
   const isDirty = () => { readTop(); return JSON.stringify(t) !== D.original; };
 
   async function addExercises() {
     readTop();
     const res = await pickExercises({ title: $t('Übungen hinzufügen'), multi: true });
     res.ids.forEach((id) => t.items.push(newTemplateItem(id)));
+    if (res.ids.length === 1) D.open = t.items[t.items.length - 1]; // eine einzelne neue Uebung ist gleich offen
     if (res.create != null) {
       prefill.name = res.create;
-      prefill.onSaved = (id) => { t.items.push(newTemplateItem(id)); };
+      prefill.onSaved = (id) => { t.items.push(D.open = newTemplateItem(id)); };
       navigate('#/neue-uebung');
       return;
     }
@@ -232,11 +251,11 @@ export function render(root, params, { isBack } = {}) {
       const res = await pickExercises({ title: $t('Übung tauschen'), multi: false });
       if (res.ids[0]) {
         const fresh = newTemplateItem(res.ids[0]);
-        t.items[i] = { ...it, exerciseId: res.ids[0], warmup: undefined, startKg: null, repsMin: it.repsMin ?? fresh.repsMin, repsMax: it.repsMax ?? fresh.repsMax, seconds: fresh.seconds, km: null };
+        D.open = t.items[i] = { ...it, exerciseId: res.ids[0], warmup: undefined, startKg: null, repsMin: it.repsMin ?? fresh.repsMin, repsMax: it.repsMax ?? fresh.repsMax, seconds: fresh.seconds, km: null };
         draw();
       } else if (res.create != null) {
         prefill.name = res.create;
-        prefill.onSaved = (id) => { t.items[i] = { ...it, exerciseId: id, warmup: undefined, startKg: null }; };
+        prefill.onSaved = (id) => { D.open = t.items[i] = { ...it, exerciseId: id, warmup: undefined, startKg: null }; };
         navigate('#/neue-uebung');
       }
     }
@@ -328,6 +347,7 @@ export function render(root, params, { isBack } = {}) {
       root.querySelector(`[data-sets="${i}"]`).textContent = it.sets;
     }),
     on(root, 'click', '[data-link]', (e, b) => { readTop(); toggleLink(t.items, Number(b.dataset.link)); draw(); }),
+    on(root, 'click', '[data-fold]', (e, b) => fold(Number(b.dataset.fold), e.detail === 0)),
     on(root, 'click', '[data-more]', (e, b) => itemMenu(Number(b.dataset.more))),
     on(root, 'click', '[data-add]', () => addExercises()),
     on(root, 'click', '[data-save]', () => save()),
