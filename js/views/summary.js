@@ -22,7 +22,7 @@ import { asIndex } from '../lib/compare.js';
 import { cheerFirstWorkout, isFirstWorkout, shouldCheer } from '../components/first-workout.js';
 import { sessionVolume, sessionWorkSets, sessionDuration, sessionRecords, setLabel, fmtSec, RECORD_LABEL, doneWorkSets } from '../lib/stats.js';
 import { sessionMuscleSets } from '../lib/muscle-load.js';
-import { canReopen, reopenWorkout, IDLE_MS } from '../lib/workout.js';
+import { canReopen, reopenWorkout } from '../lib/workout.js';
 import { countUp } from '../lib/roll.js';
 import { fmtDuration, fmtVolume, fmtInt, fmtKg, fmtW, fmtNum, wu, fmtPct, PCT, fmtDateShort, fmtTimeOf, fmtDayMonthShort } from '../lib/format.js';
 import { esc, on, toast, flash } from '../lib/dom.js';
@@ -135,7 +135,7 @@ export function render(root, { id }) {
     <header class="topbar">${reopen
       ? `<button class="icon-btn" type="button" data-reopen aria-label="${$t('Zurück ins Workout – es läuft weiter')}">${icon('chevronLeft')}</button>`
       : '<span></span>'}<h1 class="topbar-title">${$t('Zusammenfassung')}</h1><div class="topbar-right"></div></header>
-    ${s.autoEnded ? `<div class="info-note sum-auto mb-12">${icon('clock')}<span><strong>${$t('Vergessen zu beenden?')}</strong> ${$t`Nach ${Math.round(IDLE_MS / 3600e3)} Stunden ohne Aktion hat das Workout beim letzten abgehakten Satz um ${esc(lastDone)} geendet.${reopen ? $t(' Mit dem Pfeil oben links geht es weiter.') : ''}`}</span></div>` : ''}
+    ${s.autoEnded ? `<div class="info-note sum-auto mb-12">${icon('clock')}<span><strong>${$t('Vergessen zu beenden?')}</strong> ${s.autoEnded === 60 ? $t`Nach einer Stunde ohne Aktion hat das Workout beim letzten abgehakten Satz um ${esc(lastDone)} geendet.${reopen ? $t(' Mit dem Pfeil oben links geht es weiter.') : ''}` : $t`Nach ${s.autoEnded > 60 ? s.autoEnded / 60 : 2} Stunden ohne Aktion hat das Workout beim letzten abgehakten Satz um ${esc(lastDone)} geendet.${reopen ? $t(' Mit dem Pfeil oben links geht es weiter.') : ''}`}</span></div>` : ''}
     <section class="sum-hero sum-in" style="--i:0">
       ${sloth('lift', { cls: 'sloth-hero' })}
       <h2 class="title-lg">${$t('Workout beendet')}</h2>

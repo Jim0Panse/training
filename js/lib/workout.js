@@ -168,10 +168,11 @@ export async function reopenWorkout(s) {
 }
 
 // ---------- „Vergessen zu beenden?“ ----------
-// Laeuft ein Workout seit IDLE_MS ohne jede Aktion (kein Haken, keine Eingabe), endet es von selbst beim
+// Laeuft ein Workout laenger als settings.autoFinishMin ohne jede Aktion (kein Haken, keine Eingabe), endet es von selbst beim
 // zuletzt abgehakten Satz und wird gespeichert. Pausierte Workouts warten (die Pause war Absicht), ohne
 // einen abgehakten Satz bleibt es ebenfalls offen. Die Zusammenfassung sagt es und bietet den Pfeil zurueck.
-export const IDLE_MS = 2 * 3600e3;
+// 0 = nie. autoEnded merkt sich die Minuten (bis 1.77 true, damals immer zwei Stunden).
+export const AUTO_END = [[0, $t('Aus')], [60, $t('1 h')], [120, $t('2 h')], [180, $t('3 h')], [240, $t('4 h')]];
 
 /** Letzte Aktion: Start, letzte Eingabe (activeAt) oder letzter Haken -> ms */
 export function lastActivity(s) {
@@ -183,12 +184,13 @@ export function lastActivity(s) {
 /** Beendet das laufende Workout, wenn es vergessen wurde -> die Session oder null */
 export async function autoFinish(now = Date.now()) {
   const s = db.activeSession();
-  if (!s || s.pausedAt || now - lastActivity(s) < IDLE_MS) return null;
+  const min = Number(db.state.settings.autoFinishMin) || 0;
+  if (!s || !min || s.pausedAt || now - lastActivity(s) < min * 60e3) return null;
   const times = s.items.flatMap((it) => it.sets.filter((x) => x.done).map((x) => new Date(x.doneAt || 0).getTime()));
   if (!times.length) return null;
   const last = Math.max(...times);
   closeSession(s, last > 0 ? last : lastActivity(s));
-  s.autoEnded = true;
+  s.autoEnded = min;
   await db.putSession(s);
   return s;
 }

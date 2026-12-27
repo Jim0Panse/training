@@ -23,6 +23,7 @@ import { enter as enterSandbox } from './sandbox.js';
 import { TEST } from '../channel.js';
 import { APP_VERSION } from '../version.js';
 import { sport, sports, sportIcon } from '../lib/sport.js';
+import { AUTO_END } from '../lib/workout.js';
 import { THEMES, accentName } from './appearance.js';
 import { startTour } from '../components/tour.js';
 import { tracksWeight, GOALS } from '../lib/setup.js';
@@ -101,6 +102,7 @@ export const SETTINGS_INDEX = [
   { at: 'goals', title: $t('Ziele'), words: $t('Hauptziel Muskeln aufbauen abnehmen') },
   { at: 'sport', title: $t('Hauptsport'), words: $t('Sportart Trainingszeiten Turnier'), href: '#/sport' },
   { at: 'sw', title: $t('Pausen-Stoppuhr'), words: $t('Pause Pausenzeit Ton Signalton Lautstärke laut leise automatisch') },
+  { at: 'end', title: $t('Vergessene Workouts beenden'), words: $t('automatisches Ende Stunden') },
   { at: 'weight', title: $t('Körpergewicht'), words: $t('Gewicht Waage Zielgewicht') },
   ...(TEST ? [{ at: 'cycle', title: $t('Zyklus und Training'), words: $t('Periode'), href: '#/zyklus' }] : []),
   { at: 'help', title: $t('Rundgang'), words: $t('Hilfe') },
@@ -227,6 +229,12 @@ export function render(root) {
       <h2 class="section-title" id="set-weight">${$t('Körpergewicht')}</h2>
       ${weightCard()}
 
+      <h2 class="section-title" id="set-end">${$t('Vergessene Workouts beenden')}</h2>
+      <div class="seg" role="tablist" aria-label="${$t('Vergessene Workouts beenden')}">
+        ${AUTO_END.map(([v, l]) => `<button type="button" data-auto-end="${v}" class="${st.autoFinishMin === v ? 'on' : ''}" role="tab" aria-selected="${st.autoFinishMin === v}">${l}</button>`).join('')}
+      </div>
+      <p class="field-hint set-hint">${$t('So lange ohne Eingabe, dann endet ein Workout von selbst beim letzten abgehakten Satz. Pausierte Workouts bleiben offen.')}</p>
+
       <h2 class="section-title" id="set-look">${$t('Darstellung')}</h2>
       <div class="list">
         <a class="row" href="#/erscheinungsbild"><span class="icon-disc sm">${icon(isDark() ? 'moon' : 'sun')}</span>
@@ -342,7 +350,7 @@ export function render(root) {
     if (!ok || !(await typedConfirm())) return;
     const st = db.state.settings;
     // onboarding: hier nicht noch einmal mit der Umfrage beginnen (sie steht unter „Hilfe“)
-    const keep = { onboarding: null, lang: st.lang, theme: st.theme, accent: st.accent, black: st.black, glow: st.glow, textSize: st.textSize, unit: st.unit, sex: st.sex, stopwatchIntervalSec: st.stopwatchIntervalSec, stopwatchAutoStart: st.stopwatchAutoStart, restTone: st.restTone, restVolume: st.restVolume, restRepeat: st.restRepeat };
+    const keep = { onboarding: null, lang: st.lang, theme: st.theme, accent: st.accent, black: st.black, glow: st.glow, textSize: st.textSize, unit: st.unit, sex: st.sex, stopwatchIntervalSec: st.stopwatchIntervalSec, stopwatchAutoStart: st.stopwatchAutoStart, restTone: st.restTone, restVolume: st.restVolume, restRepeat: st.restRepeat, autoFinishMin: st.autoFinishMin };
     await db.flushAll();
     const before = db.exportData();
     await db.wipeAll();
@@ -370,6 +378,7 @@ export function render(root) {
       if (other) { await db.flushAll(); location.reload(); }
     }),
     on(root, 'click', '[data-unit]', (e, b) => db.saveSettings({ unit: b.dataset.unit })),
+    on(root, 'click', '[data-auto-end]', (e, b) => db.saveSettings({ autoFinishMin: Number(b.dataset.autoEnd) })),
     on(root, 'click', '[data-sex]', (e, b) => db.saveSettings({ sex: b.dataset.sex })),
     bindTimeSlider(root, (v) => { restSec = v; drawRestSub(); saveRest(); }, REST),
     // Ohne Neuzeichnen, sonst waere der Schalter ausgetauscht, bevor sein Knopf drueben ist

@@ -50,6 +50,7 @@ export const DEFAULT_SETTINGS = {
   restTone: 'bell', // Pausensignal (components/stopwatch.js): 'bell' | 'soft' | 'short'
   restVolume: 'mid', // 'low' | 'mid' | 'high'
   restRepeat: true, // Signal nach jeder Pausenzeit erneut, sonst nur einmal
+  autoFinishMin: 120, // vergessenes Workout nach so vielen Minuten ohne Aktion beenden, 0 = nie (lib/workout.js)
   lastBackupAt: null,
   backupSnoozeUntil: null,
   weightGoal: null, // Zielgewicht { kg, date: 'YYYY-MM-DD' (bis wann), startKg (Bezugswert beim Festlegen) }
