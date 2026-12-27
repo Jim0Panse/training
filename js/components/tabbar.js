@@ -8,6 +8,9 @@
 //
 // Ein Doppeltipp auf „Uebungen“ oeffnet von jeder Seite aus die Uebungssuche (bindDoubleTap).
 //
+// Scrollt man nach unten, wird die Leiste samt Play-Knopf klein und verliert ihre Beschriftung; nach oben gescrollt
+// oder beruehrt ist sie wieder gross (bindShrink, body.tabbar-small in app.css).
+//
 // Der Play-Knopf fuehrt mit einem Tipp zur Auswahl. Haelt man ihn gedrueckt (ein Ring laeuft um), startet sofort das
 // Workout, das laut Wochenplan heute dran ist; steht heute nichts an, geht es zur Auswahl.
 
@@ -30,7 +33,59 @@ const MIN_PRESS = 160; // so lange bleibt der Tab mindestens gross, auch bei ein
 const DRAG = 6;        // ab so vielen px zur Seite folgt die Linse dem Finger
 const DOUBLE_MS = 450; // zwei Tipps in dieser Zeit sind ein Doppeltipp
 const HOLD_MS = 520;   // so lange haelt man den Play-Knopf bis zum Sofortstart
+const SHRINK = 24;     // so viele px nach unten gescrollt: Leiste klein
+const GROW = 14;       // so viele px nach oben: wieder gross
 const stretch = (v) => 12 * Math.tanh(v / 30); // ueber die Enden hinaus nur gebremst
+
+// ---------- Klein beim Scrollen ----------
+let turn = 0;       // Scrollstand, von dem aus gezaehlt wird: gross der hoechste, klein der tiefste Punkt seit dem Wechsel
+let byHand = false; // seit dem Zeichnen der Seite selbst gescrollt? Spruenge der App verkleinern die Leiste nicht
+let aimed = null;   // Tab oder Play-Knopf, den die Beruehrung der kleinen Leiste traf
+
+const isSmall = () => document.body.classList.contains('tabbar-small');
+/** Scrollstand ohne das Nachfedern von iOS an beiden Enden, das sonst wie Scrollen in die Gegenrichtung aussieht */
+const scrollPos = () => Math.max(0, Math.min(window.scrollY, document.documentElement.scrollHeight - window.innerHeight));
+function setSmall(small) {
+  turn = scrollPos();
+  document.body.classList.toggle('tabbar-small', small);
+}
+/** Neue Seite: Die Leiste ist gross, bis man selbst nach unten scrollt */
+export function growTabbar() { byHand = false; setSmall(false); }
+
+function bindShrink(nav, play) {
+  const hand = () => { byHand = true; };
+  ['touchmove', 'wheel', 'keydown'].forEach((t) => window.addEventListener(t, hand, { passive: true }));
+  window.addEventListener('scroll', () => {
+    const y = scrollPos();
+    if (isSmall()) {
+      turn = Math.max(turn, y);
+      if (turn - y > GROW || y <= 0) setSmall(false);
+    } else {
+      turn = Math.min(turn, y);
+      if (byHand && y - turn > SHRINK && !document.querySelector('.guide')) setSmall(true);
+    }
+  }, { passive: true });
+
+  // Beruehrt waechst sie sofort. Dabei wandern die Tabs unter dem Finger weg, darum gilt der, den er getroffen hat
+  let x0 = 0, y0 = 0;
+  window.addEventListener('pointerdown', (e) => {
+    aimed = null;
+    if (!isSmall() || !(nav.contains(e.target) || play.contains(e.target))) return;
+    aimed = e.target.closest('.tab, .tab-play');
+    x0 = e.clientX; y0 = e.clientY;
+    setSmall(false);
+  }, true);
+  window.addEventListener('pointermove', (e) => { if (aimed && Math.hypot(e.clientX - x0, e.clientY - y0) > 14) aimed = null; });
+  document.addEventListener('click', (e) => {
+    const a = aimed;
+    if (!e.isTrusted || !a) return;
+    aimed = null;
+    if (e.defaultPrevented || a.contains(e.target)) return;
+    e.preventDefault(); e.stopPropagation();
+    a.click();
+  }, true);
+  [nav, play].forEach((n) => n.addEventListener('focusin', () => { if (isSmall()) setSmall(false); }));
+}
 
 /** Play-Knopf gehalten: das heutige Workout, ein laufendes geht vor */
 function startToday() {
@@ -101,16 +156,19 @@ function openExerciseSearch() {
  *  Leiste: Der zweite Tipp trifft dann nicht den Tab, sondern die Seite als Ganzes. Darum zaehlt hier, wo der Finger
  *  liegt, und die Zeit der Beruehrung selbst, nicht die ihrer Bearbeitung (das Zeichnen kann sie aufhalten). */
 function bindDoubleTap(tab) {
-  let last = -1e9, down = null, touched = -1e9;
+  let last = -1e9, at = null, down = null, touched = -1e9;
   const hit = (e, x, y) => {
     if (document.querySelector('.guide, .sheet-wrap') || document.body.classList.contains('no-tabbar')) return false;
+    // Auf der kleinen Leiste getroffen: Sie waechst schon, der Finger liegt vielleicht nicht mehr ueber dem Tab
+    if (aimed === tab) return true;
+    if (e.timeStamp - last <= DOUBLE_MS && Math.hypot(x - at.x, y - at.y) < 24 && (e.target === document.documentElement || tab.parentNode.contains(e.target))) return true;
     if (e.target !== document.documentElement && !tab.contains(e.target)) return false;
     const r = tab.getBoundingClientRect();
     return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
   };
   const tap = (e, x, y) => {
     if (!hit(e, x, y)) { last = -1e9; return; }
-    if (e.timeStamp - last > DOUBLE_MS) { last = e.timeStamp; return; }
+    if (e.timeStamp - last > DOUBLE_MS) { last = e.timeStamp; at = { x, y }; return; }
     last = -1e9;
     if (e.cancelable) e.preventDefault();
     e.stopPropagation();
@@ -141,6 +199,7 @@ export function renderTabbar(nav) {
     e.preventDefault(); e.stopPropagation();
     navigate('#/workout');
   });
+  bindShrink(nav, nav.nextElementSibling);
   const tabs = [...nav.querySelectorAll('.tab')];
   bindDoubleTap(tabs[TABS.findIndex((t) => t.id === 'uebungen')]);
   nav.addEventListener('click', (e) => {

@@ -13,7 +13,7 @@
 // - Interne Links <a href="#/…"> faengt der Router ab. Nie location.hash setzen.
 
 import { $t } from './lib/i18n.js';
-import { setActiveTab } from './components/tabbar.js';
+import { setActiveTab, growTabbar } from './components/tabbar.js';
 
 const routes = [];
 let stack = [];                 // [{ hash, scroll, snap }] – unten das Hauptmenue, oben die gezeigte Seite
@@ -412,6 +412,7 @@ async function draw({ keepScroll = false, isBack = false } = {}) {
   const t = top();
   const y = keepScroll ? prevScroll : isBack && t ? t.scroll : 0;
   window.scrollTo(0, y);
+  growTabbar(); // jede Seite beginnt mit der grossen Leiste
 }
 
 // ---------- Zurueckwischen vom linken Rand ----------

@@ -703,8 +703,9 @@ select.input {
   backdrop-filter: blur(5px) saturate(180%);
   font-size: 15px; font-weight: 600;
   transform: translateY(24px); opacity: 0; pointer-events: none;
-  transition: transform 280ms var(--ease), opacity 220ms;
+  transition: transform 280ms var(--ease), opacity 220ms, translate 280ms var(--ease);
   view-transition-name: undo; /* steht beim Seitenwechsel still */
+  translate: 0 var(--bar-drop, 0px);
   touch-action: none; /* laesst sich nach unten wegwischen */
 }
 .undo-bar.show { transform: none; opacity: 1; pointer-events: auto; }
@@ -2655,6 +2656,18 @@ html:root .tab-play {
 }
 html:root body.no-tabbar .tab-play { display: none; }
 html:root .tab-play:active { transform: scale(.92); transition-duration: 120ms; }
+/* Nach unten gescrollt (bindShrink in tabbar.js): Leiste und Knopf schrumpfen gemeinsam zur Mitte der Unterkante, die
+   Beschriftung geht weg, die Symbole ruecken in die Mitte. Nur transform und opacity. Der Knopf hat seine Mitte 60 px
+   ueber der Unterkante: 60 × .2 = 12 px tiefer, mit derselben Kurve bleibt er in der Aussparung. */
+html:root .tabbar { transform-origin: 50% 100%; transition: transform 460ms var(--spring); }
+html:root .tab svg { transition: transform 460ms var(--spring); }
+.tab span { transition: opacity 200ms; }
+html:root body.tabbar-small .tabbar { transform: scale(.8); }
+html:root body.tabbar-small .tab-play { transform: translateY(12px) scale(.8); }
+html:root body.tabbar-small .tab svg { transform: translateY(8.5px) scale(1.12); }
+body.tabbar-small .tab span { opacity: 0; }
+/* Was ueber der Leiste schwebt (Rueckgaengig, laufender Timer), rueckt mit nach unten */
+body.tabbar-small:not(.no-tabbar, .sheet-open) { --bar-drop: 14px; }
 /* Gedrueckt halten: Ein Ring laeuft einmal um den Knopf, dann startet das heutige Workout */
 html:root .tab-play { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 html:root .tab-play .tp-ring { position: absolute; inset: -6px; width: 72px; height: 72px; margin: 0; fill: none; pointer-events: none; transform: rotate(-90deg); }
@@ -3245,7 +3258,7 @@ html[data-theme="dark"] .tm-run { --g1: 46%; --g2: 30%; }
 
 /* Pille auf allen anderen Seiten: ueber Tab-Leiste und Play-Knopf bzw. der Pausen-Stoppuhr */
 .tm-pill {
-  position: fixed; left: 50%; z-index: 42; translate: -50% 0;
+  position: fixed; left: 50%; z-index: 42; translate: -50% var(--bar-drop, 0px);
   bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 34px);
   display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 32px); min-height: 46px; padding: 0 18px 0 14px;
   border-radius: 999px; background: var(--glass-strong); color: var(--text); box-shadow: var(--float-shadow), inset 0 1px 0 var(--glass-hi);
@@ -3260,7 +3273,7 @@ html[data-theme="dark"] .tm-run { --g1: 46%; --g2: 30%; }
 .tm-pill strong { font-size: 19px; font-weight: 750; }
 .tm-pill small { font-size: 14px; opacity: .9; }
 body.no-tabbar .tm-pill { bottom: calc(var(--safe-bottom) + 86px); }
-body:has(.undo-bar.show) .tm-pill { translate: -50% -34px; }
+body:has(.undo-bar.show) .tm-pill { translate: -50% calc(var(--bar-drop, 0px) - 34px); }
 body:is(.typing, .sheet-open) .tm-pill, body:has(#view .tm-run, #view .tm-done, .guide) .tm-pill { display: none; }
 @media (prefers-reduced-motion: reduce) { .tm-run.last .tm-digits, .tm-lapline.bump { animation: none; } }
 
