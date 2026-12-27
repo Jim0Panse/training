@@ -1,7 +1,8 @@
-// Einstellungen, von oben nach unten: Darstellung (-> Erscheinungsbild), Sprache, Einheit kg/lbs, Geschlecht
-// (Koerperfigur), Ziele, Hauptsport (-> eigene Seite), Pausen-Stoppuhr, Koerpergewicht auf Start, Hilfe (Rundgang,
-// Einrichtung wiederholen), Daten (Backup exportieren/importieren, alles loeschen), Info. Ganz unten, nur in der
-// Testversion (channel.js): Zyklus (-> eigene Seite) und Testbereich (views/sandbox.js), mit ?dev=1 auch Testdaten.
+// Einstellungen, geordnet danach, wie oft man sie braucht: erst das Training (Pausen-Stoppuhr, Ziele, Hauptsport ->
+// eigene Seite, Koerpergewicht), dann was man einmal einstellt (Darstellung -> Erscheinungsbild, Einheit kg/lbs,
+// Sprache, Geschlecht = Koerperfigur), dann Daten (Backup, alles loeschen), Hilfe (Rundgang, Einrichtung wiederholen)
+// und Info. Ganz unten, nur in der Testversion (channel.js): Zyklus (-> eigene Seite) und Testbereich
+// (views/sandbox.js), mit ?dev=1 auch Testdaten.
 // Erklaertexte stehen hinter einem ⓘ rechts neben der Ueberschrift und klappen darunter auf.
 
 import { $t } from '../lib/i18n.js';
@@ -183,42 +184,6 @@ export function render(root) {
     root.innerHTML = `
       ${topbar({ title: $t('Einstellungen'), back: '#/start' })}
 
-      <h2 class="section-title" id="set-look">${$t('Darstellung')}</h2>
-      <div class="list">
-        <a class="row" href="#/erscheinungsbild"><span class="icon-disc sm">${icon(isDark() ? 'moon' : 'sun')}</span>
-          <span class="grow"><span class="row-title">${$t('Erscheinungsbild')}</span>
-            <span class="row-sub">${esc(`${(THEMES.find(([v]) => v === st.theme) || THEMES[0])[1]}\u2003${accentName()}`)}</span></span>${icon('chevronRight', 'chev')}</a>
-      </div>
-
-      <h2 class="section-title" id="set-lang">${$t('Sprache')}</h2>
-      <div class="seg" role="tablist" aria-label="${$t('Sprache')}">
-        ${LANGS.map(([v, l]) => `<button type="button" data-lang="${v}" class="${langPref() === v ? 'on' : ''}" role="tab" aria-selected="${langPref() === v}">${l}</button>`).join('')}
-      </div>
-
-      <h2 class="section-title" id="set-unit">${$t('Einheit')}</h2>
-      <div class="seg" role="tablist" aria-label="${$t('Gewichtseinheit')}">
-        ${UNITS.map(([v, l]) => `<button type="button" data-unit="${v}" class="${weightUnit() === v ? 'on' : ''}" role="tab" aria-selected="${weightUnit() === v}">${l}</button>`).join('')}
-      </div>
-
-      <h2 class="section-title" id="set-sex">${$t('Geschlecht')}</h2>
-      <div class="seg" role="tablist" aria-label="${$t('Geschlecht')}">
-        ${SEXES.map(([v, l]) => `<button type="button" data-sex="${v}" class="${bodySex() === v ? 'on' : ''}" role="tab" aria-selected="${bodySex() === v}">${l}</button>`).join('')}
-      </div>
-      <p class="field-hint set-hint">${$t('Bestimmt, welcher Körper in den Muskelansichten erscheint.')}</p>
-
-      <h2 class="section-title" id="set-goals">${$t('Ziele')}</h2>
-      <div class="list">
-        <button class="row" type="button" data-goals><span class="icon-disc sm">${icon('trophy')}</span>
-          <span class="grow"><span class="row-title">${esc(goalNames()[0] || $t('Noch kein Ziel'))}</span><span class="row-sub">${esc(goalNames().slice(1).join(', ') || (goalNames().length ? $t('Hauptziel') : $t('Was möchtest du erreichen?')))}</span></span>${icon('chevronRight', 'chev')}</button>
-      </div>
-
-      <h2 class="section-title" id="set-sport">${$t('Hauptsport')}</h2>
-      <div class="list">
-        <a class="row" href="#/sport" data-zoom="sport"><span class="icon-disc sport sm">${icon(sp ? sportIcon(sp) : 'sp_eigene')}</span>
-          <span class="grow"><span class="row-title">${sp ? esc(sports().map((x) => x.name).join(', ')) : $t('Nicht eingetragen')}</span>
-            ${sp ? '' : `<span class="row-sub">${$t('Z. B. Badminton: Trainings mit einem Tipp festhalten')}</span>`}</span>${icon('chevronRight', 'chev')}</a>
-      </div>
-
       ${infoTitle($t('Pausen-Stoppuhr'), 'sw')}
       ${infoHTML('sw', `<div class="info-note">${icon('timer')}<span>${$t('Die Stoppuhr zählt die Pause hoch. Nach der gewählten Zeit ist der Rahmen um den Knopf voll und ein kurzes Startsignal ertönt. Pausierst du länger, beginnt er von vorn.')}</span></div>`)}
       <div class="card rest-set">
@@ -235,16 +200,44 @@ export function render(root) {
         </div></div></div>
       </div>
 
+      <h2 class="section-title" id="set-goals">${$t('Ziele')}</h2>
+      <div class="list">
+        <button class="row" type="button" data-goals><span class="icon-disc sm">${icon('trophy')}</span>
+          <span class="grow"><span class="row-title">${esc(goalNames()[0] || $t('Noch kein Ziel'))}</span><span class="row-sub">${esc(goalNames().slice(1).join(', ') || (goalNames().length ? $t('Hauptziel') : $t('Was möchtest du erreichen?')))}</span></span>${icon('chevronRight', 'chev')}</button>
+      </div>
+
+      <h2 class="section-title" id="set-sport">${$t('Hauptsport')}</h2>
+      <div class="list">
+        <a class="row" href="#/sport" data-zoom="sport"><span class="icon-disc sport sm">${icon(sp ? sportIcon(sp) : 'sp_eigene')}</span>
+          <span class="grow"><span class="row-title">${sp ? esc(sports().map((x) => x.name).join(', ')) : $t('Nicht eingetragen')}</span>
+            ${sp ? '' : `<span class="row-sub">${$t('Z. B. Badminton: Trainings mit einem Tipp festhalten')}</span>`}</span>${icon('chevronRight', 'chev')}</a>
+      </div>
+
       <h2 class="section-title" id="set-weight">${$t('Körpergewicht')}</h2>
       ${weightCard()}
 
-      <h2 class="section-title" id="set-help">${$t('Hilfe')}</h2>
+      <h2 class="section-title" id="set-look">${$t('Darstellung')}</h2>
       <div class="list">
-        <button class="row" type="button" data-tour><span class="icon-disc sm">${icon('play')}</span>
-          <span class="grow"><span class="row-title">${$t('Rundgang')}</span><span class="row-sub">${$t('Das Faultier zeigt dir die App')}</span></span>${icon('chevronRight', 'chev')}</button>
-        <a class="row" href="#/einrichtung"><span class="icon-disc sm">${icon('list')}</span>
-          <span class="grow"><span class="row-title">${$t('Einrichtung wiederholen')}</span><span class="row-sub">${$t('Ziele, Trainingstage und mehr neu festlegen')}</span></span>${icon('chevronRight', 'chev')}</a>
+        <a class="row" href="#/erscheinungsbild"><span class="icon-disc sm">${icon(isDark() ? 'moon' : 'sun')}</span>
+          <span class="grow"><span class="row-title">${$t('Erscheinungsbild')}</span>
+            <span class="row-sub">${esc(`${(THEMES.find(([v]) => v === st.theme) || THEMES[0])[1]}\u2003${accentName()}`)}</span></span>${icon('chevronRight', 'chev')}</a>
       </div>
+
+      <h2 class="section-title" id="set-unit">${$t('Einheit')}</h2>
+      <div class="seg" role="tablist" aria-label="${$t('Gewichtseinheit')}">
+        ${UNITS.map(([v, l]) => `<button type="button" data-unit="${v}" class="${weightUnit() === v ? 'on' : ''}" role="tab" aria-selected="${weightUnit() === v}">${l}</button>`).join('')}
+      </div>
+
+      <h2 class="section-title" id="set-lang">${$t('Sprache')}</h2>
+      <div class="seg" role="tablist" aria-label="${$t('Sprache')}">
+        ${LANGS.map(([v, l]) => `<button type="button" data-lang="${v}" class="${langPref() === v ? 'on' : ''}" role="tab" aria-selected="${langPref() === v}">${l}</button>`).join('')}
+      </div>
+
+      <h2 class="section-title" id="set-sex">${$t('Geschlecht')}</h2>
+      <div class="seg" role="tablist" aria-label="${$t('Geschlecht')}">
+        ${SEXES.map(([v, l]) => `<button type="button" data-sex="${v}" class="${bodySex() === v ? 'on' : ''}" role="tab" aria-selected="${bodySex() === v}">${l}</button>`).join('')}
+      </div>
+      <p class="field-hint set-hint">${$t('Bestimmt, welcher Körper in den Muskelansichten erscheint.')}</p>
 
       ${infoTitle($t('Daten'), 'data')}
       ${infoHTML('data', `<div class="stack-sm">
@@ -259,6 +252,14 @@ export function render(root) {
         <input class="file-input" type="file" id="import-file" accept="application/json,.json">
       </div>
       <button class="btn btn-text danger mt-8" type="button" data-wipe>${$t`${icon('trash')}Alle Daten löschen`}</button>
+
+      <h2 class="section-title" id="set-help">${$t('Hilfe')}</h2>
+      <div class="list">
+        <button class="row" type="button" data-tour><span class="icon-disc sm">${icon('play')}</span>
+          <span class="grow"><span class="row-title">${$t('Rundgang')}</span><span class="row-sub">${$t('Das Faultier zeigt dir die App')}</span></span>${icon('chevronRight', 'chev')}</button>
+        <a class="row" href="#/einrichtung"><span class="icon-disc sm">${icon('list')}</span>
+          <span class="grow"><span class="row-title">${$t('Einrichtung wiederholen')}</span><span class="row-sub">${$t('Ziele, Trainingstage und mehr neu festlegen')}</span></span>${icon('chevronRight', 'chev')}</a>
+      </div>
 
       <h2 class="section-title" id="set-info">${$t('Info')}</h2>
       <div class="list">
