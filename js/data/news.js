@@ -6,6 +6,13 @@
 import { $t } from '../lib/i18n.js';
 
 export const NEWS = [
+  { v: '1.79.0', items: [
+    { icon: 'play', title: $t('Heute dran'), text: $t('Steht heute ein Workout im Plan, siehst du es ganz oben auf der Startseite und startest es dort.') },
+    { icon: 'dumbbell', title: $t('Übungen schneller finden'), text: $t('Ein Tipp auf „Schon gemacht“ oder eine Muskelgruppe kürzt die Liste.') },
+    { icon: 'list', title: $t('Workouts leichter bearbeiten'), text: $t('Jede Übung ist eine kurze Zeile. Tippe sie an, um Sätze und Wiederholungen zu ändern.') },
+    { icon: 'plus', title: $t('Weniger Umwege'), text: $t('Vorschläge der Balance übernimmst du mit dem Plus, Vergessenes trägst du im Wochenplan direkt am Tag nach.') },
+    { icon: 'pause', title: $t('Pausieren mit einem Tipp'), text: $t('Tippe im laufenden Workout oben auf die Uhr.') },
+  ] },
   { v: '1.78.4', items: [
     { icon: 'motion', title: $t('Übungsfiguren genauer'), text: $t('Griffe, Seile und Bewegungen stimmen bei über 20 Übungen besser, zum Beispiel bei Konzentrationscurls und Crunches am Kabelzug.') },
     { icon: 'expand', title: $t('Neue Wadenmaschine'), text: $t('Beim Wadenheben im Sitzen siehst du jetzt, wie die Fersen das Gewicht heben.') },
