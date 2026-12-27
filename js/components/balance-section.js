@@ -17,9 +17,17 @@ import { fmtNum, fmtPct, fmtDayMonthShort } from '../lib/format.js';
 import { on, esc } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
+import * as db from '../db.js';
+import { newTemplateItem } from '../lib/workout.js';
+import { undoBar } from './undo.js';
 
 const RANGES = [['4', $t('4 Wochen')], ['12', $t('12 Wochen')], ['plan', $t('Wochenplan')]];
 let showInfo = false;
+let showAll = false;   // „Alle Muskeln“ ganz zeigen, sonst nur die mit dem groessten Handlungsbedarf
+const FIRST = 6;
+// Uebernommene Vorschlaege: Der Rueckblick zaehlt nur erledigte Saetze und schluege dasselbe gleich nochmal vor. Darum
+// bleibt die Karte, wie sie war, mit Haken (nicht im Wochenplan, dort rechnet die App sofort neu). Muskel -> { s, done }
+const taken = new Map();
 let showHowto = false; // Lesehilfe hinter dem i, bleibt offen, solange die App laeuft
 
 const trendHTML = (v) => `<span class="trend ${Math.round(v * 100) > 0 ? 'up' : 'down'}">${esc(fmtPct(v))}</span>`;
@@ -46,23 +54,23 @@ function notesHTML(res) {
 }
 
 // ---------- Vorschlaege ----------
-function actionHTML(a) {
-  return `<button class="bal-act" type="button" data-tpl="${esc(a.tpl.id)}">
-      <span class="bal-act-ic">${icon('plus')}</span>
+function actionHTML(a, m, i, done) {
+  return `<div class="bal-act"><button class="bal-act-open" type="button" data-tpl="${esc(a.tpl.id)}">
       <span class="grow"><span class="bal-act-ex">${esc(a.ex.name)}</span><span class="bal-act-tpl">${esc(a.tpl.name)}</span></span>
-      <span class="bal-act-sets">${a.isNew ? $t`neu\u2003${a.to} Sätze` : $t`${a.from} → ${a.to} Sätze`}</span>
-      ${icon('chevronRight', 'chev')}
-    </button>`;
+      <span class="bal-act-sets">${a.isNew ? $t`neu\u2003${a.to} Sätze` : $t`${a.from} → ${a.to} Sätze`}</span></button>
+      ${done ? `<span class="bal-act-done" role="img" aria-label="${$t('Übernommen')}">${icon('check')}</span>`
+        : `<button class="icon-btn sm bal-take" type="button" data-take="${m}:${i}" aria-label="${$t`${esc(a.ex.name)} in „${esc(a.tpl.name)}“ übernehmen`}">${icon('plus')}</button>`}
+    </div>`;
 }
 
-function suggestionHTML(s) {
+function suggestionHTML(now, plan) {
+  const t0 = !plan && taken.get(now.muscle.id), s = t0 ? t0.s : now;
   const m = s.muscle, t = m.target;
   const why = m.status === 'low'
     ? $t`Unter dem Minimum von ${t.min} Sätzen pro Woche`
     : $t`Unter dem Zielbereich von ${t.from}–${t.to} Sätzen pro Woche`;
-  const acts = s.actions.map(actionHTML).join('');
+  const acts = s.actions.map((a, i) => actionHTML(a, m.id, i, t0 && t0.done.has(i))).join('');
   const gen = s.generic ? `<div class="bal-act static">
-      <span class="bal-act-ic">${icon('plus')}</span>
       <span class="grow"><span class="bal-act-ex">${esc(s.generic.ex.name)}</span><span class="bal-act-tpl">${$t`${s.generic.times}× pro Woche`}</span></span>
       <span class="bal-act-sets">${$t`je ${s.generic.sets} Sätze`}</span>
     </div>` : '';
@@ -78,8 +86,26 @@ function suggestionHTML(s) {
   </section>`;
 }
 
+/** Vorschlag ins Workout uebernehmen, mit „Rückgängig“ */
+async function take(res, m, i) {
+  const now = res.suggestions.find((x) => x.muscle.id === m), t0 = !res.plan && taken.get(m), s = t0 ? t0.s : now;
+  const a = s && s.actions[i], old = a && db.template(a.tpl.id);
+  if (!old) return;
+  const it = old.items.find((x) => x.exerciseId === a.ex.id);
+  const items = it ? old.items.map((x) => (x === it ? { ...x, sets: a.to } : x)) : [...old.items, { ...newTemplateItem(a.ex.id), sets: a.to }];
+  const rec = t0 || { s, done: new Set() };
+  rec.done.add(i);
+  if (!res.plan) taken.set(m, rec);
+  await db.putTemplate({ ...old, items });
+  undoBar($t`${old.name} geändert`, () => {
+    rec.done.delete(i);
+    if (!rec.done.size) taken.delete(m);
+    return db.template(old.id) ? db.putTemplate(old) : false;
+  });
+}
+
 function suggestionsHTML(res) {
-  const cards = res.suggestions.map(suggestionHTML);
+  const cards = res.suggestions.map((s) => suggestionHTML(s, res.plan));
   const high = res.muscles.filter((m) => m.status === 'high').sort((a, b) => b.perWeek - a.perWeek);
   if (high.length) {
     cards.push(`<div class="info-note">${icon('clock')}<span><strong>${$t('Hier kannst du Zeit sparen:')}</strong> ${$t`${high.map((m) => $t`${esc(m.name)} (${fmtNum(m.perWeek, 1)} Sätze)`).join(', ')}. Bei so vielen Sätzen pro Woche bringt jeder weitere nur noch wenig und die Erholung fällt schwerer – die Zeit ist bei schwächeren Muskeln besser angelegt.`}</span></div>`);
@@ -89,7 +115,7 @@ function suggestionsHTML(res) {
     return `<div class="card empty small"><strong>${$t('Nichts Größeres auszugleichen')}</strong>${text}</div>`;
   }
   return `<div class="stack">${cards.join('')}</div>
-    ${res.suggestions.some((s) => s.actions.length) ? `<p class="st-foot">${res.plan ? $t('Tippe auf einen Vorschlag, um das Workout zu bearbeiten. Die Wirkung pro Woche ergibt sich daraus, wie oft das Workout im Plan steht.') : $t('Tippe auf einen Vorschlag, um das Workout zu bearbeiten. Die Wirkung pro Woche ergibt sich daraus, wie oft du das Workout zuletzt gemacht hast.')}</p>` : ''}`;
+    ${res.suggestions.some((s) => s.actions.length) ? `<p class="st-foot">${res.plan ? $t('Das Plus übernimmt den Vorschlag, ein Tipp daneben öffnet das Workout. Wie viel es pro Woche bringt, hängt davon ab, wie oft das Workout im Plan steht.') : $t('Das Plus übernimmt den Vorschlag, ein Tipp daneben öffnet das Workout. Wie viel es pro Woche bringt, hängt davon ab, wie oft du das Workout zuletzt gemacht hast.')}</p>` : ''}`;
 }
 
 // ---------- Verhaeltnisse ----------
@@ -143,7 +169,8 @@ function rowHTML(m, scale) {
 function musclesHTML(res) {
   const ms = res.muscles.slice().sort(byNeed);
   const scale = Math.max(24, Math.ceil(Math.max(...ms.map((m) => m.perWeek)) / 4) * 4);
-  return `<div class="list">${ms.map((m) => rowHTML(m, scale)).join('')}</div>
+  const some = showAll ? ms : ms.slice(0, FIRST);
+  return `<div class="list">${some.map((m) => rowHTML(m, scale)).join('')}${showAll ? '' : `<button class="row add-row" type="button" data-bal-all><span class="grow">${$t`Alle ${ms.length} Muskeln anzeigen`}</span></button>`}</div>
     <p class="st-foot">${res.plan ? $t('Geplante effektive Sätze pro Woche gegenüber dem Zielbereich (grün hinterlegt), Strich = Minimum. Sortiert nach Handlungsbedarf.') : $t('Ø effektive Sätze pro Woche gegenüber dem Zielbereich (grün hinterlegt), Strich = Minimum. Sortiert nach Handlungsbedarf. Kraft: e1RM-Trend der Hauptübungen.')}</p>`;
 }
 
@@ -250,6 +277,8 @@ export function bindBalance(root, { res, setRange, draw }) {
       fold.classList.toggle('open', showHowto);
       fold.inert = !showHowto;
     }),
+    on(root, 'click', '[data-take]', (e, b) => { const [m, i] = b.dataset.take.split(':'); b.disabled = true; take(res(), m, Number(i)); }),
+    on(root, 'click', '[data-bal-all]', () => { showAll = true; const y = window.scrollY; draw(); window.scrollTo(0, y); }),
     on(root, 'click', '[data-tpl]', (e, b) => navigate('#/vorlage/' + b.dataset.tpl)),
   ];
 }
