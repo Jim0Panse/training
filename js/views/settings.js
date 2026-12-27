@@ -243,7 +243,7 @@ export function render(root) {
 
   /** Signalton: Der Tipp auf ein Feld spielt ihn gleich vor */
   const toneSeg = (key, name, list) => `<div class="set-line set-seg"><span class="row-title">${name}</span>
-      <div class="seg sm" role="tablist" aria-label="${name}">${list.map(([v, l]) => { const is = db.state.settings[key] === v; return `<button type="button" data-tone="${key}" data-v="${v}" class="${is ? 'on' : ''}" role="tab" aria-selected="${is}">${l}</button>`; }).join('')}</div></div>`;
+      <div class="seg sm" role="tablist" aria-label="${name}">${list.map(([v, l]) => { const is = db.state.settings[key] === v; return `<button type="button" data-again data-tone="${key}" data-v="${v}" class="${is ? 'on' : ''}" role="tab" aria-selected="${is}">${l}</button>`; }).join('')}</div></div>`;
 
   const draw = () => {
     const st = db.state.settings;

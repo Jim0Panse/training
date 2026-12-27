@@ -9,7 +9,7 @@
 // - Zeichnet eine Ansicht den Umschalter nach einem Klick neu, gleitet der neue Knopf dort weiter,
 //   wo der alte gerade war (handoff), auch wenn das Neuzeichnen erst nach dem Speichern kommt.
 // - Ein Klick auf das schon gewaehlte Feld erreicht die Ansicht nicht: Manche zeichneten sonst neu
-//   und schnitten das Druecken ab.
+//   und schnitten das Druecken ab. Knoepfe mit data-again bekommen ihn trotzdem (Signalton: nochmal hoeren).
 // - Auf dem gewaehlten Feld gehoert die Beruehrung dem Knopf: Weder das Zurueckwischen vom Rand
 //   (router.js) noch das Herunterziehen eines Blatts (sheet.js) beginnt dort. Senkrecht bleibt
 //   Scrollen moeglich (touch-action: pan-y in app.css).
@@ -115,6 +115,7 @@ function nearest(bs, cx) {
 function onClick(e) {
   const b = e.target && e.target.closest ? e.target.closest('.seg.has-knob > button') : null;
   if (!b || b.disabled) return;
+  if (b.classList.contains('on') && b.dataset.again != null) return; // darf nochmal
   if (b.classList.contains('on')) { e.stopPropagation(); e.preventDefault(); return; } // schon gewaehlt
   // Falls die Ansicht gleich neu zeichnet: Hier startet das Gleiten
   const seg = b.parentElement;

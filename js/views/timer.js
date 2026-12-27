@@ -66,7 +66,7 @@ function soundSheet() {
   const html = () => {
     const list = voices(), now = currentVoice();
     return `<div class="seg" role="tablist" aria-label="${$t('Signale')}">
-        ${SOUNDS.map(([v, l]) => `<button type="button" data-sound="${v}" class="${soundMode() === v ? 'on' : ''}" role="tab" aria-selected="${soundMode() === v}">${l}</button>`).join('')}
+        ${SOUNDS.map(([v, l]) => `<button type="button" data-again data-sound="${v}" class="${soundMode() === v ? 'on' : ''}" role="tab" aria-selected="${soundMode() === v}">${l}</button>`).join('')}
       </div>
       ${soundMode() !== 'voice' ? '' : !list.length ? `<p class="field-hint mt-12">${$t('Auf diesem Gerät liegt keine passende Stimme. Es bleibt bei Tönen.')}</p>` : `
       <h3 class="field-label mt-16">${$t('Stimme')}</h3>
@@ -78,13 +78,12 @@ function soundSheet() {
   const offVoices = onVoices(draw);
   const probe = () => say($t('Mach dich bereit. Und los!'), 0);
   on(s.body, 'click', '[data-sound]', (e, b) => {
-    const v = b.dataset.sound;
-    if (v === soundMode()) return;
-    db.saveSettings({ timerSound: v }); // gilt sofort im Speicher, die Hoerprobe bleibt so im Tipp
+    const v = b.dataset.sound, other = v !== soundMode();
+    if (other) db.saveSettings({ timerSound: v }); // gilt sofort im Speicher, die Hoerprobe bleibt so im Tipp
     if (v !== 'off') wakeSound();
     if (v === 'tone') play('go');
     if (v === 'voice') probe();
-    draw();
+    if (other) draw(); // sonst nur nochmal anhoeren
   });
   on(s.body, 'click', '[data-voice]', (e, b) => {
     db.saveSettings({ timerVoice: b.dataset.voice });
