@@ -630,7 +630,7 @@ export function render(root, params, { isBack = false } = {}) {
       <div class="wk-scroll"><div class="wk-inner">
       <header class="wk-head">
         <button class="icon-btn" data-back="#/start" aria-label="${$t('Zur Startseite – das Workout läuft weiter')}">${icon('chevronLeft')}</button>
-        <div class="wk-pill"><span class="wk-clock" role="timer" aria-label="${$t('Dauer')}">${icon('timer')}<span id="wk-clock">${elapsed()}</span></span><span class="wk-left" id="wk-left" aria-label="${$t('Voraussichtliche Restdauer')}">${leftText()}</span></div>
+        <button class="wk-pill" type="button" data-pause aria-label="${$t('Workout pausieren')}"><span class="wk-clock" role="timer" aria-label="${$t('Dauer')}">${icon('pause')}<span id="wk-clock">${elapsed()}</span></span><span class="wk-left" id="wk-left" aria-label="${$t('Voraussichtliche Restdauer')}">${leftText()}</span></button>
         <button class="wk-finish" type="button" data-finish><svg class="wk-ring" aria-hidden="true"><path class="wk-ring-track"/><path class="wk-ring-prog"/></svg>${$t('Beenden')}</button>
       </header>
       <div class="wk-title"><h1 class="wk-name">${esc(s.name)}</h1><a class="wk-lib" href="#/workouts" aria-label="${$t('Deine Workouts ansehen')}">${icon('layers')}<span>${$t('Workouts')}</span></a></div>
@@ -1076,11 +1076,14 @@ export function render(root, params, { isBack = false } = {}) {
       return;
     }
     // Offene Aufwaermsaetze fallen still weg – sie zaehlen ohnehin nicht
-    const open = s.items.reduce((n, it) => n + it.sets.filter((x) => !x.done && !isWarm(x)).length, 0);
+    const openIn = (it) => it.sets.filter((x) => !x.done && !isWarm(x)).length;
+    const open = s.items.reduce((n, it) => n + openIn(it), 0);
+    const names = s.items.filter(openIn).map((it) => (db.exercise(it.exerciseId) || {}).name).filter(Boolean);
+    const list = names.length > 4 ? $t`Offen: ${names.slice(0, 3).join(', ')} und ${names.length - 3} weitere.` : $t`Offen: ${names.join(', ')}.`;
     // Alles abgehakt: ohne Nachfrage fertig
     const ok = !open || await confirmSheet({
       title: $t('Workout beenden?'),
-      message: open === 1 ? $t('1 offener Satz wird verworfen.') : $t`${open} offene Sätze werden verworfen.`,
+      message: `${open === 1 ? $t('1 offener Satz wird verworfen.') : $t`${open} offene Sätze werden verworfen.`} ${list}`,
       confirm: $t('Beenden'), cancel: null, tone: 'good', alt, // Abbrechen: wegwischen oder daneben tippen
     });
     if (ok === 'pause') return pause();
@@ -1352,6 +1355,7 @@ export function render(root, params, { isBack = false } = {}) {
     }),
     on(root, 'click', '[data-add-ex]', () => addExercises()),
     on(root, 'click', '[data-finish]', () => finish()),
+    on(root, 'click', '[data-pause]', () => { if (!finished) pause(); }),
     on(root, 'input', '[data-session-note]', (e, ta) => { s.note = ta.value; save(); }),
   ];
 
