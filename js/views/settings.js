@@ -17,7 +17,7 @@ import { exportBackup, readBackupFile, summaryText, REMIND } from '../lib/backup
 import { saveCopy, copyInfo, dropCopy, restoreCopy } from '../lib/safety-copy.js';
 import { exportWorkouts, exportWeights } from '../lib/csv.js';
 import { openImport } from '../components/import-sheet.js';
-import { fmtDateNum, fmtRelDay, fmtKg, fmtSigned, toW, wu } from '../lib/format.js';
+import { fmtDateNum, fmtRelDay } from '../lib/format.js';
 import { on, esc, toast, debounce, clamp } from '../lib/dom.js';
 import { undoBar } from '../components/undo.js';
 import { icon } from '../lib/icons.js';
@@ -32,8 +32,6 @@ import { startTour } from '../components/tour.js';
 import { openNews } from '../components/news.js';
 import { tracksWeight, GOALS } from '../lib/setup.js';
 import { timeSliderHTML, bindTimeSlider, REST, VOLUME } from '../components/time-slider.js';
-import { latest, avgChange, weightGoal } from '../lib/bodyweight.js';
-import { openBodyweight } from '../components/bodyweight-sheet.js';
 import { isOn as cycleOn, cycleDay } from '../lib/cycle.js';
 
 /** Entwicklungsmodus: einmal mit ?dev=1 aufrufen (bleibt gemerkt), ?dev=0 schaltet ab. */
@@ -46,8 +44,6 @@ function devMode() {
     return localStorage.getItem('training-dev') === '1';
   } catch (e) { return false; }
 }
-
-const weightSub = (on) => (on ? $t('Gewicht, Verlauf und Ziel') : $t('Ausgeblendet, deine Einträge bleiben'));
 
 function lastBackupText() {
   const t = db.state.settings.lastBackupAt;
@@ -101,7 +97,7 @@ export const SETTINGS_INDEX = [
   { at: 'goals', title: $t('Ziele'), words: $t('Hauptziel Muskeln aufbauen abnehmen') },
   { at: 'sport', title: $t('Hauptsport'), words: $t('Sportart Trainingszeiten Turnier'), href: '#/sport' },
   { at: 'sw', title: $t('Pausen-Stoppuhr'), words: $t('Pause Pausenzeit Ton Signalton Lautstärke laut leise automatisch') },
-  { at: 'weight', title: $t('Körpergewicht'), words: $t('Gewicht Waage Zielgewicht') },
+  { at: 'weight', title: $t('Körpergewicht'), words: $t('Gewicht Waage') },
   ...(TEST ? [
     { at: 'trial', title: $t('Zyklus und Training'), words: $t('Periode'), href: '#/zyklus' },
     { at: 'trial', title: $t('Vergessene Workouts beenden'), words: $t('automatisches Ende Stunden') },
@@ -158,21 +154,12 @@ export function render(root) {
   root.classList.add('has-topbar', 'set-view');
   const dev = devMode();
 
-  /** Koerpergewicht: der Schalter und, solange er an ist, der Stand auf einen Blick (Tipp -> Verlauf und Eintragen) */
-  const weightCard = () => {
-    const track = tracksWeight(), l = latest(), ch = avgChange(7), g = weightGoal();
-    const fact = (label, value) => `<span class="bs-fact"><small>${label}</small><strong>${value}</strong></span>`;
-    const kg = (t) => `${esc(t)}<i>${wu()}</i>`;
-    return `<div class="card bw-set">
+  /** Koerpergewicht: nur der Schalter. Verlauf, Eintragen und Ziel oeffnet die Kachel auf Start */
+  const weightCard = () => `<div class="card bw-set">
       <div class="bs-top"><span class="icon-disc sm">${icon('scale')}</span>
-        <label class="grow" for="bw-track"><span class="row-title">${$t('Auf Start anzeigen')}</span><span class="row-sub" data-bw-sub>${weightSub(track)}</span></label>
-        <label class="switch"><input type="checkbox" id="bw-track" ${track ? 'checked' : ''}><span></span></label></div>
-      <div class="info-fold ${track ? 'open' : ''}" data-bw-fold ${track ? '' : 'inert'}><div class="info-fold-in">
-        <button class="bs-facts" type="button" data-bw-open aria-label="${$t('Körpergewicht öffnen')}">
-          ${l ? fact($t('Zuletzt##Gewicht'), kg(fmtKg(l.kg))) + fact($t('7 Tage'), ch == null ? '–' : kg(fmtSigned(toW(ch), 1))) + fact($t('Ziel##Gewicht'), g ? kg(fmtKg(g.kg)) : '–')
-            : `<span class="grow">${$t('Erstes Gewicht eintragen')}</span>`}${icon('chevronRight', 'chev')}</button></div></div>
+        <label class="grow" for="bw-track"><span class="row-title">${$t('Auf Start anzeigen')}</span></label>
+        <label class="switch"><input type="checkbox" id="bw-track" ${tracksWeight() ? 'checked' : ''}><span></span></label></div>
     </div>`;
-  };
 
   // Pausenzeit: Der Regler zeigt sie sofort, gespeichert wird kurz nach dem Loslassen und ohne neu zu zeichnen
   let quiet = false;
@@ -456,15 +443,10 @@ export function render(root) {
       fold.inert = !restOpen;
     }),
     on(root, 'change', '#bw-track', async (e, inp) => {
-      const fold = root.querySelector('[data-bw-fold]');
-      fold.classList.toggle('open', inp.checked);
-      fold.inert = !inp.checked;
-      root.querySelector('[data-bw-sub]').textContent = weightSub(inp.checked);
       quiet = true;
       await db.saveSettings({ trackWeight: inp.checked });
       quiet = false;
     }),
-    on(root, 'click', '[data-bw-open]', () => openBodyweight()),
     on(root, 'click', '[data-news]', () => openNews()),
     on(root, 'click', '[data-tour]', () => startTour()),
     on(root, 'click', '[data-info]', (e, b) => {
