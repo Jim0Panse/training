@@ -1,8 +1,8 @@
 // Einstellungen, geordnet danach, wie oft man sie braucht: erst das Training (Pausen-Stoppuhr, Ziele, Hauptsport ->
 // eigene Seite, Koerpergewicht), dann was man einmal einstellt (Darstellung und Sprache -> eigene Seite,
 // views/appearance.js), dann Daten (Backup, alles loeschen), Hilfe (Rundgang, Einrichtung wiederholen)
-// und Info. Ganz unten, nur in der Testversion (channel.js), was vielleicht spaeter kommt: Icons ohne Kachel,
-// Zyklus (-> eigene Seite),
+// und Info. Ganz unten, nur in der Testversion (channel.js), was vielleicht spaeter kommt: Icons ohne Kachel, Hintergrund
+// nach der Tageszeit (js/sky.js, mit Vorschau), Zyklus (-> eigene Seite),
 // vergessene Workouts beenden, Export als Tabelle, Import aus Strong und Hevy, dazu der Testbereich (views/sandbox.js),
 // mit ?dev=1 auch Testdaten.
 // Erklaertexte stehen hinter einem ⓘ rechts neben der Ueberschrift und klappen darunter auf.
@@ -18,7 +18,7 @@ import { exportBackup, readBackupFile, summaryText, REMIND } from '../lib/backup
 import { saveCopy, copyInfo, dropCopy, restoreCopy } from '../lib/safety-copy.js';
 import { exportWorkouts, exportWeights } from '../lib/csv.js';
 import { openImport } from '../components/import-sheet.js';
-import { fmtDateNum, fmtRelDay } from '../lib/format.js';
+import { fmtDateNum, fmtRelDay, fmtTime } from '../lib/format.js';
 import { on, esc, toast, debounce, clamp } from '../lib/dom.js';
 import { undoBar } from '../components/undo.js';
 import { icon } from '../lib/icons.js';
@@ -82,6 +82,9 @@ function typedConfirm() {
 // Offen bleibt, was man aufgeklappt hat, solange die App laeuft (die Seite zeichnet sich bei jeder Aenderung neu)
 const openInfo = new Set();
 let restOpen = false; // ebenso die Pausen-Stoppuhr
+/** Regler „Vorschau“ fuer den Hintergrund: zeigt den Himmel zu einer anderen Uhrzeit (Minuten seit Mitternacht) */
+const SKY = { id: 'sky', name: $t('Vorschau##Tageszeit'), min: 0, max: 1425, step: 15, bar: 30, unit: '', cls: 'line', num: (v) => fmtTime(new Date(2026, 0, 1, 0, v)), label: (v) => fmtTime(new Date(2026, 0, 1, 0, v)) };
+const nowMin = () => { const d = new Date(); return Math.min(SKY.max, Math.round((d.getHours() * 60 + d.getMinutes()) / 15) * 15); };
 /** Ueberschrift mit ⓘ rechts; key verbindet sie mit infoHTML() */
 const infoTitle = (title, key) => `<h2 class="section-title" id="set-${key}">${title}<button class="info-btn ${openInfo.has(key) ? 'on' : ''}" type="button" data-info="${key}"
     aria-expanded="${openInfo.has(key)}" aria-controls="info-${key}" aria-label="${$t`Erklärung zu ${title}`}">${icon('info')}</button></h2>`;
@@ -101,6 +104,7 @@ export const SETTINGS_INDEX = [
   { at: 'weight', title: $t('Körpergewicht'), words: $t('Gewicht Waage') },
   ...(TEST ? [
     { at: 'trial', title: $t('Icons ohne Kachel'), words: $t('Aussehen Symbole Design') },
+    { at: 'trial', title: $t('Hintergrund nach Tageszeit'), words: $t('Aussehen Himmel Sonne Nacht Design') },
     { at: 'trial', title: $t('Zyklus und Training'), words: $t('Periode'), href: '#/zyklus' },
     { at: 'trial', title: $t('Vergessene Workouts beenden'), words: $t('automatisches Ende Stunden') },
     { at: 'trial', title: $t('Als Tabelle exportieren'), words: 'CSV Excel Numbers' },
@@ -310,6 +314,11 @@ export function render(root) {
       <div class="list trial-look">
         <div class="row"><span class="icon-disc sm">${icon('star')}</span><label class="grow" for="try-bare"><span class="row-title">${$t('Icons ohne Kachel')}</span><span class="row-sub">${$t('Größer und frei auf dem Grund')}</span></label>
           <label class="switch"><input type="checkbox" id="try-bare" ${look().bareIcons ? 'checked' : ''}><span></span></label></div>
+        <div class="row"><span class="icon-disc sm">${icon('sun')}</span><label class="grow" for="try-sky"><span class="row-title">${$t('Hintergrund nach Tageszeit')}</span><span class="row-sub">${look().black && isDark() ? $t('Bei „Echtes Schwarz“ nicht zu sehen') : $t('Folgt dem Stand der Sonne')}</span></label>
+          <label class="switch"><input type="checkbox" id="try-sky" ${look().sky ? 'checked' : ''}><span></span></label></div>
+        <div class="info-fold ${look().sky ? 'open' : ''}" id="sky-fold" ${look().sky ? '' : 'inert'}><div class="info-fold-in"><div class="sky-try">
+          ${timeSliderHTML(window.sky.peeking() ?? nowMin(), { ...SKY, mark: [nowMin(), $t('Jetzt')] })}
+          <p class="field-hint">${$t('Zum Ansehen, auch auf den anderen Seiten. Nach zwei Minuten gilt wieder die echte Uhrzeit.')}</p></div></div></div>
       </div>
       <div class="list mt-12">
         <a class="row" href="#/zyklus" data-zoom="zyklus"><span class="icon-disc sm">${icon('drop')}</span>
@@ -386,7 +395,7 @@ export function render(root) {
     if (!ok || !(await typedConfirm())) return;
     const st = db.state.settings;
     // onboarding: hier nicht noch einmal mit der Umfrage beginnen (sie steht unter „Hilfe“)
-    const keep = { onboarding: null, lang: st.lang, theme: st.theme, accent: st.accent, black: st.black, glow: st.glow, textSize: st.textSize, bareIcons: st.bareIcons, unit: st.unit, sex: st.sex, stopwatchIntervalSec: st.stopwatchIntervalSec, stopwatchAutoStart: st.stopwatchAutoStart, restTone: st.restTone, restVolume: st.restVolume, restRepeat: st.restRepeat, autoFinishMin: st.autoFinishMin, backupEvery: st.backupEvery };
+    const keep = { onboarding: null, lang: st.lang, theme: st.theme, accent: st.accent, black: st.black, glow: st.glow, textSize: st.textSize, bareIcons: st.bareIcons, sky: st.sky, unit: st.unit, sex: st.sex, stopwatchIntervalSec: st.stopwatchIntervalSec, stopwatchAutoStart: st.stopwatchAutoStart, restTone: st.restTone, restVolume: st.restVolume, restRepeat: st.restRepeat, autoFinishMin: st.autoFinishMin, backupEvery: st.backupEvery };
     await db.flushAll();
     const before = db.exportData();
     await db.wipeAll();
@@ -415,7 +424,18 @@ export function render(root) {
     }),
     bindTimeSlider(root, (v) => { restSec = v; drawRestSub(); saveRest(); }, REST),
     bindTimeSlider(root, (v) => { vol = v; saveVol(); }, VOLUME),
+    bindTimeSlider(root, (v) => { const now = v === nowMin(); window.sky.peek(now ? null : v); root.querySelector('[data-ts-mark="sky"]').classList.toggle('on', now); }, SKY),
+    // Jetzt: Die Marke wandert mit der Uhrzeit, darum hier statt ueber mark im Regler
+    on(root, 'click', '[data-ts-mark="sky"]', () => { window.sky.peek(null, true); draw(); }),
     on(root, 'change', '#try-bare', async (e, inp) => { quiet = true; await saveLook({ bareIcons: inp.checked }); quiet = false; }),
+    on(root, 'change', '#try-sky', async (e, inp) => {
+      const fold = root.querySelector('#sky-fold');
+      fold.classList.toggle('open', inp.checked);
+      fold.inert = !inp.checked;
+      quiet = true;
+      await saveLook({ sky: inp.checked });
+      quiet = false;
+    }),
     on(root, 'pointerup', '.ts-bars[data-ts="volume"]', () => { unlockAudio(); beep(volNow()); }),
     // Ohne Neuzeichnen, sonst waere der Schalter ausgetauscht, bevor sein Knopf drueben ist
     on(root, 'change', '#sw-auto', async (e, inp) => { quiet = true; await db.saveSettings({ stopwatchAutoStart: inp.checked }); quiet = false; drawRestSub(); }),

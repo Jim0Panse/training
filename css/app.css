@@ -3832,3 +3832,23 @@ html[data-bare] .st-tile-head .icon-disc { width: auto; height: auto; }
 html[data-bare] .st-tile-head .icon-disc svg { width: 18px; height: 18px; --ic-w: 2.5; filter: none; }
 html[data-bare] .pbox svg, html[data-bare] .pbox.sport svg, html[data-bare] .sport-check svg { width: 26px; height: 26px; --ic-w: 2.1; }
 html[data-bare] .pbox.event { color: var(--sport-ink); }
+
+/* ---------- Hintergrund nach der Tageszeit (html[data-sky], js/sky.js) ----------
+   Das Skript liefert Verlauf und Grundfarbe fuer hell und dunkel. Was bis an den Rand reicht (Kopfleisten, Blaetter mit --bg),
+   nimmt die Grundfarbe mit. Echtes Schwarz bleibt schwarz. */
+html:root[data-sky][data-theme="light"] {
+  --bg: var(--sky-light-bg); --bar-bg: var(--sky-light-top); --glass-bar: color-mix(in srgb, var(--sky-light-top) 18%, transparent);
+  --text-2: #5D554E; --shadow: 0 10px 30px rgba(90, 70, 60, .07); /* der Grund ist mal kuehl, mal warm */
+}
+html:root[data-sky][data-theme="dark"]:not([data-black]) { --text-2: #ADA49B; --bg: var(--sky-dark-bg); --bar-bg: var(--sky-dark-top); --glass-bar: color-mix(in srgb, var(--sky-dark-top) 18%, transparent); }
+html:root[data-sky] .statusbar-scrim { background: var(--bar-bg); }
+/* Ohne die starke Saettigung der Kopfleisten, sonst steht dort ein blaues Band vor dem Himmel */
+html:root[data-sky] :is(.topbar, .wk-head, .xd-glass) { -webkit-backdrop-filter: blur(3px) saturate(115%); backdrop-filter: blur(3px) saturate(115%); }
+html:root[data-sky][data-theme="light"] body::before, html:root[data-sky][data-theme="light"] .splash { background: var(--sky-light); }
+html:root[data-sky][data-theme="dark"]:not([data-black]) body::before, html:root[data-sky][data-theme="dark"]:not([data-black]) .splash { background: var(--sky-dark); }
+/* Der alte Grund verblasst ueber dem neuen */
+.sky-old { position: fixed; inset: 0; z-index: -1; pointer-events: none; animation: sky-out 1.4s ease both; }
+@keyframes sky-out { to { opacity: 0; } }
+.trial-look .info-fold-in > :first-child { margin-bottom: 0; }
+.sky-try { padding: 4px 16px 14px; }
+.sky-try .field-hint { margin-top: 6px; }

@@ -10,7 +10,7 @@
     if (acc) acc = acc.split('html[data-skin="glut"]').join('html:root'); // Stand vor 1.34
     if (acc) { var st = document.createElement('style'); st.id = 'accent-style'; st.textContent = acc; document.head.appendChild(st); }
   } catch (e) { /* privat-Modus */ }
-  // Echtes Schwarz, Farbschein, Schriftgroesse und Symbole ohne Kachel (lib/look.js)
+  // Echtes Schwarz, Farbschein, Schriftgroesse und Symbole ohne Kachel (lib/look.js); den Himmel setzt sky.js
   var black = false;
   try {
     var look = JSON.parse(localStorage.getItem('training-look')) || {}, root = document.documentElement;
