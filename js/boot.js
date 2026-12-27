@@ -16,7 +16,10 @@
     var look = JSON.parse(localStorage.getItem('training-look')) || {}, root = document.documentElement;
     black = !!look.black;
     if (black) root.setAttribute('data-black', '');
-    root.setAttribute('data-glow', look.glow || 'normal');
+    var glow = typeof look.glow === 'number' ? look.glow * 2 : 100; // wie showGlow()
+    root.style.setProperty('--glow-m', Math.min(100, glow) + '%');
+    root.style.setProperty('--glow-x', Math.max(0, glow - 100) + '%');
+    root.style.setProperty('--glow-w', Math.min(glow, 200 - glow) + '%');
     root.setAttribute('data-text', look.textSize || 100);
   } catch (e) { /* privat-Modus */ }
   var meta = document.querySelector('meta[name="theme-color"]');

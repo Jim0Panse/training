@@ -6,8 +6,9 @@ import * as db from '../db.js';
 import { topbar } from '../components/header.js';
 import { applyTheme } from '../lib/theme.js';
 import { accent, setAccent, ACCENTS } from '../lib/skin.js';
-import { look, saveLook, saveAccent, GLOWS, TEXT_SIZES } from '../lib/look.js';
-import { on, esc } from '../lib/dom.js';
+import { look, saveLook, saveAccent, showGlow, TEXT_SIZES } from '../lib/look.js';
+import { on, esc, debounce } from '../lib/dom.js';
+import { timeSliderHTML, bindTimeSlider, GLOW } from '../components/time-slider.js';
 import { undoBar } from '../components/undo.js';
 import { icon } from '../lib/icons.js';
 import { homeTiles, setTile } from './home.js';
@@ -16,6 +17,9 @@ export const THEMES = [['system', $t('System')], ['light', $t('Hell')], ['dark',
 
 /** Name der gewaehlten Farbe: „Orange“ oder „Eigene Farbe“ */
 export const accentName = (cur = accent()) => (ACCENTS.find(([c]) => c === cur) || [, $t('Eigene Farbe')])[1];
+
+/** Echtes Schwarz wirkt nur im dunklen Modus: Bei „Hell“ gibt es den Schalter nicht, bei „System“ kann es dunkel werden */
+const blackMatters = () => db.state.settings.theme !== 'light';
 
 /** Umschalter: attr ist das data-Attribut der Knoepfe, list [[Wert, Name]] */
 const seg = (attr, label, list, cur) => `<div class="seg" role="tablist" aria-label="${label}">
@@ -33,16 +37,12 @@ export function render(root) {
       <h2 class="section-title">${$t('Modus')}</h2>
       ${seg('data-theme-set', $t('Hell oder dunkel'), THEMES, db.state.settings.theme)}
       <p class="field-hint set-hint">${$t('„System“ folgt der Einstellung des iPhones.')}</p>
-      <div class="list set-list">
+      <div class="info-fold ${blackMatters() ? 'open' : ''}" id="black-fold" ${blackMatters() ? '' : 'inert'}><div class="info-fold-in black-in"><div class="list">
         <div class="row"><label class="grow" for="look-black"><span class="row-title">${$t('Echtes Schwarz')}</span><span class="row-sub">${$t('Im dunklen Modus ganz schwarzer Hintergrund')}</span></label>
           <label class="switch"><input type="checkbox" id="look-black" ${l.black ? 'checked' : ''}><span></span></label></div>
-      </div>
+      </div></div></div>
 
-      ${accentHTML()}
-
-      <h2 class="section-title">${$t('Farbschein')}</h2>
-      ${seg('data-glow-set', $t('Farbschein'), GLOWS, l.glow)}
-      <p class="field-hint set-hint">${$t('Wie stark die Hauptfarbe im Hintergrund leuchtet. Mit echtem Schwarz bleibt der dunkle Modus ganz ohne Schein.')}</p>
+      ${accentHTML(l.glow)}
 
       <h2 class="section-title">${$t('Schriftgröße')}</h2>
       ${seg('data-text-set', $t('Schriftgröße'), TEXT_SIZES, l.textSize)}
@@ -56,13 +56,18 @@ export function render(root) {
   /** Umschalter und Schalter auf den neuen Stand bringen, ohne die Seite neu zu zeichnen: Der Farbmischer bliebe sonst nicht offen */
   const mark = () => {
     const l = look();
-    const segs = [['data-theme-set', db.state.settings.theme], ['data-glow-set', l.glow], ['data-text-set', l.textSize]];
+    const segs = [['data-theme-set', db.state.settings.theme], ['data-text-set', l.textSize]];
     segs.forEach(([attr, cur]) => root.querySelectorAll(`[${attr}]`).forEach((b) => { const is = b.getAttribute(attr) === String(cur); b.classList.toggle('on', is); b.setAttribute('aria-selected', is); }));
     root.querySelector('#look-black').checked = l.black;
+    const fold = root.querySelector('#black-fold');
+    fold.classList.toggle('open', blackMatters());
+    fold.inert = !blackMatters();
     homeTiles().forEach((t) => { const inp = root.querySelector(`#tile-${t.id}`); if (inp) inp.checked = t.on; });
     const order = orderHTML(), box = root.querySelector('#home-order');
     if (box.innerHTML !== order) box.innerHTML = order;
   };
+
+  const keepGlow = debounce((v) => saveLook({ glow: v }), 250); // beim Ziehen nur zeigen
 
   draw();
   const offs = [
@@ -72,7 +77,7 @@ export function render(root) {
       await db.saveSettings({ theme: v });
     }),
     on(root, 'change', '#look-black', (e, inp) => saveLook({ black: inp.checked })),
-    on(root, 'click', '[data-glow-set]', (e, b) => saveLook({ glow: b.dataset.glowSet })),
+    bindTimeSlider(root, (v) => { showGlow(v); keepGlow(v); }, GLOW),
     on(root, 'click', '[data-text-set]', (e, b) => saveLook({ textSize: Number(b.dataset.textSet) })),
     // Hauptfarbe: gilt sofort. Nie neu zeichnen, solange der Farbmischer offen ist: Er gehoert zum Eingabefeld und
     // schloesse sich mit ihm. Gespeichert wird erst die fertige Wahl
@@ -97,8 +102,8 @@ export function render(root) {
 const orderHTML = () => `${db.state.settings.homeOrder ? `<div class="list set-list"><button class="row add-row" type="button" data-home-reset>${icon('undo')}<span class="grow">${$t('Reihenfolge der Kacheln zurücksetzen')}</span></button></div>` : ''}
   <p class="field-hint set-hint">${$t('Halte auf der Startseite eine Kachel gedrückt, um sie zu verschieben.')}</p>`;
 
-/** Hauptfarbe waehlen: Vorgaben als runde Felder, dazu eine freie Farbe */
-function accentHTML() {
+/** Hauptfarbe waehlen: Vorgaben als runde Felder, dazu eine freie Farbe. Darunter, wie stark sie im Hintergrund leuchtet */
+function accentHTML(glow) {
   const cur = accent();
   const preset = ACCENTS.some(([c]) => c === cur);
   return `<h2 class="section-title">${$t('Hauptfarbe')}</h2>
@@ -109,6 +114,7 @@ function accentHTML() {
           <input type="color" id="accent-custom" value="${cur.toLowerCase()}">${icon('plus')}</label>
       </div>
       <p class="field-hint mt-8" id="accent-hint">${accentHint(cur)}</p>
+      <div class="set-line">${timeSliderHTML(glow, GLOW)}</div>
     </div>`;
 }
 

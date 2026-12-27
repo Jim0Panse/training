@@ -11,22 +11,33 @@ import { applyTheme } from './theme.js';
 import { accent, setAccent, themeColor } from './skin.js';
 
 const KEY = 'training-look';
-export const GLOWS = [['off', $t('Aus##Farbschein')], ['soft', $t('Dezent')], ['normal', $t('Normal##Farbschein')], ['strong', $t('Kräftig')]];
-export const TEXT_SIZES = [[100, $t('Normal##Schrift')], [110, $t('Groß##Schrift')], [120, $t('Sehr groß')]];
-const DEFAULTS = { black: false, glow: 'normal', textSize: 100 };
+export const TEXT_SIZES = [[90, $t('Klein##Schrift')], [100, $t('Normal##Schrift')], [110, $t('Groß##Schrift')], [120, $t('Sehr groß')]];
+// Farbschein von 0 (aus) bis 100: 50 ist der Schein ab Werk, darueber legt sich ein groesserer darauf (app.css)
+const DEFAULTS = { black: false, glow: 50, textSize: 100 };
+const OLD_GLOW = { off: 0, soft: 20, normal: 50, strong: 100 }; // so hiess es in der Testversion vor dem Regler
 
 /** Was gerade gilt: { black, glow, textSize } */
 export function look() {
   let stored = {};
   if (db.inSandbox) try { stored = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { /* egal */ }
   const st = db.state.settings;
-  return Object.fromEntries(Object.keys(DEFAULTS).map((k) => [k, st[k] ?? stored[k] ?? DEFAULTS[k]]));
+  const l = Object.fromEntries(Object.keys(DEFAULTS).map((k) => [k, st[k] ?? stored[k] ?? DEFAULTS[k]]));
+  l.glow = OLD_GLOW[l.glow] ?? (Number(l.glow) || 0);
+  return l;
+}
+
+/** Farbschein 0 bis 100 zeigen, ohne ihn zu speichern; dieselbe Rechnung steht in boot.js */
+export function showGlow(v) {
+  const st = document.documentElement.style, b = v * 2;
+  st.setProperty('--glow-m', `${Math.min(100, b)}%`);
+  st.setProperty('--glow-x', `${Math.max(0, b - 100)}%`);
+  st.setProperty('--glow-w', `${Math.min(b, 200 - b)}%`);
 }
 
 function applyLook() {
   const l = look(), root = document.documentElement;
   root.toggleAttribute('data-black', l.black);
-  root.setAttribute('data-glow', l.glow);
+  showGlow(l.glow);
   root.setAttribute('data-text', l.textSize);
   try { localStorage.setItem(KEY, JSON.stringify(l)); } catch (e) { /* privat-Modus */ }
   themeColor();

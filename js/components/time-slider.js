@@ -1,15 +1,18 @@
-// Schieberegler fuer eine Dauer: Workout-Laenge in der Einrichtung (MINUTES) und Pausenzeit in den Einstellungen (REST).
+// Schieberegler: Workout-Laenge in der Einrichtung (MINUTES), Pausenzeit (REST) in den Einstellungen, dazu flach mit Name
+// und Wert in einer Zeile (line) der Farbschein (GLOW).
 // Links vom Wert leuchten die Striche, und unter dem Finger hebt sich eine Welle. Die Zahl darueber rollt mit.
 // Ziehen und Tippen geht auf der ganzen Flaeche, mit der Tastatur per Pfeil, Bild auf/ab, Pos1 und Ende. Beginnt der
 // Finger auf den Strichen zu scrollen, bleibt der Wert, wie er ist.
 //
 // timeSliderHTML(v, o) liefert das Bild, bindTimeSlider(root, set, o) haengt die Bedienung einmal an die Seite.
-// o: min, max, step (Schritt des Werts), bar (ein Strich steht fuer so viel), unit, name, label(v), text(v), cls ('card' = eigene Karte, 'sm' = klein in einer Karte)
+// o: min, max, step (Schritt des Werts), bar (ein Strich steht fuer so viel), unit, name, label(v), text(v), cls ('card' = eigene Karte, 'sm' = klein in einer Karte,
+// 'line' = flach). Stehen mehrere auf einer Seite, braucht jeder eine id.
 
 import { $t } from '../lib/i18n.js';
 import { rollTo } from '../lib/roll.js';
 import { clamp } from '../lib/dom.js';
 import { PLAN_RANGE } from '../data/plans.js';
+import { PCT } from '../lib/format.js';
 
 export const MINUTES = {
   min: PLAN_RANGE[0], max: PLAN_RANGE[1], step: 5, bar: 5, unit: 'min', cls: 'card',
@@ -36,18 +39,23 @@ export const REST = {
             : $t('Viel Erholung, für maximale Kraft')),
 };
 
+/** Prozentwert von 0 bis 100 in einer Zeile */
+const percent = (id, name) => ({ id, name, min: 0, max: 100, step: 5, bar: 2.5, unit: '%', cls: 'line', label: (v) => `${v}${PCT}` });
+export const GLOW = percent('glow', $t('Farbschein'));
+
 const bars = (o) => (o.max - o.min) / o.bar + 1;
 /** Hoehe eines Strichs in Prozent: Welle um den Wert, sonst flach */
 const height = (i, at) => 30 + 70 * Math.exp(-(((i - at) / 2.6) ** 2));
 
 export function timeSliderHTML(v, o = MINUTES) {
   const at = (v - o.min) / o.bar, n = bars(o);
+  const line = o.cls === 'line', num = `<div class="ts-num" aria-hidden="true"><span data-roll="ts">${v}</span><small>${o.unit}</small></div>`;
   return `<div class="ts ${o.cls}">
-      <div class="ts-num" aria-hidden="true"><span data-roll="ts">${v}</span><small>${o.unit}</small></div>
-      <div class="ts-bars" role="slider" tabindex="0" aria-label="${o.name}" aria-valuemin="${o.min}" aria-valuemax="${o.max}" aria-valuenow="${v}" aria-valuetext="${o.label(v)}">
+      ${line ? `<div class="ts-head"><span class="row-title">${o.name}</span>${num}</div>` : num}
+      <div class="ts-bars" data-ts="${o.id || ''}" role="slider" tabindex="0" aria-label="${o.name}" aria-valuemin="${o.min}" aria-valuemax="${o.max}" aria-valuenow="${v}" aria-valuetext="${o.label(v)}">
         ${Array.from({ length: n }, (_, i) => `<i class="${i <= at ? 'on' : ''}" style="--h:${height(i, at).toFixed(1)}%;--g:${(i / (n - 1) * 100).toFixed(0)}%"></i>`).join('')}</div>
-      <div class="ts-ends" aria-hidden="true"><span>${o.min}</span><span>${o.max}</span></div>
-      <p class="ts-text" aria-live="polite">${o.text(v)}</p>
+      ${line ? '' : `<div class="ts-ends" aria-hidden="true"><span>${o.min}</span><span>${o.max}</span></div>
+      <p class="ts-text" aria-live="polite">${o.text(v)}</p>`}
     </div>`;
 }
 
@@ -63,17 +71,18 @@ export function bindTimeSlider(root, set, o = MINUTES) {
     box.setAttribute('aria-valuetext', o.label(v));
     const card = box.closest('.ts'), num = card.querySelector('[data-roll]');
     rollTo(num, String(v), num.querySelector('.sr-only')?.textContent ?? num.textContent);
-    const p = card.querySelector('.ts-text'), text = o.text(v);
-    if (p.textContent !== text) p.textContent = text;
+    const p = card.querySelector('.ts-text'), text = p && o.text(v);
+    if (p && p.textContent !== text) p.textContent = text;
     set(v);
   };
   const at = (box, x) => {
     const r = box.getBoundingClientRect(), w = r.width / bars(o);
     return clamp(Math.round((x - r.left - w / 2) / w * o.bar / o.step) * o.step + o.min, o.min, o.max);
   };
+  const mine = (e) => e.target.closest(`.ts-bars[data-ts="${o.id || ''}"]`);
   const grab = (box) => { drag.live = true; box.classList.add('drag'); };
   const down = (e) => {
-    const box = e.target.closest('.ts-bars');
+    const box = mine(e);
     if (!box || e.button > 0) return;
     drag = { id: e.pointerId, box, x: e.clientX, live: false };
     try { box.setPointerCapture(drag.id); } catch (err) { /* geht auch ohne */ }
@@ -92,7 +101,7 @@ export function bindTimeSlider(root, set, o = MINUTES) {
     if (!live && e.type === 'pointerup') show(box, at(box, e.clientX)); // nur getippt
   };
   const key = (e) => {
-    const box = e.target.closest('.ts-bars');
+    const box = mine(e);
     if (!box) return;
     const v = Number(box.getAttribute('aria-valuenow'));
     const to = { ArrowRight: v + o.step, ArrowUp: v + o.step, ArrowLeft: v - o.step, ArrowDown: v - o.step, PageUp: v + 30, PageDown: v - 30, Home: o.min, End: o.max }[e.key];

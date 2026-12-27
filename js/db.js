@@ -36,7 +36,7 @@ export const SEED_VERSION = 11;
 export const DEFAULT_SETTINGS = {
   theme: 'system',
   // Aussehen (lib/look.js), null = nie gewaehlt: Hauptfarbe '#RRGGBB', schwarzer Grund im dunklen Modus, Farbschein
-  // 'off' | 'soft' | 'normal' | 'strong', Schriftgroesse in Prozent
+  // von 0 (aus) bis 100, Schriftgroesse in Prozent
   accent: null,
   black: null,
   glow: null,
