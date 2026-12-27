@@ -257,10 +257,9 @@ export function eventsListHTML(now = new Date(), sp = null) {
   const rows = list.map((e) => `<button class="row" type="button" data-event="${esc(e.id)}">${boxHTML('event', false)}
       <span class="grow"><span class="row-title">${esc(eventTitle(e))}</span><span class="row-sub">${bits([
     e.days > 1 ? $t`${fmtDateShort(fromKey(e.date))} bis ${fmtDateShort(fromKey(eventEnd(e)))}` : fmtDateShort(fromKey(e.date)), fmtSpan(e.start, e.end), (e.place || '').trim()])}</span></span>${icon('chevronRight', 'chev')}</button>`).join('');
-  const days = WEEKDAYS.filter((_, i) => workoutsOn(i, 'event').length);
   return `<div class="list">${rows}
       <button class="row add-row" type="button" data-event-add>${icon('plus')}<span class="grow">${esc(W.add)}</span></button>
-      <a class="row" href="#/wochenplan/turnier"><span class="grow"><span class="row-title">${$t`Plan für ${esc(W.weeks)}`}</span><span class="row-sub">${
-  !hasEventPlan() ? $t('Noch nicht festgelegt') : days.length ? $t`Workouts am ${nameList(days, 7)}` : $t('Ohne Workouts')}</span></span>${icon('chevronRight', 'chev')}</a>
+      <a class="row" href="#/wochenplan/turnier"><span class="grow"><span class="row-title">${$t`Plan für ${esc(W.weeks)}`}</span>${
+  hasEventPlan() ? '' : `<span class="row-sub">${$t('Noch nicht festgelegt')}</span>`}</span>${icon('chevronRight', 'chev')}</a>
     </div>`;
 }
