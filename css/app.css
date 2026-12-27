@@ -1582,6 +1582,19 @@ body.typing .sw-dock { transform: translateY(170%); }
 .home-tile.hold-pending { transform: scale(.985); transition: transform 300ms var(--ease); }
 .home-tile.leaving { opacity: .35; }
 .tile-name { display: none; }
+/* Beim Umstellen unter dem Raster: Ausgeblendetes zum Zurueckholen, Anordnung ab Werk und „Fertig“ */
+.home-more { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.home-grid.sorting ~ .home-more { padding-bottom: 90px; } /* Platz, um die Knoepfe ueber das Feld zum Ausblenden zu scrollen */
+.home-more:empty { display: none; }
+.home-more .field-label { margin-top: 4px; }
+.tile-add {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 50px; padding: 0 14px; border-radius: var(--radius); text-align: left;
+  box-shadow: inset 0 0 0 1.5px var(--line); color: var(--text-2); font-size: calc(16px * var(--fs)); font-weight: 600;
+}
+.tile-add svg { width: 20px; height: 20px; --ic-w: 2.4; flex: none; }
+.tile-add svg:last-child { color: var(--accent); }
+.home-more-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.home-more-btns .btn { flex: 1 1 auto; width: auto; padding: 0 14px; white-space: nowrap; font-size: calc(16px * var(--fs)); }
 /* Feld zum Ausblenden, solange man eine Kachel haelt (lib/tile-sort.js): steht ueber dem Play-Knopf */
 .tile-away {
   position: fixed; left: 0; right: 0; z-index: 291; bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 40px);

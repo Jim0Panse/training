@@ -1,8 +1,8 @@
 // Startseite: Hinweisleisten (laufendes Workout, Backup-Erinnerung), darunter die Kacheln (TILES): „Streak“ mit
 // aufklappbarem Wochenplan, Koerpergewicht, Diese Woche (mit haengendem Faultier), Hauptsport und Muskel-Mensch
 // (Woche | Erholung). Gestartet wird ueber den Play-Knopf in der Tab-Leiste.
-// Gedrueckt halten und ziehen aendert die Reihenfolge (lib/tile-sort.js, settings.homeOrder), dabei laesst sich eine
-// Kachel auch ausblenden; zurueck kommt sie ueber Einstellungen › Darstellung und Sprache. Ohne eigene Reihenfolge
+// Gedrueckt halten und ziehen aendert die Reihenfolge (lib/tile-sort.js, settings.homeOrder). Solange alles flach ist,
+// lassen sich Kacheln auch aus- und wieder einblenden, und es geht zurueck zur Anordnung ab Werk. Ohne eigene Reihenfolge
 // steht der Hauptsport an Trainingstagen oben, weil er dann etwas fragt, sonst ganz unten.
 // Kacheln mit data-zoom gehen in ihre Seite auf und schrumpfen beim Zurueck wieder hinein (router.js).
 
@@ -197,8 +197,8 @@ const TILES = {
   sport: { name: () => (sport() ? sportLabel() : ''), icon: () => sportIcon() },
   body: { name: () => $t('Muskeln'), icon: 'body' },
 };
-/** Kacheln, die es gerade gibt, in ihrer Reihenfolge -> [{ id, name, icon, on }] (Einstellungen › Darstellung und Sprache) */
-export function homeTiles() {
+/** Kacheln, die es gerade gibt, in ihrer Reihenfolge -> [{ id, name, icon, on }] */
+function homeTiles() {
   const there = { cycle: cy.isOn(), sport: !!sport() };
   return tileOrder(false).filter((id) => there[id] !== false).map((id) => {
     const t = TILES[id];
@@ -207,7 +207,7 @@ export function homeTiles() {
 }
 const tileOn = (id) => (id === 'bw' ? tracksWeight() : id === 'cycle' ? !!cy.cfg().tile : !(db.state.settings.homeHidden || []).includes(id));
 /** Kachel zeigen oder ausblenden; Koerpergewicht und Zyklus haben denselben Schalter auch auf ihrer Seite */
-export function setTile(id, on) {
+function setTile(id, on) {
   if (id === 'bw') return db.saveSettings({ trackWeight: on });
   if (id === 'cycle') return cy.saveCfg({ tile: on });
   const rest = (db.state.settings.homeHidden || []).filter((x) => x !== id);
@@ -226,8 +226,8 @@ export function render(root) {
   const now = new Date();
   let mode = getBodyMode();
   const active = db.activeSession();
-  let sorting = false; // Kacheln werden gerade verschoben: erst danach neu zeichnen
-  let waiting = false;
+  let editing = false; // Startseite wird umgestellt, alle Kacheln sind flach
+  let held = false;    // eine davon ist gerade in der Hand: erst danach neu zeichnen
   root.innerHTML = `
     ${pageHead({
       title: greeting(now),
@@ -238,6 +238,7 @@ export function render(root) {
     <div class="stack">
       <div class="contents" id="home-banners">${bannersHTML()}</div>
       <div class="home-grid" id="home-grid"></div>
+      <div class="home-more" id="home-more"></div>
       <div class="contents" id="home-new">${newHTML(active)}</div>
     </div>`;
 
@@ -276,33 +277,61 @@ export function render(root) {
     if (want.some((n, i) => grid.children[i] !== n)) grid.append(...want);
     layoutTiles(grid);
   };
+  /** Unter dem Raster: beim Umstellen das Ausgeblendete, der Weg zurueck und „Fertig“; sind alle Kacheln weg, der Weg dorthin */
+  const more = root.querySelector('#home-more');
+  let moreWas = '';
+  const drawMore = () => {
+    const off = homeTiles().filter((t) => !t.on);
+    const html = editing ? `${off.length ? `<p class="field-label">${$t('Ausgeblendet')}</p>
+        ${off.map((t) => `<button class="tile-add" type="button" data-tile-on="${t.id}" aria-label="${$t`„${esc(t.name)}“ wieder anzeigen`}">${icon(t.icon)}<span class="grow">${esc(t.name)}</span>${icon('plus')}</button>`).join('')}` : ''}
+        <div class="home-more-btns">${off.length || db.state.settings.homeOrder ? `<button class="btn btn-secondary" type="button" data-tile-reset>${icon('undo')}${$t('Ursprüngliche Anordnung')}</button>` : ''}
+          <button class="btn" type="button" data-tile-done>${$t('Fertig')}</button></div>`
+      : grid.children.length ? '' : `<button class="btn btn-secondary" type="button" data-tile-edit>${$t('Startseite anpassen')}</button>`;
+    if (html !== moreWas) more.innerHTML = moreWas = html;
+  };
   drawTiles();
+  drawMore();
   const redraw = () => {
-    if (sorting) { waiting = true; return; }
+    if (held) return;
+    if (editing) { sort.change(() => { drawTiles(); drawMore(); }); return; }
     root.querySelector('#home-banners').innerHTML = bannersHTML();
     drawTiles();
+    drawMore();
     root.querySelector('#home-new').innerHTML = newHTML(db.activeSession());
   };
-  const offSort = tileSort(grid, {
+  const sort = tileSort(grid, {
+    more,
     field: (id) => `${icon('eyeOff')}<span>${$t`„${esc(TILES[id].name())}“ ausblenden`}</span>`,
+    onEdit: () => { editing = true; drawMore(); },
+    onLift: () => { held = true; },
     onHide: (id) => {
       setTile(id, false); // steht sofort im Speicher
       drawTiles();
-      undoBar($t('Ausgeblendet'), () => setTile(id, true), { done: $t('Wieder da') });
+      drawMore(); // dort holt ein Tipp sie zurueck, darum hier keine Leiste zum Rueckgaengigmachen
     },
-    onLift: () => { sorting = true; },
     onDrop: (ids, changed) => {
-      sorting = false;
-      grid.append(...ids.filter((id) => boxes[id]).map((id) => boxes[id].el));
+      held = false;
       if (changed) {
         // Kacheln, die es gerade nicht gibt (kein Hauptsport), behalten ihren Platz hinter ihrer Vorgaengerin
         const all = tileOrder(false), order = [...ids];
         all.forEach((id, i) => { if (!order.includes(id)) order.splice(i ? order.indexOf(all[i - 1]) + 1 : 0, 0, id); });
         db.saveSettings({ homeOrder: order });
-      } else if (waiting) redraw();
-      waiting = false;
+      }
+      drawTiles();
+      drawMore();
     },
+    onDone: () => { editing = held = false; redraw(); },
   });
+  /** Alles zeigen, Reihenfolge ab Werk */
+  const resetTiles = async () => {
+    const { homeOrder, homeHidden, trackWeight } = db.state.settings, tile = cy.isOn() ? cy.cfg().tile : null;
+    if (tile === false) cy.saveCfg({ tile: true });
+    await db.saveSettings({ homeOrder: null, homeHidden: [], trackWeight: true });
+    undoBar($t('Anordnung zurückgesetzt'), async () => {
+      if (tile === false) cy.saveCfg({ tile });
+      await db.saveSettings({ homeOrder, homeHidden, trackWeight });
+    });
+  };
 
   // Am Tag eines Spiels oder Turniers wuenscht das Faultier viel Erfolg, sobald Start ruhig dasteht
   let gone = false;
@@ -321,7 +350,7 @@ export function render(root) {
     // Die Sport-Karte wechselt mit der Uhr (Training beginnt, ist vorbei, neuer Tag): einmal pro Minute pruefen
     if (Math.floor(Date.now() / 60000) !== sportMin) {
       sportMin = Math.floor(Date.now() / 60000);
-      if (!sorting) drawTiles();
+      if (!editing) drawTiles();
     }
     const d = new Date();
     const key = `${dateKey(d)} ${d.getHours()}`;
@@ -394,7 +423,11 @@ export function render(root) {
     on(root, 'click', '[data-plan-toggle]', (e, b) => togglePlan(b)),
     on(root, 'click', '[data-plan-day]', (e, b) => openDayPlan(Number(b.dataset.planDay))),
     on(root, 'click', '[data-search]', () => openSearchAll()),
-    bindPullSearch(root, head, () => sorting),
+    bindPullSearch(root, head, () => editing),
+    on(more, 'click', '[data-tile-on]', (e, b) => setTile(b.dataset.tileOn, true)),
+    on(more, 'click', '[data-tile-reset]', resetTiles),
+    on(more, 'click', '[data-tile-done]', () => sort.finish()),
+    on(more, 'click', '[data-tile-edit]', () => sort.edit()),
     on(root, 'click', '[data-year-close]', (e, b) => db.saveSettings({ yearSeen: Number(b.dataset.yearClose) })),
     on(root, 'click', '[data-snooze]', snooze),
     on(root, 'click', '[data-backup]', async () => {
@@ -403,7 +436,7 @@ export function render(root) {
     }),
     bindSportCard(root),
     bindCycleInputs(grid),
-    offSort,
+    sort.off,
     db.subscribe(redraw),
   ];
   return () => {

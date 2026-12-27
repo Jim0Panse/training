@@ -1,6 +1,5 @@
 // Einstellungen › Darstellung und Sprache (#/erscheinungsbild): Hell, Dunkel oder wie das iPhone, echtes Schwarz, Hauptfarbe,
-// Farbschein im Hintergrund, Schriftgroesse, Sprache, Einheit kg/lbs und Geschlecht (= Koerperfigur). Hat man auf Start etwas ausgeblendet oder umsortiert, laesst es sich hier
-// zuruecknehmen. Gespeichert und angewendet wird ueber lib/look.js.
+// Farbschein im Hintergrund, Schriftgroesse, Sprache, Einheit kg/lbs und Geschlecht (= Koerperfigur). Gespeichert und angewendet wird ueber lib/look.js.
 
 import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
@@ -10,13 +9,11 @@ import { accent, setAccent, ACCENTS } from '../lib/skin.js';
 import { look, saveLook, saveAccent, showGlow, TEXT_SIZES } from '../lib/look.js';
 import { on, esc, debounce } from '../lib/dom.js';
 import { timeSliderHTML, bindTimeSlider, GLOW } from '../components/time-slider.js';
-import { undoBar } from '../components/undo.js';
 import { icon } from '../lib/icons.js';
 import { langPref, setLangPref } from '../lib/i18n.js';
 import { weightUnit } from '../lib/format.js';
 import { bodySex } from '../components/body-map.js';
 import { navigate } from '../router.js';
-import { homeTiles, setTile } from './home.js';
 
 export const THEMES = [['system', $t('System')], ['light', $t('Hell')], ['dark', $t('Dunkel')]];
 
@@ -71,9 +68,7 @@ export function render(root) {
 
       <h2 class="section-title" id="set-sex">${$t('Geschlecht')}</h2>
       ${seg('data-sex', $t('Geschlecht'), SEXES, bodySex())}
-      <p class="field-hint set-hint end">${$t('Bestimmt, welcher Körper in den Muskelansichten erscheint.')}</p>
-
-      <div id="home-back">${homeHTML()}</div>`;
+      <p class="field-hint set-hint end">${$t('Bestimmt, welcher Körper in den Muskelansichten erscheint.')}</p>`;
   };
 
   /** Umschalter und Schalter auf den neuen Stand bringen, ohne die Seite neu zu zeichnen: Der Farbmischer bliebe sonst nicht offen */
@@ -88,13 +83,10 @@ export function render(root) {
     const glow = root.querySelector('#glow-fold');
     glow.classList.toggle('open', glowShows());
     glow.inert = !glowShows();
-    const back = homeHTML();
-    if (back !== shown) { shown = back; root.querySelector('#home-back').innerHTML = back; }
   };
 
   const keepGlow = debounce((v) => saveLook({ glow: v }), 250); // beim Ziehen nur zeigen
 
-  let shown = homeHTML(); // was gerade unter „Startseite“ steht
   draw();
   // Aus der Suche: gleich zum Abschnitt, nachdem der Router oben angefangen hat
   const at = jumpTo;
@@ -125,12 +117,6 @@ export function render(root) {
     on(root, 'click', '[data-accent]', (e, b) => { saveAccent(b.dataset.accent); markAccent(root); }),
     on(root, 'input', '#accent-custom', (e, inp) => { setAccent(inp.value); markAccent(root); }),
     on(root, 'change', '#accent-custom', (e, inp) => { saveAccent(inp.value); markAccent(root); }),
-    on(root, 'click', '[data-tile-on]', (e, b) => setTile(b.dataset.tileOn, true)),
-    on(root, 'click', '[data-home-reset]', async () => {
-      const old = db.state.settings.homeOrder;
-      await db.saveSettings({ homeOrder: null });
-      undoBar($t('Reihenfolge zurückgesetzt'), () => db.saveSettings({ homeOrder: old }));
-    }),
     db.subscribe(mark),
     onTheme(mark), // bei „System“ schaltet das iPhone um
   ];
@@ -140,15 +126,6 @@ export function render(root) {
     if (accent() !== db.state.settings.accent) saveAccent(accent()); // Farbmischer beim Verlassen noch offen
   };
 }
-
-/** Startseite: Ausgeblendetes und die Reihenfolge ab Werk zurueckholen. Ist nichts geaendert, steht hier nichts */
-const homeHTML = () => {
-  const rows = [
-    ...homeTiles().filter((t) => !t.on).map((t) => `<button class="row add-row" type="button" data-tile-on="${t.id}">${icon(t.icon)}<span class="grow">${$t`„${esc(t.name)}“ wieder anzeigen`}</span></button>`),
-    ...(db.state.settings.homeOrder ? [`<button class="row add-row" type="button" data-home-reset>${icon('undo')}<span class="grow">${$t('Reihenfolge zurücksetzen')}</span></button>`] : []),
-  ];
-  return rows.length ? `<h2 class="section-title">${$t('Startseite')}</h2><div class="list">${rows.join('')}</div>` : '';
-};
 
 /** Hauptfarbe waehlen: Vorgaben als runde Felder, dazu eine freie Farbe. Darunter, wie stark sie im Hintergrund leuchtet */
 function accentHTML(glow) {

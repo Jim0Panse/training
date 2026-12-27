@@ -6,6 +6,9 @@
 import { $t } from '../lib/i18n.js';
 
 export const NEWS = [
+  { v: '1.78.1', items: [
+    { icon: 'eyeOff', title: $t('Startseite umstellen'), text: $t('Halte auf der Startseite ein Feld gedrückt. Dann kannst du alles verschieben, ausblenden und zurückholen.') },
+  ] },
   { v: '1.78.0', items: [
     { icon: 'sun', title: $t('Dein Aussehen'), text: $t('Echtes Schwarz, ein Regler für den Farbschein und vier Schriftgrößen.') },
     { icon: 'eyeOff', title: $t('Start, wie du es willst'), text: $t('Halte auf der Startseite ein Feld gedrückt, um es zu verschieben oder auszublenden.') },

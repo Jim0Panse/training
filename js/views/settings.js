@@ -94,7 +94,7 @@ const infoHTML = (key, html) => `<div class="info-fold ${openInfo.has(key) ? 'op
 // ---------- Fuer die Suche auf Start (components/search-all.js) ----------
 /** Was man in den Einstellungen findet; at: Abschnitt (id „set-…“), words: weitere Suchwoerter */
 export const SETTINGS_INDEX = [
-  { at: 'look', title: $t('Darstellung und Sprache'), words: $t('Erscheinungsbild Aussehen hell dunkel schwarz Farbe Design Hauptfarbe Farbschein Schriftgröße Kacheln Startseite') },
+  { at: 'look', title: $t('Darstellung und Sprache'), words: $t('Erscheinungsbild Aussehen hell dunkel schwarz Farbe Design Hauptfarbe Farbschein Schriftgröße') },
   { at: 'lang', title: $t('Sprache'), words: 'Deutsch Englisch English German' },
   { at: 'unit', title: $t('Einheit'), words: $t('Kilogramm kg Pfund lbs Gewicht') },
   { at: 'sex', title: $t('Geschlecht'), words: $t('männlich weiblich Körper Figur') },
