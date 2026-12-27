@@ -229,12 +229,13 @@ export function baby() {
 }
 /** Langer Ausfallschritt: erst sinkt der linke Ellbogen neben den Fuss, dann oeffnet sich der Arm nach oben */
 export function groesste() {
-  const H = [0, 0.32, -0.12], F = [0.27, MATTE + 0.075, 0.5]; // der Fuss steht aussen, sonst steckt der Oberkoerper im Knie
+  const H = [0, 0.32, -0.12], F = [0.3, MATTE + 0.075, 0.5]; // der Fuss steht aussen, sonst steckt der Oberkoerper im Knie
   const pose = (k) => {
     const re = ballen([0.1, MATTE + 0.018, H[2] - 0.8], Y, Z, 66);
-    const o = aufHoehe({ huefte: H, beuge: mix(32, 20, k), dreh: mix(0, 58, k), wende: 6 * k, kopf: { nick: -4, dreh: 34 * k } }, HAND_Y + mix(0.485, 0.47, k), -30, 80, -1), S = schulter(o), T = schulter(o, -1), RH = [-0.2, HAND_Y, 0.37];
-    const w = mix(-112, 84, k) * Math.PI / 180, d = norm([Math.cos(w), Math.sin(w), 0.1 * Math.sin(Math.PI * smooth(0, 0.75, k)) + 0.05]), r = mix(0.4, 0.508, smooth(0.45, 0.85, k)) - 0.15 * Math.sin(Math.PI * smooth(0, 0.8, k)); // dicht an der Brust vorbei, sonst streift der Arm das Schienbein
-    return figur({ ...o, einseitig: false, bein: { knoechel: F, vorn: [0.5, 0.3, 1], spitze: [0.32, 0, 1] }, beinRe: { knoechel: re.knoechel, vorn: [0.05, -1, 0.2], fuss: re.fuss, zehen: re.zehen }, arm: { ort: add(S, mul(d, r)), oben: [Math.sin(w), -Math.cos(w), 0].map((v) => -v), finger: d, pol: [mix(0.8, 0.3, k), mix(0.2, 0, k), -1] }, armRe: { ort: N(...RH), oben: Y, finger: [-0.05, 0, 1], pol: [1, 0.1, -0.6] } });
+    const o = aufHoehe({ huefte: H, beuge: mix(32, 20, k), dreh: mix(0, 58, k), wende: 6 * k, kopf: { nick: -4, dreh: 34 * k } }, HAND_Y + mix(0.485, 0.462, k), -30, 80, -1), S = schulter(o), T = schulter(o, -1), RH = [-0.2, HAND_Y, 0.37];
+    // Der Arm geht innen am Schienbein entlang nach vorn und von dort nach oben. Zur Seite hinaus ginge er durch den Oberschenkel
+    const w = mix(-64, 87, k) * Math.PI / 180, q = mix(10, 172, k) * Math.PI / 180, d = norm([mix(-0.26, 0.04, smooth(0.1, 0.9, k)), Math.sin(w), Math.cos(w)]), hoch = [0, Math.cos(w), -Math.sin(w)], r = mix(0.43, 0.508, smooth(0, 0.85, k));
+    return figur({ ...o, einseitig: false, bein: { knoechel: F, vorn: [0.5, 0.3, 1], spitze: [0.32, 0, 1] }, beinRe: { knoechel: re.knoechel, vorn: [0.05, -1, 0.2], fuss: re.fuss, zehen: re.zehen }, arm: { ort: add(S, mul(d, r)), oben: add(mul(X, Math.cos(q)), mul(hoch, Math.sin(q))), finger: [d[0], d[1] * mix(0.6, 1, smooth(0, 0.3, k)), d[2]], pol: add(mul(hoch, -Math.cos(q)), mul(X, Math.sin(q) - 0.15)) }, armRe: { ort: N(...RH), oben: Y, finger: [-0.05, 0, 1], pol: [1, 0.1, -0.6] } });
   };
   return { ...DEHNEN, ...mitRuhe(pose, { hueft: 40, knie: 30, heb: 90 }), PLATZ: [0, 1, 2], ...aufMatte(-1.06, 0.72, 0.46), KAMERA: { az: 36, el: 10, ziel: [0.02, 0.5, -0.1], breite: 2.1, hoehe: 1.55 } };
 }

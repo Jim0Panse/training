@@ -1,5 +1,5 @@
 // Liegestuetze: der gerade Koerper dreht sich um die Zehenballen oder die Knie, die Haende bleiben liegen.
-import { add, mul, dirDeg, mix, norm, schluessel, smooth } from './mathe.js';
+import { add, mul, clamp, dirDeg, mix, norm, schluessel, smooth } from './mathe.js';
 import { Mesh } from './formen.js';
 import { L } from './koerper.js';
 import { figur, ballen, RUMPF, Y } from './haltung.js';
@@ -73,12 +73,16 @@ export function aufScheiben() {
 }
 /** Mountain Climbers: Stuetz mit langen Armen, die Knie kommen im Wechsel nach vorn */
 export function bergsteiger() {
-  // Die Huefte bleibt auf Hoehe der Schultern, sonst schleifen die Knie beim Wechsel am Boden
-  const s = stuetz({}), D = 0.56, n = 10, T = D * n, r = s.pose(0).rumpf, w = 2, S = add(r.o, mul(r.Y, RUMPF)), H = add([0, S[1], S[2]], mul(dirDeg(w), -RUMPF)), ZH = H[2] - Math.sqrt(0.848 ** 2 - (H[1] - 0.16) ** 2) - 0.05, ZV = H[2] - 0.1;
-  // v: 0 = Bein hinten gestreckt, 1 = Knie vorn. Der Wechsel ist ein kurzer Sprung, dazwischen steht der Fuss
-  const bein = (u) => { u = ((u % 2) + 2) % 2; const q = u < 1 ? smooth(0, 0.9, u) : 1 - smooth(1, 1.9, u), f = u % 1, l = Math.sin(Math.PI * smooth(0, 0.9, f)), y = 0.13 * l + 0.05 * q, b = ballen([0.1, MATTE + 0.018 + y, mix(ZH, ZV, q)], Y, [0, 0, 1], mix(84, 76, q) + 26 * l); return { ...b, vorn: [mix(0.05, 0.14, q), mix(-1, -0.45, q), mix(0.2, 1, q)] }; };
+  // Die Huefte liegt auf Hoehe der Schultern und steigt beim Wechsel etwas, sonst schleifen die Knie am Boden
+  const s = stuetz({}), D = 0.6, n = 10, T = D * n, r = s.pose(0).rumpf, w = -1, S = add(r.o, mul(r.Y, RUMPF)), Hv = (g) => add([0, S[1], S[2]], mul(dirDeg(g), -RUMPF)), H = Hv(w), ZH = H[2] - Math.sqrt(0.848 ** 2 - (H[1] - 0.16) ** 2) - 0.03, ZV = H[2] + 0.02;
+  // u in Schritten, das linke Bein steht 0,28 Schritte lang hinten, zieht dann nach vorn und steht dort ebenso lang. Beide Fuesse stehen mit den Zehen auf der Matte.
+  // In der Luft loesen sich die Zehen und gehen mit dem Fuss
+  const STEHT = 0.28, bein = (u) => {
+    u = ((u % 2) + 2) % 2; const vor = u < 1, f = clamp((u % 1 - STEHT / 2) / (1 - STEHT)), q = vor ? smooth(0, 1, f) : 1 - smooth(0, 1, f), l = Math.sin(Math.PI * smooth(0, 1, f)) ** 1.3, los = smooth(0.12, 0.6, l), w = mix(80, 56, q) + 14 * l, r = w * los * Math.PI / 180, c = Math.cos(r), n = Math.sin(r);
+    return { ...ballen([0.1, MATTE + 0.018 + 0.09 * l, mix(ZH, ZV, q)], [0, c, n], [0, -n, c], w * (1 - los)), vorn: [mix(0.05, 0.14, q), mix(-1, -0.45, q), mix(0.2, 1, q)] };
+  };
   const arm = { ort: [0.23, MATTE + 0.021, s.handZ], oben: Y, finger: [-0.12, 0, 1], pol: [0.75, 0.25, -0.8] };
-  const pose = (t) => { const u = t / D, l = 0.5 - 0.5 * Math.cos(2 * Math.PI * (u - 0.02)); return figur({ huefte: add(H, [0, 0.02 * l, 0]), rumpf: w - 1.1 * l, kopf: -8, bein: bein(u), beinRe: bein(u + 1), arm, einseitig: false }); };
+  const pose = (t) => { const u = t / D, l = 0.5 - 0.5 * Math.cos(2 * Math.PI * (u - 0.02)); return figur({ huefte: Hv(w - 5 * l), rumpf: w - 5 * l, kopf: -8, bein: bein(u), beinRe: bein(u + 1), arm, einseitig: false }); };
   const atem = Array.from({ length: 5 }, (_, i) => [T * i / 4, i % 2]);
   return { ...s, ...eigenerTakt({ T, luft: atem, last: [[0, 0.88], [T, 0.88]], phasen: atem.slice(0, 4).map(([t, v]) => [t, v ? 'hoch' : 'ab']) }), REST: -1, pose: (t) => (t < 0 ? s.pose(s.REST) : pose(t)), KAMERA: { ...s.KAMERA, az: 32 } };
 }

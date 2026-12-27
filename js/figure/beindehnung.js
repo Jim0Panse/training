@@ -31,14 +31,15 @@ const STANDBEIN = { knoechel: [0.075, 0.075, 0], vorn: [0.05, 0, 1], spitze: [0.
 const AN_WAND = { ort: [0.56, 1.33, 0.14], oben: [-1, 0, 0], finger: [0, 1, 0.3], pol: [0.2, -1, -0.4] };
 const neben = fest((m) => seitenwand(m, -0.581, -0.4, 0.55));
 const WKAMERA = { az: 44, el: 8, ziel: [0, 0.98, 0], breite: 1.95, hoehe: 2.25 };
-/** Hin und her schwingen: k 0 -> 1 -> 0 */
-const PENDEL = eigenerTakt({ T: 2.2, k: [[0, 0], [1.1, 1], [2.2, 0]], luft: [[0, 0], [1.1, 1], [2.2, 0]], last: [[0, 0.9], [0.55, 0.5], [1.1, 0.9], [1.65, 0.5], [2.2, 0.9]], phasen: [[0, 'hoch'], [1.1, 'ab']] });
+/** Hin und her schwingen, k ist die Zeit in Sekunden: 0 = hinten, die Haelfte = vorn */
+const SCHWUNG = 1.7, PENDEL = eigenerTakt({ T: SCHWUNG, luft: [[0, 0], [SCHWUNG / 2, 1], [SCHWUNG, 0]], last: [0.9, 0.5, 0.9, 0.5, 0.9].map((v, i) => [SCHWUNG * i / 4, v]), phasen: [[0, 'hoch'], [SCHWUNG / 2, 'ab']] });
 
 /** Das linke Bein schwingt an der Wand entlang nach vorn und hinten, die linke Hand haelt sich fest. Alles um 180 Grad gedreht, damit die Wand hinten steht */
 export function pendelVor() {
-  const pose = (k) => {
-    const g = mix(-128, -9, k), b = mix(30, 5, k) + 38 * Math.sin(Math.PI * k) ** 2, a = anHuefte(EINBEIN);
-    return kippe(figur({ huefte: EINBEIN, rumpf: mix(80, 95, k), beuge: mix(-6, 3, k), kopf: mix(-4, 2, k), einseitig: true, bein: { winkel: [g, g - b, mix(26, 6, k) - 22 * Math.sin(Math.PI * k) ** 2], x: 0.02, xu: 0.02 }, beinRe: STANDBEIN, arm: AN_WAND, armRe: { ...a, ort: add(a.ort, [0.008, 0, 0]) } }), [[-1, 0, 0], Y, [0, 0, -1]], [0, 0, 0]);
+  // v: Tempo, + nach vorn. Vorwaerts haengt der Unterschenkel nach und schnellt dann heraus, das Becken geht mit und die Schultern halten dagegen
+  const pose = (t) => {
+    const u = 2 * Math.PI * t / SCHWUNG, k = 0.5 - 0.5 * Math.cos(u), v = Math.sin(u), g = mix(-131, 0, k), b = mix(34, 4, k) + v * v * (43 + 8 * v), a = anHuefte(EINBEIN);
+    return kippe(figur({ huefte: EINBEIN, rumpf: mix(79, 96, k), beuge: mix(-7, 4, k), wende: mix(7, -7, k), dreh: mix(-7, 7, k), kopf: mix(-4, 2, k), einseitig: true, bein: { winkel: [g, g - b, mix(26, 6, k) - 25 * v * v], x: 0.02, xu: 0.02 }, beinRe: STANDBEIN, arm: AN_WAND, armRe: { ...a, ort: add(a.ort, [0.008, 0, 0]) } }), [[-1, 0, 0], Y, [0, 0, -1]], [0, 0, 0]);
   };
   return { ...PENDEL, ...mitRuhe(pose, { hueft: 20, knie: 25, heb: 45, einseitig: true }), PLATZ: [1, 0], ...fest((m) => seitenwand(m, -0.581, -0.6, 0.45)), KAMERA: { ...WKAMERA, az: -32, breite: 2.1 } };
 }

@@ -17,8 +17,8 @@ const LANG = 0.8525, HOCHGEZOGEN = 20; // so weit (Grad) zieht der Fuss in der L
  * Bein zum Fuss [zur Seite, Hoehe, Ort der Ferse nach vorn, Ferse angehoben (Grad)]. unten: Hoehe der Unterlage.
  * In der Luft gehen die Zehen mit dem Fuss, und das Bein ist hoechstens gestreckt
  */
-export function bein(hw, [x, y, z, w], { unten = 0, vorn = [0.12, 0, 1], aus = 0.12 } = {}) {
-  const h = Math.max(unten, y), p = w < 0 ? w : w * smooth(0, 0.05, h - unten), n = Math.hypot(aus, 1), frei = smooth(0.03, 0.14, h - unten);
+export function bein(hw, [x, y, z, w, los], { unten = 0, vorn = [0.12, 0, 1], aus = 0.12 } = {}) {
+  const h = Math.max(unten, y), p = w < 0 ? w : w * (los ?? smooth(0, 0.05, h - unten)), n = Math.hypot(aus, 1), frei = smooth(0.03, 0.14, h - unten);
   const setze = (mehr) => { const g = (p + mehr) * Math.PI / 180, c = Math.cos(g), s = Math.sin(g), T = norm([aus, -s * n, c * n]), N = norm(sub([0, c, s], mul(T, c * T[1] + s * T[2]))); return ballen([x, h + 0.018, z + J.zehen[2]], N, T, w - p); };
   let f = setze(0);
   // In der Luft haengt der Fuss locker, statt sich weiter zum Schienbein zu ziehen, als das Sprunggelenk es kann
@@ -91,7 +91,7 @@ export function haltungen(liste, { fahrt = () => 0, unten = () => [0, 0], vorn, 
   const o = (t) => { const s = bei(t), z = fahrt(t); return { ...s, z, huefte: [s.m + s.hx, s.h[0], s.h[1] - z], rumpf: s.w }; };
   const pose = (t, armFrei) => {
     const s = o(t), l = rumpfLage(s), b = amKoerper(l.rumpf), hw = amKoerper(l.becken), [ul, ur] = unten(t), v = vorn ? vorn(t) : {};
-    const q = (f, m) => [f[0] + m * s.m, f[1], f[2] - s.z, f[3]];
+    const q = (f, m) => [f[0] + m * s.m, f[1], f[2] - s.z, ...f.slice(3)];
     const p = figur({ ...s, einseitig: false, bein: bein(hw.p(J.huefte), q(s.li, 1), { unten: ul, vorn: v.li, aus: v.aus?.[0] }), beinRe: bein(hw.re.p(J.huefte), q(s.re, -1), { unten: ur, vorn: v.re, aus: v.aus?.[1] }), arm: arm(b, s.al, s.alh), armRe: arm(b.re, s.ar, s.arh), ...(armFrei ? armFrei(s, b, t) : {}) });
     if (!s.g) return p;
     const r = s.g * Math.PI / 180, c = Math.cos(r), n = Math.sin(r);
