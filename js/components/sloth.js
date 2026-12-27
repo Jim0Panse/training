@@ -437,6 +437,7 @@ export function slothHead(el) {
 // Faultier im Glut-Design stemmt eine Hantel, vor schwarzem Grund mit warmem, orangem Leuchten.
 const ICON_GLUT = { '#A27B59': '#57473A', '#835F45': '#44362D', '#C7A27D': '#6D5A4A', '#F6EAD8': '#F6EFE6' };
 const ICON_ORANGE = '#FF7A2E';
+const ICON_EDGE = '#B08A6A', ICON_EDGE_W = 1.3; // Kontur im dunklen Icon: Farbe und Breite
 
 /** Fell und Baeckchen einer Zeichnung in die Farben des Glut-Designs, Stirnband in band */
 export function glutArt(art, band = ICON_ORANGE) {
@@ -445,9 +446,21 @@ export function glutArt(art, band = ICON_ORANGE) {
   return out;
 }
 
+/** Kontur um das ganze Faultier: seine Fellformen in einer Farbe und ringsum breiter, zum Dahinterlegen */
+function iconEdge(art) {
+  const fur = [ICON_GLUT['#A27B59'], ICON_GLUT['#835F45']];
+  return art.replace(/<(?:path|ellipse|circle|rect)\b[^>]*\/>/g, (el) => {
+    if (!fur.some((c) => el.includes(c))) return ''; // Gesicht, Bauch und Krallen liegen innen
+    const line = el.match(/stroke-width="([\d.]+)"/);
+    for (const c of fur) el = el.replaceAll(c, ICON_EDGE);
+    return line ? el.replace(line[0], `stroke-width="${r1(+line[1] + 2 * ICON_EDGE_W)}"`)
+      : el.replace('/>', ` stroke="${ICON_EDGE}" stroke-width="${2 * ICON_EDGE_W}" stroke-linejoin="round"/>`);
+  });
+}
+
 /** App-Icon (SlothyCoach), 512 × 512. Alle IDs beginnen mit „logo-“, ausser „bg“ (Grund, share-image.js tauscht ihn).
  *  maskable: alles ausser dem Grund in der sicheren Mitte (80 %)
- *  light: fuer das helle Design, cremefarbener Grund und dunkle Hantel */
+ *  light: fuer das helle Design, cremefarbener Grund und dunkle Hantel, ohne Kontur */
 export function logoSVG({ maskable = false, light = false } = {}) {
   const [top, low, plate, plate2, rod] = light ? ['#FFFCF7', '#F3E2CD', '#1B1511', '#4A413A', '#8B8178'] : ['#000', '#000', '#FFFFFF', '#D4D4D4', '#8E8E8E'];
   const k = maskable ? 0.8 : 1;
@@ -457,14 +470,15 @@ export function logoSVG({ maskable = false, light = false } = {}) {
     .replace(/<path[^>]*fill="#F2AD45"\/>/g, '') // ohne Funken
     .replaceAll('#F09B92', ICON_ORANGE); // Baeckchen in der Hauptfarbe wie in Glut
   for (const [from, to] of Object.entries(ICON_GLUT)) art = art.replaceAll(from, to);
+  if (!light) art = iconEdge(art) + art; // dunkles Fell auf Schwarz braucht einen hellen Rand
   const rr = (x, y, w, h, f) => `<rect x="${r1(x)}" y="${r1(y)}" width="${w}" height="${h}" rx="${r1(Math.min(w, h) / 2.4)}" fill="${f}"/>`;
   const dumbbell = rr(-40, 0.3, 80, 3.4, rod)
     + [-1, 1].map((s) => rr(s * 27 - 3.2, -9, 6.4, 22, plate) + rr(s * 33.6 - 2.6, -5.5, 5.2, 15, plate2)
       + rr(s * 22.4 - 1.2, -1.6, 2.4, 7.2, rod)).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
   <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${low}"/></linearGradient>
-    <radialGradient id="logo-glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="${light ? '#FF9A55' : '#FFB27A'}" stop-opacity="${light ? '.7' : '.55'}"/>
-      <stop offset=".45" stop-color="${ICON_ORANGE}" stop-opacity="${light ? '.36' : '.3'}"/><stop offset="1" stop-color="${ICON_ORANGE}" stop-opacity="0"/></radialGradient></defs>
+    <radialGradient id="logo-glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="${light ? '#FF9A55' : '#FFB27A'}" stop-opacity="${light ? '.7' : '.75'}"/>
+      <stop offset=".45" stop-color="${ICON_ORANGE}" stop-opacity="${light ? '.36' : '.42'}"/><stop offset="1" stop-color="${ICON_ORANGE}" stop-opacity="0"/></radialGradient></defs>
   <rect width="512" height="512" fill="url(#bg)"/>
   <g transform="translate(256 260) scale(${k}) translate(-256 -260)"><ellipse cx="256" cy="252" rx="235" ry="250" fill="url(#logo-glow)"/>
     <g transform="translate(256 257) scale(3.7) translate(0 -39)">${dumbbell}${art}</g></g>
