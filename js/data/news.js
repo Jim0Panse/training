@@ -6,6 +6,9 @@
 import { $t } from '../lib/i18n.js';
 
 export const NEWS = [
+  { v: '1.78.2', items: [
+    { icon: 'check', title: $t('„Fertig“ ganz unten'), text: $t('Beim Umstellen der Startseite bleibt „Fertig“ unten stehen. Das Feld zum Ausblenden erscheint direkt darüber.') },
+  ] },
   { v: '1.78.1', items: [
     { icon: 'eyeOff', title: $t('Startseite umstellen'), text: $t('Halte auf der Startseite ein Feld gedrückt. Dann kannst du alles verschieben, ausblenden und zurückholen.') },
   ] },
