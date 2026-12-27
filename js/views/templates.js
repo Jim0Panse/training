@@ -16,6 +16,7 @@ import { esc } from '../lib/dom.js';
 import { swipeRows, delButton } from '../lib/swipe.js';
 import { undoBar } from '../components/undo.js';
 import { icon } from '../lib/icons.js';
+import { areaHead } from '../lib/plan-area.js';
 
 /** Wochentage, Dauer und letzter Termin einer Vorlage, jede Angabe bricht nur als Ganzes um */
 export function templateFacts(t) {
@@ -54,13 +55,14 @@ function card(t) {
   </a>`);
 }
 
-export function render(root) {
-  root.classList.add('has-topbar');
+export function render(root, params, { area } = {}) {
+  if (!area) root.classList.add('has-topbar');
+  const add = `<a class="icon-btn" href="#/vorlage/neu" aria-label="${$t('Neues Workout')}">${icon('plus')}</a>`;
   const draw = () => {
     const groups = templateGroups();
     const named = groups.some((g) => g.kind);
     root.innerHTML = `
-      ${topbar({ title: $t('Deine Workouts'), back: '#/wochenplan', right: `<a class="icon-btn" href="#/vorlage/neu" aria-label="${$t('Neues Workout')}">${icon('plus')}</a>` })}
+      ${area ? areaHead(add) : topbar({ title: $t('Deine Workouts'), back: '#/wochenplan', right: add })}
       ${db.state.templates.length
         ? groups.map((g) => `<section class="tpl-group">
             ${named ? `<h2 class="kind-head ${g.kind ? `kind-${g.kind}` : ''}">${g.kind ? KIND_LABEL[g.kind] : $t('Weitere')}</h2>` : ''}

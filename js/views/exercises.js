@@ -15,6 +15,7 @@ import { filterExercises, firstLetter, exerciseMeta } from '../lib/exercise-sear
 import { on, esc } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
+import { partSeg } from '../lib/plan-area.js';
 import { prefill } from './exercise-edit.js';
 
 // Bleibt beim Zurueckkehren aus dem Detail erhalten
@@ -102,16 +103,17 @@ function openFilters(onChange) {
   });
 }
 
-export function render(root) {
+export function render(root, params, { area } = {}) {
   if (!db.state.exercises.some((e) => e.archived)) ui.archived = false;
   if (!db.state.exercises.some((e) => e.fav)) ui.fav = false;
   if (!db.state.exercises.some((e) => !e.builtIn && !e.archived)) ui.own = false;
   root.classList.add('xd-view');
+  root.classList.toggle('in-plan', !!area);
   root.innerHTML = `
     <div class="xd-acts"><span class="contents" id="ex-filter">${filterBtnHTML()}</span><a class="icon-btn" href="#/neue-uebung" aria-label="${$t('Neue Übung')}">${icon('plus')}</a></div>
     <header class="xd-head">
       <div class="xd-glass" aria-hidden="true"></div>
-      <h1 class="title-xl xd-title">${$t('Übungen')}</h1>
+      ${area ? `<div class="xd-title"><h1 class="title-xl">${$t('Plan##Bereich')}</h1>${partSeg()}</div>` : `<h1 class="title-xl xd-title">${$t('Übungen')}</h1>`}
       <label class="search">${icon('search')}
         <input class="input" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${$t('Übung suchen')}" value="${esc(ui.q)}" aria-label="${$t('Übung suchen')}">
         <button class="search-clear ${ui.q ? '' : 'hidden'}" type="button" aria-label="${$t('Suche leeren')}">${icon('close')}</button>

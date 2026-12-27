@@ -3,7 +3,7 @@
 import * as db from './db.js';
 import { defineRoutes, startRouter, navigate, eachSnapshot, currentHash } from './router.js';
 import { autoFinish } from './lib/workout.js';
-import { renderTabbar } from './components/tabbar.js';
+import { renderTabbar, applyTabs } from './components/tabbar.js';
 import { initSlothTalk } from './components/sloth-talk.js';
 import { initSlothMotion } from './components/sloth-motion.js';
 import { initSeg } from './components/seg.js';
@@ -33,7 +33,6 @@ import * as sessionDetail from './views/session-detail.js';
 import * as stats from './views/stats.js';
 import * as muscles from './views/muscles.js';
 import * as muscleDetail from './views/muscle-detail.js';
-import * as exercises from './views/exercises.js';
 import * as exerciseDetail from './views/exercise-detail.js';
 import * as exerciseEdit from './views/exercise-edit.js';
 import * as sport from './views/sport.js';
@@ -41,11 +40,14 @@ import * as sportMoveView from './views/sport-move.js';
 import * as plan from './views/plan.js';
 import * as planEvent from './views/plan-event.js';
 import * as templates from './views/templates.js';
+import * as planArea from './views/plan-area.js';
+import * as trialView from './views/trial.js';
 import * as templateDetail from './views/template-detail.js';
 import * as sandbox from './views/sandbox.js';
 import * as streakView from './views/streak.js';
 import * as cycleView from './views/cycle.js';
 import { TEST } from './channel.js';
+import { trial } from './lib/trial.js';
 import * as onboarding from './views/onboarding.js';
 import * as timer from './views/timer.js';
 import * as timerRun from './views/timer-run.js';
@@ -54,21 +56,26 @@ import { initTimerPill } from './components/timer-pill.js';
 
 export { APP_VERSION } from './version.js';
 
+/** Tab der Seiten rund um den Plan; mit dem Bereich „Plan“ gehoeren sie dorthin */
+const inPlan = () => (trial('plan') ? 'uebungen' : 'start');
+
 // root: Hauptmenue (die vier Tabs). Es liegt immer unten im Stapel und wird nur ueber die Tableiste verlassen.
 defineRoutes([
   { pattern: '/start', view: home, tab: 'start', root: true },
   { pattern: '/einstellungen', view: settings, tab: 'start' },
   { pattern: '/erscheinungsbild', view: appearance, tab: 'start' },
+  { pattern: '/erprobung', view: trialView, tab: 'start' },
   { pattern: '/workout-auswahl', view: workoutSelect, tab: 'start' },
   { pattern: '/sport', view: sport, tab: 'start' },
   { pattern: '/sport/:id', view: sport, tab: 'start' },
   { pattern: '/bewegung/:sport', view: sportMoveView, tab: 'start' },
   { pattern: '/timer', view: timer, tab: 'start' },
   { pattern: '/timer/lauf', view: timerRun, tabbar: false },
-  { pattern: '/wochenplan', view: plan, tab: 'start' },
-  { pattern: '/wochenplan/turnier', view: planEvent, tab: 'start' },
-  { pattern: '/workouts', view: templates, tab: 'start' },
-  { pattern: '/workouts/:id', view: templateDetail, tab: 'start' },
+  { pattern: '/plan', view: planArea, tab: 'uebungen', root: true }, // in Erprobung, lib/trial.js
+  { pattern: '/wochenplan', view: plan, tab: inPlan },
+  { pattern: '/wochenplan/turnier', view: planEvent, tab: inPlan },
+  { pattern: '/workouts', view: templates, tab: inPlan },
+  { pattern: '/workouts/:id', view: templateDetail, tab: inPlan },
   { pattern: '/testbereich', view: sandbox, tab: 'start' },
   { pattern: '/serie', view: streakView, tab: 'start' },
   { pattern: '/zyklus', view: cycleView, tab: 'start' },
@@ -90,12 +97,12 @@ defineRoutes([
   // Dieselbe Seite „Muskeln“, gleich mit der Balance: aus der Statistik und vom Wochenplan (der Tab bleibt, wo er ist)
   { pattern: '/muskelbalance', view: { render: (root, params, o) => muscles.render(root, { range: 'balance' }, o) }, tab: 'statistik' },
   { pattern: '/muskelbalance/:range', view: muscles },
-  { pattern: '/uebungen', view: exercises, tab: 'uebungen', root: true },
+  { pattern: '/uebungen', view: { render: planArea.renderExercises }, tab: 'uebungen', root: true },
   { pattern: '/neue-uebung', view: exerciseEdit, tabbar: false },
   { pattern: '/uebung/:id', view: exerciseDetail, tab: 'uebungen' },
   { pattern: '/uebung/:id/diagramm', view: { render: (root, params, o) => exerciseDetail.render(root, { ...params, focus: 'chart' }, o) }, tab: 'uebungen' },
   { pattern: '/uebung/:id/bearbeiten', view: exerciseEdit, tabbar: false },
-].filter((r) => TEST || !/^\/(testbereich|zyklus)/.test(r.pattern)));
+].filter((r) => TEST || !/^\/(testbereich|zyklus|plan$|erprobung)/.test(r.pattern)));
 
 /** Was fest in index.html steht, in der Sprache der App */
 function translatePage() {
@@ -159,6 +166,7 @@ async function main() {
   };
   noteRunning();
   db.subscribe(noteRunning);
+  db.subscribe(applyTabs); // Bereich „Plan“ ein- oder ausgeschaltet (auch durch einen Import)
   let timerOn = timerActive();
   onTimer(() => { if (timerActive() !== timerOn) { timerOn = !timerOn; noteRunning(); } });
 

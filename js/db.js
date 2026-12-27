@@ -44,6 +44,7 @@ export const DEFAULT_SETTINGS = {
   // In Erprobung (nur Testversion): Symbole ohne Kachel, Hintergrund nach der Tageszeit (js/sky.js)
   bareIcons: null,
   sky: null,
+  trial: null, // neue Bedienung { id: true } (lib/trial.js)
   lang: 'system', // Sprache: 'system', 'de' oder 'en'. Es gilt localStorage (lib/i18n.js), hier faehrt sie im Backup mit
   unit: 'kg', // Anzeige und Eingabe aller Gewichte: 'kg' oder 'lb' (gespeichert wird immer in kg, lib/format.js)
   trendUnit: 'pct', // Steigerung der Kraftuebungen: 'pct' (Prozent) oder 'kg' (Gewichtseinheit)

@@ -211,7 +211,9 @@ function transit(css, opts) {
   return vt.updateCallbackDone.catch(() => {});
 }
 
-const tabOf = (path) => { const m = match(path); return m && m.route.tab ? TAB_ORDER.indexOf(m.route.tab) : -1; };
+/** tab einer Route: Name oder Funktion, die ihn liefert (app.js, Bereich „Plan“) */
+const tabName = (r) => (typeof r.tab === 'function' ? r.tab() : r.tab);
+const tabOf = (path) => { const m = match(path); return m && m.route.tab ? TAB_ORDER.indexOf(tabName(m.route)) : -1; };
 
 /**
  * Fuer Ansichten, die selbst navigieren: Die naechste Seite soll aus dem Element mit data-zoom="key"
@@ -396,7 +398,7 @@ async function draw({ keepScroll = false, isBack = false } = {}) {
   viewEl.className = 'view';
   viewEl.replaceChildren();
   document.body.classList.toggle('no-tabbar', m.route.tabbar === false);
-  if (m.route.tab) setActiveTab(m.route.tab);
+  if (m.route.tab) setActiveTab(tabName(m.route));
 
   visit = { id: my, back: !!isBack };
   let cleanup = null;
