@@ -35,6 +35,12 @@ export const SEED_VERSION = 11;
 
 export const DEFAULT_SETTINGS = {
   theme: 'system',
+  // Aussehen (lib/look.js), null = nie gewaehlt: Hauptfarbe '#RRGGBB', schwarzer Grund im dunklen Modus, Farbschein
+  // 'off' | 'soft' | 'normal' | 'strong', Schriftgroesse in Prozent
+  accent: null,
+  black: null,
+  glow: null,
+  textSize: null,
   lang: 'system', // Sprache: 'system', 'de' oder 'en'. Es gilt localStorage (lib/i18n.js), hier faehrt sie im Backup mit
   unit: 'kg', // Anzeige und Eingabe aller Gewichte: 'kg' oder 'lb' (gespeichert wird immer in kg, lib/format.js)
   trendUnit: 'pct', // Steigerung der Kraftuebungen: 'pct' (Prozent) oder 'kg' (Gewichtseinheit)

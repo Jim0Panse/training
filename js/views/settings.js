@@ -11,7 +11,8 @@ import { topbar } from '../components/header.js';
 import { confirmSheet, openSheet } from '../components/sheet.js';
 import { bodySex } from '../components/body-map.js';
 import { unlockAudio, beep } from '../components/stopwatch.js';
-import { applyTheme, isDark } from '../lib/theme.js';
+import { isDark } from '../lib/theme.js';
+import { syncLook } from '../lib/look.js';
 import { exportBackup, readBackupFile, summaryText } from '../lib/backup.js';
 import { fmtDateNum, fmtRelDay, fmtKg, fmtSigned, toW, weightUnit, wu } from '../lib/format.js';
 import { on, esc, toast, debounce, clamp } from '../lib/dom.js';
@@ -93,7 +94,7 @@ const infoHTML = (key, html) => `<div class="info-fold ${openInfo.has(key) ? 'op
 // ---------- Fuer die Suche auf Start (components/search-all.js) ----------
 /** Was man in den Einstellungen findet; at: Abschnitt (id „set-…“), words: weitere Suchwoerter */
 export const SETTINGS_INDEX = [
-  { at: 'look', title: $t('Erscheinungsbild'), words: $t('hell dunkel Farbe Design Hauptfarbe Kacheln'), href: '#/erscheinungsbild' },
+  { at: 'look', title: $t('Erscheinungsbild'), words: $t('hell dunkel schwarz Farbe Design Hauptfarbe Farbschein Kacheln Startseite'), href: '#/erscheinungsbild' },
   { at: 'lang', title: $t('Sprache'), words: 'Deutsch Englisch English German' },
   { at: 'unit', title: $t('Einheit'), words: $t('Kilogramm kg Pfund lbs Gewicht') },
   { at: 'sex', title: $t('Geschlecht'), words: $t('männlich weiblich Körper Figur') },
@@ -312,7 +313,7 @@ export function render(root) {
       const other = await db.replaceAll(res.data);
       // Der Datenstand entspricht genau diesem Backup
       await db.saveSettings({ lastBackupAt: (res.summary.exportedAt || new Date()).toISOString(), backupSnoozeUntil: null });
-      applyTheme(db.state.settings.theme);
+      await syncLook();
       if (other) { location.reload(); return; }
       toast($t('Backup importiert'));
     } catch (err) {
@@ -331,12 +332,12 @@ export function render(root) {
     if (!ok || !(await typedConfirm())) return;
     const st = db.state.settings;
     // onboarding: hier nicht noch einmal mit der Umfrage beginnen (sie steht unter „Hilfe“)
-    const keep = { onboarding: null, lang: st.lang, theme: st.theme, unit: st.unit, sex: st.sex, stopwatchIntervalSec: st.stopwatchIntervalSec, stopwatchAutoStart: st.stopwatchAutoStart };
+    const keep = { onboarding: null, lang: st.lang, theme: st.theme, accent: st.accent, black: st.black, glow: st.glow, textSize: st.textSize, unit: st.unit, sex: st.sex, stopwatchIntervalSec: st.stopwatchIntervalSec, stopwatchAutoStart: st.stopwatchAutoStart };
     await db.flushAll();
     const before = db.exportData();
     await db.wipeAll();
     await db.saveSettings(keep); // Darstellung, Einheit, Koerper und Stoppuhr bleiben wie eingestellt
-    applyTheme(keep.theme);
+    await syncLook();
     navigate('#/start', { replace: true });
     undoBar($t('Alle Daten gelöscht'), () => db.replaceAll(before), { ms: 12000 });
   }

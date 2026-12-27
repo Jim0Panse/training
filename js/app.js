@@ -10,9 +10,9 @@ import { initSeg } from './components/seg.js';
 import { initPress } from './components/press.js';
 import { initSwitch } from './components/switch.js';
 import { bodySex, swapFigures } from './components/body-map.js';
-import { applyTheme, watchSystemTheme } from './lib/theme.js';
+import { watchSystemTheme } from './lib/theme.js';
 import { $t, lang } from './lib/i18n.js';
-import { accent, setAccent } from './lib/skin.js';
+import { syncLook } from './lib/look.js';
 import { setupState } from './lib/setup.js';
 import { startTour } from './components/tour.js';
 import { el } from './lib/dom.js';
@@ -114,8 +114,7 @@ async function main() {
       '<div class="placeholder"><strong>' + $t('Speicher nicht verfügbar') + '</strong><br>' + $t('Die App braucht IndexedDB. Im privaten Safari-Modus funktioniert sie nicht.') + '</div>';
     return;
   }
-  applyTheme(db.state.settings.theme);
-  setAccent(accent()); // eigene Hauptfarbe mit dem aktuellen Stand der Ableitungen neu berechnen (lib/skin.js)
+  await syncLook(); // Hell/Dunkel, Hauptfarbe, Schwarz, Farbschein, Schriftgroesse
   renderTabbar(document.getElementById('tabbar'));
   sandbox.applySandboxSeason(); // Testbereich: Faultier in der dort gewaehlten Jahreszeit
   initSlothTalk(); // Faultier antippen -> Spruch

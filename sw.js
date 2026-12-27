@@ -41,6 +41,7 @@ const FILES = [
   'js/views/year-review.js',
   'js/lib/dom.js',
   'js/lib/icons.js',
+  'js/lib/look.js',
   'js/lib/i18n.js',
   'js/lib/i18n-data.js',
   'js/lib/capsules.js',

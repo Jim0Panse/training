@@ -2562,18 +2562,48 @@ html:root body::before {
 }
 html:root[data-theme="light"] body::before, html:root[data-theme="light"] .splash {
   background:
-    radial-gradient(62% 38% at 0% 0%, var(--glow-1, rgba(255, 106, 31, .7)), transparent 72%),
-    radial-gradient(48% 30% at 100% 40%, var(--glow-2, rgba(255, 142, 74, .5)), transparent 72%),
-    radial-gradient(70% 34% at 15% 100%, var(--glow-3, rgba(255, 176, 122, .55)), transparent 72%),
+    radial-gradient(62% 38% at 0% 0%, color-mix(in srgb, var(--glow-1, rgba(255, 106, 31, .7)) var(--glow-m, 100%), transparent), transparent 72%),
+    radial-gradient(48% 30% at 100% 40%, color-mix(in srgb, var(--glow-2, rgba(255, 142, 74, .5)) var(--glow-m, 100%), transparent), transparent 72%),
+    radial-gradient(70% 34% at 15% 100%, color-mix(in srgb, var(--glow-3, rgba(255, 176, 122, .55)) var(--glow-m, 100%), transparent), transparent 72%),
     radial-gradient(40% 26% at 70% 12%, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0) 72%),
     #EFE6DA;
 }
 html:root[data-theme="dark"] body::before, html:root[data-theme="dark"] .splash {
   background:
-    radial-gradient(80% 34% at 90% 0%, var(--glow-1, rgba(255, 106, 31, .2)), transparent 72%),
-    radial-gradient(70% 30% at 0% 78%, var(--glow-2, rgba(255, 120, 50, .1)), transparent 72%),
+    radial-gradient(80% 34% at 90% 0%, color-mix(in srgb, var(--glow-1, rgba(255, 106, 31, .2)) var(--glow-m, 100%), transparent), transparent 72%),
+    radial-gradient(70% 30% at 0% 78%, color-mix(in srgb, var(--glow-2, rgba(255, 120, 50, .1)) var(--glow-m, 100%), transparent), transparent 72%),
     #0E0C0A;
 }
+
+/* Farbschein (Einstellungen › Erscheinungsbild, lib/look.js): dezent mischt ihn blasser, kraeftig legt ihn doppelt.
+   Echtes Schwarz: im dunklen Modus schwarzer Grund ganz ohne Schein */
+html:root[data-glow="soft"] { --glow-m: 42%; }
+html:root[data-glow="strong"][data-theme="light"] body::before, html:root[data-glow="strong"][data-theme="light"] .splash {
+  background:
+    radial-gradient(74% 46% at 0% 0%, var(--glow-1, rgba(255, 106, 31, .7)), transparent 74%),
+    radial-gradient(60% 38% at 100% 40%, var(--glow-2, rgba(255, 142, 74, .5)), transparent 74%),
+    radial-gradient(84% 44% at 15% 100%, var(--glow-3, rgba(255, 176, 122, .55)), transparent 74%),
+    radial-gradient(62% 38% at 0% 0%, var(--glow-1, rgba(255, 106, 31, .7)), transparent 72%),
+    radial-gradient(48% 30% at 100% 40%, var(--glow-2, rgba(255, 142, 74, .5)), transparent 72%),
+    #EFE6DA;
+}
+html:root[data-glow="strong"][data-theme="dark"] body::before, html:root[data-glow="strong"][data-theme="dark"] .splash {
+  background:
+    radial-gradient(96% 44% at 90% 0%, var(--glow-1, rgba(255, 106, 31, .2)), transparent 74%),
+    radial-gradient(80% 34% at 90% 0%, var(--glow-1, rgba(255, 106, 31, .2)), transparent 72%),
+    radial-gradient(86% 40% at 0% 78%, var(--glow-1, rgba(255, 106, 31, .2)), transparent 74%),
+    #0E0C0A;
+}
+html:root[data-glow="off"][data-theme] body::before, html:root[data-glow="off"][data-theme] .splash { background: var(--bg); }
+html:root[data-black][data-theme="dark"] {
+  --bg: #000000;
+  --bar-bg: #000000;
+  --card: rgba(255, 255, 255, .075);
+  --glass-bar: rgba(0, 0, 0, .3);
+  --sheet-bg: #100E0D;
+  --sheet-glass: rgba(16, 14, 13, .8);
+}
+html:root[data-black][data-glow][data-theme="dark"] body::before, html:root[data-black][data-glow][data-theme="dark"] .splash { background: #000000; }
 
 /* Kacheln aus Glas: der Grund schimmert unscharf durch */
 html:root :is(.card, .list, .banner-soft, .btn-card) {
@@ -2824,6 +2854,9 @@ html[data-theme="dark"] .flame svg { filter: none; }
 /* Blatt „Streak pausieren“ */
 .pause-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .pause-dates .input { min-width: 0; }
+
+/* Einstellungen › Erscheinungsbild: Kacheln der Startseite an- und ausschalten */
+.set-list { margin-top: 10px; }
 
 /* Einstellungen › Hauptfarbe */
 .accent-row { display: flex; flex-wrap: wrap; gap: 10px; }

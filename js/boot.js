@@ -10,8 +10,17 @@
     if (acc) acc = acc.split('html[data-skin="glut"]').join('html:root'); // Stand vor 1.34
     if (acc) { var st = document.createElement('style'); st.id = 'accent-style'; st.textContent = acc; document.head.appendChild(st); }
   } catch (e) { /* privat-Modus */ }
+  // Echtes Schwarz, Farbschein und Schriftgroesse (lib/look.js)
+  var black = false;
+  try {
+    var look = JSON.parse(localStorage.getItem('training-look')) || {}, root = document.documentElement;
+    black = !!look.black;
+    if (black) root.setAttribute('data-black', '');
+    root.setAttribute('data-glow', look.glow || 'normal');
+    root.setAttribute('data-text', look.textSize || 100);
+  } catch (e) { /* privat-Modus */ }
   var meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', dark ? '#0E0C0A' : '#EFE6DA');
+  if (meta) meta.setAttribute('content', dark ? (black ? '#000000' : '#0E0C0A') : '#EFE6DA');
 })();
 
 // Kein versehentliches Zoomen: iOS ignoriert „user-scalable=no“, darum die Zwei-Finger-Geste

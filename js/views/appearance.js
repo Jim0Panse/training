@@ -1,11 +1,12 @@
-// Einstellungen › Erscheinungsbild (#/erscheinungsbild): Hell, Dunkel oder wie das iPhone, dazu die Hauptfarbe.
-// Das Schema liegt in den Einstellungen (wandert mit dem Backup), die Hauptfarbe nur in localStorage (lib/skin.js).
+// Einstellungen › Erscheinungsbild (#/erscheinungsbild): Hell, Dunkel oder wie das iPhone, echtes Schwarz, Hauptfarbe,
+// Farbschein im Hintergrund und welche Kacheln Start zeigt. Gespeichert und angewendet wird ueber lib/look.js.
 
 import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { topbar } from '../components/header.js';
 import { applyTheme } from '../lib/theme.js';
 import { accent, setAccent, ACCENTS } from '../lib/skin.js';
+import { look, saveLook, saveAccent, GLOWS } from '../lib/look.js';
 import { on, esc } from '../lib/dom.js';
 import { undoBar } from '../components/undo.js';
 import { icon } from '../lib/icons.js';
@@ -15,23 +16,45 @@ export const THEMES = [['system', $t('System')], ['light', $t('Hell')], ['dark',
 /** Name der gewaehlten Farbe: „Orange“ oder „Eigene Farbe“ */
 export const accentName = (cur = accent()) => (ACCENTS.find(([c]) => c === cur) || [, $t('Eigene Farbe')])[1];
 
+/** Umschalter: attr ist das data-Attribut der Knoepfe, list [[Wert, Name]] */
+const seg = (attr, label, list, cur) => `<div class="seg" role="tablist" aria-label="${label}">
+    ${list.map(([v, l]) => `<button type="button" ${attr}="${v}" class="${v === cur ? 'on' : ''}" role="tab" aria-selected="${v === cur}">${l}</button>`).join('')}
+  </div>`;
+
 export function render(root) {
   root.classList.add('has-topbar');
 
   const draw = () => {
-    const st = db.state.settings;
+    const l = look();
     root.innerHTML = `
       ${topbar({ title: $t('Erscheinungsbild'), back: '#/einstellungen' })}
 
       <h2 class="section-title">${$t('Modus')}</h2>
-      <div class="seg" role="tablist" aria-label="${$t('Hell oder dunkel')}">
-        ${THEMES.map(([v, l]) => `<button type="button" data-theme-set="${v}" class="${st.theme === v ? 'on' : ''}" role="tab" aria-selected="${st.theme === v}">${l}</button>`).join('')}
-      </div>
+      ${seg('data-theme-set', $t('Hell oder dunkel'), THEMES, db.state.settings.theme)}
       <p class="field-hint set-hint">${$t('„System“ folgt der Einstellung des iPhones.')}</p>
+      <div class="list set-list">
+        <div class="row"><label class="grow" for="look-black"><span class="row-title">${$t('Echtes Schwarz')}</span><span class="row-sub">${$t('Im dunklen Modus ganz schwarzer Hintergrund')}</span></label>
+          <label class="switch"><input type="checkbox" id="look-black" ${l.black ? 'checked' : ''}><span></span></label></div>
+      </div>
 
       ${accentHTML()}
+
+      <h2 class="section-title">${$t('Farbschein')}</h2>
+      ${seg('data-glow-set', $t('Farbschein'), GLOWS, l.glow)}
+      <p class="field-hint set-hint">${$t('Wie stark die Hauptfarbe im Hintergrund leuchtet. Mit echtem Schwarz bleibt der dunkle Modus ganz ohne Schein.')}</p>
+
       <h2 class="section-title">${$t('Startseite')}</h2>
       <div id="home-order">${orderHTML()}</div>`;
+  };
+
+  /** Umschalter und Schalter auf den neuen Stand bringen, ohne die Seite neu zu zeichnen: Der Farbmischer bliebe sonst nicht offen */
+  const mark = () => {
+    const l = look();
+    const segs = [['data-theme-set', db.state.settings.theme], ['data-glow-set', l.glow]];
+    segs.forEach(([attr, cur]) => root.querySelectorAll(`[${attr}]`).forEach((b) => { const is = b.getAttribute(attr) === String(cur); b.classList.toggle('on', is); b.setAttribute('aria-selected', is); }));
+    root.querySelector('#look-black').checked = l.black;
+    const order = orderHTML(), box = root.querySelector('#home-order');
+    if (box.innerHTML !== order) box.innerHTML = order;
   };
 
   draw();
@@ -41,28 +64,28 @@ export function render(root) {
       applyTheme(v);
       await db.saveSettings({ theme: v });
     }),
-    // Hauptfarbe: gilt sofort, liegt nur in localStorage (lib/skin.js). Nie neu zeichnen, solange der
-    // Farbmischer offen ist: Er gehoert zum Eingabefeld und schloesse sich mit ihm.
-    on(root, 'click', '[data-accent]', (e, b) => { setAccent(b.dataset.accent); markAccent(root); }),
+    on(root, 'change', '#look-black', (e, inp) => saveLook({ black: inp.checked })),
+    on(root, 'click', '[data-glow-set]', (e, b) => saveLook({ glow: b.dataset.glowSet })),
+    // Hauptfarbe: gilt sofort. Nie neu zeichnen, solange der Farbmischer offen ist: Er gehoert zum Eingabefeld und
+    // schloesse sich mit ihm. Gespeichert wird erst die fertige Wahl
+    on(root, 'click', '[data-accent]', (e, b) => { saveAccent(b.dataset.accent); markAccent(root); }),
     on(root, 'input', '#accent-custom', (e, inp) => { setAccent(inp.value); markAccent(root); }),
-    on(root, 'change', '#accent-custom', (e, inp) => { setAccent(inp.value); markAccent(root); }),
+    on(root, 'change', '#accent-custom', (e, inp) => { saveAccent(inp.value); markAccent(root); }),
     on(root, 'click', '[data-home-reset]', async () => {
       const old = db.state.settings.homeOrder;
       await db.saveSettings({ homeOrder: null });
-      undoBar($t('Startseite zurückgesetzt'), () => db.saveSettings({ homeOrder: old }));
+      undoBar($t('Reihenfolge zurückgesetzt'), () => db.saveSettings({ homeOrder: old }));
     }),
-    db.subscribe(() => {
-      root.querySelector('#home-order').innerHTML = orderHTML();
-      // Nur der Modus kann sich hier von aussen aendern; die Farbauswahl bleibt stehen
-      const v = db.state.settings.theme;
-      root.querySelectorAll('[data-theme-set]').forEach((b) => { const on = b.dataset.themeSet === v; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
-    }),
+    db.subscribe(mark),
   ];
-  return () => offs.forEach((f) => f());
+  return () => {
+    offs.forEach((f) => f());
+    if (accent() !== db.state.settings.accent) saveAccent(accent()); // Farbmischer beim Verlassen noch offen
+  };
 }
 
 /** Startseite: wie man die Kacheln verschiebt, und zurueck zur Reihenfolge ab Werk */
-const orderHTML = () => `${db.state.settings.homeOrder ? `<div class="list"><button class="row add-row" type="button" data-home-reset>${icon('undo')}<span class="grow">${$t('Reihenfolge der Kacheln zurücksetzen')}</span></button></div>` : ''}
+const orderHTML = () => `${db.state.settings.homeOrder ? `<div class="list set-list"><button class="row add-row" type="button" data-home-reset>${icon('undo')}<span class="grow">${$t('Reihenfolge der Kacheln zurücksetzen')}</span></button></div>` : ''}
   <p class="field-hint set-hint">${$t('Halte auf der Startseite eine Kachel gedrückt, um sie zu verschieben.')}</p>`;
 
 /** Hauptfarbe waehlen: Vorgaben als runde Felder, dazu eine freie Farbe */

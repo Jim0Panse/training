@@ -30,7 +30,8 @@ import { TEST } from '../channel.js';
 import { lang, setLangPref } from '../lib/i18n.js';
 import { readBackupFile, summaryText } from '../lib/backup.js';
 import { applyTheme } from '../lib/theme.js';
-import { accent, setAccent, ACCENTS } from '../lib/skin.js';
+import { accent, ACCENTS } from '../lib/skin.js';
+import { saveAccent } from '../lib/look.js';
 import { latest } from '../lib/bodyweight.js';
 import { parseW, wInput, wu, weightUnit, roundKg, fmtW, fmtKg, dateKey } from '../lib/format.js';
 import { on, esc, toast } from '../lib/dom.js';
@@ -452,7 +453,7 @@ export function render(root) {
     on(root, 'keydown', '#ob-kg, #ob-own', (e, inp) => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } }),
 
     on(root, 'click', '[data-look]', async (e, b) => { applyTheme(b.dataset.look); await db.saveSettings({ theme: b.dataset.look }); redraw(); }),
-    on(root, 'click', '[data-ob-accent]', (e, b) => { setAccent(b.dataset.obAccent); redraw(); }),
+    on(root, 'click', '[data-ob-accent]', (e, b) => { saveAccent(b.dataset.obAccent); redraw(); }),
   ];
   return () => offs.forEach((f) => f());
 }
