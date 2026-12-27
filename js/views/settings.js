@@ -29,6 +29,7 @@ import { sport, sports, sportIcon } from '../lib/sport.js';
 import { AUTO_END } from '../lib/workout.js';
 import { THEMES, accentName } from './appearance.js';
 import { startTour } from '../components/tour.js';
+import { openNews } from '../components/news.js';
 import { tracksWeight, GOALS } from '../lib/setup.js';
 import { timeSliderHTML, bindTimeSlider, REST } from '../components/time-slider.js';
 import { latest, avgChange, weightGoal } from '../lib/bodyweight.js';
@@ -117,6 +118,7 @@ export const SETTINGS_INDEX = [
   { at: 'data', title: $t('An Sicherung erinnern'), words: $t('Backup Erinnerung Abstand') },
   { at: 'data', title: $t('Alle Daten löschen'), words: $t('zurücksetzen') },
   { at: 'info', title: $t('Version'), words: $t('Info Update') },
+  { at: 'info', title: $t('Was ist neu'), words: $t('Info Update') },
   { title: $t('Wochenplan'), words: $t('Trainingstage Tage'), href: '#/wochenplan' },
   { title: $t('Intervalltimer'), words: 'Timer EMOM AMRAP', href: '#/timer' },
 ];
@@ -337,6 +339,7 @@ export function render(root) {
         <div class="row"><img class="sloth app-logo" src="icons/icon-${isDark() ? '' : 'hell-'}180.png" alt="" width="44" height="44"
             role="button" tabindex="0" aria-label="${$t('Faultier – antippen für einen Spruch')}" data-sloth="logo" data-quotes="motivate">
           <span class="grow"><span class="row-title">SlothyCoach</span><span class="row-sub">${$t`Version ${esc(APP_VERSION)}`}</span></span></div>
+        <button class="row" type="button" data-news><span class="icon-disc sm">${icon('bolt')}</span><span class="grow row-title">${$t('Was ist neu')}</span>${icon('chevronRight', 'chev')}</button>
       </div>
 
       ${TEST ? `<h2 class="section-title" id="set-cycle">${$t('In Erprobung')}</h2>
@@ -470,6 +473,7 @@ export function render(root) {
       quiet = false;
     }),
     on(root, 'click', '[data-bw-open]', () => openBodyweight()),
+    on(root, 'click', '[data-news]', () => openNews()),
     on(root, 'click', '[data-tour]', () => startTour()),
     on(root, 'click', '[data-info]', (e, b) => {
       const key = b.dataset.info;

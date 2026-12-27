@@ -2867,6 +2867,11 @@ html[data-theme="dark"] .flame svg { filter: none; }
 /* Einstellungen › Erscheinungsbild: Kacheln der Startseite an- und ausschalten */
 .tile-row > svg:first-child { flex: none; width: 20px; height: 20px; color: var(--text-2); }
 .set-list { margin-top: 10px; }
+/* „Was ist neu“ */
+.news-top { display: flex; justify-content: center; }
+.news-top .sloth { height: 92px; width: auto; }
+.news-row { align-items: flex-start; }
+.news-row .row-title, .news-row .row-sub { display: block; }
 .row-sub.imp-new { color: var(--accent); }
 
 /* Einstellungen › Hauptfarbe */

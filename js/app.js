@@ -14,6 +14,7 @@ import { watchSystemTheme } from './lib/theme.js';
 import { $t, lang } from './lib/i18n.js';
 import { syncLook } from './lib/look.js';
 import { setupState } from './lib/setup.js';
+import { newsAfterUpdate } from './components/news.js';
 import { startTour } from './components/tour.js';
 import { el } from './lib/dom.js';
 import { icon } from './lib/icons.js';
@@ -145,6 +146,8 @@ async function main() {
   startRouter(document.getElementById('view'));
   initTimerPill(); // laufender Timer auf allen anderen Seiten
   if (setup === 'tour') window.splashDone.then(startTour);
+  // „Was ist neu“ nach einem Update, aber nie mitten in ein Workout und nicht bei neu Installierten
+  if (!db.inSandbox && !running && !forgotten && !timerWas) window.splashDone.then(() => newsAfterUpdate(!setup));
 
   // Laeuft ein Workout oder ein Timer, kommt beim naechsten Start kein Ladebildschirm (js/splash.js)
   const noteRunning = () => {
