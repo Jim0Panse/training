@@ -30,7 +30,8 @@ const DATA_STORES = ['bodyweight', 'exercises', 'templates', 'sessions', 'capsul
 // 8: Uebungen 181-300 daraus (SEED_8)
 // 9: deutsche Namen fuer Uebungen, die englisch hiessen (RENAMED); keine Tipps fuer alle, die die App schon kennen
 // 10: gestrichene Uebungen (REMOVED) verschwinden, wenn sie nie benutzt wurden
-export const SEED_VERSION = 10;
+// 11: Wandern verschwindet auch, wenn es benutzt oder veraendert wurde
+export const SEED_VERSION = 11;
 
 export const DEFAULT_SETTINGS = {
   theme: 'system',
@@ -217,7 +218,7 @@ async function upgradeData() {
  * Auf 2: fehlende vorgespeicherte Uebungen ergaenzen.
  * Namen aus RENAMED der neueren Versionen anpassen, wenn sie noch unveraendert sind und niemand sonst den neuen traegt.
  * Uebungen aus REMOVED der neueren Versionen entfernen, wenn sie in keinem Workout, keiner Vorlage und keiner Zeitkapsel stehen
- * und der Nutzer nichts an ihnen geaendert hat.
+ * und der Nutzer nichts an ihnen geaendert hat. Eintraege ohne Namen gehen immer; benutzte werden dann archiviert.
  * Vorlagen fasst keine Migration an: Sie gehoeren dem Nutzer.
  */
 async function upgradePlan() {
@@ -236,19 +237,21 @@ async function upgradePlan() {
     return e && e.name === oldName && !names.has(to.toLowerCase()) ? { ...e, name: to } : null;
   }).filter(Boolean);
   const used = new Set([...state.sessions, ...state.templates].flatMap((x) => (x.items || []).flatMap((it) => [it.exerciseId, it.insteadOf?.id])).concat(state.capsules.map((c) => c.exerciseId)));
-  const removed = Object.entries(REMOVED).filter(([v]) => Number(v) > from).flatMap(([, list]) => list).filter(([id, name, note = '']) => {
+  const gone = Object.entries(REMOVED).filter(([v]) => Number(v) > from).flatMap(([, list]) => list);
+  const removed = gone.filter(([id, name, note = '']) => {
     const e = exIndex.get(id);
-    return e && !used.has(id) && e.name === name && (e.note || '').trim() === note && !e.fav && !e.goal;
+    return e && !used.has(id) && (!name || (e.name === name && (e.note || '').trim() === note && !e.fav && !e.goal));
   }).map(([id]) => id);
+  const archived = gone.filter(([id, name]) => !name && used.has(id) && exIndex.has(id)).map(([id]) => ({ ...exIndex.get(id), archived: true, fav: false }));
   const settings = { ...state.settings, seedVersion: SEED_VERSION };
   if (from < 9) settings.tips = { rest: true, balance: true };
   const tx = idb.transaction(['exercises', 'settings'], 'readwrite');
-  [...added, ...renamed].forEach((e) => tx.objectStore('exercises').put(e));
+  [...added, ...renamed, ...archived].forEach((e) => tx.objectStore('exercises').put(e));
   removed.forEach((id) => tx.objectStore('exercises').delete(id));
   tx.objectStore('settings').put(settings, 'app');
   await done(tx);
   state.settings = settings;
-  const ren = new Map(renamed.map((e) => [e.id, e]));
+  const ren = new Map([...renamed, ...archived].map((e) => [e.id, e]));
   state.exercises = [...state.exercises.filter((e) => !removed.includes(e.id)).map((e) => ren.get(e.id) || e), ...added];
   reindex();
 }

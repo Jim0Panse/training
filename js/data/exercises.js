@@ -529,6 +529,7 @@ export const EXERCISES = [
 
 /**
  * Gestrichene Uebungen: Seed-Version -> [ID, Name, mitgelieferte Notiz]. Aus bestehenden Installationen verschwinden sie nur, wenn der Nutzer sie nie benutzt oder veraendert hat.
+ * Ohne Namen verschwinden sie immer. Stehen sie in einem Workout oder einer Vorlage, werden sie archiviert, damit der Verlauf stimmt.
  */
 export const REMOVED = { 10: [
   ['rudern-aufrecht', 'Aufrechtes Rudern'],
@@ -538,7 +539,7 @@ export const REMOVED = { 10: [
   ['medball-rueckwaertswurf', 'Medizinball-Rückwärtswurf über Kopf'],
   ['wadendehnung-gebeugt', 'Wadendehnung mit gebeugtem Knie', 'Dehnt den tiefen Wadenmuskel (Schollenmuskel), den die Dehnung mit gestrecktem Bein kaum erreicht.'],
   ['wandern', 'Wandern'],
-] };
+], 11: [['wandern']] };
 
 /**
  * Umbenennungen fuer bestehende Installationen: Seed-Version -> [ID, alter Name]. Der neue Name ist der aus der Liste oben.
