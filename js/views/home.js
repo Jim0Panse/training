@@ -195,6 +195,23 @@ const TILES = {
   sport: { name: () => (sport() ? sportLabel() : ''), icon: () => sportIcon() },
   body: { name: () => $t('Muskeln'), icon: 'body' },
 };
+/** Kacheln, die es gerade gibt, in ihrer Reihenfolge -> [{ id, name, icon, on }] (Einstellungen › Erscheinungsbild) */
+export function homeTiles() {
+  const there = { cycle: cy.isOn(), sport: !!sport() };
+  return tileOrder(false).filter((id) => there[id] !== false).map((id) => {
+    const t = TILES[id];
+    return { id, name: t.name(), icon: typeof t.icon === 'function' ? t.icon() : t.icon, on: tileOn(id) };
+  });
+}
+const tileOn = (id) => (id === 'bw' ? tracksWeight() : id === 'cycle' ? !!cy.cfg().tile : !(db.state.settings.homeHidden || []).includes(id));
+/** Kachel zeigen oder ausblenden; Koerpergewicht und Zyklus haben denselben Schalter auch auf ihrer Seite */
+export function setTile(id, on) {
+  if (id === 'bw') return db.saveSettings({ trackWeight: on });
+  if (id === 'cycle') return cy.saveCfg({ tile: on });
+  const rest = (db.state.settings.homeHidden || []).filter((x) => x !== id);
+  return db.saveSettings({ homeHidden: on ? rest : [...rest, id] });
+}
+
 function tileOrder(sportTop) {
   const own = db.state.settings.homeOrder;
   if (!own) return sportTop ? ['goal', 'bw', 'week', 'cycle', 'sport', 'body'] : ['goal', 'bw', 'week', 'cycle', 'body', 'sport'];
@@ -229,8 +246,8 @@ export function render(root) {
   card.dataset.zoom = 'muskeln';
 
   /** Eine Kachel zeichnen, nur bei Aenderung: sonst bricht ihre Bewegung ab. Leer (kein Hauptsport) = keine Kachel */
-  const drawTile = (id, html) => {
-    const t = TILES[id];
+  const drawTile = (id, make) => {
+    const t = TILES[id], html = tileOn(id) ? make() : '';
     let b = boxes[id];
     if (!html) { if (b) b.el.remove(); delete boxes[id]; return; }
     if (b && b.html === html) return;
@@ -247,12 +264,12 @@ export function render(root) {
   const drawTiles = () => {
     const c = sportCard();
 
-    drawTile('bw', bwHTML());
-    drawTile('week', weekHTML());
-    drawTile('cycle', cycleHTML());
-    drawTile('sport', c.html);
-    drawTile('body', bodyCardInner(mode));
-    drawTile('goal', streakCard());
+    drawTile('bw', bwHTML);
+    drawTile('week', weekHTML);
+    drawTile('cycle', cycleHTML);
+    drawTile('sport', () => c.html);
+    drawTile('body', () => bodyCardInner(mode));
+    drawTile('goal', () => streakCard());
     const want = tileOrder(c.top).filter((id) => boxes[id]).map((id) => boxes[id].el);
     if (want.some((n, i) => grid.children[i] !== n)) grid.append(...want);
     layoutTiles(grid);

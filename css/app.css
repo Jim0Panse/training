@@ -2856,6 +2856,7 @@ html[data-theme="dark"] .flame svg { filter: none; }
 .pause-dates .input { min-width: 0; }
 
 /* Einstellungen › Erscheinungsbild: Kacheln der Startseite an- und ausschalten */
+.tile-row svg { flex: none; width: 20px; height: 20px; color: var(--text-2); }
 .set-list { margin-top: 10px; }
 
 /* Einstellungen › Hauptfarbe */

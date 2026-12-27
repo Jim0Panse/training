@@ -10,6 +10,7 @@ import { look, saveLook, saveAccent, GLOWS } from '../lib/look.js';
 import { on, esc } from '../lib/dom.js';
 import { undoBar } from '../components/undo.js';
 import { icon } from '../lib/icons.js';
+import { homeTiles, setTile } from './home.js';
 
 export const THEMES = [['system', $t('System')], ['light', $t('Hell')], ['dark', $t('Dunkel')]];
 
@@ -44,6 +45,8 @@ export function render(root) {
       <p class="field-hint set-hint">${$t('Wie stark die Hauptfarbe im Hintergrund leuchtet. Mit echtem Schwarz bleibt der dunkle Modus ganz ohne Schein.')}</p>
 
       <h2 class="section-title">${$t('Startseite')}</h2>
+      <div class="list">${homeTiles().map((t) => `<div class="row tile-row">${icon(t.icon)}<label class="grow row-title" for="tile-${t.id}">${esc(t.name)}</label>
+          <label class="switch"><input type="checkbox" id="tile-${t.id}" data-tile-on="${t.id}" ${t.on ? 'checked' : ''}><span></span></label></div>`).join('')}</div>
       <div id="home-order">${orderHTML()}</div>`;
   };
 
@@ -53,6 +56,7 @@ export function render(root) {
     const segs = [['data-theme-set', db.state.settings.theme], ['data-glow-set', l.glow]];
     segs.forEach(([attr, cur]) => root.querySelectorAll(`[${attr}]`).forEach((b) => { const is = b.getAttribute(attr) === String(cur); b.classList.toggle('on', is); b.setAttribute('aria-selected', is); }));
     root.querySelector('#look-black').checked = l.black;
+    homeTiles().forEach((t) => { const inp = root.querySelector(`#tile-${t.id}`); if (inp) inp.checked = t.on; });
     const order = orderHTML(), box = root.querySelector('#home-order');
     if (box.innerHTML !== order) box.innerHTML = order;
   };
@@ -71,6 +75,7 @@ export function render(root) {
     on(root, 'click', '[data-accent]', (e, b) => { saveAccent(b.dataset.accent); markAccent(root); }),
     on(root, 'input', '#accent-custom', (e, inp) => { setAccent(inp.value); markAccent(root); }),
     on(root, 'change', '#accent-custom', (e, inp) => { saveAccent(inp.value); markAccent(root); }),
+    on(root, 'change', '[data-tile-on]', (e, inp) => setTile(inp.dataset.tileOn, inp.checked)),
     on(root, 'click', '[data-home-reset]', async () => {
       const old = db.state.settings.homeOrder;
       await db.saveSettings({ homeOrder: null });

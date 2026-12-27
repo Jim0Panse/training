@@ -72,6 +72,7 @@ export const DEFAULT_SETTINGS = {
   cyclePeriods: [],
   cycleLog: [],
   homeOrder: null, // eigene Reihenfolge der Kacheln auf Start (views/home.js), null = ab Werk
+  homeHidden: [], // ausgeblendete Kacheln auf Start; Koerpergewicht und Zyklus haben eigene Schalter (views/home.js)
   tips: {}, // schon gezeigte Tipps (components/tip.js): { rest, balance }
   yearSeen: 0, // letzter Jahresrueckblick, den man geoeffnet oder ausgeblendet hat
   seedVersion: SEED_VERSION,
