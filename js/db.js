@@ -48,7 +48,7 @@ export const DEFAULT_SETTINGS = {
   stopwatchIntervalSec: 60,
   stopwatchAutoStart: false,
   restTone: 'bell', // Pausensignal (components/stopwatch.js): 'bell' | 'soft' | 'short'
-  restVolume: 'mid', // 'low' | 'mid' | 'high'
+  restVolume: 50, // Lautstaerke des Signals, 0 (stumm) bis 100
   restRepeat: true, // Signal nach jeder Pausenzeit erneut, sonst nur einmal
   autoFinishMin: 120, // vergessenes Workout nach so vielen Minuten ohne Aktion beenden, 0 = nie (lib/workout.js)
   lastBackupAt: null,

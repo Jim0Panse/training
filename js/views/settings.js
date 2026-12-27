@@ -10,7 +10,7 @@ import * as db from '../db.js';
 import { topbar } from '../components/header.js';
 import { confirmSheet, openSheet, actionSheet } from '../components/sheet.js';
 import { bodySex } from '../components/body-map.js';
-import { unlockAudio, beep, REST_TONES, REST_VOLUMES } from '../components/stopwatch.js';
+import { unlockAudio, beep, REST_TONES, restVolume } from '../components/stopwatch.js';
 import { isDark } from '../lib/theme.js';
 import { syncLook } from '../lib/look.js';
 import { exportBackup, readBackupFile, summaryText, REMIND } from '../lib/backup.js';
@@ -31,7 +31,7 @@ import { THEMES, accentName } from './appearance.js';
 import { startTour } from '../components/tour.js';
 import { openNews } from '../components/news.js';
 import { tracksWeight, GOALS } from '../lib/setup.js';
-import { timeSliderHTML, bindTimeSlider, REST } from '../components/time-slider.js';
+import { timeSliderHTML, bindTimeSlider, REST, VOLUME } from '../components/time-slider.js';
 import { latest, avgChange, weightGoal } from '../lib/bodyweight.js';
 import { openBodyweight } from '../components/bodyweight-sheet.js';
 import { langPref, setLangPref } from '../lib/i18n.js';
@@ -183,6 +183,17 @@ export function render(root) {
     if (restSec === v) restSec = null;
   }, 250);
 
+  // Ebenso die Lautstaerke; beim Loslassen erklingt das Signal so laut, wie es dann ist
+  let vol = null;
+  const volNow = () => vol ?? restVolume();
+  const saveVol = debounce(async () => {
+    const v = vol;
+    quiet = true;
+    await db.saveSettings({ restVolume: v });
+    quiet = false;
+    if (vol === v) vol = null;
+  }, 250);
+
   const restNow = () => restSec ?? clamp(Number(db.state.settings.stopwatchIntervalSec) || 0, REST.min, REST.max);
   const restSub = () => [REST.label(restNow()), db.state.settings.stopwatchAutoStart ? $t('Startet von selbst') : $t('Startet per Tipp')].join('\u2003');
   const drawRestSub = () => { root.querySelector('[data-rest-sub]').textContent = restSub(); };
@@ -226,7 +237,7 @@ export function render(root) {
     });
   }
 
-  /** Signalton und Lautstaerke: Der Tipp auf ein Feld spielt es gleich vor */
+  /** Signalton: Der Tipp auf ein Feld spielt ihn gleich vor */
   const toneSeg = (key, name, list) => `<div class="set-line set-seg"><span class="row-title">${name}</span>
       <div class="seg sm" role="tablist" aria-label="${name}">${list.map(([v, l]) => { const is = db.state.settings[key] === v; return `<button type="button" data-tone="${key}" data-v="${v}" class="${is ? 'on' : ''}" role="tab" aria-selected="${is}">${l}</button>`; }).join('')}</div></div>`;
 
@@ -254,7 +265,7 @@ export function render(root) {
             <label class="switch"><input type="checkbox" id="sw-repeat" ${st.restRepeat ? 'checked' : ''}><span></span></label>
           </div>
           ${toneSeg('restTone', $t('Signalton'), REST_TONES)}
-          ${toneSeg('restVolume', $t('Lautstärke'), REST_VOLUMES)}
+          <div class="set-line">${timeSliderHTML(volNow(), VOLUME)}</div>
           <button class="btn btn-secondary mt-12" type="button" data-test-tone>${$t`${icon('volume')}Probe hören`}</button>
           <p class="field-hint tone-hint">${icon('mute')}<span>${$t('Nichts zu hören? Schalte am iPhone den Stummmodus aus und stell es lauter.')}</span></p>
         </div></div></div>
@@ -444,6 +455,8 @@ export function render(root) {
     on(root, 'click', '[data-auto-end]', (e, b) => db.saveSettings({ autoFinishMin: Number(b.dataset.autoEnd) })),
     on(root, 'click', '[data-sex]', (e, b) => db.saveSettings({ sex: b.dataset.sex })),
     bindTimeSlider(root, (v) => { restSec = v; drawRestSub(); saveRest(); }, REST),
+    bindTimeSlider(root, (v) => { vol = v; saveVol(); }, VOLUME),
+    on(root, 'pointerup', '.ts-bars[data-ts="volume"]', () => { unlockAudio(); beep(volNow()); }),
     // Ohne Neuzeichnen, sonst waere der Schalter ausgetauscht, bevor sein Knopf drueben ist
     on(root, 'change', '#sw-auto', async (e, inp) => { quiet = true; await db.saveSettings({ stopwatchAutoStart: inp.checked }); quiet = false; drawRestSub(); }),
     on(root, 'change', '#sw-repeat', async (e, inp) => { quiet = true; await db.saveSettings({ restRepeat: inp.checked }); quiet = false; }),
@@ -511,6 +524,6 @@ export function render(root) {
     }),
     db.subscribe(() => { if (!quiet) draw(); }),
   ];
-  return () => { clearTimeout(jump); saveRest.flush(); offs.forEach((f) => f()); };
+  return () => { clearTimeout(jump); saveRest.flush(); saveVol.flush(); offs.forEach((f) => f()); };
 }
 

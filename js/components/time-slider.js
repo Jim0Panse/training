@@ -1,5 +1,5 @@
 // Schieberegler: Workout-Laenge in der Einrichtung (MINUTES), Pausenzeit (REST) in den Einstellungen, dazu flach mit Name
-// und Wert in einer Zeile (line) der Farbschein (GLOW).
+// und Wert in einer Zeile (line) der Farbschein (GLOW) und die Lautstaerke des Pausensignals (VOLUME).
 // Links vom Wert leuchten die Striche, und unter dem Finger hebt sich eine Welle. Die Zahl darueber rollt mit.
 // Ziehen und Tippen geht auf der ganzen Flaeche, mit der Tastatur per Pfeil, Bild auf/ab, Pos1 und Ende. Beginnt der
 // Finger auf den Strichen zu scrollen, bleibt der Wert, wie er ist.
@@ -42,6 +42,7 @@ export const REST = {
 /** Prozentwert von 0 bis 100 in einer Zeile */
 const percent = (id, name) => ({ id, name, min: 0, max: 100, step: 5, bar: 2.5, unit: '%', cls: 'line', label: (v) => `${v}${PCT}` });
 export const GLOW = percent('glow', $t('Farbschein'));
+export const VOLUME = percent('volume', $t('Lautstärke'));
 
 const bars = (o) => (o.max - o.min) / o.bar + 1;
 /** Hoehe eines Strichs in Prozent: Welle um den Wert, sonst flach */

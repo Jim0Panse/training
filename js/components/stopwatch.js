@@ -44,14 +44,14 @@ const SIGNALS = {
   short: [[0, 1046.5, 0.35, 0.9]],
 };
 export const REST_TONES = [['bell', $t('Glocke')], ['soft', $t('Sanft')], ['short', $t('Kurz##Ton')]];
-const GAINS = { low: 0.1, mid: 0.26, high: 0.55 };
-export const REST_VOLUMES = [['low', $t('Leise')], ['mid', $t('Mittel##Lautstärke')], ['high', $t('Laut')]];
+const OLD_VOLUME = { low: 20, mid: 50, high: 100 }; // so hiess es in der Testversion vor dem Regler
+/** Lautstaerke des Pausensignals von 0 bis 100 */
+export const restVolume = () => { const v = db.state.settings.restVolume; return OLD_VOLUME[v] ?? (Number(v) || 0); };
 const PARTIALS = [[1, 1], [2, 0.26], [3, 0.09], [4.2, 0.04]]; // [Vielfaches, Anteil]
 
-/** Spielt das Startsignal (hoechstens gut 1 s) */
-export function beep() {
-  const { restTone, restVolume } = db.state.settings;
-  playNotes(SIGNALS[restTone] || SIGNALS.bell, { gain: GAINS[restVolume] || GAINS.mid });
+/** Spielt das Startsignal (hoechstens gut 1 s). Das Ohr hoert Lautstaerke nicht gleichmaessig, darum die leicht gebogene Kurve */
+export function beep(volume = restVolume()) {
+  if (volume) playNotes(SIGNALS[db.state.settings.restTone] || SIGNALS.bell, { gain: 0.55 * (volume / 100) ** 1.1 });
 }
 
 /** Glockige Toene [[Einsatz s, Frequenz Hz, Dauer s, Lautstaerke]] in `at` Sekunden -> Ausgang (disconnect() stoppt sie) oder null */
