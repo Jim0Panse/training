@@ -1,4 +1,5 @@
-// Uebungen-Tab: Suche, Filter-Symbol oben (mehrere zugleich), alphabetisch; Favoriten tragen einen Stern und haben einen Filter.
+// Uebungen-Tab: Suche, darunter die Schnellfilter wie in der Uebungsauswahl, alle Filter hinter dem Symbol oben (mehrere
+// zugleich), alphabetisch; Favoriten tragen einen Stern.
 // Suche, Filter und „+“ bleiben beim Scrollen erreichbar: Die beiden Knoepfe kleben oben (.xd-acts), der
 // Titel wandert hinaus, und die Suche rueckt an seine Stelle neben die Knoepfe. Beim Hochrollen macht sie
 // ihnen Platz (.narrow), oben angekommen liegt unter der Reihe die Glasleiste (.docked). Gehalten wird
@@ -7,30 +8,32 @@
 import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { openSheet } from '../components/sheet.js';
+import { quickChips, quickToggle } from '../components/exercise-picker.js';
 import { MUSCLE_GROUPS } from '../data/muscles.js';
 import { CATEGORIES, EQUIPMENT } from '../data/exercises.js';
-import { filterExercises, firstLetter } from '../lib/exercise-search.js';
+import { filterExercises, firstLetter, exerciseMeta } from '../lib/exercise-search.js';
 import { on, esc } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
 import { prefill } from './exercise-edit.js';
 
 // Bleibt beim Zurueckkehren aus dem Detail erhalten
-const ui = { q: '', groups: [], cats: [], equip: [], fav: false, archived: false };
+const ui = { q: '', groups: [], cats: [], equip: [], fav: false, done: false, own: false, archived: false };
 
+/** Filter im Blatt; „Schon gemacht“ und „Eigene“ gibt es nur als Schnellfilter */
 const activeCount = () => ui.groups.length + ui.cats.length + ui.equip.length + (ui.fav ? 1 : 0) + (ui.archived ? 1 : 0);
-const resetFilters = () => Object.assign(ui, { groups: [], cats: [], equip: [], fav: false, archived: false });
+const resetFilters = () => Object.assign(ui, { groups: [], cats: [], equip: [], fav: false, done: false, own: false, archived: false });
 
+/** Nur, was die Schnellfilter nicht schon zeigen */
 function filterSummary() {
   const parts = [];
-  if (ui.fav) parts.push($t('Favoriten'));
-  parts.push(...ui.groups.map((id) => MUSCLE_GROUPS.find((g) => g.id === id)?.name), ...ui.cats.map((id) => CATEGORIES[id]), ...ui.equip.map((id) => EQUIPMENT[id]));
+  parts.push(...ui.cats.map((id) => CATEGORIES[id]), ...ui.equip.map((id) => EQUIPMENT[id]));
   if (ui.archived) parts.push($t('mit archivierten'));
   return parts.filter(Boolean).join(', ');
 }
 
 const rowHTML = (ex) => `<a class="row" href="#/uebung/${esc(ex.id)}">
-    <span class="grow"><span class="row-title ellipsis">${esc(ex.name)}</span><span class="row-sub ellipsis">${esc(CATEGORIES[ex.category] || '')}</span></span>
+    <span class="grow"><span class="row-title ellipsis">${esc(ex.name)}</span><span class="row-sub ellipsis">${esc(exerciseMeta(ex))}</span></span>
     ${ex.fav ? `<span class="fav-mark" role="img" aria-label="${$t('Favorit')}">${icon('star')}</span>` : ''}${ex.archived ? '<span class="chip-sm">' + $t('Archiviert') + '</span>' : ''}${icon('chevronRight', 'chev')}
   </a>`;
 
@@ -41,14 +44,14 @@ function filterBtnHTML() {
 
 function listHTML() {
   const list = filterExercises(ui);
-  const n = activeCount();
+  const n = activeCount() || ui.done || ui.own, sum = filterSummary();
   const reset = n ? `<button class="link-btn inline" type="button" data-reset>${$t('Filter löschen')}</button>` : '';
   if (!list.length) {
     return `<div class="empty"><strong>${$t('Keine Übung gefunden')}</strong>${ui.q ? $t('Lege sie einfach neu an.') : $t('Ändere die Filter oder lege eine neue Übung an.')}
       ${n && !ui.q ? `<div class="mt-8">${reset}</div>` : ''}
       <button class="btn btn-card mt-16" data-new>${icon('plus')}${ui.q ? $t`„${esc(ui.q)}“ anlegen` : $t('Neue Übung')}</button></div>`;
   }
-  const count = `<p class="list-count">${list.length} ${list.length === 1 ? $t('Übung##Anzahl') : $t('Übungen##Anzahl')}${n ? `\u2003${esc(filterSummary())}${reset}` : ''}</p>`;
+  const count = `<p class="list-count">${list.length} ${list.length === 1 ? $t('Übung##Anzahl') : $t('Übungen##Anzahl')}${sum ? `\u2003${esc(sum)}${reset}` : ''}</p>`;
   if (ui.q) return `${count}<div class="list">${list.map(rowHTML).join('')}</div>`;
   const groups = new Map();
   list.forEach((ex) => {
@@ -102,6 +105,7 @@ function openFilters(onChange) {
 export function render(root) {
   if (!db.state.exercises.some((e) => e.archived)) ui.archived = false;
   if (!db.state.exercises.some((e) => e.fav)) ui.fav = false;
+  if (!db.state.exercises.some((e) => !e.builtIn && !e.archived)) ui.own = false;
   root.classList.add('xd-view');
   root.innerHTML = `
     <div class="xd-acts"><span class="contents" id="ex-filter">${filterBtnHTML()}</span><a class="icon-btn" href="#/neue-uebung" aria-label="${$t('Neue Übung')}">${icon('plus')}</a></div>
@@ -113,6 +117,7 @@ export function render(root) {
         <button class="search-clear ${ui.q ? '' : 'hidden'}" type="button" aria-label="${$t('Suche leeren')}">${icon('close')}</button>
       </label>
     </header>
+    <div class="chips-scroll xd-chips" id="ex-quick">${quickChips(ui)}</div>
     <div id="ex-list">${listHTML()}</div>`;
 
   const input = root.querySelector('.search input');
@@ -120,7 +125,8 @@ export function render(root) {
   const listEl = root.querySelector('#ex-list');
   const filterEl = root.querySelector('#ex-filter');
   const refreshList = () => { listEl.innerHTML = listHTML(); };
-  const refreshAll = () => { filterEl.innerHTML = filterBtnHTML(); refreshList(); };
+  const quickEl = root.querySelector('#ex-quick');
+  const refreshAll = () => { filterEl.innerHTML = filterBtnHTML(); quickEl.innerHTML = quickChips(ui); refreshList(); };
 
   // Andocken. way: so weit rollt die Suche, bis sie neben den Knoepfen steht (die Hoehe des Titels)
   const way = parseFloat(getComputedStyle(root).getPropertyValue('--xd-way')) || 58;
@@ -155,6 +161,7 @@ export function render(root) {
     on(root, 'click', '.search-clear', () => {
       ui.q = ''; input.value = ''; clearBtn.classList.add('hidden'); refreshList(); toTop(); input.focus();
     }),
+    on(root, 'click', '[data-quick]', (e, b) => { quickToggle(ui, b.dataset.quick); refreshAll(); toTop(); }),
     on(root, 'click', '[data-filter]', () => openFilters(() => { refreshAll(); toTop(); })),
     on(root, 'click', '[data-reset]', () => { resetFilters(); refreshAll(); toTop(); }),
     on(root, 'click', '[data-new]', () => { prefill.name = ui.q.trim(); navigate('#/neue-uebung'); }),

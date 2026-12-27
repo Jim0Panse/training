@@ -1,21 +1,48 @@
-// Uebungsauswahl als Bottom-Sheet: Suche, Favoriten und Muskelfilter (mehrere zugleich), Mehrfach- oder Einzelauswahl.
+// Uebungsauswahl als Bottom-Sheet: Suche und Schnellfilter (mehrere zugleich), Mehrfach- oder Einzelauswahl. Dehnuebungen
+// stehen erst in der Liste, wenn man sie sucht oder ihren Filter antippt: Beim Bauen eines Workouts braucht sie kaum jemand.
+// Die Schnellfilter (quickChips) stehen genauso auf der Seite „Übungen“ (views/exercises.js).
 // pickExercises({ title, multi, confirmLabel }) -> Promise<{ ids: string[], create: string|null }>
 
 import { $t } from '../lib/i18n.js';
 import { openSheet } from './sheet.js';
 import { MUSCLE_GROUPS } from '../data/muscles.js';
-import { filterExercises, exerciseMeta } from '../lib/exercise-search.js';
+import { CATEGORIES } from '../data/exercises.js';
+import * as db from '../db.js';
+import { filterExercises, exerciseMeta, trainedIds } from '../lib/exercise-search.js';
 import { esc, on } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 
+/** Schnellfilter ueber der Liste: alles, schon gemacht, Favoriten, eigene, Muskelgruppen, dazu Dehnen (stretch) */
+export function quickChips(ui, { stretch = false } = {}) {
+  const chip = (key, label, on, sym = '') => `<button class="chip ${on ? 'on' : ''}" type="button" data-quick="${key}" aria-pressed="${!!on}">${sym ? icon(sym) : ''}${label}</button>`;
+  const some = db.state.exercises.filter((e) => !e.archived), trained = trainedIds();
+  const st = ui.cats.includes('stretching');
+  return [
+    chip('', $t('Alle##Muskeln'), ![...ui.groups, ...ui.cats, ...(ui.equip || [])].length && !ui.fav && !ui.done && !ui.own),
+    ui.done || some.some((e) => trained.has(e.id)) ? chip('done', $t('Schon gemacht'), ui.done) : '',
+    ui.fav || some.some((e) => e.fav) ? chip('fav', $t('Favoriten'), ui.fav, 'star') : '',
+    ui.own || some.some((e) => !e.builtIn) ? chip('own', $t('Eigene'), ui.own) : '',
+    ...MUSCLE_GROUPS.map((g) => chip(`g-${g.id}`, esc(g.name), ui.groups.includes(g.id))),
+    stretch ? chip('stretch', CATEGORIES.stretching, st) : '',
+  ].join('');
+}
+/** Tipp auf einen Schnellfilter in ui uebernehmen */
+export function quickToggle(ui, key) {
+  const flip = (list, x) => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x]);
+  if (!key) Object.assign(ui, { groups: [], cats: [], equip: [], fav: false, done: false, own: false });
+  else if (key === 'stretch') ui.cats = flip(ui.cats, 'stretching');
+  else if (key.startsWith('g-')) ui.groups = flip(ui.groups, key.slice(2));
+  else ui[key] = !ui[key];
+}
+
 export function pickExercises({ title = $t('Übung hinzufügen'), multi = true, confirmLabel = $t('Hinzufügen') } = {}) {
   return new Promise((resolve) => {
-    const ui = { q: '', groups: [], fav: false };
+    const ui = { q: '', groups: [], cats: [], fav: false, done: false, own: false };
     const picked = [];
     let result = { ids: [], create: null };
 
     const rows = () => {
-      const list = filterExercises(ui);
+      const list = filterExercises({ ...ui, noStretch: !ui.q.trim() && !ui.cats.length });
       const create = `<button class="row pick-create" data-create>${icon('plus')}<span class="grow">${ui.q.trim() ? $t`„${esc(ui.q.trim())}“ als neue Übung anlegen` : $t('Neue Übung anlegen')}</span></button>`;
       if (!list.length) return `<div class="empty">${$t('Keine Übung gefunden.')}</div><div class="list">${create}</div>`;
       return `<div class="list">${list.map((ex) => {
@@ -26,8 +53,7 @@ export function pickExercises({ title = $t('Übung hinzufügen'), multi = true, 
         </button>`;
       }).join('')}</div><div class="list mt-12">${create}</div>`;
     };
-    const hasFav = filterExercises({ fav: true }).length > 0;
-    const chips = () => `<button class="chip ${!ui.groups.length && !ui.fav ? 'on' : ''}" data-group="">${$t('Alle##Muskeln')}</button>${hasFav ? `<button class="chip ${ui.fav ? 'on' : ''}" data-fav aria-pressed="${ui.fav}">${icon('star')}${$t('Favoriten')}</button>` : ''}${MUSCLE_GROUPS.map((g) => `<button class="chip ${ui.groups.includes(g.id) ? 'on' : ''}" data-group="${g.id}" aria-pressed="${ui.groups.includes(g.id)}">${esc(g.name)}</button>`).join('')}`;
+    const chips = () => quickChips(ui, { stretch: true });
     const footer = () => `${icon('plus')}${esc(confirmLabel)}${picked.length ? ` (${picked.length})` : ''}`;
 
     const s = openSheet({
@@ -53,15 +79,10 @@ export function pickExercises({ title = $t('Übung hinzufügen'), multi = true, 
 
     on(body, 'input', 'input', () => { ui.q = input.value; refresh(); });
     on(body, 'keydown', 'input', (e) => { if (e.key === 'Enter') input.blur(); });
-    on(body, 'click', '[data-group]', (e, b) => {
-      const g = b.dataset.group;
-      if (!g) { ui.groups = []; ui.fav = false; } else ui.groups = ui.groups.includes(g) ? ui.groups.filter((x) => x !== g) : [...ui.groups, g];
+    on(body, 'click', '[data-quick]', (e, b) => {
+      quickToggle(ui, b.dataset.quick);
       body.querySelector('.picker-chips').innerHTML = chips();
-      refresh();
-    });
-    on(body, 'click', '[data-fav]', () => {
-      ui.fav = !ui.fav;
-      body.querySelector('.picker-chips').innerHTML = chips();
+      listEl.scrollTop = 0;
       refresh();
     });
     on(body, 'click', '[data-pick]', (e, b) => {
