@@ -15,6 +15,8 @@ import { isDark } from '../lib/theme.js';
 import { syncLook } from '../lib/look.js';
 import { exportBackup, readBackupFile, summaryText, REMIND } from '../lib/backup.js';
 import { saveCopy, copyInfo, dropCopy, restoreCopy } from '../lib/safety-copy.js';
+import { exportWorkouts, exportWeights } from '../lib/csv.js';
+import { openImport } from '../components/import-sheet.js';
 import { fmtDateNum, fmtRelDay, fmtKg, fmtSigned, toW, weightUnit, wu } from '../lib/format.js';
 import { on, esc, toast, debounce, clamp } from '../lib/dom.js';
 import { undoBar } from '../components/undo.js';
@@ -110,6 +112,8 @@ export const SETTINGS_INDEX = [
   { at: 'help', title: $t('Einrichtung wiederholen'), words: $t('Hilfe'), href: '#/einrichtung' },
   { at: 'data', title: $t('Backup exportieren'), words: $t('Sicherung sichern Daten iCloud') },
   { at: 'data', title: $t('Backup importieren'), words: $t('Sicherung wiederherstellen Daten') },
+  { at: 'data', title: $t('Als Tabelle exportieren'), words: 'CSV Excel Numbers' },
+  { at: 'data', title: $t('Aus Strong oder Hevy importieren'), words: $t('CSV andere App übernehmen umziehen') },
   { at: 'data', title: $t('An Sicherung erinnern'), words: $t('Backup Erinnerung Abstand') },
   { at: 'data', title: $t('Alle Daten löschen'), words: $t('zurücksetzen') },
   { at: 'info', title: $t('Version'), words: $t('Info Update') },
@@ -201,6 +205,23 @@ export function render(root) {
       toast($t('Wiederhergestellt'));
     }
     if (v) await loadCopy();
+  }
+
+  /** Zwei Tabellen zur Wahl. Der Tipp gibt die Datei gleich heraus, sonst oeffnet iOS das Teilen-Menue nicht */
+  function openCsv() {
+    const s = openSheet({
+      title: $t('Als Tabelle exportieren'),
+      body: `<div class="list">
+        <button class="row tile-row" type="button" data-c="w">${icon('dumbbell')}<span class="grow"><span class="row-title">${$t('Workouts')}</span><span class="row-sub">${$t('Eine Zeile für jeden Satz')}</span></span></button>
+        <button class="row tile-row" type="button" data-c="b">${icon('scale')}<span class="grow row-title">${$t('Körpergewicht')}</span></button></div>
+        <p class="field-hint mt-12">${$t('Zum Ansehen und Auswerten. Um deine Daten zu sichern, exportiere ein Backup.')}</p>`,
+    });
+    on(s.body, 'click', '[data-c]', async (e, b) => {
+      const r = await (b.dataset.c === 'w' ? exportWorkouts() : exportWeights());
+      if (r.cancelled) return;
+      s.close();
+      toast($t('Tabelle erstellt'));
+    });
   }
 
   /** Signalton und Lautstaerke: Der Tipp auf ein Feld spielt es gleich vor */
@@ -295,6 +316,11 @@ export function render(root) {
         <button class="btn" type="button" data-export>${$t`${icon('share')}Backup exportieren`}</button>
         <label class="btn btn-secondary" for="import-file">${$t`${icon('download')}Backup importieren`}</label>
         <input class="file-input" type="file" id="import-file" accept="application/json,.json">
+      </div>
+      <div class="list mt-12">
+        <button class="row tile-row" type="button" data-csv>${icon('list')}<span class="grow"><span class="row-title">${$t('Als Tabelle exportieren')}</span><span class="row-sub">${$t('CSV für Excel oder Numbers')}</span></span>${icon('chevronRight', 'chev')}</button>
+        <label class="row tile-row" for="csv-file">${icon('download')}<span class="grow"><span class="row-title">${$t('Aus Strong oder Hevy importieren')}</span><span class="row-sub">${$t('Workouts aus deren CSV-Export')}</span></span>${icon('chevronRight', 'chev')}</label>
+        <input class="file-input" type="file" id="csv-file" accept=".csv,text/csv,text/comma-separated-values,text/plain">
       </div>
       <button class="btn btn-text danger mt-8" type="button" data-wipe>${$t`${icon('trash')}Alle Daten löschen`}</button>
 
@@ -466,6 +492,8 @@ export function render(root) {
     }),
     on(root, 'click', '[data-copy]', openCopy),
     on(root, 'change', '#import-file', (e, inp) => importFile(inp)),
+    on(root, 'click', '[data-csv]', openCsv),
+    on(root, 'change', '#csv-file', (e, inp) => { const f = inp.files && inp.files[0]; inp.value = ''; if (f) openImport(f); }),
     on(root, 'click', '[data-wipe]', wipe),
     on(root, 'click', '[data-dev-gen]', async () => {
       const t = await import('../dev/testdata.js');

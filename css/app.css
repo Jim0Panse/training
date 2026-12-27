@@ -2867,6 +2867,7 @@ html[data-theme="dark"] .flame svg { filter: none; }
 /* Einstellungen › Erscheinungsbild: Kacheln der Startseite an- und ausschalten */
 .tile-row > svg:first-child { flex: none; width: 20px; height: 20px; color: var(--text-2); }
 .set-list { margin-top: 10px; }
+.row-sub.imp-new { color: var(--accent); }
 
 /* Einstellungen › Hauptfarbe */
 .accent-row { display: flex; flex-wrap: wrap; gap: 10px; }
