@@ -6,6 +6,10 @@
 import { $t } from '../lib/i18n.js';
 
 export const NEWS = [
+  { v: '1.78.3', items: [
+    { icon: 'motion', title: $t('Feinschliff an den Übungsfiguren'), text: $t('Fliegende am Kabel, einbeinige Kniebeuge und Frontkniebeuge sehen natürlicher aus.') },
+    { icon: 'scale', title: $t('Körpergewicht aufgeräumt'), text: $t('In den Einstellungen steht nur noch der Schalter. Verlauf und Ziel öffnest du auf der Startseite.') },
+  ] },
   { v: '1.78.2', items: [
     { icon: 'check', title: $t('„Fertig“ ganz unten'), text: $t('Beim Umstellen der Startseite bleibt „Fertig“ unten stehen. Das Feld zum Ausblenden erscheint direkt darüber.') },
   ] },
