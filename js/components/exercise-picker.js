@@ -49,7 +49,7 @@ export function pickExercises({ title = $t('Übung hinzufügen'), multi = true, 
         const n = picked.indexOf(ex.id);
         return `<button class="row pick-row ${n >= 0 ? 'sel' : ''}" data-pick="${esc(ex.id)}" aria-pressed="${n >= 0}">
           <span class="grow"><span class="row-title ellipsis">${esc(ex.name)}</span><span class="row-sub ellipsis">${esc(exerciseMeta(ex))}</span></span>
-          ${multi ? `<span class="pick-check">${n >= 0 ? (picked.length > 1 ? n + 1 : icon('check')) : ''}</span>` : icon('chevronRight', 'chev')}
+          ${multi ? `<span class="pick-check">${n >= 0 ? (picked.length > 1 ? n + 1 : icon('check')) : ''}</span>` : ''}
         </button>`;
       }).join('')}</div><div class="list mt-12">${create}</div>`;
     };

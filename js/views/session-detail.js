@@ -28,6 +28,8 @@ import { recordValue } from './summary.js';
 // ‑ = geschuetzter Bindestrich, damit „Satz-Volumen“ nicht am Zeilenende getrennt wird
 // Bei Wiederholungen sagt es schon der Wert: „8 Wdh. bei 35 kg“
 const SHORT_LABEL = { weight: $t('Gewicht##Rekord'), e1rm: 'e1RM', volume: $t('Satz‑Volumen'), seconds: $t('Zeit'), km: $t('Distanz') };
+// Reihenfolge der Rekorde, der wichtigste zuerst
+const TOP = ['weight', 'reps', 'km', 'seconds', 'e1rm', 'volume'];
 const STUB = { id: '', name: $t('Gelöschte Übung'), tracking: 'gewicht_wdh', primary: [], secondary: [] };
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const isWarm = (x) => x.type === 'warmup';
@@ -93,10 +95,11 @@ export function render(root, { id }) {
         <h2 class="section-title">${$t('Rekorde')} <span class="count">${recEx.length}</span></h2>
         <div class="list">${recEx.map((exId) => {
           const ex = db.exercise(exId);
-          const mine = recs.filter((r) => r.exerciseId === exId);
+          // Nur der wichtigste Rekord: Mehr Gewicht heisst fast immer auch neues e1RM und Volumen. Alle zeigt der Verlauf der Übung
+          const [top] = recs.filter((r) => r.exerciseId === exId).sort((a, b) => TOP.indexOf(a.type) - TOP.indexOf(b.type));
           return `<a class="row rec-row" href="#/uebung/${esc(exId)}/diagramm"><span class="icon-disc gold">${icon('trophy')}</span>
             <span class="grow"><span class="row-title">${esc(ex ? ex.name : '–')}</span>
-              <span class="row-sub">${mine.map((r) => esc([SHORT_LABEL[r.type], recordValue(r, ex)].filter(Boolean).join(' ').replaceAll(' ', '\u00a0'))).join('\u2003')}</span></span>${icon('chevronRight', 'chev')}</a>`;
+              <span class="row-sub">${esc([SHORT_LABEL[top.type], recordValue(top, ex)].filter(Boolean).join(' '))}</span></span>${icon('chevronRight', 'chev')}</a>`;
         }).join('')}</div>` : ''}
       <h2 class="section-title">${$t('Übungen')} <span class="count">${s.items.length}</span></h2>
       <div class="list">
@@ -113,7 +116,7 @@ export function render(root, { id }) {
               <span class="sd-sets">${sets}</span>
             </span>`;
           return ex.id
-            ? `<a class="row sd-row" href="#/uebung/${esc(ex.id)}">${inner}${icon('chevronRight', 'chev')}</a>`
+            ? `<a class="row sd-row" href="#/uebung/${esc(ex.id)}">${inner}</a>`
             : `<div class="row sd-row">${inner}</div>`;
         }).join('')}
       </div>

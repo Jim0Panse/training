@@ -34,7 +34,7 @@ function filterSummary() {
 
 const rowHTML = (ex) => `<a class="row" href="#/uebung/${esc(ex.id)}">
     <span class="grow"><span class="row-title ellipsis">${esc(ex.name)}</span><span class="row-sub ellipsis">${esc(exerciseMeta(ex))}</span></span>
-    ${ex.fav ? `<span class="fav-mark" role="img" aria-label="${$t('Favorit')}">${icon('star')}</span>` : ''}${ex.archived ? '<span class="chip-sm">' + $t('Archiviert') + '</span>' : ''}${icon('chevronRight', 'chev')}
+    ${ex.fav ? `<span class="fav-mark" role="img" aria-label="${$t('Favorit')}">${icon('star')}</span>` : ''}${ex.archived ? '<span class="chip-sm">' + $t('Archiviert') + '</span>' : ''}
   </a>`;
 
 function filterBtnHTML() {

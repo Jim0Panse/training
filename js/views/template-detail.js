@@ -53,7 +53,7 @@ function viewHTML(t) {
           <span class="row-title">${g ? `<span class="ss-badge">${g.letter}${g.pos}</span>` : ''}${esc(ex.name)}</span>
           <span class="row-sub">${sub}</span>
           ${it.note ? `<span class="row-sub tpl-ex-note">${esc(it.note)}</span>` : ''}
-        </span>${icon('chevronRight', 'chev')}</a>`;
+        </span></a>`;
     }).join('')}</div>` : '<div class="card empty"><strong>' + $t('Noch keine Übungen') + '</strong>' + $t('Füge über den Stift Übungen hinzu.') + '</div>'}
     ${warm ? warmHTML(warm) : ''}
     ${db.activeSession() ? '' : `<div class="sticky-actions"><button class="btn" type="button" data-start>${$t`${icon('play')}Starten`}</button></div>`}`;

@@ -284,7 +284,7 @@ function exRow({ ex, sets, sessions }, from) {
   return `<a class="row st-ex" href="#/uebung/${esc(ex.id)}">
     <span class="grow"><span class="row-title">${esc(ex.name)}</span>
       <span class="row-sub">${sets}&nbsp;${sets === 1 ? $t('Satz##Anzahl') : $t('Sätze##Anzahl')}\u2003${sessions}&nbsp;${sessions === 1 ? $t('Einheit##Anzahl') : $t('Einheiten##Anzahl')}</span></span>
-    <span class="st-ex-r">${sparkline(values)}${trend}</span>${icon('chevronRight', 'chev')}
+    <span class="st-ex-r">${sparkline(values)}${trend}</span>
   </a>`;
 }
 

@@ -32,7 +32,7 @@ function weekNote() {
     if (sp.countWeek) t += $t` ${esc(sp.name)} zählt mit: je Training etwa ${esc(fmtNum(sportLoad(defaultMin(sp), sp), 1))} Sätze für die Hauptmuskeln.`;
     else t += $t` ${esc(sp.name)} zählt nur für die Erholung.`;
   });
-  return `<p class="small muted mt-12 center">${t}</p>`;
+  return `<p class="field-hint mb-12">${t}</p>`;
 }
 
 /** Erholung: naechstes Training im Hauptsport und ob seine Hauptmuskeln bis dahin erholt sind */
@@ -78,7 +78,7 @@ export function render(root, params = {}, { isBack } = {}) {
   const row = (m, cls, value, sub = '') => `<button class="row muscle-row" data-muscle="${m.id}">
       <span class="dot ${cls || ''}"></span>
       <span class="grow"><span class="row-title">${esc(m.name)}</span>${sub ? `<span class="row-sub" style="display:block">${sub}</span>` : ''}</span>
-      <span class="row-value">${value}</span>${icon('chevronRight', 'chev')}</button>`;
+      <span class="row-value">${value}</span></button>`;
 
   const head = () => `${topbar({ title: $t('Muskeln'), back: from === 'plan' ? '#/wochenplan' : from === 'balance' ? '#/statistik' : '#/start' })}
       ${bodyModeSeg(mode, { balance: true })}`;
@@ -123,8 +123,8 @@ export function render(root, params = {}, { isBack } = {}) {
       </div>
       ${mode === 'recovery' ? `${sportPlanHTML(rec)}<div class="info-note mt-12">${icon('info')}<span>${$t('Richtwert typischer Erholungszeit: dein Körpergefühl geht vor.')}</span></div>` : ''}
       <h2 class="section-title">${mode === 'week' ? $t('Effektive Sätze') : $t('Status')}</h2>
-      <div class="list muscle-list">${rows.join('')}</div>
-      ${mode === 'week' ? weekNote() : ''}`;
+      ${mode === 'week' ? weekNote() : ''}
+      <div class="list muscle-list">${rows.join('')}</div>`;
   };
 
   draw();

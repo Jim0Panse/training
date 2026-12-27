@@ -162,7 +162,7 @@ function rowHTML(m, scale) {
       <span class="bal-row-top"><span class="row-title">${esc(m.name)}</span><span class="bal-val"><b>${fmtNum(m.perWeek, 1)}</b> / ${t.from}–${t.to}</span></span>
       <span class="bal-bar" aria-hidden="true"><i class="band" style="left:${pct(t.from).toFixed(1)}%;width:${(pct(t.to) - pct(t.from)).toFixed(1)}%"></i><i class="fill b-${st}" style="width:${pct(m.perWeek).toFixed(1)}%"></i><i class="min" style="left:${pct(t.min).toFixed(1)}%"></i></span>
       <span class="bal-sub">${bits.map((b) => `<span>${b}</span>`).join('')}</span>
-    </span>${icon('chevronRight', 'chev')}
+    </span>
   </button>`;
 }
 

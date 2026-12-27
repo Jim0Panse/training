@@ -170,7 +170,7 @@ export function render(root, { id }) {
       const tag = ex ? 'a' : 'div';
       return `<${tag} class="row" ${ex ? `href="#/uebung/${esc(ex.id)}"` : ''}><span class="grow"><span class="row-title">${esc(ex ? ex.name : '–')}</span>
         <span class="row-sub sets-line">${done.map((x) => `${x.type === 'warmup' ? $t('A: ##Aufwärmsatz') : ''}${esc(ex ? setLabel(x, ex) : '')}`).join('\u2003')}</span></span>
-        <span class="row-value">${work} ${work === 1 ? $t('Satz##Anzahl') : $t('Sätze##Anzahl')}</span>${ex ? icon('chevronRight', 'chev') : ''}</${tag}>`;
+        <span class="row-value">${work} ${work === 1 ? $t('Satz##Anzahl') : $t('Sätze##Anzahl')}</span></${tag}>`;
     }).join('')}</div>
     ${s.note ? `<div class="info-note mt-12">${icon('note')}<span>${esc(s.note)}</span></div>` : ''}
     <div data-tpl class="sum-in" style="--i:4">${saveTemplateHTML(s)}</div>
