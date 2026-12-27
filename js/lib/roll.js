@@ -6,8 +6,8 @@
 // - rollTo(el, text): Text eines Elements setzen, geaenderte Ziffern rollen.
 // - rollSwap(box, draw): Inhalt neu zeichnen; danach rollen alle [data-roll="…"] darin, deren Text sich
 //   gegenueber vorher geaendert hat (gleicher Schluessel), vom alten Wert aus.
-// - rollOn(el, text): fuer die Schieberegler. Die Ziffern rollen immer von unten nach oben, egal wohin man zieht, und
-//   behalten beim naechsten Wert ihren Schwung.
+// - rollOn(el, zahl): fuer die Schieberegler. Steigt der Wert, kommen alle Ziffern von unten, faellt er, von oben; beim
+//   naechsten Wert behalten sie ihren Schwung.
 // Nach dem Rollen steht wieder schlichter Text im Element. Vorleser lesen nur den neuen Wert.
 // Bei „Bewegung reduzieren“ springt der Wert einfach.
 
@@ -110,28 +110,33 @@ export function rollTo(el, next, prev = el.textContent, live = running(el)) {
 const SPRING = 15;       // wie straff die Ziffern ihrem Ziel folgen (1/s)
 const BLANK = '\u2007'; // Leerraum so breit wie eine Ziffer
 
-/** Eine Stelle: Streifen aus Ziffern (seq), at = Stand darin, v = Tempo; sie laeuft nur vorwaerts */
+/** Eine Stelle: Streifen aus Ziffern (seq, von oben nach unten), at = Stand darin, to = Ziel, v = Tempo */
 function wheel(c) {
   const box = document.createElement('span');
   box.className = 'roll-d';
   box.innerHTML = `<span class="roll-sz">${esc(c)}</span><span class="roll-col"><span>${esc(c)}</span></span>`;
-  return { box, strip: box.lastElementChild, seq: [c], at: 0, v: 0, gone: false, size: null };
+  return { box, strip: box.lastElementChild, seq: [c], at: 0, to: 0, v: 0, gone: false, size: null };
 }
-/** Naechstes Ziel. Was noch nicht zu sehen ist, wird ersetzt: So haeuft sich beim schnellen Ziehen nichts an */
-function aim(w, c) {
+const place = (w) => { w.strip.style.transform = `translateY(${(-w.at / w.seq.length) * 100}%)`; };
+/** Naechstes Ziel, beim Steigen (up) unter, beim Fallen ueber den Ziffern, die gerade zu sehen sind. Alles andere faellt
+ *  weg: So haeuft sich beim schnellen Ziehen nichts an, und beim Umkehren geht es von hier aus zurueck */
+function aim(w, c, up) {
   if (c !== BLANK) w.box.firstElementChild.textContent = c; // so breit wie die Zielziffer: In manchen Schriften ist die 1 schmaler
-  const last = w.seq.length - 1;
-  if (w.seq[last] === c) return;
-  if (last > Math.ceil(w.at)) {
-    if (w.seq[last - 1] === c) { w.seq.pop(); w.strip.lastElementChild.remove(); return; }
-    w.seq[last] = c;
-    w.strip.lastElementChild.textContent = c;
-    return;
+  const left = Math.abs(w.to - w.at);
+  if (w.seq[w.to] === c && (left < 0.5 || (w.to > w.at) === up)) return; // steht oder kommt schon, in der richtigen Richtung
+  const i = Math.floor(w.at), seen = w.seq.slice(i, Math.ceil(w.at) + 1);
+  w.at -= i;
+  if (up) {
+    if (seen.length < 2 || seen[1] !== c) seen.push(c);
+    w.to = seen.length - 1;
+  } else {
+    if (seen.length < 2 || seen[0] !== c) { seen.unshift(c); w.at += 1; }
+    w.to = 0;
   }
-  w.seq.push(c);
-  const n = document.createElement('span');
-  n.textContent = c;
-  w.strip.append(n);
+  if (up ? w.v < 0 : w.v > 0) w.v = 0; // Kehrtwende: nicht erst ausrollen
+  w.seq = seen;
+  w.strip.innerHTML = seen.map((x) => `<span>${esc(x)}</span>`).join('');
+  place(w);
 }
 /** Stelle kommt dazu oder faellt weg („95“ -> „100“): Ihre Breite waechst oder schrumpft weich */
 function widen(w, open) {
@@ -153,10 +158,11 @@ export function rollOn(el, next) {
   if (!f) {
     const prev = el.textContent;
     if (prev === next) return;
-    f = el._flow = { wheels: [...prev].reverse().map(wheel), raf: 0, t: 0 }; // Einer zuerst
+    f = el._flow = { wheels: [...prev].reverse().map(wheel), text: prev, raf: 0, t: 0 }; // Einer zuerst
     el.textContent = '';
     f.wheels.forEach((w) => el.prepend(w.box));
   }
+  const up = numOf(next) >= numOf(f.text);
   f.text = next;
   for (let p = 0; p < Math.max(next.length, f.wheels.length); p++) {
     const c = p < next.length ? next[next.length - 1 - p] : BLANK;
@@ -164,11 +170,11 @@ export function rollOn(el, next) {
     if (!w) {
       w = f.wheels[p] = wheel(BLANK);
       el.prepend(w.box);
-      aim(w, c);
+      aim(w, c, up);
       widen(w, true);
       continue;
     }
-    aim(w, c);
+    aim(w, c, up);
     if (w.gone !== (c === BLANK)) widen(w, c !== BLANK);
   }
   if (f.raf) return;
@@ -178,12 +184,11 @@ export function rollOn(el, next) {
     f.t = now;
     let busy = false;
     f.wheels.forEach((w) => {
-      const to = w.seq.length - 1;
-      w.v = Math.max(0, w.v + (SPRING * SPRING * (to - w.at) - 2 * SPRING * w.v) * dt);
+      const way = Math.sign(w.to - w.at);
+      w.v += (SPRING * SPRING * (w.to - w.at) - 2 * SPRING * w.v) * dt;
       w.at += w.v * dt;
-      if (w.at > to - 0.004) { w.at = to; w.v = 0; } else busy = true;
-      while (w.at >= 1) { w.at -= 1; w.seq.shift(); w.strip.firstElementChild.remove(); }
-      w.strip.style.transform = `translateY(${(-w.at / w.seq.length) * 100}%)`;
+      if (!way || (w.to - w.at) * way < 0.004) { w.at = w.to; w.v = 0; } else busy = true;
+      place(w);
     });
     if (busy) { f.raf = requestAnimationFrame(step); return; }
     el._flow = null;
