@@ -6,6 +6,10 @@
 import { $t } from '../lib/i18n.js';
 
 export const NEWS = [
+  { v: '1.78.4', items: [
+    { icon: 'motion', title: $t('Übungsfiguren genauer'), text: $t('Griffe, Seile und Bewegungen stimmen bei über 20 Übungen besser, zum Beispiel bei Konzentrationscurls und Crunches am Kabelzug.') },
+    { icon: 'expand', title: $t('Neue Wadenmaschine'), text: $t('Beim Wadenheben im Sitzen siehst du jetzt, wie die Fersen das Gewicht heben.') },
+  ] },
   { v: '1.78.3', items: [
     { icon: 'motion', title: $t('Feinschliff an den Übungsfiguren'), text: $t('Fliegende am Kabel, einbeinige Kniebeuge und Frontkniebeuge sehen natürlicher aus.') },
     { icon: 'scale', title: $t('Körpergewicht aufgeräumt'), text: $t('In den Einstellungen steht nur noch der Schalter. Verlauf und Ziel öffnest du auf der Startseite.') },
