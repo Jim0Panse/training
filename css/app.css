@@ -2395,7 +2395,7 @@ html[data-theme="dark"] .wk-view:not(.reordering) .stack > .ex-card.folded + .ex
 
 /* Zaehlwerk (lib/roll.js): Die Ziffer laeuft in einem Fenster, das oben und unten weich ausblendet. Der weiche Rand
    liegt ausserhalb der Zeile, sonst waere eine stehende Ziffer oben und unten angeschnitten */
-[data-roll] { font-variant-numeric: tabular-nums; }
+[data-roll], [data-num] { font-variant-numeric: tabular-nums; }
 .roll-d {
   --soft: .18em;
   position: relative; display: inline-block; padding: var(--soft) 0; margin: calc(-1 * var(--soft)) 0;
