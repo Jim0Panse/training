@@ -13,6 +13,9 @@ export const TRIALS = [
   { id: 'next', group: $t('Start##Tab'), name: $t('Immer der nächste Schritt'), text: $t('Verpasstes nachholen, nach dem Training und an freien Tagen das nächste Workout sehen'), href: '#/start' },
   { id: 'missing', group: $t('Start##Tab'), name: $t('Was fehlt noch?'), text: $t('Welche Muskeln diese Woche noch Sätze brauchen und ob dein Plan sie bringt'), href: '#/start' },
   { id: 'calm', group: $t('Start##Tab'), name: $t('Hinweise unten'), text: $t('Backup und Jahresrückblick stehen unter den Kacheln, oben beginnt gleich dein Training'), href: '#/start' },
+  { id: 'short', group: $t('Im Workout'), name: $t('Weniger Zeit heute?'), text: $t('Dauer wählen, die App kürzt das Workout und zeigt vorher, was wegfällt'), href: '#/start' },
+  { id: 'busy', group: $t('Im Workout'), name: $t('Gerät besetzt'), text: $t('Übung über ihr Menü nach hinten schieben, statt sie zu tauschen'), href: '#/start' },
+  { id: 'flash', group: $t('Im Workout'), name: $t('Pausenende leuchtet'), text: $t('Der Bildschirm leuchtet kurz auf, gut ohne Ton'), href: '#/start' },
   { id: 'plan', group: $t('Aufbau'), name: $t('Bereich „Plan“'), text: $t('Woche, Workouts und Übungen an einem Ort, statt „Übungen“ in der Leiste'), href: '#/plan' },
 ];
 

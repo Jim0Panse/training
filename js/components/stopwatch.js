@@ -6,7 +6,8 @@
 import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { fmtStopwatch } from '../lib/format.js';
-import { flash } from '../lib/dom.js';
+import { flash, el } from '../lib/dom.js';
+import { trial } from '../lib/trial.js';
 import { icon } from '../lib/icons.js';
 
 let ctx = null;
@@ -83,6 +84,13 @@ export function playNotes(notes, { at = 0.03, gain = 0.26 } = {}) {
     });
     return out;
   } catch (e) { return null; /* ohne Ton weiter */ }
+}
+
+/** In Erprobung (lib/trial.js „flash“): Der Rand des Bildschirms leuchtet zweimal in der Hauptfarbe auf */
+function glow() {
+  const g = el('<div class="rest-glow" aria-hidden="true"></div>');
+  g.addEventListener('animationend', () => g.remove());
+  document.body.append(g);
 }
 
 /**
@@ -173,7 +181,7 @@ export function stopwatchBar(host, { session, save }) {
     const n = Math.floor(e / c);
     if (n > lastN) {
       lastN = n;
-      if (interval() > 0 && (n === 1 || db.state.settings.restRepeat !== false)) beep();
+      if (interval() > 0 && (n === 1 || db.state.settings.restRepeat !== false)) { beep(); if (trial('flash')) glow(); }
       flash(host.querySelector('.sw-bar'), 'pulse', 1200);
     }
   }

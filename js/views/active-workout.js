@@ -41,6 +41,7 @@ import { markFresh } from './summary.js';
 import { fmtClock, fmtKg, parseNum, numToInput, wu, wInput, parseW, stepKg, roundKg } from '../lib/format.js';
 import { remainingMinutes, totalMinutes } from '../lib/estimate.js';
 import { on, esc, debounce, toast } from '../lib/dom.js';
+import { trial } from '../lib/trial.js';
 import { swipeRows, delButton, altHint, foldAway } from '../lib/swipe.js';
 import { rollTo } from '../lib/roll.js';
 import { holdSort, glide } from '../lib/hold-sort.js';
@@ -1001,6 +1002,7 @@ export function render(root, params, { isBack = false } = {}) {
       title: ex.name,
       actions: [
         ...(itemDone(item) ? [] : [{ label: $t('Übung tauschen'), value: 'swap', icon: 'swap' }]),
+        ...(laterSpot(item) >= 0 ? [{ label: $t('Gerät besetzt: später machen'), value: 'later', icon: 'clock' }] : []),
         ...(ex.id && !ex.note ? [{ label: $t('Notiz hinzufügen'), value: 'note', icon: 'note' }] : []),
         ...(ex.id ? [{ label: ex.restSec != null ? $t`Pausenzeit: ${restText(ex)}` : $t('Eigene Pausenzeit'), value: 'rest', icon: 'timer' }] : []),
         ...(ex.id ? [{ label: $t('Verlauf ansehen'), value: 'history', icon: 'chart' }] : []),
@@ -1008,6 +1010,7 @@ export function render(root, params, { isBack = false } = {}) {
       ],
     });
     if (v === 'swap') return swap(item);
+    if (v === 'later') doLater(item);
     if (v === 'note') editNote(ex);
     if (v === 'rest') openRestSheet(ex);
     if (v === 'history') { save.flush(); navigate(`#/uebung/${ex.id}`); }
@@ -1024,13 +1027,42 @@ export function render(root, params, { isBack = false } = {}) {
     }
   }
 
+  /**
+   * „Gerät besetzt“ (in Erprobung, lib/trial.js „busy“): Die Uebung (im Supersatz die ganze Gruppe) rueckt hinter die naechste
+   * offene, denn bis dahin ist das Geraet meist frei. Nur, solange noch kein Arbeitssatz abgehakt ist.
+   * -> Stelle des naechsten offenen Blocks oder -1
+   */
+  function laterSpot(item) {
+    if (!trial('busy')) return -1;
+    const list = blocks(), i = list.findIndex((b) => b.includes(item));
+    if (list[i].some((it) => it.sets.some((x) => x.done && !isWarm(x)))) return -1;
+    return list.findIndex((b, j) => j > i && b.some((it) => !itemDone(it)));
+  }
+  function doLater(item) {
+    const list = blocks(), i = list.findIndex((b) => b.includes(item)), to = laterSpot(item);
+    if (to < 0) return;
+    const was = [...s.items], wasMoved = s.moved, next = list[to][0];
+    const [b] = list.splice(i, 1);
+    list.splice(to, 0, b);
+    s.items = list.flat();
+    s.moved = true; // fragt am Ende nicht, ob die Vorlage diese Reihenfolge bekommen soll
+    swiper.forget();
+    save();
+    draw();
+    const card = cardOf(next.id), head = root.querySelector('.wk-head');
+    if (card) scroller().scrollBy({ top: card.getBoundingClientRect().top - head.getBoundingClientRect().bottom - 10, behavior: still() ? 'auto' : 'smooth' });
+    offerUndo($t`Kommt nach ${exOf(next).name}`, () => { s.items = was; s.moved = wasMoved; });
+  }
+
   const redraw = () => { if (!finished && !gone) draw(); };
   const editNote = (ex) => editExerciseNote(ex, { onSaved: redraw, onUndo: (bar) => { undo = bar; } });
 
   // Mitten in den Saetzen gewechselt: Die angefangene Uebung zaehlt, ihr Ersatz fuer den Rest nicht
   const plannedItems = () => s.items.filter((it) => !it.splitFrom || !itemById(it.splitFrom));
   function templateChanged(tpl) {
-    return tpl.items.map((x) => x.exerciseId).join('|') !== plannedItems().map((x) => x.exerciseId).join('|');
+    if (s.short) return false; // nur heute gekuerzt (lib/shorten.js)
+    const ids = (l) => { const x = l.map((it) => it.exerciseId); return (s.moved ? x.sort() : x).join('|'); };
+    return ids(tpl.items) !== ids(plannedItems());
   }
   function applyToTemplate(tpl) {
     const pool = tpl.items.map((x) => ({ ...x }));

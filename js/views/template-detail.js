@@ -14,6 +14,9 @@ import { lastPerformance, setLabel } from '../lib/stats.js';
 import { planDays } from '../lib/plan.js';
 import { on, esc, uid, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
+import { trial } from '../lib/trial.js';
+import { shortRange } from '../lib/shorten.js';
+import { openShort } from '../components/short-sheet.js';
 import { goBack } from '../router.js';
 import { templateFacts } from './templates.js';
 
@@ -56,7 +59,7 @@ function viewHTML(t) {
         </span></a>`;
     }).join('')}</div>` : '<div class="card empty"><strong>' + $t('Noch keine Übungen') + '</strong>' + $t('Füge über den Stift Übungen hinzu.') + '</div>'}
     ${warm ? warmHTML(warm) : ''}
-    ${db.activeSession() ? '' : `<div class="sticky-actions"><button class="btn" type="button" data-start>${$t`${icon('play')}Starten`}</button></div>`}`;
+    ${db.activeSession() ? '' : `<div class="sticky-actions btn-row">${trial('short') && shortRange(t) ? `<button class="btn btn-card" type="button" data-short>${$t`${icon('timer')}Kürzer`}</button>` : ''}<button class="btn" type="button" data-start>${$t`${icon('play')}Starten`}</button></div>`}`;
 }
 
 export function render(root, { id }) {
@@ -101,6 +104,7 @@ export function render(root, { id }) {
   draw();
   const offs = [
     on(root, 'click', '[data-menu]', menu),
+    on(root, 'click', '[data-short]', () => openShort(tpl(), { replace: true })),
     on(root, 'click', '[data-start]', async () => {
       const t = tpl();
       if (!t || starting) return;

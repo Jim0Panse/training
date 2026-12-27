@@ -114,7 +114,7 @@ export function render(root, { id }) {
 
   // Vergleich mit dem letzten Mal als kleine Marke: Volumen, ohne Volumen die Arbeitssaetze
   let volBadge = '', setBadge = '';
-  if (prev) {
+  if (prev && !s.short) { // gekuerzt (lib/shorten.js): „45 % weniger“ waere nur ein Tadel
     const when = fmtDayMonthShort(new Date(prev.startedAt));
     if (prevVol > 0 && volume > 0) {
       const d = volume / prevVol - 1;

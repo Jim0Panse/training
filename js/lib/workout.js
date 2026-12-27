@@ -95,13 +95,15 @@ export function lighten(s) {
 
 /**
  * Startet ein Workout (nur eines gleichzeitig) und oeffnet es. An einem Tag mit „Leichter trainieren“ mit weniger Saetzen.
+ * edit(s): die frische Session noch aendern, bevor sie gespeichert wird (kuerzen, lib/shorten.js).
  * replace: die aufrufende Seite (Workout-Auswahl) durch das Workout ersetzen, damit Zurueck zur Startseite fuehrt.
  */
-export async function startWorkout(template = null, { replace = false } = {}) {
+export async function startWorkout(template = null, { replace = false, edit = null } = {}) {
   const active = db.activeSession();
   if (active) { navigate('#/workout', { replace }); return active; }
   const s = newSession(template);
-  if (template && lightDay()) { const n = lighten(s); if (n) toast(n === 1 ? $t('Heute leichter: 1 Satz weniger') : $t`Heute leichter: ${n} Sätze weniger`, 2600); }
+  if (edit) edit(s);
+  else if (template && lightDay()) { const n = lighten(s); if (n) toast(n === 1 ? $t('Heute leichter: 1 Satz weniger') : $t`Heute leichter: ${n} Sätze weniger`, 2600); }
   await db.putSession(s);
   navigate('#/workout', { replace });
   return s;

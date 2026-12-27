@@ -30,6 +30,8 @@ import { energyHTML, periodButton, bindCycleInputs } from '../components/cycle-s
 import * as cy from '../lib/cycle.js';
 import { sport, sportIcon, sportLabel, countBySport, doneEntries, weekdayIdx, WEEKDAYS } from '../lib/sport.js';
 import { trial } from '../lib/trial.js';
+import { shortRange } from '../lib/shorten.js';
+import { openShort } from '../components/short-sheet.js';
 import { nextStep, skipLate } from '../lib/next-step.js';
 import { missingRowHTML, openMissing } from '../components/missing-sheet.js';
 import * as db from '../db.js';
@@ -144,7 +146,7 @@ function startHTML(t, head, late = false) {
       <a class="stretch-link" href="#/workouts/${esc(t.id)}" aria-label="${$t`„${esc(t.name)}“ ansehen`}"></a>
       <span class="tile-head">${icon('dumbbell')}<span>${head}</span>${late ? `<button class="icon-btn plain sm late-skip" type="button" data-late-skip aria-label="${$t('Diese Woche auslassen')}">${icon('close')}</button>` : ''}</span>
       <span class="today-row"><span class="grow"><span class="today-name">${esc(t.name)}</span>
-        <span class="tile-line">${facts.map((x) => `<span class="nowrap">${esc(x)}</span>`).join('\u2003')}</span></span>
+        <span class="tile-line">${facts.map((x, i) => (i && trial('short') && shortRange(t) ? `<button class="short-btn" type="button" data-short="${esc(t.id)}" aria-label="${$t`${esc(x)}, weniger Zeit heute?`}">${esc(x)}${icon('chevronDown')}</button>` : `<span class="nowrap">${esc(x)}</span>`)).join('\u2003')}</span></span>
         <button class="btn btn-sm" type="button" data-today="${esc(t.id)}">${late ? $t('Nachholen') : $t('Starten')}</button></span>
     </section>`;
 }
@@ -475,6 +477,7 @@ export function render(root) {
       zoomNext('tpl-' + t.id); // das Workout geht aus der Kachel auf
       startWorkout(t);
     }),
+    on(root, 'click', '[data-short]', (e, b) => { const t = db.template(b.dataset.short); if (t) openShort(t); }),
     on(root, 'click', '[data-late-skip]', () => { const undo = skipLate(nextStep().slot); redraw(); undoBar($t('Diese Woche ausgelassen'), () => { undo(); redraw(); }); }),
     on(root, 'click', '[data-missing]', () => openMissing()),
     on(root, 'click', '[data-bw]', () => openBodyweight()),
