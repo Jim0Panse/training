@@ -1,20 +1,48 @@
-// Muskeln am grossen Koerper waehlen (Vollbild-Sheet): 1× tippen Haupt, 2× Neben, 3× entfernen.
-// Arbeitet direkt auf dem Zustand des Aufrufers (state/cycle), damit Editor und Vollbild gleich bleiben.
+// Muskeln am Koerper waehlen: Der Umschalter (modeSeg) sagt, was ein Tipp eintraegt, Haupt- oder Nebenmuskel. Nochmal
+// tippen entfernt ihn wieder. Editor, Hauptsport und Vollbild teilen sich Umschalter und Regel (pickMuscle).
+// openMusclePicker ist das Vollbild; es arbeitet direkt auf dem Zustand des Aufrufers (state/pick).
 
 import { $t } from '../lib/i18n.js';
 import { openSheet } from './sheet.js';
-import { figureSVG, applyClasses, legendSelect } from './body-map.js';
+import { figureSVG, applyClasses } from './body-map.js';
 import { MUSCLES, MUSCLE, MUSCLE_GROUPS } from '../data/muscles.js';
-import { esc } from '../lib/dom.js';
+import { esc, on } from '../lib/dom.js';
 
 const ORDER = MUSCLE_GROUPS.flatMap((g) => g.muscles);
-const HINT = $t('1× tippen Haupt\u20032× Neben\u20033× entfernen');
+export const PICK_HINT = $t('Tippen wählt, nochmal entfernt');
+const MODES = [['pri', $t('Hauptmuskel')], ['sec', $t('Nebenmuskel')]];
+let mode = 'pri';
+
+/** Umschalter, zugleich die Legende der Farben */
+export const modeSeg = () => `<div class="seg sm mp-mode" role="group" aria-label="${$t('Muskeln wählen als')}">${MODES.map(([k, l]) =>
+  `<button type="button" data-mpmode="${k}" class="${mode === k ? 'on' : ''}" aria-pressed="${mode === k}"><i class="sw ${k}"></i>${l}</button>`).join('')}</div>`;
+
+const setMode = (root, m) => {
+  mode = m;
+  root.querySelectorAll('[data-mpmode]').forEach((b) => { const now = b.dataset.mpmode === m; b.classList.toggle('on', now); b.setAttribute('aria-pressed', now); });
+};
+/** Umschalter einer Ansicht anschliessen; sie beginnt bei Hauptmuskel. -> abmelden */
+export function bindMode(root) {
+  setMode(root, 'pri');
+  return on(root, 'click', '[data-mpmode]', (e, b) => setMode(root, b.dataset.mpmode));
+}
+
+/** Tipp auf einen Muskel -> { primary, secondary, status } */
+export function pickMuscle({ primary = [], secondary = [] }, m) {
+  const was = primary.includes(m) ? 'pri' : secondary.includes(m) ? 'sec' : '', now = was === mode ? '' : mode;
+  const rest = (list) => list.filter((x) => x !== m);
+  return {
+    primary: now === 'pri' ? [...rest(primary), m] : rest(primary),
+    secondary: now === 'sec' ? [...rest(secondary), m] : rest(secondary),
+    status: `${MUSCLE[m].name}: ${now === 'pri' ? $t('Hauptmuskel') : now === 'sec' ? $t('Nebenmuskel') : $t('entfernt')}`,
+  };
+}
 
 /**
- * openMusclePicker({ state(m) -> 'pri' | 'sec' | '', cycle(m) -> Statustext, view: 'front' | 'back' })
+ * openMusclePicker({ state(m) -> 'pri' | 'sec' | '', pick(m) -> Statustext, view: 'front' | 'back' })
  * -> Promise, erfuellt beim Schliessen mit der zuletzt gezeigten Ansicht. Jede Aenderung gilt sofort.
  */
-export function openMusclePicker({ state, cycle, view = 'front' }) {
+export function openMusclePicker({ state, pick, view = 'front' }) {
   return new Promise((resolve) => {
     let cur = view === 'back' ? 'back' : 'front';
     const classes = () => Object.fromEntries(MUSCLES.map((m) => [m.id, state(m.id)]));
@@ -38,14 +66,15 @@ export function openMusclePicker({ state, cycle, view = 'front' }) {
           <button type="button" data-mpview="back" class="${cur === 'back' ? 'on' : ''}">${$t('Hinten')}</button>
         </div>
         <div class="mp-fig no-sheet-drag">${figureSVG(cur, classes(), { hit: true })}</div>
-        <p class="mp-status" aria-live="polite">${HINT}</p>
-        ${legendSelect()}
+        <p class="mp-status" aria-live="polite">${PICK_HINT}</p>
+        ${modeSeg()}
         <div class="chips mp-sel no-sheet-drag">${chosen()}</div>
       </div>`,
-      onClose: () => resolve(cur),
+      onClose: () => { off(); resolve(cur); },
     });
 
     const root = s.el;
+    const off = on(root, 'click', '[data-mpmode]', (e, b) => setMode(document, b.dataset.mpmode)); // die Seite darunter zieht mit
     const refresh = (status) => {
       applyClasses(root.querySelector('.mp-fig'), classes());
       root.querySelector('.mp-sel').innerHTML = chosen();
@@ -62,7 +91,7 @@ export function openMusclePicker({ state, cycle, view = 'front' }) {
         return;
       }
       const t = e.target.closest('.mp-fig [data-muscle], [data-mpchip]');
-      if (t) refresh(cycle(t.dataset.muscle || t.dataset.mpchip));
+      if (t) refresh(pick(t.dataset.muscle || t.dataset.mpchip));
     });
   });
 }

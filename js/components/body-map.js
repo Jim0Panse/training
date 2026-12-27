@@ -191,6 +191,3 @@ export function legendBalance() {
   return scaleLegend($t('Legende: Muskelbalance, Sätze pro Woche'), [['b-low', $t('Wenig'), `0–${t.min - 1}`], ['b-mid', $t('Solide'), `${t.min}–${t.from - 1}`],
     ['b-ok', $t('Ziel'), `${t.from}–${t.to}`], ['b-much', $t('Viel'), `${t.to + 1}–${t.over - 1}`], ['b-high', $t('Überlastet'), `${t.over}+`]]);
 }
-export function legendSelect() {
-  return `<div class="legend"><span class="pill"><i class="sw pri"></i>${$t('Hauptmuskel')}</span><span class="pill"><i class="sw sec"></i>${$t('Nebenmuskel')}</span></div>`;
-}

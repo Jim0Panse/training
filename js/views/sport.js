@@ -7,7 +7,7 @@ import * as db from '../db.js';
 import { topbar } from '../components/header.js';
 import { openSheet, confirmSheet, actionSheet } from '../components/sheet.js';
 import { bodyMapHTML, applyClasses } from '../components/body-map.js';
-import { openMusclePicker } from '../components/muscle-picker.js';
+import { openMusclePicker, pickMuscle, modeSeg, bindMode, PICK_HINT } from '../components/muscle-picker.js';
 import { MUSCLES, MUSCLE } from '../data/muscles.js';
 import { SPORT_PRESETS } from '../data/sports.js';
 import {
@@ -238,18 +238,12 @@ export function render(root, { id: own } = {}) {
 
   const state = (m) => { const sp = cur(); return !sp ? '' : (sp.primary || []).includes(m) ? 'pri' : (sp.secondary || []).includes(m) ? 'sec' : ''; };
   const classes = () => Object.fromEntries(MUSCLES.map((m) => [m.id, state(m.id)]));
-  // Wie im Uebungs-Editor: 1× Haupt, 2× Neben, 3× entfernen. Speichert sofort.
-  const cycle = (m) => {
-    const sp = cur();
-    const s = state(m);
-    let primary = (sp.primary || []).filter((x) => x !== m);
-    let secondary = (sp.secondary || []).filter((x) => x !== m);
-    if (s === '') primary = [...primary, m];
-    else if (s === 'pri') secondary = [...secondary, m];
+  // Wie im Uebungs-Editor, speichert sofort
+  const pick = (m) => {
+    const { primary, secondary, status } = pickMuscle(cur(), m);
+    lastTap = status;
     save({ primary, secondary });
-    const now = s === '' ? 'pri' : s === 'pri' ? 'sec' : '';
-    lastTap = `${MUSCLE[m].name}: ${now === 'pri' ? $t('Hauptmuskel') : now === 'sec' ? $t('Nebenmuskel') : $t('entfernt')}`;
-    return lastTap;
+    return status;
   };
 
   const draw = () => {
@@ -275,9 +269,10 @@ export function render(root, { id: own } = {}) {
       <h2 class="section-title">${$t('Beanspruchte Muskeln')}</h2>
       <section class="card muscle-pick">
         <div class="row-flex">
-          <div class="grow"><div class="card-title">${$t('Muskeln')}</div><div class="card-sub">${$t('1× tippen Haupt\u20032×&nbsp;Neben\u20033×&nbsp;entfernen')}</div></div>
+          <div class="grow"><div class="card-title">${$t('Muskeln')}</div><div class="card-sub">${PICK_HINT}</div></div>
           <button type="button" class="btn btn-secondary btn-sm mp-open" data-bigpick aria-label="${$t('Vollbild')}">${icon('expand')}</button>
         </div>
+        <div class="mt-12">${modeSeg()}</div>
         <div class="edit-fig sport-fig mt-12">${bodyMapHTML({ classes: classes(), cls: 'tappable', hit: true })}</div>
         <p class="tap-status" aria-live="polite">${esc(lastTap)}</p>
       </section>
@@ -327,11 +322,12 @@ export function render(root, { id: own } = {}) {
     });
   };
 
-  const bigPick = async (view = 'front') => { await openMusclePicker({ state, cycle, view }); refresh(); };
+  const bigPick = async (view = 'front') => { await openMusclePicker({ state, pick, view }); refresh(); };
 
   draw();
 
   const offs = [
+    bindMode(root),
     // Sportart
     on(root, 'click', '[data-sport-change]', () => openChooser({ id: sportId(cur()) })),
     on(root, 'click', '.sk-inline [data-choose]', (e, b) => chooseSport(b.dataset.choose)),
@@ -357,7 +353,7 @@ export function render(root, { id: own } = {}) {
     on(root, 'click', '[data-bigpick]', () => bigPick()),
     on(root, 'click', '.edit-fig', (e) => {
       const g = e.target.closest('[data-muscle]');
-      if (g) { cycle(g.dataset.muscle); return; }
+      if (g) { pick(g.dataset.muscle); return; }
       // Vollbild mit der angetippten Seite (vorne links, hinten rechts)
       const figs = [...root.querySelectorAll('.edit-fig figure')];
       bigPick(figs.indexOf(e.target.closest('figure')) === 1 ? 'back' : 'front');
@@ -562,16 +558,12 @@ export function openUnitSheet(id) {
   const $ = (q) => s.body.querySelector(q);
   s.body.querySelectorAll('input[type="text"]').forEach((inp) => inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') inp.blur(); }));
 
-  // Muskeln: wie auf der Seite, 1× Haupt, 2× Neben, 3× entfernen – auf der Arbeitskopie
+  // Muskeln: wie auf der Seite, aber auf der Arbeitskopie
   const mState = (m) => (mus.primary.includes(m) ? 'pri' : mus.secondary.includes(m) ? 'sec' : '');
-  const mCycle = (m) => {
-    const st = mState(m);
-    mus.primary = mus.primary.filter((x) => x !== m);
-    mus.secondary = mus.secondary.filter((x) => x !== m);
-    if (st === '') mus.primary.push(m);
-    else if (st === 'pri') mus.secondary.push(m);
-    const now = st === '' ? 'pri' : st === 'pri' ? 'sec' : '';
-    return `${MUSCLE[m].name}: ${now === 'pri' ? $t('Hauptmuskel') : now === 'sec' ? $t('Nebenmuskel') : $t('entfernt')}`;
+  const mPick = (m) => {
+    const { status, ...r } = pickMuscle(mus, m);
+    mus = r;
+    return status;
   };
 
   s.body.addEventListener('click', async (e) => {
@@ -582,7 +574,7 @@ export function openUnitSheet(id) {
       $('#u-int-hint').textContent = intHint();
     } else if (t('[data-u-mus]')) {
       if (!mus) { const d = slotMuscles(null, sp); mus = { primary: [...d.primary], secondary: [...d.secondary] }; }
-      await openMusclePicker({ state: mState, cycle: mCycle });
+      await openMusclePicker({ state: mState, pick: mPick });
       const d = slotMuscles(null, sp);
       if (sameSet(mus.primary, d.primary) && sameSet(mus.secondary, d.secondary)) mus = null;
       if (!s.closed) $('#u-mus').innerHTML = musHTML();

@@ -4,8 +4,8 @@
 
 import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
-import { bodyMapHTML, applyClasses, legendSelect, musclesIn } from '../components/body-map.js';
-import { openMusclePicker } from '../components/muscle-picker.js';
+import { bodyMapHTML, applyClasses, musclesIn } from '../components/body-map.js';
+import { openMusclePicker, pickMuscle, modeSeg, bindMode, PICK_HINT } from '../components/muscle-picker.js';
 import { MUSCLES, MUSCLE, MUSCLE_GROUPS } from '../data/muscles.js';
 import { CATEGORIES, EQUIPMENT, TRACKING, DEFAULT_INCREMENT, suggestTracking, trackingAllowed } from '../data/exercises.js';
 import { confirmSheet } from '../components/sheet.js';
@@ -59,15 +59,10 @@ export function render(root, params) {
 
   const state = (m) => (d.primary.includes(m) ? 'pri' : d.secondary.includes(m) ? 'sec' : '');
   const classes = () => Object.fromEntries(MUSCLES.map((m) => [m.id, state(m.id)]));
-  const cycle = (m) => {
-    const s = state(m);
-    d.primary = d.primary.filter((x) => x !== m);
-    d.secondary = d.secondary.filter((x) => x !== m);
-    if (s === '') d.primary.push(m);
-    else if (s === 'pri') d.secondary.push(m);
-    const now = state(m);
-    lastTap = `${MUSCLE[m].name}: ${now === 'pri' ? $t('Hauptmuskel') : now === 'sec' ? $t('Nebenmuskel') : $t('entfernt')}`;
-    return lastTap;
+  const pick = (m) => {
+    const r = pickMuscle(d, m);
+    Object.assign(d, { primary: r.primary, secondary: r.secondary });
+    return (lastTap = r.status);
   };
   const errors = () => ({
     name: !d.name.trim() ? $t('Bitte gib einen Namen ein.') : '',
@@ -114,16 +109,16 @@ export function render(root, params) {
 
         <section class="card muscle-pick ${err.muscles ? 'invalid' : ''}">
           <div class="row-flex">
-            <div class="grow"><div class="card-title">${$t('Muskeln')}</div><div class="card-sub">${$t('1× tippen Haupt\u20032×&nbsp;Neben\u20033×&nbsp;entfernen')}</div></div>
+            <div class="grow"><div class="card-title">${$t('Muskeln')}</div><div class="card-sub">${PICK_HINT}</div></div>
             <button type="button" class="btn btn-secondary btn-sm mp-open" data-bigpick aria-label="${$t('Vollbild')}">${icon('expand')}</button>
           </div>
-          <div class="seg sm mt-12" role="tablist" aria-label="${$t('Ansicht')}">
+          <div class="mt-12">${modeSeg()}</div>
+          <div class="seg sm mt-8" role="tablist" aria-label="${$t('Ansicht')}">
             <button type="button" data-view="front" class="${figView === 'front' ? 'on' : ''}">${$t('Vorne')}</button>
             <button type="button" data-view="back" class="${figView === 'back' ? 'on' : ''}">${$t('Hinten')}</button>
           </div>
           <div class="edit-fig mt-12">${bodyMapHTML({ classes: classes(), cls: 'tappable single', views: [figView], labels: false, hit: true })}</div>
           <p class="tap-status" aria-live="polite">${esc(lastTap)}</p>
-          ${legendSelect()}
           <div class="chips m-chips mt-12">${muscleChips()}</div>
           ${err.muscles ? `<p class="field-error mt-8">${err.muscles}</p>` : ''}
         </section>
@@ -246,7 +241,7 @@ export function render(root, params) {
 
   /** Vollbild; danach zeigt die Seite dieselbe Ansicht (vorne/hinten) wie zuletzt dort */
   const bigPick = async () => {
-    const view = await openMusclePicker({ state, cycle, view: figView });
+    const view = await openMusclePicker({ state, pick, view: figView });
     if (!root.isConnected) return;
     if (view !== figView) { readInputs(); figView = view; draw(); }
     refreshMuscles();
@@ -254,6 +249,7 @@ export function render(root, params) {
 
   draw();
   const offs = [
+    bindMode(root),
     // Nur im Umschalter: Die Figur traegt selbst data-view (body-map.js)
     on(root, 'click', '.seg [data-view]', (e, b) => { readInputs(); figView = b.dataset.view; draw(); }),
     on(root, 'click', '[data-bigpick]', () => bigPick()),
@@ -261,10 +257,10 @@ export function render(root, params) {
     on(root, 'click', '.edit-fig', (e) => {
       const g = e.target.closest('[data-muscle]');
       if (!g) { bigPick(); return; }
-      cycle(g.dataset.muscle);
+      pick(g.dataset.muscle);
       refreshMuscles();
     }),
-    on(root, 'click', '[data-mchip]', (e, b) => { cycle(b.dataset.mchip); refreshMuscles(); }),
+    on(root, 'click', '[data-mchip]', (e, b) => { pick(b.dataset.mchip); refreshMuscles(); }),
     on(root, 'click', '[data-cat]', (e, b) => {
       readInputs();
       d.category = b.dataset.cat;

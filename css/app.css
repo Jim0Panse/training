@@ -1099,6 +1099,12 @@ html[data-theme="dark"] .m-chip.sec { --mt: #fff; }
 .mp-sheet .sheet-body { display: flex; flex-direction: column; overflow: hidden; padding-bottom: calc(14px + var(--safe-bottom)); }
 .mp { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
 .mp-seg { flex: none; width: 220px; margin: 0 auto; }
+/* Haupt- oder Nebenmuskel: der Umschalter ist zugleich die Legende */
+
+.mp-mode .sw { display: inline-block; width: 11px; height: 11px; margin-right: 6px; border-radius: 50%; vertical-align: -1px; }
+.mp-mode .sw.pri { background: var(--lvl-4); }
+.mp-mode .sw.sec { background: var(--lvl-2); }
+.mp > .mp-mode { flex: none; width: 100%; }
 .mp-fig { position: relative; flex: 1; min-height: 260px; touch-action: none; }
 .mp-fig .body-fig { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; }
 .mp-fig .m { cursor: pointer; }
