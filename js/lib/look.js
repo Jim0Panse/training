@@ -13,7 +13,8 @@ import { accent, setAccent, themeColor } from './skin.js';
 const KEY = 'training-look';
 export const TEXT_SIZES = [[90, $t('Klein##Schrift')], [100, $t('Normal##Schrift')], [110, $t('Groß##Schrift')], [120, $t('Sehr groß')]];
 // Farbschein von 0 (aus) bis 100: 50 ist der Schein ab Werk, darueber legt sich ein groesserer darauf (app.css)
-const DEFAULTS = { black: false, glow: 50, textSize: 100 };
+export const DEFAULT_GLOW = 50;
+const DEFAULTS = { black: false, glow: DEFAULT_GLOW, textSize: 100 };
 const OLD_GLOW = { off: 0, soft: 20, normal: 50, strong: 100 }; // so hiess es in der Testversion vor dem Regler
 
 /** Was gerade gilt: { black, glow, textSize } */

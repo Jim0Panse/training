@@ -2189,6 +2189,7 @@ button.sport-kind { width: 100%; text-align: left; }
 .info-fold-in { min-height: 0; overflow: hidden; }
 .info-fold-in > :first-child { margin-bottom: 10px; }
 .black-in > .list { margin: 10px 0 0; }
+#glow-fold .info-fold-in > :first-child { margin-bottom: 0; }
 .set-body { margin-top: 16px; }
 .set-body .body-fig { max-height: 250px; }
 .file-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; overflow: hidden; }
@@ -2605,10 +2606,12 @@ html:root[data-theme="dark"] body::before, html:root[data-theme="dark"] .splash 
     var(--bg);
 }
 
-/* Farbschein (Einstellungen › Erscheinungsbild, showGlow() in lib/look.js): --glow-m mischt den Schein ab Werk blasser bis
+/* Farbschein (Einstellungen › Darstellung und Sprache, showGlow() in lib/look.js): --glow-m mischt den Schein ab Werk blasser bis
    aus, --glow-x legt darueber einen groesseren, --glow-w haelt im Hellen den weissen Fleck dazwischen.
-   Echtes Schwarz: im dunklen Modus schwarzer Grund, der Schein bleibt */
+   Echtes Schwarz: im dunklen Modus schwarzer Grund ohne Schein; !important, weil showGlow() die Werte ans Element schreibt */
 html:root[data-black][data-theme="dark"] {
+  --glow-m: 0% !important;
+  --glow-x: 0% !important;
   --bg: #000000;
   --bar-bg: #000000;
   --card: rgba(255, 255, 255, .075);
@@ -3052,6 +3055,14 @@ html[data-theme="light"] .body-defs { --good-glow: #74E392; }
 .ts.line .ts-num small { font-size: calc(15px * var(--fs)); }
 .ts.line .ts-bars { height: 48px; margin: 6px 0 0; }
 .ts.line .ts-bars i::before { width: 3px; }
+/* Markierung am Wert ab Werk: Punkt und Name unter den Strichen, ein Tipp stellt ihn wieder ein */
+.ts-marks { position: relative; height: 30px; margin-bottom: -6px; }
+.ts-mark {
+  position: absolute; top: -4px; translate: -50% 0; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  min-width: 64px; min-height: 40px; padding: 4px 8px 0; font-size: max(11px, calc(12px * var(--fs))); font-weight: 600; color: var(--text-2);
+}
+.ts-mark::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.ts-mark.on { color: var(--text); }
 .ts.line .ts-bars i.on:not(:has(+ .on))::before { width: 5px; }
 .tone-hint { display: flex; align-items: flex-start; gap: 7px; margin: 10px 2px 0; }
 .tone-hint svg { width: 17px; height: 17px; --ic-w: 1.9; flex: none; margin-top: 1px; }

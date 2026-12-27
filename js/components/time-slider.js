@@ -6,13 +6,14 @@
 //
 // timeSliderHTML(v, o) liefert das Bild, bindTimeSlider(root, set, o) haengt die Bedienung einmal an die Seite.
 // o: min, max, step (Schritt des Werts), bar (ein Strich steht fuer so viel), unit, name, label(v), text(v), cls ('card' = eigene Karte, 'sm' = klein in einer Karte,
-// 'line' = flach). Stehen mehrere auf einer Seite, braucht jeder eine id.
+// 'line' = flach), mark ([Wert, Name]: Markierung unter den Strichen, ein Tipp darauf stellt den Wert ein). Stehen mehrere auf einer Seite, braucht jeder eine id.
 
 import { $t } from '../lib/i18n.js';
 import { rollOn } from '../lib/roll.js';
 import { clamp } from '../lib/dom.js';
 import { PLAN_RANGE } from '../data/plans.js';
 import { PCT } from '../lib/format.js';
+import { DEFAULT_GLOW } from '../lib/look.js';
 
 export const MINUTES = {
   min: PLAN_RANGE[0], max: PLAN_RANGE[1], step: 5, bar: 5, unit: 'min', cls: 'card',
@@ -41,7 +42,7 @@ export const REST = {
 
 /** Prozentwert von 0 bis 100 in einer Zeile */
 const percent = (id, name) => ({ id, name, min: 0, max: 100, step: 5, bar: 2.5, unit: '%', cls: 'line', label: (v) => `${v}${PCT}` });
-export const GLOW = percent('glow', $t('Farbschein'));
+export const GLOW = { ...percent('glow', $t('Farbschein')), mark: [DEFAULT_GLOW, $t('Normal##Farbschein')] };
 export const VOLUME = percent('volume', $t('Lautstärke'));
 
 const bars = (o) => (o.max - o.min) / o.bar + 1;
@@ -55,6 +56,7 @@ export function timeSliderHTML(v, o = MINUTES) {
       ${line ? `<div class="ts-head"><span class="row-title">${o.name}</span>${num}</div>` : num}
       <div class="ts-bars" data-ts="${o.id || ''}" role="slider" tabindex="0" aria-label="${o.name}" aria-valuemin="${o.min}" aria-valuemax="${o.max}" aria-valuenow="${v}" aria-valuetext="${o.label(v)}">
         ${Array.from({ length: n }, (_, i) => `<i class="${i <= at ? 'on' : ''}" style="--h:${height(i, at).toFixed(1)}%;--g:${(i / (n - 1) * 100).toFixed(0)}%"></i>`).join('')}</div>
+      ${o.mark ? `<div class="ts-marks"><button class="ts-mark ${v === o.mark[0] ? 'on' : ''}" type="button" data-ts-mark="${o.id}" style="left:${(((o.mark[0] - o.min) / o.bar + 0.5) / n * 100).toFixed(2)}%">${o.mark[1]}</button></div>` : ''}
       ${line ? '' : `<div class="ts-ends" aria-hidden="true"><span>${o.min}</span><span>${o.max}</span></div>
       <p class="ts-text" aria-live="polite">${o.text(v)}</p>`}
     </div>`;
@@ -72,6 +74,7 @@ export function bindTimeSlider(root, set, o = MINUTES) {
     box.setAttribute('aria-valuetext', o.label(v));
     const card = box.closest('.ts');
     rollOn(card.querySelector('[data-num]'), v);
+    if (o.mark) card.querySelector('.ts-mark').classList.toggle('on', v === o.mark[0]);
     const p = card.querySelector('.ts-text'), text = p && o.text(v);
     if (p && p.textContent !== text) p.textContent = text;
     set(v);
@@ -110,7 +113,11 @@ export function bindTimeSlider(root, set, o = MINUTES) {
     e.preventDefault();
     show(box, clamp(to, o.min, o.max));
   };
-  const list = [['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', up], ['keydown', key]];
+  const mark = (e) => {
+    const b = o.mark && e.target.closest(`[data-ts-mark="${o.id}"]`);
+    if (b) show(b.closest('.ts').querySelector('.ts-bars'), o.mark[0]);
+  };
+  const list = [['click', mark], ['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', up], ['keydown', key]];
   list.forEach(([t, f]) => root.addEventListener(t, f));
   return () => list.forEach(([t, f]) => root.removeEventListener(t, f));
 }

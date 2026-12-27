@@ -26,4 +26,11 @@ export function watchSystemTheme() {
   if (mq.addEventListener) mq.addEventListener('change', fn); else if (mq.addListener) mq.addListener(fn);
 }
 
+/** Meldet, wenn das iPhone zwischen Hell und Dunkel wechselt -> Abmelden */
+export function onTheme(fn) {
+  if (!mq || !mq.addEventListener) return () => {};
+  mq.addEventListener('change', fn); // nach watchSystemTheme() angemeldet, das Farbschema steht dann schon
+  return () => mq.removeEventListener('change', fn);
+}
+
 export const isDark = () => document.documentElement.getAttribute('data-theme') === 'dark';

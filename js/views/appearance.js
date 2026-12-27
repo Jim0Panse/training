@@ -5,7 +5,7 @@
 import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { topbar } from '../components/header.js';
-import { applyTheme } from '../lib/theme.js';
+import { applyTheme, isDark, onTheme } from '../lib/theme.js';
 import { accent, setAccent, ACCENTS } from '../lib/skin.js';
 import { look, saveLook, saveAccent, showGlow, TEXT_SIZES } from '../lib/look.js';
 import { on, esc, debounce } from '../lib/dom.js';
@@ -34,6 +34,9 @@ const accentName = (cur = accent()) => (ACCENTS.find(([c]) => c === cur) || [, $
 /** Echtes Schwarz wirkt nur im dunklen Modus: Bei „Hell“ gibt es den Schalter nicht, bei „System“ kann es dunkel werden */
 const blackMatters = () => db.state.settings.theme !== 'light';
 
+/** Auf echtem Schwarz gibt es keinen Farbschein, also auch keinen Regler */
+const glowShows = () => !(look().black && isDark());
+
 /** Umschalter: attr ist das data-Attribut der Knoepfe, list [[Wert, Name]] */
 const seg = (attr, label, list, cur) => `<div class="seg" role="tablist" aria-label="${label}">
     ${list.map(([v, l]) => `<button type="button" ${attr}="${v}" class="${v === cur ? 'on' : ''}" role="tab" aria-selected="${v === cur}">${l}</button>`).join('')}
@@ -51,7 +54,7 @@ export function render(root) {
       ${seg('data-theme-set', $t('Hell oder dunkel'), THEMES, db.state.settings.theme)}
       <p class="field-hint set-hint">${$t('„System“ folgt der Einstellung des iPhones.')}</p>
       <div class="info-fold ${blackMatters() ? 'open' : ''}" id="black-fold" ${blackMatters() ? '' : 'inert'}><div class="info-fold-in black-in"><div class="list">
-        <div class="row"><label class="grow" for="look-black"><span class="row-title">${$t('Echtes Schwarz')}</span><span class="row-sub">${$t('Im dunklen Modus ganz schwarzer Hintergrund')}</span></label>
+        <div class="row"><label class="grow" for="look-black"><span class="row-title">${$t('Echtes Schwarz')}</span><span class="row-sub">${$t('Im dunklen Modus ganz schwarz, ohne Farbschein')}</span></label>
           <label class="switch"><input type="checkbox" id="look-black" ${l.black ? 'checked' : ''}><span></span></label></div>
       </div></div></div>
 
@@ -82,6 +85,9 @@ export function render(root) {
     const fold = root.querySelector('#black-fold');
     fold.classList.toggle('open', blackMatters());
     fold.inert = !blackMatters();
+    const glow = root.querySelector('#glow-fold');
+    glow.classList.toggle('open', glowShows());
+    glow.inert = !glowShows();
     const back = homeHTML();
     if (back !== shown) { shown = back; root.querySelector('#home-back').innerHTML = back; }
   };
@@ -126,6 +132,7 @@ export function render(root) {
       undoBar($t('Reihenfolge zurückgesetzt'), () => db.saveSettings({ homeOrder: old }));
     }),
     db.subscribe(mark),
+    onTheme(mark), // bei „System“ schaltet das iPhone um
   ];
   return () => {
     clearTimeout(jump);
@@ -155,7 +162,7 @@ function accentHTML(glow) {
           <input type="color" id="accent-custom" value="${cur.toLowerCase()}">${icon('plus')}</label>
       </div>
       <p class="field-hint mt-8" id="accent-hint">${accentHint(cur)}</p>
-      <div class="set-line">${timeSliderHTML(glow, GLOW)}</div>
+      <div class="info-fold ${glowShows() ? 'open' : ''}" id="glow-fold" ${glowShows() ? '' : 'inert'}><div class="info-fold-in"><div class="set-line">${timeSliderHTML(glow, GLOW)}</div></div></div>
     </div>`;
 }
 
