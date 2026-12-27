@@ -88,6 +88,8 @@ export function playNotes(notes, { at = 0.03, gain = 0.26 } = {}) {
 
 /** In Erprobung (lib/trial.js „flash“): Der Rand des Bildschirms leuchtet zweimal in der Hauptfarbe auf */
 function glow() {
+  if (document.hidden) return; // sonst sammelt es sich und blitzt beim Zurueckkommen auf
+  document.querySelectorAll('.rest-glow').forEach((x) => x.remove());
   const g = el('<div class="rest-glow" aria-hidden="true"></div>');
   g.addEventListener('animationend', () => g.remove());
   document.body.append(g);
