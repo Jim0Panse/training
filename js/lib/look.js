@@ -1,6 +1,6 @@
 // Aussehen aus den Einstellungen anwenden: Hell/Dunkel, Hauptfarbe, echtes Schwarz, Farbschein und Schriftgroesse.
 //
-// Alles liegt in settings (theme, accent, black, glow, textSize) und faehrt so im Backup mit. localStorage haelt nur eine
+// Alles liegt in settings (theme, accent, black, glow, textSize, dazu in Erprobung bareIcons) und faehrt so im Backup mit. localStorage haelt nur eine
 // Kopie, damit boot.js das Aussehen schon vor dem ersten Zeichnen setzen kann.
 // null heisst „nie gewaehlt“. Dann gilt die Vorgabe, im Testbereich das, was auf dem Geraet gerade eingestellt ist: Er
 // soll aussehen wie die echte App. Die Hauptfarbe stand bis 1.77 nur in localStorage; syncLook() uebernimmt sie einmal.
@@ -9,21 +9,23 @@ import { $t } from './i18n.js';
 import * as db from '../db.js';
 import { applyTheme } from './theme.js';
 import { accent, setAccent, themeColor } from './skin.js';
+import { TEST } from '../channel.js';
 
 const KEY = 'training-look';
 export const TEXT_SIZES = [[90, $t('Klein##Schrift')], [100, $t('Normal##Schrift')], [110, $t('Groß##Schrift')], [120, $t('Sehr groß')]];
 // Farbschein von 0 (aus) bis 100: 50 ist der Schein ab Werk, darueber legt sich ein groesserer darauf (app.css)
 export const DEFAULT_GLOW = 50;
-const DEFAULTS = { black: false, glow: DEFAULT_GLOW, textSize: 100 };
+const DEFAULTS = { black: false, glow: DEFAULT_GLOW, textSize: 100, bareIcons: false };
 const OLD_GLOW = { off: 0, soft: 20, normal: 50, strong: 100 }; // so hiess es in der Testversion vor dem Regler
 
-/** Was gerade gilt: { black, glow, textSize } */
+/** Was gerade gilt: { black, glow, textSize, bareIcons } */
 export function look() {
   let stored = {};
   if (db.inSandbox) try { stored = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { /* egal */ }
   const st = db.state.settings;
   const l = Object.fromEntries(Object.keys(DEFAULTS).map((k) => [k, st[k] ?? stored[k] ?? DEFAULTS[k]]));
   l.glow = OLD_GLOW[l.glow] ?? (Number(l.glow) || 0);
+  if (!TEST) l.bareIcons = false; // wird noch erprobt
   return l;
 }
 
@@ -40,6 +42,7 @@ function applyLook() {
   root.toggleAttribute('data-black', l.black);
   showGlow(l.glow);
   root.setAttribute('data-text', l.textSize);
+  root.toggleAttribute('data-bare', l.bareIcons); // Symbole ohne Kachel (app.css)
   try { localStorage.setItem(KEY, JSON.stringify(l)); } catch (e) { /* privat-Modus */ }
   themeColor();
 }

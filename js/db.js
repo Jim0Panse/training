@@ -41,6 +41,8 @@ export const DEFAULT_SETTINGS = {
   black: null,
   glow: null,
   textSize: null,
+  // In Erprobung (nur Testversion): Symbole ohne Kachel
+  bareIcons: null,
   lang: 'system', // Sprache: 'system', 'de' oder 'en'. Es gilt localStorage (lib/i18n.js), hier faehrt sie im Backup mit
   unit: 'kg', // Anzeige und Eingabe aller Gewichte: 'kg' oder 'lb' (gespeichert wird immer in kg, lib/format.js)
   trendUnit: 'pct', // Steigerung der Kraftuebungen: 'pct' (Prozent) oder 'kg' (Gewichtseinheit)
