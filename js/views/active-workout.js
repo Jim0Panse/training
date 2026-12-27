@@ -29,7 +29,7 @@ import * as db from '../db.js';
 import { openSheet, confirmSheet, actionSheet } from '../components/sheet.js';
 import { undoBar } from '../components/undo.js';
 import { showTip } from '../components/tip.js';
-import { editExerciseNote } from '../components/exercise-actions.js';
+import { editExerciseNote, openRestSheet, restText } from '../components/exercise-actions.js';
 import { pickExercises } from '../components/exercise-picker.js';
 import { pickSwap } from '../components/swap-sheet.js';
 import { openExercise } from '../components/exercise-sheet.js';
@@ -792,7 +792,14 @@ export function render(root, params, { isBack = false } = {}) {
     restDue = false;
     if (!want) return;
     const block = blockOf(item) || [item];
-    if (block.some((it) => it.sets[idx] && isOpen(it, it.sets[idx]))) { restDue = true; sw.stop(); } else { sw.restart(); hideTip(); hideTip = showTip('rest'); }
+    if (block.some((it) => it.sets[idx] && isOpen(it, it.sets[idx]))) { restDue = true; sw.stop(); } else { sw.restart(restFor(block)); hideTip(); hideTip = showTip('rest'); }
+  }
+
+  /** Eigene Pausenzeit (exercise.restSec), im Supersatz die laengste; null = wie in den Einstellungen */
+  function restFor(block) {
+    const own = block.map((it) => exOf(it).restSec);
+    if (own.every((x) => x == null)) return null;
+    return Math.max(...own.map((x) => x ?? (Number(db.state.settings.stopwatchIntervalSec) || 0)));
   }
 
   /** Play-Knopf einer Zeituebung: die eingetragene (sonst vorgeschlagene) Zeit laeuft ab, danach ist der Satz abgehakt */
@@ -995,12 +1002,14 @@ export function render(root, params, { isBack = false } = {}) {
       actions: [
         ...(itemDone(item) ? [] : [{ label: $t('Übung tauschen'), value: 'swap', icon: 'swap' }]),
         ...(ex.id && !ex.note ? [{ label: $t('Notiz hinzufügen'), value: 'note', icon: 'note' }] : []),
+        ...(ex.id ? [{ label: ex.restSec != null ? $t`Pausenzeit: ${restText(ex)}` : $t('Eigene Pausenzeit'), value: 'rest', icon: 'timer' }] : []),
         ...(ex.id ? [{ label: $t('Verlauf ansehen'), value: 'history', icon: 'chart' }] : []),
         { label: $t('Übung entfernen'), value: 'remove', icon: 'trash', danger: true },
       ],
     });
     if (v === 'swap') return swap(item);
     if (v === 'note') editNote(ex);
+    if (v === 'rest') openRestSheet(ex);
     if (v === 'history') { save.flush(); navigate(`#/uebung/${ex.id}`); }
     if (v === 'remove') {
       if (item.sets.some((x) => x.done)) {

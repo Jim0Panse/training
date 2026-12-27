@@ -3,12 +3,14 @@
 // editExerciseNote(ex, { onSaved })   Notiz bearbeiten (auch im laufenden Workout) -> Blatt
 // addToTemplate(ex)                   „Zu Vorlage hinzufügen“
 // openSimilar(ex)                     „Ähnliche Übungen“: gleicher Hauptmuskel, anderes Geraet (lib/substitutes.js)
+// openRestSheet(ex)                   eigene Pausenzeit (ex.restSec, null = wie in den Einstellungen)
 // openGoalSheet(ex)                   Zielgewicht festlegen (lib/ex-goal.js), auf Wunsch mit einer Zeitkapsel dazu
 
 import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { openSheet, actionSheet } from './sheet.js';
 import { undoBar } from './undo.js';
+import { timeSliderHTML, bindTimeSlider, REST } from './time-slider.js';
 import { openSealSheet } from './capsule.js';
 import { lastText } from './exercise-sheet.js';
 import { substitutes } from '../lib/substitutes.js';
@@ -87,6 +89,32 @@ export function openSimilar(ex) {
   });
   on(s.body, 'click', '[data-more]', () => { more = true; s.body.querySelector('[data-rows]').innerHTML = rows(); });
   on(s.body, 'click', '[data-pick]', (e, b) => { s.close(); navigate(`#/uebung/${b.dataset.pick}`); });
+}
+
+/** „90 s“ oder „ohne Ton“: die eigene Pausenzeit, sonst die aus den Einstellungen */
+export const restText = (ex) => { const v = ex.restSec ?? (Number(db.state.settings.stopwatchIntervalSec) || 0); return v ? `${v} s` : $t('ohne Ton'); };
+
+/** Pausenzeit nur fuer diese Uebung. Gilt ab der naechsten Pause, in allen Workouts */
+export function openRestSheet(ex) {
+  const std = Number(db.state.settings.stopwatchIntervalSec) || 0;
+  let v = ex.restSec ?? std;
+  const s = openSheet({
+    title: $t('Pausenzeit'),
+    body: `<p class="small muted mb-12">${esc(ex.name)}</p>
+      ${timeSliderHTML(v, REST)}
+      <p class="field-hint mt-12">${std ? $t`Für alle anderen Übungen gelten ${std} Sekunden aus den Einstellungen.` : $t('Für alle anderen Übungen ist das Signal in den Einstellungen aus.')}</p>
+      <div class="stack-sm mt-16"><button class="btn" type="button" data-save>${icon('check')}${$t('Speichern')}</button>
+        ${ex.restSec != null ? `<button class="btn btn-text" type="button" data-drop>${icon('undo')}${$t('Wie in den Einstellungen')}</button>` : ''}</div>`,
+  });
+  bindTimeSlider(s.body, (x) => { v = x; }, REST);
+  const save = async (restSec, text) => {
+    await db.putExercise({ ...db.exercise(ex.id), restSec });
+    s.close();
+    toast(text);
+  };
+  on(s.body, 'click', '[data-save]', () => save(v, $t('Pausenzeit gespeichert')));
+  on(s.body, 'click', '[data-drop]', () => save(null, $t('Es gilt wieder die Pausenzeit aus den Einstellungen')));
+  return s;
 }
 
 export function openGoalSheet(ex) {

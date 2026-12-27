@@ -87,12 +87,14 @@ export function playNotes(notes, { at = 0.03, gain = 0.26 } = {}) {
 
 /**
  * Schwebende Leiste unten. host: Element, session: laufende Session, save(): speichern.
- * -> { restart(), running(), stop() -> Beginn der Pause, resume(Beginn), destroy() }
+ * -> { restart(sec), running(), stop() -> Beginn der Pause, resume(Beginn), destroy() }
+ * sec: eigene Pausenzeit der Uebung (exercise.restSec, 0 = ohne Ton), sonst gilt die aus den Einstellungen. Sie steht mit in
+ * session.stopwatch, damit sie ein Neuladen uebersteht.
  */
 export function stopwatchBar(host, { session, save }) {
   let timer = null, lastN = 0, lastCycle = 0;
   let per = 0, lastFrac = -1; // Umfang des Rahmens, zuletzt gezeigter Anteil
-  const interval = () => Number(db.state.settings.stopwatchIntervalSec) || 0;
+  const interval = () => Number(session.stopwatch?.sec ?? db.state.settings.stopwatchIntervalSec) || 0;
   /** Takt von Rahmen, Pulsieren und Ton in ms (ohne Ton: eine Minute) */
   const cycle = () => (interval() || 60) * 1000;
   const elapsed = () => (session.stopwatch && session.stopwatch.startedAt ? Math.max(0, Date.now() - new Date(session.stopwatch.startedAt)) : null);
@@ -176,15 +178,15 @@ export function stopwatchBar(host, { session, save }) {
     }
   }
   function run() { clearInterval(timer); timer = setInterval(tick, 250); }
-  function start() {
-    session.stopwatch = { startedAt: new Date().toISOString() };
+  function start(sec = null) {
+    session.stopwatch = { startedAt: new Date().toISOString(), ...(sec != null ? { sec } : {}) };
     lastN = 0; lastCycle = cycle();
     save();
     render();
     run();
   }
   function stop() {
-    session.stopwatch = { startedAt: null };
+    session.stopwatch = { ...session.stopwatch, startedAt: null };
     clearInterval(timer); timer = null;
     save();
     render();
@@ -227,11 +229,11 @@ export function stopwatchBar(host, { session, save }) {
   RELEASE.forEach((t) => host.addEventListener(t, onRelease));
 
   return {
-    restart() { unlockAudio(); start(); },
+    restart(sec) { unlockAudio(); start(sec); },
     running: () => elapsed() != null,
     stop() { const at = session.stopwatch && session.stopwatch.startedAt; if (at) stop(); return at || null; },
     resume(at) {
-      session.stopwatch = { startedAt: at };
+      session.stopwatch = { ...session.stopwatch, startedAt: at };
       lastCycle = cycle(); lastN = Math.floor(elapsed() / lastCycle);
       save();
       render();

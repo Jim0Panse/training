@@ -17,7 +17,7 @@ import { icon } from '../lib/icons.js';
 import { MOBILITY } from '../data/mobility.js';
 import { canSeal, capsule, capsulesOf, targetText, goalText } from '../lib/capsules.js';
 import { goalState } from '../lib/ex-goal.js';
-import { editExerciseNote, addToTemplate, openSimilar, openGoalSheet } from '../components/exercise-actions.js';
+import { editExerciseNote, addToTemplate, openSimilar, openGoalSheet, openRestSheet, restText } from '../components/exercise-actions.js';
 import { swipeRows, delButton } from '../lib/swipe.js';
 import { undoBar } from '../components/undo.js';
 import { normalizeGroups } from '../lib/workout.js';
@@ -181,6 +181,9 @@ export function render(root, { id, focus }, { isBack } = {}) {
         ${ex.archived ? '' : `<button class="btn btn-card" type="button" data-to-tpl>${icon('plus')}${$t('Zu Vorlage')}</button>`}
       </div>
 
+      ${ex.archived || ex.category === 'stretching' || ex.category === 'cardio' ? '' : `<div class="list mt-12"><button class="row tile-row" type="button" data-rest>${icon('timer')}<span class="grow row-title">${$t('Pausenzeit')}</span>
+        <span class="row-value">${ex.restSec == null ? $t`Standard (${restText(ex)})` : esc(restText(ex))}</span>${icon('chevronRight', 'chev')}</button></div>`}
+
       ${series.length ? `
         <h2 class="section-title">${$t('Rekorde')}</h2>
         <div class="grid-2">${recordTiles(ex, rec, series)}</div>
@@ -255,6 +258,7 @@ export function render(root, { id, focus }, { isBack } = {}) {
     on(root, 'click', '[data-note]', () => editExerciseNote(db.exercise(id))),
     on(root, 'click', '[data-similar]', () => openSimilar(db.exercise(id))),
     on(root, 'click', '[data-to-tpl]', () => addToTemplate(db.exercise(id))),
+    on(root, 'click', '[data-rest]', () => openRestSheet(db.exercise(id))),
     on(root, 'click', '[data-goal]', () => openGoalSheet(db.exercise(id))),
     on(root, 'click', '[data-mode]', (e, b) => { if (b.disabled) return; chartMode = b.dataset.mode; draw(); }),
     on(root, 'click', '[data-seal-new]', () => openSealSheet(db.exercise(id))),
