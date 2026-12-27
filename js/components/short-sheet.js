@@ -25,7 +25,7 @@ export function openShort(t, { replace = false } = {}) {
   const s = openSheet({
     title: $t('Weniger Zeit heute?'),
     body: `${timeSliderHTML(min, o)}<div class="card short-cuts mt-16" aria-live="polite">${cuts()}</div>
-      <p class="field-hint mt-8">${$t('Die wichtigsten Übungen am Anfang und das Aufwärmen bleiben. Deine Vorlage ändert sich nicht.')}</p>
+      <p class="field-hint mt-8">${$t('Zuerst entfällt, was andere Übungen mittrainieren. Das Aufwärmen bleibt, deine Vorlage ändert sich nicht.')}</p>
       <button class="btn mt-16" type="button" data-short-go>${$t`${icon('play')}Starten`}</button>`,
     onClose: () => off(),
   });
