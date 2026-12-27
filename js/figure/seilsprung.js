@@ -36,15 +36,19 @@ export const seilspringen = () => springen({ D: 0.6, n: 8, h: 0.105, dreh: 1, st
 export const doppelt = () => springen({ D: 0.64, n: 6, h: 0.26, dreh: 2, st: 0.27, atem: 1, KAMERA: { ziel: [0, 1.08, 0], hoehe: 2.55 } });
 
 export function hampelmann() {
-  const T = 1.3, zu = { li: [0.07, BODEN, 0, 14], re: [0.07, BODEN, 0, 14] }, auf = { li: [0.36, BODEN, 0, 14], re: [0.36, BODEN, 0, 14] };
+  const T = 1.3, KLATSCH = 109, zu = { li: [0.07, BODEN, 0, 14], re: [0.07, BODEN, 0, 14] }, auf = { li: [0.36, BODEN, 0, 14], re: [0.36, BODEN, 0, 14] };
   const bei = schluessel([
-    [0, { ...GRUND, ...zu, ...arme([0, 0, 0, 0]), h: [0.925, 0], w: 89, kopf: 0, a: -78 }], [0.12, { h: [0.89, 0] }], [0.22, { h: [0.93, 0], li: [0.07, BODEN, 0, 44], re: [0.07, BODEN, 0, 44], a: -58 }], [0.4, { h: [0.96, 0], li: [0.24, 0.07, 0, 38], re: [0.24, 0.07, 0, 38], a: 12 }],
-    [0.58, { h: [0.875, 0], ...auf, a: 72 }], [0.7, { h: [0.83, 0], li: [0.36, BODEN, 0, 6], re: [0.36, BODEN, 0, 6], a: 80 }], [0.84, { h: [0.88, 0], li: [0.36, BODEN, 0, 40], re: [0.36, BODEN, 0, 40], a: 62 }], [1.03, { h: [0.95, 0], li: [0.21, 0.07, 0, 38], re: [0.21, 0.07, 0, 38], a: 0 }], [1.2, { h: [0.93, 0], ...zu, a: -66 }], [T, { h: [0.925, 0], a: -78 }],
+    [0, { ...GRUND, ...zu, ...arme([0, 0, 0, 0]), h: [0.925, 0], w: 89, kopf: 0, a: -78 }], [0.12, { h: [0.89, 0] }], [0.22, { h: [0.93, 0], li: [0.07, BODEN, 0, 44], re: [0.07, BODEN, 0, 44], a: -58 }], [0.4, { h: [0.96, 0], li: [0.24, 0.07, 0, 38], re: [0.24, 0.07, 0, 38], a: 20 }],
+    [0.58, { h: [0.875, 0], ...auf, a: 90 }], [0.68, { h: [0.83, 0], li: [0.36, BODEN, 0, 6], re: [0.36, BODEN, 0, 6], a: KLATSCH }], [0.84, { h: [0.88, 0], li: [0.36, BODEN, 0, 40], re: [0.36, BODEN, 0, 40], a: 72 }], [1.03, { h: [0.95, 0], li: [0.21, 0.07, 0, 38], re: [0.21, 0.07, 0, 38], a: 0 }], [1.2, { h: [0.93, 0], ...zu, a: -66 }], [T, { h: [0.925, 0], a: -78 }],
   ]);
   const f = haltungen(bei, { vorn: () => ({ li: [0.35, 0, 1], re: [0.35, 0, 1] }) });
   // Arme fast gestreckt zur Seite. Der Oberarm dreht sich dabei nach aussen (v): haengend zeigt der Ellbogen nach hinten, ueber dem Kopf zur Seite, sonst stiesse die Schulter an.
-  // Das Schulterblatt geht mit, und die Handflaechen zeigen oben nach vorn
-  const arm = (b, a) => { const g = a * Math.PI / 180, c = Math.cos(g), s = Math.sin(g), d = norm([c, s, 0.1]), q = 1.75 * smooth(-62, 76, a), v = mix(-14, 92, smooth(-72, 76, a)) * Math.PI / 180, h = smooth(-40, 85, a), S = b.p(add(J.schulter, [-0.016 * h, 0.055 * h, 0])); return { ort: add(S, mul(d, 0.497)), oben: add(mul([-s, c, 0], Math.cos(q)), [0, 0, -Math.sin(q)]), finger: d, form: 'locker', pol: mul(add(mul([s, -c, 0], Math.sin(v)), [0, 0, -Math.cos(v)]), 4) }; };
+  // Das Schulterblatt geht mit. Ueber dem Kopf beugen sich die Ellbogen etwas (z), und die Haende klatschen: die Handflaechen zeigen zueinander, die Finger nach oben
+  const arm = (b, a) => {
+    const g = a * Math.PI / 180, c = Math.cos(g), s = Math.sin(g), d = norm([c, s, 0.1]), z = smooth(62, KLATSCH, a), q = mix(1.75 * smooth(-62, 76, a), 3.05, z), v = mix(-14, 118, smooth(-72, 96, a)) * Math.PI / 180, h = smooth(-40, 85, a), S = b.p(add(J.schulter, [-0.016 * h, 0.055 * h, 0]));
+    const f = norm(add(mul(d, 1 - z), mul([0.1, 1, 0.06], z))), n = [-f[1], f[0], 0], W = add(S, mul(d, mix(0.497, 0.478, z)));
+    return { ort: [mix(W[0], 0.031, z), W[1], W[2]], oben: add(mul(n, Math.cos(q)), [0, 0, -Math.sin(q)]), finger: f, form: 'locker', pol: mul(add(mul([s, -c, 0], Math.sin(v)), [0, 0, -Math.cos(v)]), 4) };
+  };
   return {
     ...eigenerTakt({ T, luft: [[0, 0], [0.7, 1], [T, 0]], last: [[0, 0.7], [0.2, 0.95], [0.45, 0.75], [0.8, 0.95], [1.1, 0.75], [T, 0.7]], phasen: [[0, 'hoch'], [0.72, 'ab']] }),
     ...mitRuhe((t) => f.pose(t, (s, b) => ({ arm: arm(b, s.a), armRe: arm(b.re, s.a) })), { hueft: 5, knie: 8, heb: 40, form: 'locker' }), PLATZ: [1, 0], ...OHNE,

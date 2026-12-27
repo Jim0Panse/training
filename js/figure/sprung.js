@@ -43,7 +43,7 @@ const DT = 0.01, MEHR = 40; // Schritt der Tabelle (Sekunden) und so viele Schri
 const FOLGT = { h: [0, 0.014], hx: [0, 0.022], m: [0, 0.012], w: [0.012, 0.028], wende: [0.03, 0.028], kipp: [0.02, 0.03], dreh: [0.012, 0.03], neige: [0, 0.03], beuge: [-0.01, 0.035], kopf: [-0.02, 0.05], al: [-0.014, 0.024], ar: [-0.02, 0.024] }; // Vorlauf und Weichheit in Sekunden
 const LEBT = { w: [0.5, 0.45, 2.2], dreh: [0.9, 0.4, 0.9], hx: [0.004, 0.35, 1.9], 'al.0': [1.6, 0.5, 0.3], 'ar.0': [1.6, 0.42, 2.6], 'al.1': [2.4, 0.6, 1.2], 'ar.1': [2.4, 0.5, 4.1], kopf: [0.9, 0.35, 3.3] }; // kleine Schwankungen: Groesse, Hertz, Versatz
 /** fahrt und unten wie bei haltungen(). Eine leere Haltung haelt alles an. Fuehrt das Ende wieder zum Anfang, laeuft die Bewegung ueber die Naht weiter */
-function natuerlich(liste, fahrt, unten) {
+function natuerlich(liste, fahrt, unten, hand) {
   const { alle } = schluessel(liste), letzte = alle.length - 1, A = alle[0][0], T = alle[letzte][0], G = fahrt(T) - fahrt(0), felder = Object.keys(alle[0][1]);
   const weiter = (k, v, z) => (k === 'h' ? [v[0], v[1] + z] : k === 'li' || k === 're' ? [v[0], v[1], v[2] + z, v[3]] : v), gleich = (a, b) => [a].flat().every((x, i) => Math.abs(x - [b].flat()[i]) < 1e-3);
   const kreis = A === 0 && felder.every((k) => alle[letzte][1][k] === undefined || typeof alle[0][1][k] === 'object' && !Array.isArray(alle[0][1][k]) || gleich(weiter(k, alle[0][1][k], G), alle[letzte][1][k]));
@@ -72,7 +72,7 @@ function natuerlich(liste, fahrt, unten) {
     }
   }
   // Die Haende sind schwer und haengen dem Unterarm etwas nach
-  for (const k of ['al', 'ar']) if (tafel[k]) { const [o, e] = tafel[k]; tafel[`${k}h`] = glatt(o.map((v, i) => { const j = Math.max(0, i - 7); return clamp(1.1 * (o[j] + e[j] - v - e[i]), -32, 32); }), [0, 0.02]); }
+  for (const k of ['al', 'ar']) if (tafel[k]) { const [o, e] = tafel[k]; tafel[`${k}h`] = glatt(o.map((v, i) => { const j = Math.max(0, i - 7); return clamp(hand * (o[j] + e[j] - v - e[i]), -32, 32); }), [0, 0.02]); }
   return (t) => {
     const x = clamp((t - A) / DT, 0, n) + MEHR, i = Math.min(n + MEHR - 1, Math.floor(x)), lies = (a) => mix(a[i], a[i + 1], x - i), s = {};
     for (const k of felder) s[k] = tafel[k] ? (Array.isArray(tafel[k]) ? tafel[k].map(lies) : lies(tafel[k])) : f[k](t);
@@ -83,11 +83,11 @@ function natuerlich(liste, fahrt, unten) {
  * liste: [[Zeit, { h: [Hoehe, vor] der Huefte, w: Rumpf, kopf, beuge, dreh, kipp, m: ganzer Koerper zur linken Seite versetzt, hx: nur die Huefte,
  *   g: ganzer Koerper nach links gedreht (Grad), li, re: Fuesse wie bei bein(), al, ar: Arme wie bei arm() }], ...]
  * Statt der Liste geht auch eine Funktion t -> Haltung.
- * unten(t): Hoehe der Unterlage je Fuss [links, rechts]; vorn(t): { li, re } Richtung der Knie, { aus: [links, rechts] } so weit zeigen die Zehen nach aussen (1 = 45 Grad); fahrt(t): so weit ist der Boden unter der Figur gelaufen; rund(s, t): Haltung danach noch aendern
+ * unten(t): Hoehe der Unterlage je Fuss [links, rechts]; vorn(t): { li, re } Richtung der Knie, { aus: [links, rechts] } so weit zeigen die Zehen nach aussen (1 = 45 Grad); fahrt(t): so weit ist der Boden unter der Figur gelaufen; rund(s, t): Haltung danach noch aendern; hand: so stark haengen die Haende dem Unterarm nach
  */
-export function haltungen(liste, { fahrt = () => 0, unten = () => [0, 0], vorn, rund } = {}) {
+export function haltungen(liste, { fahrt = () => 0, unten = () => [0, 0], vorn, rund, hand = 1.1 } = {}) {
   let tafel = typeof liste === 'function' ? liste : null;
-  const bei = (t) => { const s = (tafel ||= natuerlich(liste, fahrt, unten))(t); return rund ? rund(s, t) : s; };
+  const bei = (t) => { const s = (tafel ||= natuerlich(liste, fahrt, unten, hand))(t); return rund ? rund(s, t) : s; };
   const o = (t) => { const s = bei(t), z = fahrt(t); return { ...s, z, huefte: [s.m + s.hx, s.h[0], s.h[1] - z], rumpf: s.w }; };
   const pose = (t, armFrei) => {
     const s = o(t), l = rumpfLage(s), b = amKoerper(l.rumpf), hw = amKoerper(l.becken), [ul, ur] = unten(t), v = vorn ? vorn(t) : {};
@@ -127,8 +127,8 @@ export function bodenlinien(fahrt, abstand = 0.5, { bau = bodenlinie, start = 0,
   };
 }
 /** Aus Schluesselhaltungen, Takt und Geraet eine Uebung machen */
-export function sprung(liste, takt, { fahrt, unten, vorn, rund, geraet, linien, arme: armFrei, PLATZ = [1, 0], KAMERA, ruhe = RUHE } = {}) {
-  const f = haltungen(liste, { fahrt, unten, vorn, rund });
+export function sprung(liste, takt, { fahrt, unten, vorn, rund, hand, geraet, linien, arme: armFrei, PLATZ = [1, 0], KAMERA, ruhe = RUHE } = {}) {
+  const f = haltungen(liste, { fahrt, unten, vorn, rund, hand });
   return {
     ...eigenerTakt(takt), ...mitRuhe((t) => f.pose(t, armFrei), { form: armFrei ? undefined : 'locker', ...ruhe }), PLATZ, ...OHNE,
     ...(linien ? { bewegt: (t) => linien.lage(t) } : {}),
@@ -410,12 +410,12 @@ export function sprunglauf() {
 export function hopserlauf() {
   const W = 1.0, D = 1.02, F = 0.72; // F: Weite des Hopsers
   const halb = (t, z, a, b, l, r) => [
-    [t, { h: [0.87, z - 0.06], w: 86, kopf: 0, [a]: [0.08, BODEN, z, 6], [b]: [0.09, 0.2, z - 0.34, 54], [l]: [-120, 60, 0.14, 0.02], [r]: [-70, 70, 0.1, -0.05] }], [t + 0.24, { h: [0.965, z + 0.12], w: 88, [a]: [0.08, BODEN, z, 54], [b]: [0.09, 0.56, z + 0.24, 6], [l]: [40, 66, 0.12, 0], [r]: [-130, 50, 0.14, 0.03] }],
-    [t + 0.5, { h: [1.2, z + 0.12 + F * 0.42], [a]: [0.08, 0.27, z + 0.3, 56], [b]: [0.09, 0.82, z + 0.12 + F * 0.42 + 0.2, 4], [l]: [58, 60, 0.12, 0], [r]: [-124, 50, 0.14, 0.03] }], [t + 0.78, { h: [0.9, z + F - 0.06], w: 86, [a]: [0.08, BODEN, z + F, 18], [b]: [0.09, 0.4, z + F + 0.22, 2], [l]: [-50, 66, 0.14, 0], [r]: [-104, 60, 0.14, 0] }],
+    [t, { h: [0.87, z - 0.06], w: 86, kopf: 0, [a]: [0.08, BODEN, z, 6], [b]: [0.09, 0.2, z - 0.34, 54], [l]: [-112, 60, 0.14, 0.02], [r]: [-72, 72, 0.1, -0.05] }], [t + 0.24, { h: [0.965, z + 0.12], w: 88, [a]: [0.08, BODEN, z, 54], [b]: [0.09, 0.56, z + 0.24, 6], [l]: [-10, 84, 0.12, 0], [r]: [-118, 58, 0.14, 0.03] }],
+    [t + 0.5, { h: [1.2, z + 0.12 + F * 0.42], [a]: [0.08, 0.27, z + 0.3, 56], [b]: [0.09, 0.82, z + 0.12 + F * 0.42 + 0.2, 4], [l]: [2, 82, 0.12, 0], [r]: [-114, 58, 0.14, 0.03] }], [t + 0.78, { h: [0.9, z + F - 0.06], w: 86, [a]: [0.08, BODEN, z + F, 18], [b]: [0.09, 0.4, z + F + 0.22, 2], [l]: [-50, 72, 0.14, 0], [r]: [-100, 62, 0.14, 0] }],
     [t + 0.9, { h: [0.885, z + F + 0.1], [a]: [0.08, BODEN, z + F, 34], [b]: [0.09, 0.16, z + W + 0.04, 0] }],
   ];
   const liste = [...halb(0, 0, 'li', 're', 'al', 'ar'), ...halb(D, W, 're', 'li', 'ar', 'al')]; liste[0][1] = { ...GRUND, ...liste[0][1] }; liste.push([2 * D, vor(liste[0][1], 2 * W)]);
-  return laufend(liste, 2 * D, 2 * W, D, W / 2, { luft: [[0, 0.3], [D, 1], [2 * D, 0.3]] }, { az: 22, ziel: [0, 1.18, 0], breite: 2.4, hoehe: 2.75 });
+  return laufend(liste, 2 * D, 2 * W, D, W / 2, { luft: [[0, 0.3], [D, 1], [2 * D, 0.3]] }, { az: 22, ziel: [0, 1.18, 0], breite: 2.4, hoehe: 2.75 }, [1, 0], 0.3);
 }
 /** Kreislauf: die Haltungen davor und danach dazunehmen, damit die Bewegung an der Naht nicht kurz steht. T: Dauer, G: Weg einer Runde */
 export function runde(liste, T, G) {
@@ -423,9 +423,9 @@ export function runde(liste, T, G) {
   return [...voll.slice(n - 4, n - 1).map(([t, s]) => [t - T, vor(s, -G)]), ...voll, ...voll.slice(1, 4).map(([t, s]) => [t + T, vor(s, G)])];
 }
 /** Gleichmaessige Fahrt mit wechselnden Beinen */
-function laufend(liste, T, G, D, abstand, takt, KAMERA, PLATZ = [1, 0]) {
+function laufend(liste, T, G, D, abstand, takt, KAMERA, PLATZ = [1, 0], hand) {
   const fahrt = (t) => G * t / T, zwei = (l) => [...l, ...l.slice(1).map(([t, v]) => [t + D, v])];
-  return sprung(liste, { T, luft: takt.luft, last: zwei([[0, 0.85], [0.2, 1], [0.5, 0.5], [D, 0.85]]), phasen: [[0, 'hoch'], [0.42, 'ab'], [D, 'hoch'], [D + 0.42, 'ab']] }, { fahrt, linien: bodenlinien(fahrt, abstand), PLATZ, KAMERA, rund: (s, t) => rundlauf(s, t / D, { wende: 7, kipp: 3, seit: 0.012 }) });
+  return sprung(liste, { T, luft: takt.luft, last: zwei([[0, 0.85], [0.2, 1], [0.5, 0.5], [D, 0.85]]), phasen: [[0, 'hoch'], [0.42, 'ab'], [D, 'hoch'], [D + 0.42, 'ab']] }, { fahrt, linien: bodenlinien(fahrt, abstand), PLATZ, KAMERA, hand, rund: (s, t) => rundlauf(s, t / D, { wende: 7, kipp: 3, seit: 0.012 }) });
 }
 /** Was Gehen und Laufen menschlich macht: Das Becken dreht sich mit dem vorderen Bein nach vorn und die Schultern dagegen, es sinkt auf der Seite des freien
  *  Beins etwas ab, der Koerper wandert ueber den stehenden Fuss, und der Kopf schaut dabei ruhig nach vorn. F: Schritte seit dem Aufsetzen links */
