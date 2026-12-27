@@ -1,13 +1,14 @@
 // Bauch: Unterarmstuetz, Seitstuetz, Copenhagen Plank und die Crunches mit gebeugter Wirbelsaeule.
-import { add, sub, mul, mix, smooth, dirDeg, toWorld } from './mathe.js';
+import { add, sub, mul, mix, smooth, dirDeg } from './mathe.js';
 import { Mesh } from './formen.js';
 import { J, L } from './koerper.js';
 import { figur, amRumpf, amKoerper, anSchlaefe, ballen, brustkorb, beckenVon, kippe, RUMPF, X, Y, Z } from './haltung.js';
 import { ziehen, halten } from './uebung.js';
 import { matte, MATTE, LIEGE, KNIE_Y, SPANN, querbank, BANK, polster } from './geraete.js';
-import { kabelturm, amTurm, zugtau } from './kabelturm.js';
+import { kabelturm, amTurm, nackentau } from './kabelturm.js';
 import { blockturm, dreh, schiebe, KOPF } from './maschine.js';
 import { flachArm } from './bruecke.js';
+import { mitRuhe } from './rumpf.js';
 
 const boden = (z0, z1, breit = 0.38) => () => { const m = new Mesh(); matte(m, z0, z1, breit); return { fest: m.done(), teile: [] }; };
 const EL = 0.018; // Ellbogengelenk ueber der Matte
@@ -75,13 +76,13 @@ export function reverseCrunches() {
 }
 /** Crunches am Kabel: kniend vor dem Turm, das Seil neben dem Kopf, die Huefte bleibt stehen */
 export function crunchesKabel() {
-  const T = kabelturm({ ort: [0, 0.98], zu: [0, -1], hoehe: 1.72 }), K = [0, KNIE_Y, 0], a = (k) => mix(108, 116, k), H = (k) => add(K, mul(dirDeg(a(k)), L.oberschenkel)), w = (k) => mix(68, 54, k), b = (k) => mix(16, 60, k), n = (k) => mix(8, 18, k); // auch oben bleibt der Ruecken rund, der Bauch wird nie ganz locker
+  // Der Turm steht nah: das Seil kommt steil von oben, am Hinterkopf vorbei zum Nacken
+  const T = kabelturm({ ort: [0, 0.74], zu: [0, -1], hoehe: 1.98 }), K = [0, KNIE_Y, 0], a = (k) => mix(108, 116, k), H = (k) => add(K, mul(dirDeg(a(k)), L.oberschenkel)), w = (k) => mix(68, 54, k), b = (k) => mix(16, 60, k), n = (k) => mix(8, 18, k); // auch oben bleibt der Ruecken rund, der Bauch wird nie ganz locker
   const pose = (k) => {
-    const p = figur({ huefte: H(k), rumpf: w(k), beuge: b(k), kopf: n(k), bein: { winkel: [a(k) + 180, 180, SPANN] }, arm: { ort: [0.3, 1, 0], oben: Y, finger: Z, pol: Y } }).kopf;
-    const v = (q) => add(add(mul(p.X, q[0]), mul(p.Y, q[1])), mul(p.Z, q[2]));
-    return figur({ huefte: H(k), rumpf: w(k), beuge: b(k), kopf: n(k), bein: { winkel: [a(k) + 180, 180, SPANN] }, arm: { griff: toWorld(p, [0.13, 1.575, 0.105]), achse: v([0, 1, -0.25]), pol: v([0.6, -1, 0.7]) } });
+    const p = figur({ huefte: H(k), rumpf: w(k), beuge: b(k), kopf: n(k), bein: { winkel: [a(k) + 180, 180, SPANN] }, arm: { ort: [0.3, 1, 0], oben: Y, finger: Z, pol: Y } }).rumpf, q = amKoerper(p);
+    return figur({ huefte: H(k), rumpf: w(k), beuge: b(k), kopf: n(k), bein: { winkel: [a(k) + 180, 180, SPANN] }, arm: { griff: q.p([0.115, 1.455, 0.2]), achse: q.v([-0.15, 1, -0.5]), pol: q.v([0.9, -0.8, 0.35]) } }); // Daumen oben, das Tau laeuft von dort am Hals vorbei
   };
-  return { pose, REST: 0, ablauf: ziehen, PLATZ: 0, ...amTurm(T, zugtau(pose, T.quelle, 1, 0.34), (m) => matte(m, -0.62, 0.6, 0.36)), KAMERA: { az: -24, el: 8, ziel: [0, 0.98, 0.2], breite: 2.4, hoehe: 2.3, schwenk: 10 } };
+  return { ...mitRuhe(pose, { hueft: 25, knie: 50, heb: 60, flach: false }), ablauf: ziehen, PLATZ: 0, ...amTurm(T, nackentau(pose, T.quelle), (m) => matte(m, -0.62, 0.6, 0.36)), KAMERA: { az: -24, el: 8, ziel: [0, 0.98, 0.2], breite: 2.4, hoehe: 2.3, schwenk: 10 } };
 }
 /** Bauchmaschine: sitzend, die Griffe sitzen an einem Hebel, der sich um die Taille dreht */
 export function bauchmaschine() {

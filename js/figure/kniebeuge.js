@@ -13,6 +13,8 @@ const O = { REST: 0.4, ablauf: senken, PLATZ: [1, 0] }, GRAD = 180 / Math.PI;
 export const neigung = (s, f, d) => Math.atan2(f, s) * GRAD + Math.acos(d / Math.hypot(s, f)) * GRAD;
 /** Stelle der Langhantel am Ruecken und vorn auf den Schultern: s am Rumpf entlang, f nach vorn */
 export const NACKEN = { s: 0.555, f: -0.093 }, VORN = { s: 0.548, f: 0.092 };
+/** Kniebeuge mit gekreuzten Armen: die Oberarme zeigen nach vorn, die Stange liegt oben auf ihnen und den Schultern */
+const AUFLIEGEND = { s: 0.625, f: 0.088 };
 /** Stange vorn auf den Schultern: die Finger greifen von unten um sie, das Handgelenk ist nach hinten gebeugt, der Ellbogen zeigt nach vorn.
  *  Die Richtung der Hand steht fest (quer), denn so nah an der Schulter laesst sie sich nicht aus dem Unterarm errechnen. w: Neigung des Rumpfs, anteil: 0 bis 1,
  *  tief: so weit zeigt das Handgelenk nach unten statt nach vorn (0 bis 1) */
@@ -25,7 +27,7 @@ const KAMERA = { az: 36, el: 9, ziel: [0, 0.88, 0], breite: 2.3, hoehe: 2.1 };
 const TIEFE = { lh: [0.45, -0.24], front: [0.42, -0.2], box: [0.475, -0.33], goblet: [0.41, -0.2], frei: [0.44, -0.24], multi: [0.46, -0.2] };
 /** art: lh (Stange auf dem Ruecken), front, box, goblet, frei (ohne Gewicht), multi */
 export function kniebeuge(art = 'lh') {
-  const [y, z] = TIEFE[art], P = art === 'front' ? VORN : NACKEN, FUSS = 0.045, stange = art === 'lh' || art === 'box' || art === 'front';
+  const [y, z] = TIEFE[art], P = art === 'front' ? AUFLIEGEND : NACKEN, FUSS = 0.045, stange = art === 'lh' || art === 'box' || art === 'front';
   const w0 = { goblet: 89, frei: 90, multi: 86 }[art], w1 = { goblet: 69, frei: 60, multi: 68 }[art], SCHIENE = -0.1;
   const rumpf = (k) => (stange ? neigung(P.s, P.f, FUSS - (mix(-0.025, z, k))) : mix(w0, w1, k));
   const H = (k) => {
@@ -37,12 +39,12 @@ export function kniebeuge(art = 'lh') {
   const arm = (k) => {
     const h = H(k), w = rumpf(k), v = dirDeg(w - 90), o = dirDeg(w);
     // Gekreuzte Arme: jede Hand liegt von oben auf der Stange vor der anderen Schulter, die Ellbogen zeigen nach vorn. Der linke Arm liegt ueber dem rechten
-    if (art === 'front') { const m = mitte(k), hand = (hoch, vor) => ({ ort: add(add([-0.05, m[1], m[2]], mul(o, hoch)), mul(v, vor)), oben: add(o, mul(v, 0.35)), finger: add([-1, 0, 0], mul(o, -0.1)), pol: add([0.5, 0, 0], add(v, mul(o, 0.1))) }); return [hand(0.062, 0.02), hand(0.036, 0.05)]; }
+    if (art === 'front') { const m = mitte(k), hand = (hoch, vor) => ({ ort: add(add([-0.05, m[1], m[2]], mul(o, hoch)), mul(v, vor)), oben: add(o, mul(v, 0.35)), finger: add([-1, 0, 0], mul(o, -0.1)), pol: add([0.5, 0, 0], v) }); return [hand(0.056, 0.012), hand(0.026, 0.056)]; }
     if (art === 'goblet') return { griff: add(kb(k), [0.068, -0.022, 0]), achse: Y, pol: add([0.45, 0, 0], mul(o, -1)) };
     if (art === 'frei') { const d = dirDeg(mix(-86, 3, smooth(0, 0.8, k))), S = amRumpf(h, w, RUMPF); return { ort: add([0.215, S[1], S[2]], mul(d, 0.495)), oben: add([mix(1, 0.1, smooth(0, 0.8, k)), 0, 0], mul(dirDeg(mix(-86, 3, smooth(0, 0.8, k)) + 90), smooth(0, 0.8, k))), finger: d, pol: [1, mix(0, -0.5, k), mix(-0.7, 0, k)] }; }
     return armNacken(mitte(k), w);
   };
-  const pose = (k) => { const a = arm(k); return figur({ huefte: H(k), rumpf: rumpf(k), kopf: mix(-2, stange || art === 'multi' ? -20 : -12, k), bein: art === 'multi' ? beine(0.17, 0.12) : art === 'box' ? beine(0.2) : beine(), ...(art === 'front' ? { arm: a[0], armRe: a[1], einseitig: false } : { arm: a }) }); };
+  const pose = (k) => { const a = arm(k); return figur({ huefte: H(k), rumpf: rumpf(k), kopf: mix(art === 'front' ? -8 : -2, stange || art === 'multi' ? -20 : -12, k), bein: art === 'multi' ? beine(0.17, 0.12) : art === 'box' ? beine(0.2) : beine(), ...(art === 'front' ? { arm: a[0], armRe: a[1], einseitig: false } : { arm: a }) }); };
   const dazu = art === 'box' ? (m) => kasten(m, 0.355, -0.37) : undefined;
   if (stange) return mitStange({ ...O, pose, ...(art === 'front' ? { ...mitRuhe(pose, { hueft: 35, knie: 40, heb: 75 }), ARMRUHE: false } : {}), KAMERA: art === 'box' ? { ...KAMERA, az: 30 } : KAMERA }, mitte, { dazu });
   if (art === 'multi') return {
@@ -61,7 +63,7 @@ export function pistol() {
     const S = amRumpf(H(k), w(k), RUMPF), u = smooth(0, 0.8, k), g = mix(-80, 4, u), d = dirDeg(g);
     return figur({
       huefte: H(k), rumpf: w(k), kopf: mix(-2, -16, k), bein: { knoechel: [0.06, 0.075, 0.0], vorn: [0.12, 0, 1], spitze: [0.12, 0, 1] },
-      beinRe: { winkel: [mix(-70, 8, smooth(0, 0.5, k)), mix(-76, 6, smooth(0, 0.5, k)), 10] },
+      beinRe: { winkel: [mix(-66, 13, smooth(0, 0.5, k)), mix(-83, -7, smooth(0, 0.5, k)), 12] }, // locker, nicht durchgedrueckt
       arm: { ort: add([0.215, S[1], S[2]], mul(d, 0.495)), oben: add([mix(1, 0.1, u), 0, 0], mul(dirDeg(g + 90), u)), finger: d, pol: [1, mix(0, -0.5, k), mix(-0.7, 0, k)] }, einseitig: true,
     });
   };

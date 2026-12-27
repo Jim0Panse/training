@@ -48,11 +48,15 @@ export function schlaefen(o) {
   const k = amKoerper(figur({ ...o, bein: { winkel: [0, -90, 0] }, arm: { ort: [0.3, 1, 0], oben: Y, finger: Z, pol: Y } }).kopf);
   return { arm: anSchlaefe(k), armRe: anSchlaefe(k.re) };
 }
-/** Im Liegen: ein Knie kommt zum Koerper, der Brustkorb dreht sich ihm entgegen */
+/** Im Liegen: ein Knie kommt zum Koerper, der Brustkorb dreht sich ihm entgegen, bis der Ellbogen der anderen Seite das Knie beruehrt */
 export function fahrrad() {
   const pose = (k) => {
-    const s = k - 1, o = { huefte: [0, LIEGE, 0], liegt: true, rumpf: 180, beuge: 43, dreh: 42 * s, neige: 5 * s, kopf: 10 }, bein = (v) => { const g = mix(20, 126, v); return { winkel: [g, mix(15, 22, v), 24], x: 0.02, xu: 0.02 }; };
-    return figur({ ...o, ...schlaefen(o), bein: bein((1 + s) / 2), beinRe: bein((1 - s) / 2), einseitig: false });
+    const s = k - 1, a = smooth(0, 1, Math.abs(s)), o = { huefte: [0, LIEGE, 0], liegt: true, rumpf: 180, beuge: mix(44, 50, a), dreh: 39 * s, neige: -12 * s, kopf: mix(10, 18, a) }, bein = (v) => { const g = mix(20, 106, v); return { winkel: [g, mix(15, 24, v), 24], x: 0.02, xu: 0.02 }; };
+    // q: amKoerper() des Kopfs, v: 1 = dieser Ellbogen geht nach vorn zum Knie, der andere bleibt offen
+    const kopf = amKoerper(figur({ ...o, bein: { winkel: [0, -90, 0] }, arm: { ort: [0.3, 1, 0], oben: Y, finger: Z, pol: Y } }).kopf), m = (a, b, v) => a.map((x, i) => mix(x, b[i], v));
+    // Vorn liegt die Hand am Kopf entlang nach hinten, damit das Handgelenk gerade bleibt
+    const arm = (q, v) => ({ ort: q.p(m([0.206, 1.655, 0.004], [0.114, 1.65, 0.085], v)), oben: q.v(m([0.45, 0.8, -0.3], [1, 0.15, 0.1], v)), finger: q.v(m([-0.85, 0.5, 0.12], [-0.22, 0.4, -0.9], v)), pol: q.v(m([1, -0.25, 0.25], [-0.25, -0.5, 1], v)) });
+    return figur({ ...o, arm: arm(kopf, smooth(0, 1, -s)), armRe: arm(kopf.re, smooth(0, 1, s)), bein: bein((1 + s) / 2), beinRe: bein((1 - s) / 2), einseitig: false });
   };
   return { ...WECHSELN, ...mitRuhe(pose, { hueft: 50, knie: 40, heb: 110 }), PLATZ: 0, bewegt: () => [], geraet: matteVon(-0.92, 0.66), KAMERA: { az: 34, el: 14, ziel: [0, 0.32, 0], breite: 2.1, hoehe: 1.3 } };
 }
