@@ -1,7 +1,8 @@
 // Startseite: Hinweisleisten (laufendes Workout, Backup-Erinnerung), darunter die Kacheln (TILES): „Streak“ mit
 // aufklappbarem Wochenplan, Koerpergewicht, Diese Woche (mit haengendem Faultier), Hauptsport und Muskel-Mensch
 // (Woche | Erholung). Gestartet wird ueber den Play-Knopf in der Tab-Leiste.
-// Gedrueckt halten und ziehen aendert die Reihenfolge (lib/tile-sort.js, settings.homeOrder). Ohne eigene Reihenfolge
+// Gedrueckt halten und ziehen aendert die Reihenfolge (lib/tile-sort.js, settings.homeOrder), dabei laesst sich eine
+// Kachel auch ausblenden; zurueck kommt sie ueber Einstellungen › Erscheinungsbild. Ohne eigene Reihenfolge
 // steht der Hauptsport an Trainingstagen oben, weil er dann etwas fragt, sonst ganz unten.
 // Kacheln mit data-zoom gehen in ihre Seite auf und schrumpfen beim Zurueck wieder hinein (router.js).
 
@@ -29,6 +30,7 @@ import { sport, sportIcon, sportLabel, countBySport, doneEntries } from '../lib/
 import * as db from '../db.js';
 import { latest, avgChange, weightGoal, goalBase } from '../lib/bodyweight.js';
 import { rollSwap } from '../lib/roll.js';
+import { undoBar } from '../components/undo.js';
 import { sessionVolume, sessionWorkSets, sessionDuration } from '../lib/stats.js';
 import { exportBackup, backupDue, backupReason, daysSinceBackup } from '../lib/backup.js';
 import { icon } from '../lib/icons.js';
@@ -282,10 +284,16 @@ export function render(root) {
     root.querySelector('#home-new').innerHTML = newHTML(db.activeSession());
   };
   const offSort = tileSort(grid, {
+    field: (id) => `${icon('eyeOff')}<span>${$t`„${esc(TILES[id].name())}“ ausblenden`}</span>`,
+    onHide: (id) => {
+      setTile(id, false); // steht sofort im Speicher
+      drawTiles();
+      undoBar($t('Ausgeblendet'), () => setTile(id, true), { done: $t('Wieder da') });
+    },
     onLift: () => { sorting = true; },
     onDrop: (ids, changed) => {
       sorting = false;
-      grid.append(...ids.map((id) => boxes[id].el));
+      grid.append(...ids.filter((id) => boxes[id]).map((id) => boxes[id].el));
       if (changed) {
         // Kacheln, die es gerade nicht gibt (kein Hauptsport), behalten ihren Platz hinter ihrer Vorgaengerin
         const all = tileOrder(false), order = [...ids];

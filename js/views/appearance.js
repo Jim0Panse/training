@@ -1,5 +1,6 @@
 // Einstellungen › Erscheinungsbild (#/erscheinungsbild): Hell, Dunkel oder wie das iPhone, echtes Schwarz, Hauptfarbe,
-// Farbschein im Hintergrund, Schriftgroesse und welche Kacheln Start zeigt. Gespeichert und angewendet wird ueber lib/look.js.
+// Farbschein im Hintergrund und Schriftgroesse. Hat man auf Start etwas ausgeblendet oder umsortiert, laesst es sich hier
+// zuruecknehmen. Gespeichert und angewendet wird ueber lib/look.js.
 
 import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
@@ -47,10 +48,7 @@ export function render(root) {
       <h2 class="section-title">${$t('Schriftgröße')}</h2>
       ${seg('data-text-set', $t('Schriftgröße'), TEXT_SIZES, l.textSize)}
 
-      <h2 class="section-title">${$t('Startseite')}</h2>
-      <div class="list">${homeTiles().map((t) => `<div class="row tile-row">${icon(t.icon)}<label class="grow row-title" for="tile-${t.id}">${esc(t.name)}</label>
-          <label class="switch"><input type="checkbox" id="tile-${t.id}" data-tile-on="${t.id}" ${t.on ? 'checked' : ''}><span></span></label></div>`).join('')}</div>
-      <div id="home-order">${orderHTML()}</div>`;
+      <div id="home-back">${homeHTML()}</div>`;
   };
 
   /** Umschalter und Schalter auf den neuen Stand bringen, ohne die Seite neu zu zeichnen: Der Farbmischer bliebe sonst nicht offen */
@@ -62,13 +60,13 @@ export function render(root) {
     const fold = root.querySelector('#black-fold');
     fold.classList.toggle('open', blackMatters());
     fold.inert = !blackMatters();
-    homeTiles().forEach((t) => { const inp = root.querySelector(`#tile-${t.id}`); if (inp) inp.checked = t.on; });
-    const order = orderHTML(), box = root.querySelector('#home-order');
-    if (box.innerHTML !== order) box.innerHTML = order;
+    const back = homeHTML();
+    if (back !== shown) { shown = back; root.querySelector('#home-back').innerHTML = back; }
   };
 
   const keepGlow = debounce((v) => saveLook({ glow: v }), 250); // beim Ziehen nur zeigen
 
+  let shown = homeHTML(); // was gerade unter „Startseite“ steht
   draw();
   const offs = [
     on(root, 'click', '[data-theme-set]', async (e, b) => {
@@ -84,7 +82,7 @@ export function render(root) {
     on(root, 'click', '[data-accent]', (e, b) => { saveAccent(b.dataset.accent); markAccent(root); }),
     on(root, 'input', '#accent-custom', (e, inp) => { setAccent(inp.value); markAccent(root); }),
     on(root, 'change', '#accent-custom', (e, inp) => { saveAccent(inp.value); markAccent(root); }),
-    on(root, 'change', '[data-tile-on]', (e, inp) => setTile(inp.dataset.tileOn, inp.checked)),
+    on(root, 'click', '[data-tile-on]', (e, b) => setTile(b.dataset.tileOn, true)),
     on(root, 'click', '[data-home-reset]', async () => {
       const old = db.state.settings.homeOrder;
       await db.saveSettings({ homeOrder: null });
@@ -98,9 +96,14 @@ export function render(root) {
   };
 }
 
-/** Startseite: wie man die Kacheln verschiebt, und zurueck zur Reihenfolge ab Werk */
-const orderHTML = () => `${db.state.settings.homeOrder ? `<div class="list set-list"><button class="row add-row" type="button" data-home-reset>${icon('undo')}<span class="grow">${$t('Reihenfolge der Kacheln zurücksetzen')}</span></button></div>` : ''}
-  <p class="field-hint set-hint">${$t('Halte auf der Startseite eine Kachel gedrückt, um sie zu verschieben.')}</p>`;
+/** Startseite: Ausgeblendetes und die Reihenfolge ab Werk zurueckholen. Ist nichts geaendert, steht hier nichts */
+const homeHTML = () => {
+  const rows = [
+    ...homeTiles().filter((t) => !t.on).map((t) => `<button class="row add-row" type="button" data-tile-on="${t.id}">${icon(t.icon)}<span class="grow">${$t`„${esc(t.name)}“ wieder anzeigen`}</span></button>`),
+    ...(db.state.settings.homeOrder ? [`<button class="row add-row" type="button" data-home-reset>${icon('undo')}<span class="grow">${$t('Reihenfolge zurücksetzen')}</span></button>`] : []),
+  ];
+  return rows.length ? `<h2 class="section-title">${$t('Startseite')}</h2><div class="list">${rows.join('')}</div>` : '';
+};
 
 /** Hauptfarbe waehlen: Vorgaben als runde Felder, dazu eine freie Farbe. Darunter, wie stark sie im Hintergrund leuchtet */
 function accentHTML(glow) {

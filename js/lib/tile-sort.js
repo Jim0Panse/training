@@ -1,6 +1,8 @@
 // Kacheln der Startseite umsortieren: Kachel gedrueckt halten, dann schrumpfen alle zu flachen Zeilen mit ihrem
 // Namen. So passt die ganze Seite auf den Bildschirm, und die angehobene Kachel folgt dem Finger, waehrend die
 // anderen ausweichen. Beim Loslassen wachsen alle an ihrem neuen Platz wieder auf.
+// Ueber der Tab-Leiste erscheint dabei ein Feld zum Ausblenden: Man zieht die Kachel darauf, oder man laesst sie los, ohne
+// sie zu bewegen, dann bleibt das Feld kurz stehen und laesst sich antippen.
 //
 // Das Raster hat zwei Spalten. Breite Kacheln fuellen eine Zeile, zwei halbe (data-half) hintereinander teilen sich
 // eine, eine einzelne halbe wird breit (layoutTiles). Waehrend des Ziehens ordnet nur CSS order um: Bewegte man das
@@ -11,6 +13,8 @@ import { glide } from './hold-sort.js';
 const HOLD_MS = 420;
 const SLOP = 8;
 const LEAD = 110;
+const STILL = 10;     // px: weniger bewegt heisst „nur gehalten“
+const FIELD_MS = 6000; // so lange bleibt das Feld danach stehen
 const SKIP = '.seg, input, textarea, select';
 const EASE = 'cubic-bezier(.22, .8, .24, 1)';
 
@@ -31,13 +35,15 @@ export function layoutTiles(grid, ids = [...grid.children].map((c) => c.dataset.
 }
 
 /**
- * tileSort(grid, { onLift, onDrop }) -> off(). Kinder von grid: Kacheln mit data-tile (Kennung) und einer .tile-name.
+ * tileSort(grid, { onLift, onDrop, field, onHide }) -> off(). Kinder von grid: Kacheln mit data-tile (Kennung) und einer .tile-name.
  * onDrop(ids, changed): neue Reihenfolge; ruft die Ansicht zum Umstellen des DOM auf, danach gleitet alles.
+ * field(id): Inhalt des Feldes zum Ausblenden. onHide(id): Kachel aus dem Raster nehmen, danach gleitet der Rest nach.
  */
-export function tileSort(grid, { onLift, onDrop }) {
+export function tileSort(grid, { onLift, onDrop, field, onHide }) {
   let press = null; // { x, y, el, kind, timer }
   let drag = null;  // { el, kind, ids, start, x, y, dx, dy }
   let busy = false;
+  let away = null;  // Feld zum Ausblenden: { el, timer }
   let swallow = 0;
   const tiles = () => [...grid.children];
   const idOf = (el) => el.dataset.tile;
@@ -45,10 +51,37 @@ export function tileSort(grid, { onLift, onDrop }) {
 
   const cancel = () => { if (press) { clearTimeout(press.timer); press.el.classList.remove('hold-pending'); press = null; } };
 
+  function showField(id) {
+    closeField();
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'tile-away';
+    b.innerHTML = field(id);
+    b.addEventListener('click', () => { closeField(); hide(id); });
+    document.body.append(b);
+    void b.offsetWidth; // Ausgangslage festhalten, damit es hereingleitet
+    b.classList.add('show');
+    away = { el: b, timer: null };
+  }
+  function closeField() {
+    if (!away) return;
+    const { el, timer } = away;
+    away = null;
+    clearTimeout(timer);
+    el.classList.remove('show');
+    setTimeout(() => el.remove(), 260);
+  }
+  function hide(id) {
+    const before = new Map(tiles().map((c) => [c, c.getBoundingClientRect().top]));
+    onHide(id);
+    layoutTiles(grid);
+    glide(before);
+  }
+
   function start(x, y, target, kind) {
     if (press || drag || busy || !(target instanceof Element) || document.querySelector('.guide, .sheet-wrap')) return;
     const el = target.closest('.home-tile');
-    if (!el || target.closest(SKIP) || grid.children.length < 2) return;
+    if (!el || target.closest(SKIP)) return;
     press = { x, y, el, kind, timer: setTimeout(lift, HOLD_MS) };
     setTimeout(() => { if (press && press.el === el) el.classList.add('hold-pending'); }, 200);
   }
@@ -64,11 +97,12 @@ export function tileSort(grid, { onLift, onDrop }) {
     cancel();
     if (!p.el.isConnected) return;
     if (onLift) onLift();
+    showField(idOf(p.el));
     const before = new Map(tiles().map((c) => [c, c.getBoundingClientRect().top]));
     grid.classList.add('sorting');
-    // Das flache Raster rueckt nach unten, bis die gehaltene Zeile unter dem Finger liegt, hoechstens bis zur
-    // Tab-Leiste. Passt es nicht ganz ins Bild, scrollt die Seite.
-    const bar = document.querySelector('.tabbar'), low = (bar ? bar.getBoundingClientRect().top : window.innerHeight) - 24;
+    // Das flache Raster rueckt nach unten, bis die gehaltene Zeile unter dem Finger liegt, hoechstens bis zum
+    // Feld ueber der Tab-Leiste. Passt es nicht ganz ins Bild, scrollt die Seite.
+    const low = away.el.offsetTop - 14;
     const g = grid.getBoundingClientRect(), high = 70;
     if (g.bottom > low) window.scrollBy(0, Math.min(g.bottom - low, g.top - high));
     else if (g.top < high) window.scrollBy(0, g.top - high);
@@ -126,7 +160,11 @@ export function tileSort(grid, { onLift, onDrop }) {
     const x = Math.max(g.left, Math.min(g.right - 1, d.x)), y = Math.max(g.top, Math.min(g.bottom - 1, fy));
     // Platz suchen: der jetzige bleibt, solange der Finger darin steht; sonst der naechste, bei Gleichstand der, bei
     // dem halbe Kacheln zusammenbleiben
-    if (far(slotAt(d.ids), x, y) > 0) {
+    const f = away.el.getBoundingClientRect();
+    d.hide = d.y > f.top - 8 && d.x > f.left - 20 && d.x < f.right + 20;
+    away.el.classList.toggle('hot', d.hide);
+    d.el.classList.toggle('leaving', d.hide);
+    if (!d.hide && far(slotAt(d.ids), x, y) > 0) {
       const me = idOf(d.el), rest = d.ids.filter((i) => i !== me), cur = d.ids.indexOf(me);
       let best = null;
       for (let i = 0; i <= rest.length; i++) {
@@ -148,6 +186,8 @@ export function tileSort(grid, { onLift, onDrop }) {
     const d = drag;
     drag = null;
     busy = true;
+    if (!d.hide && d.way < STILL) away.timer = setTimeout(closeField, FIELD_MS); else closeField();
+    if (d.hide) d.ids = d.from.split('|'); // auf dem Weg zum Feld Umsortiertes gilt nicht
     swallow = Date.now() + 400;
     d.el.style.transition = `transform 180ms ${EASE}`;
     d.el.style.transform = '';
@@ -157,13 +197,14 @@ export function tileSort(grid, { onLift, onDrop }) {
       const top0 = d.el.getBoundingClientRect().top;
       const before = new Map(tiles().map((c) => [c, c.getBoundingClientRect().top]));
       tiles().forEach((c) => { c.style.order = ''; c.style.width = ''; });
-      d.el.classList.remove('lifted');
+      d.el.classList.remove('lifted', 'leaving');
       grid.classList.remove('sorting');
       grid.style.transform = '';
       if (!grid.isConnected) return;
+      if (d.hide) onHide(idOf(d.el));
       onDrop(d.ids, d.ids.join('|') !== d.from);
       layoutTiles(grid);
-      window.scrollBy(0, d.el.getBoundingClientRect().top - top0); // die abgelegte Kachel bleibt, wo sie ist
+      if (d.el.isConnected) window.scrollBy(0, d.el.getBoundingClientRect().top - top0); // die abgelegte Kachel bleibt, wo sie ist
       glide(before);
       if (!reduced()) tiles().forEach((c) => [...c.children].forEach((n) => { if (n.offsetHeight) n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' }); }));
     }, 190);
@@ -188,12 +229,15 @@ export function tileSort(grid, { onLift, onDrop }) {
   const noDrag = (e) => e.preventDefault(); // Kacheln sind Links: der Browser zoege sonst die Adresse
   const onClick = (e) => { if (Date.now() < swallow) { e.preventDefault(); e.stopPropagation(); } swallow = 0; };
 
+  const onPress = (e) => { if (away && !drag && !away.el.contains(e.target)) closeField(); }; // woanders hin getippt
+
   const own = [['pointerdown', onDown], ['touchstart', onTStart, { passive: true }], ['touchmove', onTMove, { passive: false }], ['touchend', onTEnd, { passive: false }], ['touchcancel', onTEnd, { passive: false }], ['contextmenu', noMenu], ['dragstart', noDrag]];
-  const win = [['pointermove', onMove], ['pointerup', onUp], ['pointercancel', onUp], ['scroll', onScroll, true], ['click', onClick, true]];
+  const win = [['pointerdown', onPress, true], ['pointermove', onMove], ['pointerup', onUp], ['pointercancel', onUp], ['scroll', onScroll, true], ['click', onClick, true]];
   own.forEach(([t, f, o]) => grid.addEventListener(t, f, o));
   win.forEach(([t, f, o]) => window.addEventListener(t, f, o));
   return () => {
     cancel();
+    closeField();
     drag = null;
     own.forEach(([t, f, o]) => grid.removeEventListener(t, f, o));
     win.forEach(([t, f, o]) => window.removeEventListener(t, f, o));
