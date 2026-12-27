@@ -21,12 +21,15 @@ import { editExerciseNote, addToTemplate, openSimilar, openGoalSheet, openRestSh
 import { swipeRows, delButton } from '../lib/swipe.js';
 import { undoBar } from '../components/undo.js';
 import { normalizeGroups } from '../lib/workout.js';
+import { trial } from '../lib/trial.js';
 import { openSealSheet, openCapsuleSheet, capsuleRows, capsuleMenu } from '../components/capsule.js';
 
 // So heissen die Uebungen in den Aufwaerm-Routinen; andere aka sind nur Suchbegriffe
 const WARMUP_NAMES = new Set(Object.values(MOBILITY).flatMap((r) => r.items.map((i) => i.name)));
 
 let chartMode = 'e1rm';
+// In Erprobung („exercise“): 'how' Ausfuehrung oder 'mine' eigene Werte; bleibt von Uebung zu Uebung stehen
+let side = 'how';
 
 const dateLabel = (d) => (d.getFullYear() === new Date().getFullYear() ? fmtDateShort(d) : `${fmtDateShort(d)} ${d.getFullYear()}`);
 /** In der Liste „Alle Einheiten“ reicht das Datum ohne Wochentag */
@@ -134,6 +137,7 @@ function chartSpec(ex, series) {
 export function render(root, { id, focus }, { isBack } = {}) {
   root.classList.add('has-topbar');
   let chart = null;
+  if (focus === 'chart' && !isBack) side = 'mine';
   const figure = exerciseFigure(id, { muscles: false }); // 3D-Muster, bleibt beim Neuzeichnen dasselbe Element
 
   const draw = () => {
@@ -149,6 +153,7 @@ export function render(root, { id, focus }, { isBack } = {}) {
     const lastPt = spec.pts[spec.pts.length - 1];
     const trend = spec.mode === 'e1rm' || isPlyo(ex) ? exerciseTrend(ex) : null;
     const classes = Object.fromEntries([...ex.primary.map((m) => [m, 'pri']), ...ex.secondary.filter((m) => !ex.primary.includes(m)).map((m) => [m, 'sec'])]);
+    const two = trial('exercise') && series.length > 0, how = !two || side === 'how', mine = !two || side === 'mine';
     const names = (arr, cls) => (arr.length ? `<ul class="ex-dots ${cls}">${arr.map((m) => `<li>${esc(muscleName(m))}</li>`).join('')}</ul>` : '<div class="mt-2">–</div>');
 
     root.innerHTML = `
@@ -161,7 +166,8 @@ export function render(root, { id, focus }, { isBack } = {}) {
           ${ex.archived ? '<span class="chip-sm chip-warn">' + $t('Archiviert') + '</span>' : ''}
         </div>
       </header>
-      ${figure ? '<div data-figure></div>' : ''}
+      ${two ? `<div class="seg mb-12" role="tablist" aria-label="${$t('Ansicht')}">${[['how', $t('Ausführung')], ['mine', $t('Deine Werte')]].map(([k, l]) => `<button type="button" data-side="${k}" class="${side === k ? 'on' : ''}" role="tab" aria-selected="${side === k}">${l}</button>`).join('')}</div>` : ''}
+      ${how ? `${figure ? '<div data-figure></div>' : ''}
 
       ${ex.effect ? `<section class="card ex-effect">
         <div class="field-label">${$t('Wirkung')}</div><p class="mt-2">${esc(ex.effect)}</p>
@@ -182,9 +188,9 @@ export function render(root, { id, focus }, { isBack } = {}) {
       </div>
 
       ${ex.archived || ex.category === 'stretching' || ex.category === 'cardio' ? '' : `<div class="list mt-12"><button class="row tile-row" type="button" data-rest>${icon('timer')}<span class="grow row-title">${$t('Pausenzeit')}</span>
-        <span class="row-value">${ex.restSec == null ? $t`Standard (${restText(ex)})` : esc(restText(ex))}</span>${icon('chevronRight', 'chev')}</button></div>`}
+        <span class="row-value">${ex.restSec == null ? $t`Standard (${restText(ex)})` : esc(restText(ex))}</span>${icon('chevronRight', 'chev')}</button></div>`}` : ''}
 
-      ${series.length ? `
+      ${!mine ? '' : series.length ? `
         <h2 class="section-title">${$t('Rekorde')}</h2>
         <div class="grid-2">${recordTiles(ex, rec, series)}</div>
 
@@ -255,6 +261,7 @@ export function render(root, { id, focus }, { isBack } = {}) {
   const swiper = swipeRows(root, { row: '.sw-row', main: '.unit-row', onDelete: (row) => dropUnit(row.dataset.id) });
   const offs = [
     on(root, 'click', '[data-fav]', () => { const ex = db.exercise(id); db.putExercise({ ...ex, fav: !ex.fav }); toast(ex.fav ? $t('Kein Favorit mehr') : $t('Zu deinen Favoriten hinzugefügt')); }),
+    on(root, 'click', '[data-side]', (e, b) => { if (side === b.dataset.side) return; side = b.dataset.side; swiper.forget(); draw(); window.scrollTo(0, 0); }),
     on(root, 'click', '[data-note]', () => editExerciseNote(db.exercise(id))),
     on(root, 'click', '[data-similar]', () => openSimilar(db.exercise(id))),
     on(root, 'click', '[data-to-tpl]', () => addToTemplate(db.exercise(id))),

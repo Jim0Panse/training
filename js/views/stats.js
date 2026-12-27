@@ -9,7 +9,9 @@ import { pageHead } from '../components/header.js';
 import { barChart, sparkline } from '../components/chart.js';
 import { sloth } from '../components/sloth.js';
 import { doneWorkSets } from '../lib/muscle-load.js';
-import { sessionVolume, sessionWorkSets, sessionDuration, exerciseSeries, progressKey, progressText, isWeighted } from '../lib/stats.js';
+import { trial } from '../lib/trial.js';
+import { nameList } from '../lib/plan.js';
+import { sessionVolume, sessionWorkSets, sessionDuration, exerciseSeries, bestMarks, progressKey, progressText, isWeighted } from '../lib/stats.js';
 import { analyzeBalance, topFindings, waitText, byNeed } from '../lib/balance.js';
 import { findingHTML, stripHTML } from '../components/balance-parts.js';
 import {
@@ -57,6 +59,16 @@ function rangeOf(p, now) {
     return { from, prevFrom: new Date(y, 0, 1), prevTo: new Date(y, m, day, now.getHours(), now.getMinutes(), now.getSeconds()), first };
   }
   return { from: first ? startOfWeek(first) : startOfWeek(now), prevFrom: null, prevTo: null, first };
+}
+
+/**
+ * In Erprobung („stats“): Ist der Zeitraum noch leer (montags, am Monatsersten), gilt der letzte volle. Zeitpunkt, von dem aus
+ * die Seite rechnet.
+ */
+function refOf(p, now) {
+  if (p === 'alle' || !trial('stats')) return now;
+  const from = rangeOf(p, now).from;
+  return db.doneSessions().some((s) => new Date(s.startedAt) >= from) ? now : new Date(from.getTime() - 1);
 }
 
 function totals(from, to = null) {
@@ -146,6 +158,40 @@ function tilesHTML(p, r, now) {
     </div>
     ${p !== 'alle' && r.first && r.first < r.from ? `<p class="st-note">${esc(compareText(p, r, now))}</p>` : ''}`;
 }
+
+/**
+ * In Erprobung („stats“): eine Karte statt vier Kacheln. Oben die Zahl der Workouts, darunter in Worten, was sich getan hat,
+ * unten Zeit, Volumen und Saetze nebeneinander.
+ */
+function wordsHTML(p, r, now) {
+  const cur = totals(r.from), cmp = p !== 'alle' && r.first && r.first < r.from, prev = cmp ? totals(r.prevFrom, r.prevTo) : null;
+  const rows = exerciseRows(r).map(({ ex }) => ({ ex, t: progressIn(ex, r.from).trend })).filter((x) => x.t);
+  const up = rows.reduce((a, x) => (x.t.value > (a ? a.t.value : 0) ? x : a), null);
+  const down = rows.reduce((a, x) => (x.t.value < (a ? a.t.value : -2) ? x : a), null); // 1 oder 2 weniger ist Tagesform
+  const marks = bestMarks(), ids = new Set(db.doneSessions().filter((s) => new Date(s.startedAt) >= r.from).flatMap((s) => marks.get(s.id) || []));
+  const best = [...ids].map((id) => db.exercise(id)).filter(Boolean).map((ex) => ex.name);
+  const line = (sym, text, cls = '') => `<li class="${cls}">${icon(sym)}<span>${text}</span></li>`;
+  const go = ({ ex, t }) => `<a href="#/uebung/${esc(ex.id)}/diagramm">${esc(ex.name)}</a> ${esc(t.text)}`;
+  const list = [
+    best.length ? line('trophy', best.length === 1 ? $t`Neuer Bestwert: ${esc(best[0])}` : best.length > 3 ? $t`Neue Bestwerte in ${best.length} Übungen` : $t`Neue Bestwerte: ${esc(nameList(best, 3))}`, 'gold') : '',
+    up ? line('trendUp', $t`Am stärksten gewachsen: ${go(up)}`, 'up') : '',
+    down ? line('arrowDown', $t`Schwächer als zuvor: ${go(down)}`) : '',
+  ].join('');
+  const cell = (label, html, d) => `<div><span class="l">${label}</span><span class="v">${html}</span>${d}</div>`;
+  const delta = (k, fmt) => (prev ? deltaHTML(cur[k], prev[k], fmt) : '');
+  return `<section class="card st-words">
+      <div class="st-w-top"><span class="big-md"><span data-roll="st-n">${cur.count}</span><span class="unit">${cur.count === 1 ? $t('Workout##Anzahl') : $t('Workouts##Anzahl')}</span></span>${delta('count', String)}</div>
+      ${list ? `<ul class="st-w-list">${list}</ul>` : ''}
+      <div class="st-w-nums">${cell($t('Trainingszeit##Gesamt'), timeHTML(cur.min), delta('min', (v) => fmtDuration(v * 60000)))}
+        ${cell($t('Volumen'), volumeHTML(cur.volume), delta('volume', fmtVolume))}
+        ${cell($t('Arbeitssätze'), `<span data-roll="st-sets">${cur.sets}</span>`, delta('sets', String))}</div>
+    </section>
+    ${cmp ? `<p class="st-note">${esc(compareText(p, r, now))}</p>` : ''}`;
+}
+/** Noch gar keine Workouts: ein klarer naechster Schritt statt lauter Nullen */
+const nothingHTML = () => `${pageHead({ title: $t('Statistik') })}<div class="card empty">${sloth('sleep', { cls: 'sloth-empty' })}<strong>${$t('Noch keine Workouts')}</strong>${$t('Nach deinem ersten Workout siehst du hier, wie viel du trainierst und worin du stärker wirst.')}
+    <a class="btn mt-16" href="#/workout-auswahl">${$t`${icon('play')}Workout starten`}</a></div>
+    <a class="btn btn-text mt-8" href="#/muskelbalance/plan">${$t('Balance deines Wochenplans ansehen')}</a>`;
 
 // ---------- Volumen-Balken ----------
 function chartData(p, now) {
@@ -314,25 +360,26 @@ export function render(root, params = {}, { isBack } = {}) {
 
   // grow: beim Wechsel des Zeitraums wachsen die Balken neu, so wie die Zahlen rollen
   const draw = (grow = false) => {
-    const now = new Date();
+    const words = trial('stats'), today = new Date(), now = refOf(period, today);
+    if (chart) { chart.destroy(); chart = null; }
+    if (words && !db.doneSessions().length) { root.innerHTML = nothingHTML(); return; }
     const r = rangeOf(period, now);
     const cd = chartData(period, now);
-    if (chart) { chart.destroy(); chart = null; }
     // Kacheln: Beim Wechsel des Zeitraums rollen die Zahlen auf die neuen Werte (lib/roll.js)
     rollSwap(root, () => { root.innerHTML = `
       ${pageHead({ title: $t('Statistik') })}
       <div class="seg" role="tablist" aria-label="${$t('Zeitraum')}">
         ${PERIODS.map(([k, l]) => `<button type="button" data-period="${k}" class="${k === period ? 'on' : ''}" role="tab" aria-selected="${k === period}">${l}</button>`).join('')}
       </div>
-      <p class="st-period">${esc(periodLabel(period, r, now))}</p>
+      <p class="st-period">${esc(periodLabel(period, r, now))}${now === today ? '' : `\u2003${period === 'woche' ? $t('letzte Woche') : period === 'monat' ? $t('letzter Monat') : $t('letztes Jahr')}`}</p>
       <div class="stack mt-12">
-        ${tilesHTML(period, r, now)}
+        ${words ? wordsHTML(period, r, now) : tilesHTML(period, r, now)}
         <section class="card st-chart-card">
           <div class="card-title">${esc(cd.title)}</div>
           <div class="card-sub">${esc(cd.sub)}</div>
           <div class="mt-12" id="st-chart"></div>
         </section>
-        ${balanceHTML(now)}
+        ${balanceHTML(today)}
       </div>
       <div id="st-ex">${exercisesHTML(r)}</div>`; });
     const hasVolume = cd.bars.some((b) => b.value > 0);
@@ -361,7 +408,7 @@ export function render(root, params = {}, { isBack } = {}) {
     }),
     on(root, 'click', '[data-more-ex]', () => {
       showAllEx = true;
-      root.querySelector('#st-ex').innerHTML = exercisesHTML(rangeOf(period, new Date()));
+      root.querySelector('#st-ex').innerHTML = exercisesHTML(rangeOf(period, refOf(period, new Date())));
     }),
     // Gilt auch fuer den 4-Wochen-Trend auf den Seiten der Uebungen und Muskeln; subscribe zeichnet neu
     on(root, 'click', '[data-trend-unit]', (e, b) => {

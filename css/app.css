@@ -1678,6 +1678,25 @@ body:has(.tile-done.show) .tm-pill { display: none; }
 @keyframes tileCheck { from { opacity: 0; transform: scale(.2) rotate(-25deg); } }
 /* Heute dran: Die Kachel zeigt das Workout, der Knopf darin startet es */
 .today-tile > :not(.stretch-link, .ink) { position: relative; z-index: 1; pointer-events: none; }
+/* In Erprobung: Verlauf filtern */
+.hist-chips { margin-top: 14px; }
+.hist-pr { flex: none; color: var(--warn-ink); }
+.hist-pr svg { width: 18px; height: 18px; --ic-w: 2.5; display: block; }
+/* In Erprobung: Statistik in Worten */
+.st-words { padding: 16px; }
+.st-w-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.st-w-top .st-sub { margin-top: 0; }
+.st-w-list { display: grid; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; font-size: calc(15px * var(--fs)); line-height: 1.4; }
+.st-w-list li { display: flex; align-items: flex-start; gap: 9px; }
+.st-w-list svg { width: 18px; height: 18px; --ic-w: 2.5; flex: none; margin-top: 1px; color: var(--text-2); }
+.st-w-list .gold svg { color: var(--warn-ink); }
+.st-w-list .up svg { color: var(--good-ink); }
+.st-w-list a { font-weight: 650; }
+.st-w-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.st-w-nums .l { display: block; font-size: max(11px, calc(12.5px * var(--fs))); font-weight: 600; color: var(--text-2); white-space: nowrap; }
+.st-w-nums .v { display: block; margin-top: 4px; font-size: calc(18px * var(--fs)); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.st-w-nums .v .unit { font-size: calc(13px * var(--fs)); }
+.st-w-nums .st-sub { margin-top: 4px; }
 /* In Erprobung: kuerzere Zusammenfassung */
 .rec-big { display: flex; align-items: center; gap: 14px; padding: 16px; }
 .rec-big-v { display: block; margin: 2px 0; font-size: calc(26px * var(--fs)); font-weight: 750; letter-spacing: -.01em; line-height: 1.15; font-variant-numeric: tabular-nums; }

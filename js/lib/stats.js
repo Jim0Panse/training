@@ -225,6 +225,30 @@ export function exerciseRecords(exId) {
   return bestFromHistory(exerciseHistory(exId), ex);
 }
 
+/** Der Wert, an dem man einen Bestwert misst: Gewicht, sonst Wdh., Zeit oder Strecke */
+const mainValue = (s, ex) => (isWeighted(ex) ? (s.kg > 0 ? s.kg : null) : { wdh: s.reps, zeit: s.seconds, distanz_zeit: s.km }[ex.tracking]);
+/**
+ * Neue Bestwerte aller Workouts in einem Durchgang: Map(sessionId -> [exerciseId]). Strenger als sessionRecords(): Es zaehlt
+ * nur mehr Gewicht (bzw. Wdh., Zeit, Strecke), nicht e1RM oder Volumen, sonst traegt fast jedes Workout einen Pokal.
+ */
+export function bestMarks() {
+  const best = new Map(), out = new Map();
+  for (const s of db.state.sessions) {
+    if (s.status !== 'done') continue;
+    const top = new Map();
+    for (const it of s.items) {
+      const ex = db.exercise(it.exerciseId);
+      if (!ex) continue;
+      for (const x of doneWorkSets(it)) { const v = mainValue(x, ex); if (v != null && v > (top.get(ex.id) ?? -1)) top.set(ex.id, v); }
+    }
+    for (const [id, v] of top) {
+      if (best.has(id) && v > best.get(id) + 1e-9) out.set(s.id, [...(out.get(s.id) || []), id]);
+      best.set(id, Math.max(v, best.get(id) ?? v));
+    }
+  }
+  return out;
+}
+
 // ---------- Steigerungshinweis ----------
 /**
  * Wenn in der letzten Session dieser Uebung ALLE Arbeitssaetze mit demselben Gewicht

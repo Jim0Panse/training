@@ -8,7 +8,8 @@ import { pageHead } from '../components/header.js';
 import { actionSheet } from '../components/sheet.js';
 import { sloth } from '../components/sloth.js';
 import { sessionsByDay, calendarData, monthHTML, legendHTML } from '../components/calendar.js';
-import { sessionVolume, sessionWorkSets, sessionDuration } from '../lib/stats.js';
+import { sessionVolume, sessionWorkSets, sessionDuration, bestMarks } from '../lib/stats.js';
+import { trial } from '../lib/trial.js';
 import { startLate } from '../components/late-start.js';
 import { runningIcon, runningText } from '../lib/workout.js';
 import { fmtDuration, fmtVolume, fmtMonthShort, fmtMonthYear, fmtDateShort, fmtTimeOf, fmtClock, fromKey, addMonths, startOfMonth } from '../lib/format.js';
@@ -21,6 +22,8 @@ import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
 
 const WEEKDAY = [$t('So##Tag'), $t('Mo##Tag'), $t('Di##Tag'), $t('Mi##Tag'), $t('Do##Tag'), $t('Fr##Tag'), $t('Sa##Tag')];
+const PR = 'pr';
+let filter = ''; // '' = alle, PR oder „=Name“; bleibt beim Zurueckkehren erhalten
 let offset = 0; // Monate zurueck – bleibt beim Zurueckkehren aus dem Detail erhalten
 
 function calendarHTML() {
@@ -42,7 +45,7 @@ function calendarHTML() {
     ${legendHTML(data)}`;
 }
 
-function rowHTML(s) {
+function rowHTML(s, best = null) {
   const d = new Date(s.startedAt);
   const vol = sessionVolume(s);
   const sets = sessionWorkSets(s);
@@ -50,6 +53,7 @@ function rowHTML(s) {
     <span class="hist-date"><strong>${d.getDate()}</strong><small>${WEEKDAY[d.getDay()]}</small></span>
     <span class="grow"><span class="row-title">${esc(s.name)}</span>
       <span class="row-sub">${esc(fmtDuration(sessionDuration(s)))}</span></span>
+    ${best ? `<span class="hist-pr" role="img" aria-label="${best === 1 ? $t('Hält 1 deiner Bestwerte') : $t`Hält ${best} deiner Bestwerte`}">${icon('trophy')}</span>` : ''}
     <span class="row-value"><strong>${vol > 0 ? esc(fmtVolume(vol)) : '–'}</strong><small>${sets} ${sets === 1 ? $t('Satz##Anzahl') : $t('Sätze##Anzahl')}</small></span>
   </a></div>`;
 }
@@ -62,13 +66,38 @@ export async function dropSession(id) {
   undoBar($t('Workout gelöscht'), () => db.putSession(old));
 }
 
+/**
+ * Welche Workouts halten einen heutigen Bestwert? Map(sessionId -> Anzahl). Nicht jeder damalige Bestwert: Wer staendig
+ * steigert, haette sonst an fast jedem Workout einen Pokal.
+ */
+function holders() {
+  const by = new Map(), out = new Map();
+  for (const [sid, ids] of bestMarks()) ids.forEach((id) => by.set(id, sid));
+  by.forEach((sid) => out.set(sid, (out.get(sid) || 0) + 1));
+  return out;
+}
+
+/** In Erprobung („history“): alle, nur mit einem heutigen Bestwert oder ein bestimmtes Workout; die Namen nach Haeufigkeit */
+function filterHTML(done, marks) {
+  const n = new Map();
+  done.forEach((s) => n.set(s.name, (n.get(s.name) || 0) + 1));
+  const names = [...n].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([x]) => x);
+  if (filter && filter !== PR && !names.includes(filter.slice(1))) filter = '';
+  if (filter === PR && !marks.size) filter = '';
+  if (names.length < 2 && !marks.size) return '';
+  const chip = (key, label, sym = '') => `<button class="chip ${filter === key ? 'on' : ''}" type="button" data-filter="${esc(key)}" aria-pressed="${filter === key}">${sym ? icon(sym) : ''}${esc(label)}</button>`;
+  return `<div class="chips-scroll hist-chips">${chip('', $t('Alle##Workouts'))}${marks.size ? chip(PR, $t('Mit Bestwert'), 'trophy') : ''}${names.length > 1 ? names.map((x) => chip(`=${x}`, x)).join('') : ''}</div>`;
+}
+
 function listHTML() {
-  const done = [...db.doneSessions()].reverse();
+  const all = [...db.doneSessions()].reverse(), on = trial('history') && all.length > 0;
+  const marks = on ? holders() : null, head = on ? filterHTML(all, marks) : '';
+  const done = !on || !filter ? all : all.filter((s) => (filter === PR ? marks.has(s.id) : s.name === filter.slice(1)));
   if (!done.length) {
     return `<div class="card empty mt-12">${sloth('sleep', { cls: 'sloth-empty' })}<strong>${$t('Noch keine Workouts')}</strong>${$t('Abgeschlossene Workouts erscheinen hier mit Dauer, Sätzen und Volumen.')}
       <a class="btn mt-16" href="#/workout-auswahl">${$t`${icon('play')}Workout starten`}</a></div>`;
   }
-  let out = '', cur = '', rows = [];
+  let out = head, cur = '', rows = [];
   const flush = () => {
     if (!rows.length) return;
     out += `<section class="hist-month"><h2 class="section-title">${esc(cur)} <span class="count">${rows.length}</span></h2><div class="list">${rows.join('')}</div></section>`;
@@ -77,7 +106,7 @@ function listHTML() {
   for (const s of done) {
     const m = fmtMonthYear(new Date(s.startedAt));
     if (m !== cur) { flush(); cur = m; }
-    rows.push(rowHTML(s));
+    rows.push(rowHTML(s, marks && marks.get(s.id)));
   }
   flush();
   return out;
@@ -146,6 +175,13 @@ export function render(root) {
   }, 1000);
 
   const offs = [
+    on(root, 'click', '[data-filter]', (e, b) => {
+      const x = root.querySelector('.hist-chips').scrollLeft;
+      filter = filter === b.dataset.filter ? '' : b.dataset.filter;
+      swiper.forget();
+      root.querySelector('#hist-list').innerHTML = listHTML();
+      root.querySelector('.hist-chips').scrollLeft = x;
+    }),
     on(root, 'click', '[data-late]', () => startLate()),
     on(root, 'click', '[data-cal]', (e, b) => shift(Number(b.dataset.cal) * 3)),
     on(root, 'click', '[data-cup]', (e, b) => openEventSheet({ id: b.dataset.cup })),
