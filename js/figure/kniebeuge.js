@@ -14,7 +14,7 @@ export const neigung = (s, f, d) => Math.atan2(f, s) * GRAD + Math.acos(d / Math
 /** Stelle der Langhantel am Ruecken und vorn auf den Schultern: s am Rumpf entlang, f nach vorn */
 export const NACKEN = { s: 0.555, f: -0.093 }, VORN = { s: 0.548, f: 0.092 };
 /** Kniebeuge mit gekreuzten Armen: die Oberarme zeigen nach vorn, die Stange liegt oben auf ihnen und den Schultern */
-const AUFLIEGEND = { s: 0.625, f: 0.088 };
+const AUFLIEGEND = { s: 0.627, f: 0.088 };
 /** Stange vorn auf den Schultern: die Finger greifen von unten um sie, das Handgelenk ist nach hinten gebeugt, der Ellbogen zeigt nach vorn.
  *  Die Richtung der Hand steht fest (quer), denn so nah an der Schulter laesst sie sich nicht aus dem Unterarm errechnen. w: Neigung des Rumpfs, anteil: 0 bis 1,
  *  tief: so weit zeigt das Handgelenk nach unten statt nach vorn (0 bis 1) */
@@ -38,8 +38,9 @@ export function kniebeuge(art = 'lh') {
   const mitte = (k) => amRumpf(H(k), rumpf(k), P.s, P.f), kb = (k) => amRumpf(H(k), rumpf(k), 0.45, 0.235);
   const arm = (k) => {
     const h = H(k), w = rumpf(k), v = dirDeg(w - 90), o = dirDeg(w);
-    // Gekreuzte Arme: jede Hand liegt von oben auf der Stange vor der anderen Schulter, die Ellbogen zeigen nach vorn. Der linke Arm liegt ueber dem rechten
-    if (art === 'front') { const m = mitte(k), hand = (hoch, vor) => ({ ort: add(add([-0.05, m[1], m[2]], mul(o, hoch)), mul(v, vor)), oben: add(o, mul(v, 0.35)), finger: add([-1, 0, 0], mul(o, -0.1)), pol: add([0.5, 0, 0], v) }); return [hand(0.056, 0.012), hand(0.026, 0.056)]; }
+    // Gekreuzte Arme: jede Hand liegt von oben auf der Stange vor der anderen Schulter, die Ellbogen zeigen nach vorn. Der linke Arm liegt ueber dem rechten,
+    // sein Ellbogen muss trotzdem so tief stehen wie der rechte (tief), sonst steckt die Stange im Oberarm
+    if (art === 'front') { const m = mitte(k), hand = (hoch, vor, aus, tief) => ({ ort: add(add([-0.05, m[1], m[2]], mul(o, hoch)), mul(v, vor)), oben: add(o, mul(v, 0.35)), finger: add([-1, 0, 0], mul(o, -0.1)), pol: add(add([aus, 0, 0], v), mul(o, -tief)) }); return [hand(0.05, 0.03, 0.6, 0.4), hand(0.026, 0.056, 0.5, 0)]; }
     if (art === 'goblet') return { griff: add(kb(k), [0.068, -0.022, 0]), achse: Y, pol: add([0.45, 0, 0], mul(o, -1)) };
     if (art === 'frei') { const d = dirDeg(mix(-86, 3, smooth(0, 0.8, k))), S = amRumpf(h, w, RUMPF); return { ort: add([0.215, S[1], S[2]], mul(d, 0.495)), oben: add([mix(1, 0.1, smooth(0, 0.8, k)), 0, 0], mul(dirDeg(mix(-86, 3, smooth(0, 0.8, k)) + 90), smooth(0, 0.8, k))), finger: d, pol: [1, mix(0, -0.5, k), mix(-0.7, 0, k)] }; }
     return armNacken(mitte(k), w);
@@ -56,14 +57,14 @@ export function kniebeuge(art = 'lh') {
   return { ...O, pose, bewegt: (k) => (last ? [schiebe(add(kb(k), [0, 0.022, 0]))] : []), geraet: () => ({ fest: new Mesh().done(), teile: last ? [kettlebell().done()] : [] }), KAMERA: { ...KAMERA, breite: 1.95 } };
 }
 
-/** Einbeinige Kniebeuge: links tief, das rechte Bein bleibt gestreckt vor dem Koerper */
+/** Einbeinige Kniebeuge: links tief, das rechte Bein bleibt locker gebeugt vor dem Koerper */
 export function pistol() {
   const H = (k) => [0, mix(0.915, 0.37, k), mix(-0.01, -0.215, smooth(0, 1, k) * 0.35 + k * 0.65)], w = (k) => mix(89, 52, k);
   const pose = (k) => {
-    const S = amRumpf(H(k), w(k), RUMPF), u = smooth(0, 0.8, k), g = mix(-80, 4, u), d = dirDeg(g);
+    const S = amRumpf(H(k), w(k), RUMPF), u = smooth(0, 0.8, k), g = mix(-80, 4, u), d = dirDeg(g), frei = mix(-66, 18, smooth(0, 0.5, k));
     return figur({
       huefte: H(k), rumpf: w(k), kopf: mix(-2, -16, k), bein: { knoechel: [0.06, 0.075, 0.0], vorn: [0.12, 0, 1], spitze: [0.12, 0, 1] },
-      beinRe: { winkel: [mix(-66, 13, smooth(0, 0.5, k)), mix(-83, -7, smooth(0, 0.5, k)), 12] }, // locker, nicht durchgedrueckt
+      beinRe: { winkel: [frei, frei - mix(17, 34, smooth(0, 0.22, k)), 14] }, // locker, nicht durchgedrueckt
       arm: { ort: add([0.215, S[1], S[2]], mul(d, 0.495)), oben: add([mix(1, 0.1, u), 0, 0], mul(dirDeg(g + 90), u)), finger: d, pol: [1, mix(0, -0.5, k), mix(-0.7, 0, k)] }, einseitig: true,
     });
   };

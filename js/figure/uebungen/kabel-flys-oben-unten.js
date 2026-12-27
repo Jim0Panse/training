@@ -12,7 +12,7 @@ export default uebung(kabelzug('oben'), {
     'Stell dich mittig hin, etwas vor die Rollen, und lehn dich leicht nach vorn.',
     'Beug die Ellbogen ein wenig und behalte den Winkel bei.',
     'Atme aus und führ die Hände im Bogen nach unten vor die Hüfte. Halte kurz.',
-    'Atme ein und lass die Arme langsam wieder nach oben außen.',
+    'Atme ein und lass die Arme langsam wieder nach oben außen, die Schulterblätter gehen leicht zueinander.',
   ],
   achten: [
     'Die Bewegung kommt aus der Schulter, nicht aus dem Ellbogen. Sonst arbeitet der Trizeps.',

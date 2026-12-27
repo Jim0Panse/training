@@ -12,7 +12,7 @@ export default uebung(kabelzug('mitte'), {
     'Stell dich mittig hin, etwas vor die Rollen, die Knie leicht gebeugt.',
     'Lehn dich leicht nach vorn und beug die Ellbogen ein wenig.',
     'Atme aus und führ die Hände im Bogen vor der Brust zusammen. Halte kurz.',
-    'Atme ein und lass die Arme langsam wieder auseinander.',
+    'Atme ein und lass die Arme langsam wieder auseinander, die Schulterblätter gehen leicht zueinander.',
   ],
   achten: [
     'Der Winkel im Ellbogen bleibt gleich.',
