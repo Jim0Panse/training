@@ -1,8 +1,8 @@
 // Kacheln der Startseite umsortieren: Kachel gedrueckt halten, dann schrumpfen alle zu flachen Zeilen mit ihrem
 // Namen. So passt die ganze Seite auf den Bildschirm, und die angehobene Kachel folgt dem Finger, waehrend die
 // anderen ausweichen. Danach bleibt alles flach (edit): Man kann gleich weiter sortieren, und unter dem Raster steht (more,
-// von der Ansicht), was ausgeblendet ist. „Fertig“ oder ein Tipp daneben laesst die Kacheln wieder aufwachsen.
-// Ueber der Tab-Leiste erscheint ein Feld zum Ausblenden: Man zieht die Kachel darauf, oder man laesst sie los, ohne
+// von der Ansicht), was ausgeblendet ist. „Fertig“, ganz unten ueber der Tab-Leiste, oder ein Tipp daneben laesst die
+// Kacheln wieder aufwachsen. Haelt man eine Kachel, erscheint ueber „Fertig“ ein Feld zum Ausblenden: Man zieht die Kachel darauf, oder man laesst sie los, ohne
 // sie zu bewegen, dann bleibt das Feld stehen und laesst sich antippen.
 //
 // Das Raster hat zwei Spalten. Breite Kacheln fuellen eine Zeile, zwei halbe (data-half) hintereinander teilen sich
@@ -36,18 +36,19 @@ export function layoutTiles(grid, ids = [...grid.children].map((c) => c.dataset.
 
 /**
  * tileSort(grid, { … }) -> { off, edit, finish, change }. Kinder von grid: Kacheln mit data-tile (Kennung) und einer .tile-name.
- * more: Element unter dem Raster, das zum Umsortieren gehoert. field(id): Inhalt des Feldes zum Ausblenden.
+ * more: Element unter dem Raster, das zum Umsortieren gehoert. field(id): Inhalt des Feldes zum Ausblenden. done: Text von „Fertig“.
  * onEdit(): es geht los. onLift(): eine Kachel ist angehoben. onHide(id): Kachel aus dem Raster nehmen.
  * onDrop(ids, changed): neue Reihenfolge, die Ansicht stellt das DOM um. onDone(): fertig, alles neu zeichnen.
  * edit() beginnt ohne Kachel in der Hand, finish() beendet, change(fn) laesst nach einer Aenderung alles an seinen Platz gleiten.
  */
-export function tileSort(grid, { more, field, onEdit, onLift, onHide, onDrop, onDone }) {
+export function tileSort(grid, { more, field, done, onEdit, onLift, onHide, onDrop, onDone }) {
   let press = null; // { x, y, el, kind, timer }
   let drag = null;  // { el, kind, ids, start, x, y, dx, dy }
   let busy = false;
   let edit = false; // alles flach, bis „Fertig“
   let last = null;  // zuletzt bewegte Kachel: Sie bleibt beim Aufwachsen, wo sie ist
   let away = null;  // Feld zum Ausblenden: { el }
+  let ready = null; // Knopf „Fertig“: { el }
   let swallow = 0;
   const tiles = () => [...grid.children];
   const idOf = (el) => el.dataset.tile;
@@ -55,35 +56,48 @@ export function tileSort(grid, { more, field, onEdit, onLift, onHide, onDrop, on
 
   const cancel = () => { if (press) { clearTimeout(press.timer); press.el.classList.remove('hold-pending'); press = null; } };
 
-  function showField(id) {
-    closeField();
+  /** Schwebender Knopf ueber der Tab-Leiste: gleitet herein und mit sinkOut wieder hinaus */
+  function floatIn(cls, html, onTap) {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'tile-away';
-    b.innerHTML = field(id);
-    b.addEventListener('click', () => { closeField(); hide(id); });
+    b.className = `tile-float ${cls}`;
+    b.innerHTML = html;
+    b.addEventListener('click', onTap);
     document.body.append(b);
     void b.offsetWidth; // Ausgangslage festhalten, damit es hereingleitet
     b.classList.add('show');
-    away = { el: b };
+    return { el: b };
   }
-  function closeField() {
-    if (!away) return;
-    const { el } = away;
-    away = null;
-    el.classList.remove('show');
-    setTimeout(() => el.remove(), 260);
+  function sinkOut(f) {
+    if (!f) return;
+    f.el.classList.remove('show');
+    setTimeout(() => f.el.remove(), 260);
   }
+  function showField(id) {
+    closeField();
+    away = floatIn('tile-away', field(id), () => { closeField(); hide(id); });
+  }
+  function closeField() { sinkOut(away); away = null; }
+  function closeReady() { sinkOut(ready); ready = null; }
   const hide = (id) => change(() => onHide(id));
 
   // ---------- Bearbeiten: alles bleibt flach ----------
   const tops = () => new Map([...tiles(), more].filter((c) => c.offsetHeight).map((c) => [c, c.getBoundingClientRect().top]));
   const fadeIn = (n) => { if (!reduced() && n.offsetHeight) n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' }); };
+  /** Alles an seinen Platz gleiten lassen. Die schwebenden Knoepfe sollen nichts verdecken: Dafuer scrollt die Seite hoch, aber nie die Kacheln aus dem Bild */
+  function settle(before) {
+    const f = away || ready;
+    if (!f) { glide(before); return; }
+    const end = more.lastElementChild || grid;
+    const over = Math.min(end.getBoundingClientRect().bottom + 14 - f.el.offsetTop, grid.getBoundingClientRect().top - 70); // vor dem Gleiten messen
+    glide(before);
+    if (over > 0) window.scrollBy({ top: over, behavior: reduced() ? 'auto' : 'smooth' });
+  }
   function change(fn) {
     const before = tops();
     fn();
     layoutTiles(grid);
-    glide(before);
+    settle(before);
     tiles().forEach((c) => { if (!before.has(c)) fadeIn(c); });
   }
   function begin() {
@@ -92,12 +106,14 @@ export function tileSort(grid, { more, field, onEdit, onLift, onHide, onDrop, on
     grid.classList.add('sorting');
     onEdit();
     fadeIn(more);
+    ready = floatIn('tile-done', done, () => finish());
   }
   /** Kacheln wachsen wieder auf; now: ohne Bewegung, weil die Seite gleich wechselt */
   function finish(now = false) {
     if (!edit) return;
     cancel();
     closeField();
+    closeReady();
     if (drag) { drag.el.classList.remove('lifted', 'leaving'); drag.el.style.transform = ''; drag = null; }
     edit = false;
     const el = last && last.isConnected ? last : null, top0 = el && el.getBoundingClientRect().top, before = tops();
@@ -138,7 +154,7 @@ export function tileSort(grid, { more, field, onEdit, onLift, onHide, onDrop, on
     last = p.el;
     showField(idOf(p.el));
     // Das flache Raster rueckt nach unten, bis die gehaltene Zeile unter dem Finger liegt, hoechstens bis zum
-    // Feld ueber der Tab-Leiste. Passt es nicht ganz ins Bild, scrollt die Seite.
+    // Feld zum Ausblenden. Passt es nicht ganz ins Bild, scrollt die Seite.
     const low = away.el.offsetTop - 14;
     const g = grid.getBoundingClientRect(), high = 70;
     if (g.bottom > low) window.scrollBy(0, Math.min(g.bottom - low, g.top - high));
@@ -239,10 +255,7 @@ export function tileSort(grid, { more, field, onEdit, onLift, onHide, onDrop, on
       if (d.hide) onHide(idOf(d.el));
       onDrop(d.ids, d.ids.join('|') !== d.from);
       layoutTiles(grid);
-      // Bleibt das Feld stehen, soll es nichts von dem verdecken, was unter dem Raster steht
-      const over = away && more.lastElementChild ? more.lastElementChild.getBoundingClientRect().bottom + 14 - away.el.offsetTop : 0;
-      glide(before);
-      if (over > 0) window.scrollBy({ top: over, behavior: reduced() ? 'auto' : 'smooth' });
+      settle(before);
     }, 190);
   }
 
@@ -266,7 +279,7 @@ export function tileSort(grid, { more, field, onEdit, onLift, onHide, onDrop, on
   const onClick = (e) => {
     const late = Date.now() < swallow;
     swallow = 0;
-    if (more.contains(e.target) || e.target.closest('.tile-away, .undo-bar')) return; // auch gleich nach dem Loslassen
+    if (more.contains(e.target) || e.target.closest('.tile-float, .undo-bar')) return; // auch gleich nach dem Loslassen
     if (late) { e.preventDefault(); e.stopPropagation(); return; }
     if (!edit || drag || busy || grid.contains(e.target)) return;
     finish(!!e.target.closest('a, button')); // daneben getippt; ein Knopf tut zusaetzlich, was er soll
@@ -281,9 +294,10 @@ export function tileSort(grid, { more, field, onEdit, onLift, onHide, onDrop, on
   const off = () => {
     cancel();
     closeField();
+    closeReady();
     drag = null;
     own.forEach(([t, f, o]) => grid.removeEventListener(t, f, o));
     win.forEach(([t, f, o]) => window.removeEventListener(t, f, o));
   };
-  return { off, edit: begin, finish, change };
+  return { off, edit: () => { const before = tops(); begin(); settle(before); }, finish, change };
 }
