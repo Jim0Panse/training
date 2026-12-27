@@ -67,11 +67,13 @@ export function wadeSitzend() {
   const rolle = (k) => { const p = beine([J.huefte[0], H[1], H[2]], bein(k)).ober, r = toWorld(p, [0.095, J.knie[1] + 0.1, 0.112]); return [0, r[1], r[2]]; };
   const grad = (k) => { const r = sub(rolle(k), A); return Math.atan2(r[1], -r[2]) * 180 / Math.PI; }, g0 = () => grad(0);
   const lang = () => Math.hypot(...sub(rolle(0.5), A));
+  // Die Scheiben stecken zwischen Drehpunkt und Polster am Hebel, sie steigen also mit den Fersen
+  const scheiben = () => { const a = g0() * Math.PI / 180; return add(A, mul([0, Math.sin(a), -Math.cos(a)], lang() * 0.62)); };
   const griff = (k) => { const a = grad(k) * Math.PI / 180; return add(A, [0.17, Math.sin(a) * (lang() - 0.12) + 0.09, -Math.cos(a) * (lang() - 0.12)]); };
   const pose = (k) => figur({ huefte: H, rumpf: w, kopf: 0, bein: bein(k), arm: { griff: griff(k), achse: [-1, 0, 0], pol: [0.5, -1, -0.4] } });
   return {
     pose, REST: 17 / 52, ablauf: ziehen, PLATZ: 1, bewegt: (k) => [dreh(A, X, grad(k) - g0())],
-    LOGO: { ort: [SEITE + 0.187, A[1] + 0.02, A[2] + 0.12], r: 0.045 },
+    LOGO: { ort: add(scheiben(), [SEITE + 0.147, -0.08, 0]), r: 0.045 },
     geraet: () => {
       const m = new Mesh(), hebel = new Mesh(), a = g0() * Math.PI / 180, d = [0, Math.sin(a), -Math.cos(a)], n = lang(), r = add(A, mul(d, n)), bei = (p, x) => [x, p[1], p[2]];
       stufe(m, B[2] - 0.055);
@@ -82,14 +84,13 @@ export function wadeSitzend() {
       for (const s of [1, -1]) {
         hebel.beam(bei(A, SEITE * s), bei(r, SEITE * s), 0.02, 0);
         hebel.lathe(bei(A, SEITE * s), X, [[-0.028, 0], [-0.028, 0.05], [0.028, 0.05], [0.028, 0]], 0);
-        const q = add(A, mul(d, -0.12)); hebel.beam(bei(A, SEITE * s), bei(q, SEITE * s), 0.02, 0);
-        hebel.cyl(bei(q, SEITE * s), bei(q, (SEITE + 0.22) * s), 0.025, 1); for (const x of [0.07, 0.115]) hebel.plate(bei(q, (SEITE + x) * s), X, 0.17, 0.04, 4, 6);
+        const q = scheiben(); hebel.cyl(bei(q, SEITE * s), bei(q, (SEITE + 0.2) * s), 0.025, 1); for (const x of [0.07, 0.115]) hebel.plate(bei(q, (SEITE + x) * s), X, 0.16, 0.04, 4, 6);
         hebel.rolle(bei(r, 0.03 * s), bei(r, 0.19 * s), 0.055, 2);
       }
       hebel.cyl(bei(r, -SEITE), bei(r, SEITE), 0.014, 1);
       const h = add(A, mul(d, n - 0.12)); hebel.cyl(bei(add(h, [0, 0.09, 0]), -0.23), bei(add(h, [0, 0.09, 0]), 0.23), 0.0165, 5); for (const s of [1, -1]) hebel.cyl(bei(add(h, [0, 0.09, 0]), 0.23 * s), bei(h, SEITE * s), 0.013, 1);
       return { fest: m.done(), teile: [hebel.done()] };
     },
-    KAMERA: { az: 30, el: 11, ziel: [0, 0.72, 0.2], breite: 1.95, hoehe: 1.8 },
+    KAMERA: { az: 66, el: 11, ziel: [0, 0.72, 0.2], breite: 1.95, hoehe: 1.8 },
   };
 }

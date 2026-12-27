@@ -40,7 +40,7 @@ export function presse({ lehne, sitz, start, ende, achse, kamera }) {
 /** Butterfly: die Arme schwingen im Bogen zusammen, jeder Griff haengt an einem Hebel ueber der Schulter.
  *  hinten: Reverse Butterfly, dieselbe Maschine andersherum: die Brust liegt am Polster, die Arme gehen nach hinten auf */
 export function butterfly({ hinten = false } = {}) {
-  const lehne = hinten ? 88 : 95, S = rahmen(95, 4), s = amRumpf(S.HIP, lehne, RUMPF), D = [0.19, 1.45, s[2] + (hinten ? 0.005 : 0.085)], r = hinten ? 0.54 : 0.468, y = s[1] - 0.03, AUF = hinten ? 76 : -8, ZU = hinten ? -8 : 106, M = hinten ? umgedreht([0, 0, 0.0]) : schiebe([0, 0, 0]);
+  const lehne = hinten ? 88 : 95, S = rahmen(95, 4), s = amRumpf(S.HIP, lehne, RUMPF), D = [0.19, 1.45, s[2] + (hinten ? 0.005 : 0.085)], r = hinten ? 0.54 : 0.468, y = s[1] - 0.03, AUF = hinten ? 76 : 12, ZU = hinten ? -8 : 106, M = hinten ? umgedreht([0, 0, 0.0]) : schiebe([0, 0, 0]);
   const griff = (k) => { const w = mix(AUF, ZU, k) * Math.PI / 180; return [D[0] + r * Math.cos(w), y, D[2] + r * Math.sin(w)]; };
   // Die Ellbogen zeigen immer nach aussen und hinten und bleiben auf Hoehe der Schultern, statt nach unten abzuknicken
   const pol = (k) => { const w = mix(AUF, ZU, k) * Math.PI / 180; return [Math.sin(w), hinten ? -0.2 : -0.12, -Math.cos(w)]; };

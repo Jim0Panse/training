@@ -72,12 +72,14 @@ export function gehend() {
 export function seitlich() {
   const R = 0.5, H = (k) => [mix(-R + 0.1, 0.235, smooth(0, 1, k)), mix(0.912, 0.53, smooth(0.15, 1, k)), mix(-0.01, -0.2, smooth(0.1, 1, k))], w = (k) => mix(89, 60, smooth(0.1, 1, k));
   const hantel = (k) => add(amRumpf(H(k), w(k), 0.42, 0.21), [H(k)[0], 0, 0]);
+  // Beide Haende tragen die obere Scheibe von unten, der Stab steht zwischen den Handflaechen
+  const halt = (x, c) => ({ ort: [x + 0.052, c[1] + 0.036, c[2] - 0.055], oben: [0.25, -1, 0], finger: [0.08, 0.1, 1], pol: [0.55, -1, 0] });
   const pose = (k) => {
     const h = H(k), s = smooth(0, 0.6, k), l = Math.sin(Math.PI * s), x = mix(-R + 0.2, 0.46, s), c = hantel(k);
-    const arm = (q) => ({ ort: [q * h[0] + 0.062, c[1] + 0.035, c[2] - 0.05], oben: [0.1, -1, 0], finger: [-0.4, 0.1, 1], pol: [0.55, -1, 0] });
+    const arm = (q) => halt(q * h[0], c);
     return figur({ huefte: h, rumpf: w(k), kopf: mix(-2, -14, k), bein: { knoechel: [x, 0.075 + 0.05 * l, 0], vorn: [0.32, 0, 1], spitze: [0.25, 0, 1] }, beinRe: { knoechel: [R, 0.075, 0], vorn: [0.1, 0, 1], spitze: [0.12, 0, 1] }, arm: arm(1), armRe: arm(-1), einseitig: true });
   };
-  const ruhe = () => { const S = [0, STEH, -0.01], c = amRumpf(S, 89, 0.42, 0.21); return figur({ huefte: S, rumpf: 89, bein: vorn(0), beinRe: vorn(0), einseitig: true, arm: { ort: [0.062, c[1] + 0.035, c[2] - 0.05], oben: [0.1, -1, 0], finger: [-0.4, 0.1, 1], pol: [0.55, -1, 0] } }); };
+  const ruhe = () => { const S = [0, STEH, -0.01], c = amRumpf(S, 89, 0.42, 0.21); return figur({ huefte: S, rumpf: 89, bein: vorn(0), beinRe: vorn(0), einseitig: true, arm: halt(0, c) }); };
   const o = mitHanteln({ ...O, REST: -1, pose: (k) => (k < 0 ? ruhe() : pose(k)), KAMERA: { az: 62, el: 9, ziel: [-0.02, 0.86, 0], breite: 2.1, hoehe: 2.05 } }, { nur: 'links' });
   return { ...o, bewegt: (k) => { const c = hantel(k), f = J.faust; return [lage(X, Z, [0, -1, 0], [c[0] - f[0], c[1], c[2] - f[1]])]; } };
 }

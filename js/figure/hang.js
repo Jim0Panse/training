@@ -11,10 +11,10 @@ const TZ = 0.78, OBEN = 2.36;  // Turm der Maschine vor dem Sportler
 const GRIFFE = {
   ober: { x: 0.4, tief: 1.152, z: 0, achse: [-1, 0, 0], pol: [0.7, -1, -0.15], oben: [1.56, -0.13, 99] },
   unter: { x: 0.2, tief: 1.12, z: 0, achse: [1, 0, 0], pol: [0.12, -1, 0.35], oben: [1.59, -0.075, 97] },
-  neutral: { x: NEUTRAL_X, tief: 1.12, z: 0.21, achse: [0, 0, -1], pol: [0.35, -1, 0.15], oben: [1.56, 0.255, 95] }, // der Kopf bleibt vor der Stange
+  neutral: { x: NEUTRAL_X, tief: 1.12, z: -0.21, achse: [0, 0, -1], pol: [0.35, -1, 0.15], oben: [1.56, -0.185, 97], kopf: [-24, -12] }, // Gesicht und Blick zur Stange, der Kopf bleibt dahinter
 };
 // Huefte und Neigung des Rumpfs zu k (0 = Arme lang, 1 = oben an der Stange). oben: Hoehe, Tiefe und Neigung dort
-const zug = (g) => (k) => ({ huefte: [0, mix(g.tief, g.oben[0], k), mix(g.z, g.oben[1], k)], rumpf: mix(90, g.oben[2], k), kopf: mix(-4, -10, k) });
+const zug = (g) => (k) => ({ huefte: [0, mix(g.tief, g.oben[0], k), mix(g.z, g.oben[1], k)], rumpf: mix(90, g.oben[2], k), kopf: mix(...(g.kopf || [-4, -10]), k) });
 const aufrecht = (k) => ({ huefte: [0, mix(1.265, 1.04, k), mix(-0.055, 0.035, k)], rumpf: mix(88, 79, k), kopf: mix(-2, -6, k) }); // Trizeps-Dips: der Oberkoerper bleibt senkrecht
 const stuetzen = (k) => ({ huefte: [0, mix(1.285, 1.04, k), mix(-0.09, -0.02, k)], rumpf: mix(81, 66, k), kopf: mix(-4, -12, k) }); // 0 = oben gestuetzt
 
@@ -62,7 +62,7 @@ export function hang({ art = 'klimmzug', griff = 'ober', hilfe = false, negativ 
     };
   }
   if (negativ) return negativer(o, lage, arm, frei);
-  return { ...o, bewegt: () => [], geraet: () => { const m = new Mesh(); (dips ? dipbarren : klimmzugstange)(m); return { fest: m.done(), teile: [] }; } };
+  return { ...o, bewegt: () => [], geraet: () => { const m = new Mesh(); dips ? dipbarren(m) : klimmzugstange(m, griff === 'neutral' ? -1 : 1); return { fest: m.done(), teile: [] }; } };
 }
 
 // Negativer Klimmzug: langsam ablassen (k 0 -> 1), dann von einem Kasten wieder hochsteigen (k 1 -> 2)

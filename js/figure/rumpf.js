@@ -10,12 +10,12 @@ import { flachArm } from './bruecke.js';
 
 export const matteVon = (z0, z1, breit = 0.38) => () => { const m = new Mesh(); matte(m, z0, z1, breit); return { fest: m.done(), teile: [] }; };
 export const OHNE = { bewegt: () => [], geraet: () => ({ fest: new Mesh().done(), teile: [] }) };
-/** Ruhehaltung fuer das Netz: aufrecht, die Arme leicht abgespreizt. hueft, knie: so weit gebeugt; spreiz: Beine abgespreizt (Grad), fuer Haltungen mit weit offenen Beinen, sonst zieht sich die Innenseite der Oberschenkel lang; heb: Arme nach vorn (90) oder ueber Kopf (180) gehoben; flach, flachRe: Handform; einseitig: nur links leuchtet; helm: Haare, die unter einen Fahrradhelm passen; form: 'locker' fuer eine lose Hand */
-export function ruhe({ hueft = 0, knie = 0, spreiz = 0, heb = 0, flach = true, flachRe = flach, einseitig = false, helm, form, formRe = form } = {}) {
+/** Ruhehaltung fuer das Netz: aufrecht, die Arme leicht abgespreizt. hueft, knie: so weit gebeugt; spreiz: Beine abgespreizt (Grad), fuer Haltungen mit weit offenen Beinen, sonst zieht sich die Innenseite der Oberschenkel lang; heb: Arme nach vorn (90) oder ueber Kopf (180) gehoben; flach, flachRe: Handform; einseitig: nur links leuchtet; helm: Haare, die unter einen Fahrradhelm passen; form: 'locker' fuer eine lose Hand; po: unter 1 flacheres Gesaess, wenn es bei tief gebeugter Huefte zu weit heraussteht */
+export function ruhe({ hueft = 0, knie = 0, spreiz = 0, heb = 0, flach = true, flachRe = flach, einseitig = false, helm, po, form, formRe = form } = {}) {
   const g = heb - 90, d = norm(add(dirDeg(g), [0.3, 0, 0])), S = [J.schulter[0], J.schulter[1], 0];
   const arm = (f) => (heb ? { ...(f ? { ort: add(S, mul(d, 0.5)), oben: add([0.6, 0, 0], dirDeg(g + 90)), finger: d } : { griff: add(S, mul(d, 0.57)), achse: ortho([-1, 0, 0], d) }), pol: add([1, 0, 0], dirDeg(g - 90)) } : f ? { ort: [0.315, 0.965, 0.02], oben: [1, 0.12, 0], finger: [0.1, -1, 0.03], pol: [0.2, 0, -1] } : { griff: [0.32, 0.9, 0.02], achse: Z, pol: [0.2, 0, -1] });
   const aus = Math.max(0.03, Math.tan(spreiz * Math.PI / 180));
-  return { ...figur({ huefte: [0, 0.93, 0], rumpf: 90, bein: { winkel: [-90 + hueft, -90 + hueft - knie, 6], x: aus, xu: spreiz ? 0.1 : 0.03 }, arm: { ...arm(flach), form }, armRe: { ...arm(flachRe), form: formRe }, einseitig }), ...(helm ? { helm } : {}) };
+  return { ...figur({ huefte: [0, 0.93, 0], rumpf: 90, bein: { winkel: [-90 + hueft, -90 + hueft - knie, 6], x: aus, xu: spreiz ? 0.1 : 0.03 }, arm: { ...arm(flach), form }, armRe: { ...arm(flachRe), form: formRe }, einseitig }), ...(helm ? { helm } : {}), ...(po ? { po } : {}) };
 }
 /** pose mit eigener Ruhehaltung */
 export const mitRuhe = (pose, o) => ({ REST: -1, pose: (k) => (k < 0 ? ruhe(o) : pose(k)) });
@@ -129,7 +129,7 @@ export function pallof() {
 }
 /** Holzhacker: von oben rechts nach unten links, der ganze Koerper dreht mit */
 export function holzhacker() {
-  const T = kabelturm({ ort: [-1.2, 0.12], zu: [1, 0], hoehe: 1.95 });
+  const T = kabelturm({ ort: [-1.02, 0.84], zu: [0.85, -0.53], hoehe: 1.95 }); // schraeg vorn, so laeuft das Seil bis zum Schluss vor Kopf und Armen
   const pose = (k) => {
     // Erst dreht das Becken und das Gewicht wandert aufs linke Bein, dann folgen Brustkorb und Arme
     const v = smooth(0, 0.8, k), n = smooth(0.12, 1, k), o = { huefte: [mix(-0.07, 0.08, v), mix(0.9, 0.8, k), mix(-0.02, -0.05, k)], rumpf: mix(90, 75, k), wende: mix(-32, 32, v), dreh: mix(-28, 26, n), beuge: mix(-4, 18, k), kopf: { nick: mix(-10, 12, k) } }, b = amKoerper(rumpfLage(o).rumpf);

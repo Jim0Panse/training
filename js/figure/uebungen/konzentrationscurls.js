@@ -9,7 +9,7 @@ export default uebung(curlKonzentration(), {
   },
   ausfuehrung: [
     'Setz dich auf die Bank und stell die Füße weit auseinander.',
-    'Beug dich vor und lehn den Oberarm innen an den Oberschenkel.',
+    'Beug dich vor und leg den Oberarm kurz über dem Ellbogen innen auf den Oberschenkel.',
     'Stütz die andere Hand auf dem anderen Bein ab.',
     'Atme aus und beug den Arm.',
     'Atme ein und lass die Hantel langsam ab.',

@@ -106,8 +106,8 @@ export function matte(m, von, bis, breit = 0.34) { m.box([0, MATTE / 2, (von + b
 
 // ---------- Stangen ----------
 export const STANGE = 2.25, HOLM = 1.24, HOLM_X = 0.29, NEUTRAL_X = 0.28; // Hoehe der Klimmzugstange, Hoehe und Abstand der Dip-Holme
-/** Klimmzugstange im Gestell, mit zwei Griffen laengs nach vorn fuer den neutralen Griff */
-export function klimmzugstange(m) {
+/** Klimmzugstange im Gestell, mit zwei Griffen laengs fuer den neutralen Griff. seite: 1 = sie stehen nach vorn, -1 = nach hinten, zum Sportler hin */
+export function klimmzugstange(m, seite = 1) {
   for (const s of SEITEN) {
     const x = 0.66 * s;
     m.box([x, 1.16, -0.02], [0.03, 1.16, 0.03], 0.01, [X, Y, Z], 0);
@@ -116,12 +116,12 @@ export function klimmzugstange(m) {
     for (const z of [-0.4, 0.4]) m.box([x, 0.006, z], [0.045, 0.006, 0.045], 0.004, [X, Y, Z], 5);
   }
   m.box([0, 0.036, -0.4], [0.66, 0.026, 0.026], 0.012, [X, Y, Z], 0);
-  stange(m, 0.645);
+  stange(m, 0.645, seite);
 }
 /** Stange mit neutralen Griffen, am Gestell und an der Maschine zum Unterstuetzen gleich */
-export function stange(m, halb) {
+export function stange(m, halb, seite = 1) {
   m.cyl([-halb, STANGE, 0], [halb, STANGE, 0], 0.016, 1);
-  for (const s of SEITEN) { m.cyl([NEUTRAL_X * s, STANGE, 0], [NEUTRAL_X * s, STANGE, 0.3], 0.014, 1); m.cyl([NEUTRAL_X * s, STANGE, 0.12], [NEUTRAL_X * s, STANGE, 0.3], 0.0165, 5); }
+  for (const s of SEITEN) { m.cyl([NEUTRAL_X * s, STANGE, 0], [NEUTRAL_X * s, STANGE, 0.3 * seite], 0.014, 1); m.cyl([NEUTRAL_X * s, STANGE, 0.12 * seite], [NEUTRAL_X * s, STANGE, 0.3 * seite], 0.0165, 5); }
 }
 /** Ein Holm zum Stuetzen */
 export function holm(m, s, von, bis) {

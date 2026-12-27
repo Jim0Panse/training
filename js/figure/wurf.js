@@ -1,6 +1,7 @@
 // Wuerfe mit dem Medizinball, gebaut wie die Spruenge (sprung.js): Schluesselhaltungen, k ist die Zeit.
 // b: Ort des Balls, solange er in den Haenden ist, v: 1 = die Haende halten den Ball, 0 = die Arme gehen frei (al, ar).
-// f: Richtung der Finger, n: so weit liegen die Haende hinter dem Ball, p: dorthin zeigen die Ellbogen, q: Haende nach links gedreht (Grad)
+// f: Richtung der Finger, n: so weit liegen die Haende hinter dem Ball, p: dorthin zeigen die Ellbogen (pr: rechts anders), q: Haende nach links gedreht (Grad)
+// o: 1 = die rechte Hand liegt oben auf dem Ball, die linke traegt ihn von unten, 0 = beide seitlich
 import { add, mul, sub, mix, len, norm, smooth, drehV, schluessel, ruhig, weichStrecken } from './mathe.js';
 import { J } from './koerper.js';
 import { sprung, arm, arme, beide, GRUND, BODEN, holt, steht, federt, bodenlinien } from './sprung.js';
@@ -16,8 +17,8 @@ const amWeg = (t) => 1 - smooth(0.86, 1.05, t) + smooth(2.72, 2.88, t);
 const R = MEDBALL + 0.02;
 /** Hand am Ball. s: -1 = rechte Hand, Ergebnis dann gespiegelt wie bei armRe */
 function amBall(B, k, s) {
-  const f = drehV(norm(k.f), Y, k.q), n = norm(sub(mul(drehV(X, Y, k.q), s), mul(f, k.n))), o = add(B, sub(mul(n, R), mul(f, 0.085))), r = (v) => (s < 0 ? [-v[0], v[1], v[2]] : v);
-  return { ort: r(o), oben: r(n), finger: r(f), pol: mul(k.p, 6) };
+  const f = drehV(norm(k.f), Y, k.q), u = k.o || 0, n = norm(sub(add(mul(drehV(X, Y, k.q), s * (1 - Math.abs(u))), mul(Y, -s * u)), mul(f, k.n))), o = add(B, sub(mul(n, R), mul(f, 0.085))), r = (v) => (s < 0 ? [-v[0], v[1], v[2]] : v);
+  return { ort: r(o), oben: r(n), finger: r(f), pol: mul(r(drehV(r(s < 0 && k.pr || k.p), Y, k.q)), 6) };
 }
 /** Freier Arm, der sich mit dem Brustkorb dreht: vorn ist dort, wohin die Brust zeigt */
 function gedreht(a, b) { const z = b.v([0, 0, 1]), g = Math.atan2(z[0], z[2]) * 180 / Math.PI, S = b.p(J.schulter), d = (v) => drehV(v, Y, g); return { ...a, ort: add(S, d(sub(a.ort, S))), oben: d(a.oben), finger: d(a.finger), pol: d(a.pol) }; }
@@ -44,13 +45,13 @@ export function brustpass() {
   [[0.95, 1.16, A, C, 0.01], [1.16, 1.45, C, F, 0.03]], { geraet: (m) => wand(m, W, 0.6), KAMERA: { az: 24, ziel: [0, 0.98, 0.3], breite: 2.5, hoehe: 2.3 } });
 }
 export function ueberkopfwurf() {
-  const A = [0, 1.76, 0.42], C = [0, 1.52, W - MEDBALL], F = [0, 1.14, 0.34];
+  const A = [0, 1.83, 0.28], C = [0, 1.66, W - MEDBALL], F = [0, 1.14, 0.34];
   return wurf([
     [0, { ...GRUND, ...schritt, ...VORN, ...FANG, h: [0.87, Z0], w: 86, kopf: 0, b: [0, 1.16, 0.05] }], [0.45, { h: [0.87, Z0], b: [0, 1.62, 0.12], f: [0, 0.9, 0.3], n: 0.3, p: [0.7, -0.2, 1] }],
-    [0.68, { b: [0, 2.0, -0.12], f: [0, 1, 0.1], n: 0.2, p: [0.6, 0.1, 1] }], // in einem Bogen ueber den Kopf, nicht hindurch
+    [0.68, { b: [0, 1.95, -0.2], f: [0, 1, -0.05], n: 0.2, p: [0.6, 0.1, 1] }], // in einem Bogen ueber den Kopf bis hinter den Nacken, nicht hindurch
     // Erst schiebt die Huefte vor, dann folgen Rumpf und Arme. Der Ball verlaesst die Haende erst, wenn die Arme schon weit vorn sind
-    [0.95, { h: [0.85, Z0], w: 99, beuge: -18, kopf: -4, b: [0, 1.81, -0.52], f: [0, 0.75, -0.6], n: 0.15, p: [0.45, 0.5, 1] }], [1.0, {}], [1.15, { h: [0.86, Z0 + 0.07], w: 94, beuge: -8, b: [0, 2.0, -0.2], f: [0, 1, -0.1], n: 0.25, p: [0.5, 0.3, 1] }],
-    [1.26, { h: [0.87, Z0 + 0.11], w: 84, beuge: 6, kopf: 0, re: [0.13, BODEN, Z0 - 0.2, 40], b: [0, 1.98, 0.16], f: [0, 0.96, 0.3], n: 0.35, p: [0.6, 0.1, 1] }], [1.35, { h: [0.87, Z0 + 0.13], w: 75, beuge: 14, b: A, f: [0, 0.7, 0.75], n: 0.45, p: [0.7, -0.1, 0.6] }],
+    [0.95, { h: [0.85, Z0], w: 99, beuge: -18, kopf: -4, b: [0, 1.71, -0.7], f: [0, 0.45, -0.9], n: 0.1, p: [0.45, 0.5, 1] }], [1.0, {}], [1.15, { h: [0.86, Z0 + 0.07], w: 94, beuge: -8, b: [0, 1.93, -0.42], f: [0, 0.95, -0.35], n: 0.2, p: [0.5, 0.3, 1] }],
+    [1.26, { h: [0.87, Z0 + 0.11], w: 84, beuge: 6, kopf: 0, re: [0.13, BODEN, Z0 - 0.2, 40], b: [0, 1.97, -0.02], f: [0, 1, 0.12], n: 0.3, p: [0.6, 0.1, 1] }], [1.35, { h: [0.87, Z0 + 0.13], w: 75, beuge: 14, b: A, f: [0, 0.85, 0.55], n: 0.45, p: [0.7, -0.1, 0.6] }],
     [1.5, { v: 0, h: [0.855, Z0 + 0.12], w: 68, beuge: 20, kopf: -6, re: [0.13, BODEN, Z0 - 0.2, 48], b: C, ...arme([4, 12, 0.14, -0.04]) }], [1.74, { v: 0, w: 74, beuge: 10, ...FANG, f: VORN.f, n: VORN.n, p: VORN.p }], [1.92, { v: 1, h: [0.86, Z0 + 0.02], w: 82, beuge: 2, b: F }], [2.35, { h: [0.87, Z0], w: 86, beuge: 0, re: schritt.re, b: [0, 1.16, 0.05] }], [2.7, {}],
   ], { T: 2.7, luft: [[0, 0.3], [0.95, 1], [1.4, 0], [1.9, 0.2], [2.7, 0.3]], last: [[0, 0.3], [0.9, 0.85], [1.22, 1], [1.6, 0.4], [2.7, 0.3]], phasen: [[0, 'ab'], [1.0, 'hoch'], [1.5, 'fangen']] },
   [[1.35, 1.55, A, C, 0.02], [1.55, 1.92, C, F, 0.05]], { PLATZ: [0, 1], geraet: (m) => wand(m, W, 0.6), KAMERA: { az: 24, ziel: [0, 1.08, 0.3], breite: 2.5, hoehe: 2.5 } });
@@ -69,7 +70,7 @@ export function slam() {
 export function rotationswurf() {
   const XW = 1.3, A = [0.62, 1.14, 0.28], C = [XW - MEDBALL, 1.14, 0.42], F = [0.54, 1.06, 0.26], S = { li: [0.24, BODEN, 0, 0], re: [0.24, BODEN, 0, 0] };
   const o = wurf([
-    [0, { ...GRUND, ...S, ...arme([-34, 40, 0.16, -0.1]), h: [0.82, -0.08], w: 76, kopf: -4, b: [0, 1.0, 0.32], f: [0, 0, 1], n: 0.25, p: [0.8, -0.6, -0.3], q: 0, v: 1 }],
+    [0, { ...GRUND, ...S, ...arme([-34, 40, 0.16, -0.1]), h: [0.82, -0.08], w: 76, kopf: -4, b: [0, 1.0, 0.32], f: [0, 0, 1], n: 0.25, p: [0.3, -1, -0.3], pr: [0.8, -0.7, -0.3], o: 0.77, q: 0, v: 1 }],
     [0.72, { h: [0.77, -0.09], w: 73, hx: -0.09, wende: -36, dreh: -34, b: [-0.47, 0.9, 0.06], q: -68, li: [0.24, BODEN, 0, 34] }], [0.8, {}], [0.9, { h: [0.78, -0.08], hx: -0.03, wende: -10, dreh: -36, b: [-0.32, 0.96, 0.3], q: -42 }], // die Huefte dreht zuerst, der Ball schwingt vor dem Bauch herum
     [1.02, { h: [0.81, -0.05], w: 77, hx: 0.05, wende: 24, dreh: -14, b: [0.12, 1.05, 0.45], q: 10, li: [0.24, BODEN, 0, 4], re: [0.24, BODEN, 0, 30] }], [1.14, { h: [0.84, -0.02], w: 80, hx: 0.11, wende: 48, dreh: 14, b: A, q: 60, n: 0.4, li: [0.24, BODEN, 0, 0], re: [0.24, BODEN, 0, 52] }],
     [1.3, { v: 0, wende: 54, dreh: 28, b: C, al: [-6, 8, 0.12, 0.02], ar: [-4, 10, 0.12, 0.02] }], [1.54, { v: 0, wende: 48, dreh: 20, al: [-16, 28, 0.14, -0.02], ar: [-16, 28, 0.14, -0.02] }], [1.72, { v: 1, wende: 40, dreh: 18, b: F, q: 54 }], [2.25, { ...S, h: [0.82, -0.08], w: 76, hx: 0, wende: 0, dreh: 0, b: [0, 1.0, 0.32], q: 0, n: 0.25 }], [2.5, {}],

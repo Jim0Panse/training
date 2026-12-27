@@ -59,8 +59,9 @@ export function tuer() {
 /** Der gestreckte linke Arm geht vor die Brust, die rechte Hand zieht ihn heran */
 export function quer() {
   const S = schulter(), pose = (k) => {
-    const w = mix(12, 60, k) * Math.PI / 180, d = norm([-Math.sin(w), -0.09, Math.cos(w)]), E = add(S, mul(d, 0.285)), R = add(E, [-0.02, -0.07, 0.085]);
-    return figur({ ...STAND, einseitig: true, kopf: { dreh: 6 * k }, arm: { ort: add(S, mul(d, 0.508)), oben: [0, 0.35, 1], finger: add(d, [0, -0.1, -0.12]), pol: [0.1, -1, 0.15], schulter: [-0.01 * k, 0, 0.018 * k] }, armRe: { ort: [-R[0], R[1], R[2]], oben: [0, 0.1, 1], finger: [-0.3, 1, -0.3], pol: [0.35, -1, 0.35] } });
+    // Die rechte Hand liegt von aussen am unteren Oberarm, kurz ueber dem Ellbogen, und drueckt ihn zur Brust
+    const w = mix(26, 62, k) * Math.PI / 180, d = norm([-Math.sin(w), -0.09, Math.cos(w)]), n = [Math.cos(w), 0, Math.sin(w)], R = add(add(S, mul(d, 0.245)), add(mul(n, 0.068), [0, -0.07, 0]));
+    return figur({ ...STAND, einseitig: true, kopf: { dreh: 6 * k }, arm: { ort: add(S, mul(d, 0.508)), oben: [0, 0.35, 1], finger: add(d, [0, -0.1, -0.12]), pol: [0.1, -1, 0.15], schulter: [-0.01 * k, 0, 0.018 * k] }, armRe: { ort: [-R[0], R[1], R[2]], oben: [-n[0], 0.1, n[2]], finger: [-0.05, 1, -0.15], pol: [0.35, -1, 0.35] } });
   };
   return { ...DEHNEN, ...mitRuhe(pose, { heb: 70, einseitig: true }), PLATZ: 1, ...OHNE, KAMERA: { ...NAH, az: 38, ziel: [0, 1.32, 0.1], breite: 1.2 } };
 }

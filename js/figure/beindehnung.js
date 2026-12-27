@@ -112,8 +112,8 @@ export function fersenDehnung() {
 /** Sitz mit gestreckten Beinen, die Haende wandern zu den Fuessen */
 export function vorbeugeSitz() {
   const H = [0, SITZ, -0.4], pose = (k) => {
-    const o = { huefte: H, liegt: true, rumpf: mix(90, 57, k), beuge: mix(5, 44, k), kopf: mix(0, 8, k) }, S = schulter(o);
-    return figur({ ...o, bein: { winkel: [-1.8, -2.2, 2], x: 0.01, xu: 0.01 }, arm: { ort: bis(S, [mix(0.15, 0.125, k), mix(0.2, 0.156, k), mix(-0.04, 0.245, k)], 0.5), oben: [0.3, 1, 0], finger: [-0.05, -0.02, 1], pol: [1, 0.1, -0.5] } });
+    const o = { huefte: H, liegt: true, rumpf: mix(90, 52, k), beuge: mix(5, 47, k), kopf: mix(0, 8, k) }, S = schulter(o), g = smooth(0, 0.88, k); // die Haende sind frueh an den Zehen und bleiben dort, der Rumpf sinkt weiter
+    return figur({ ...o, bein: { winkel: [-1.8, -2.2, 2], x: 0.01, xu: 0.01 }, arm: { ort: bis(S, [mix(0.15, 0.115, g), mix(0.2, 0.282, smooth(0.45, 1, g)), mix(-0.04, 0.418, g)], 0.5), oben: [0.3 * (1 - g), 1, 0.35 * g], finger: [-0.05 * (1 - g), mix(-0.02, -0.2, g), 1], pol: [1, 0.1, -0.5] } });
   };
   return { ...DEHNEN, ...mitRuhe(pose, { hueft: 45, knie: 15, heb: 55 }), PLATZ: 1, ...aufMatte(-0.72, 0.72), KAMERA: { az: 14, el: 12, ziel: [0, 0.34, 0.02], breite: 1.75, hoehe: 1.2 } };
 }

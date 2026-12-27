@@ -155,7 +155,8 @@ export function taube() {
   const H = [0, MATTE + 0.14, -0.08];
   const pose = (k) => {
     const o = aufHoehe({ huefte: H, liegt: true, beuge: mix(2, 26, k), kopf: mix(-8, 6, k) }, mix(0.525, 0.24, k), -40, 70), S = schulter(o);
-    return figur({ ...o, bein: { ober: [0.42, -0.2, 0.9], unter: [-1, 0.015, 0.22], streck: 20, vorn: [0.6, 0.6, 1] }, beinRe: { ober: [0.03, -0.2, -1], unter: [0, -0.015, -1], streck: SPANN, vorn: [0, -1, 0.1] }, arm: { ort: [0.215, HAND_Y, mix(S[2] + 0.13, S[2] + 0.46, smooth(0, 0.9, k))], oben: Y, finger: [-0.05, 0, 1], pol: [1, 0.35, -0.6], blatt: true }, einseitig: true });
+    return figur({ ...o, bein: { ober: [0.42, -0.2, 0.9], unter: [-1, 0.015, 0.22], streck: 20, vorn: [0.6, 0.6, 1] }, beinRe: { ober: [0.03, -0.2, -1], unter: [0, -0.015, -1], streck: SPANN, vorn: [0, -1, 0.1] }, arm: { ort: [0.215, HAND_Y, mix(S[2] + 0.13, S[2] + 0.46, smooth(0, 0.9, k))], oben: Y, finger: [-0.05, 0, 1], pol: [1, 0.35, -0.6], blatt: true },
+      armRe: { ort: [mix(0.215, 0.36, smooth(0, 0.7, k)), HAND_Y, mix(S[2] + 0.13, S[2] + 0.42, smooth(0, 0.9, k))], oben: Y, finger: [0.12 * k, 0, 1], pol: [1, 0.35, -0.6], blatt: true }, einseitig: true }); // rechts weiter aussen, am linken Fuss vorbei
   };
   return { ...DEHNEN, ...mitRuhe(pose, { hueft: 40, knie: 40, heb: 70, einseitig: true }), PLATZ: 1, ...aufMatte(-1.02, 0.92), KAMERA: { az: 20, el: 14, ziel: [0, 0.27, -0.04], breite: 2.2, hoehe: 1.15 } };
 }

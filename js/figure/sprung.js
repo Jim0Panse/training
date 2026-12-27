@@ -102,6 +102,8 @@ export function haltungen(liste, { fahrt = () => 0, unten = () => [0, 0], vorn, 
 
 // ---------- Haltungen, aus denen die Spruenge bestehen. z: Ort der Fuesse ----------
 export const HAENGT = [-94, 14, 0.12, 0.04], ZURUECK = [-146, 14, 0.14, 0.04], VOR = [38, 26, 0.1, 0.0], HOCH = [74, 14, 0.16, 0.04], LANDET = [-30, 34, 0.24, 0.02];
+/** Bei Huerden schwingen die Arme kurz und mit gebeugten Ellbogen, die Haende bleiben ruhig in der Linie des Unterarms */
+const ARMZUG = [-124, 46, 0.16, 0.04], HANDRUHE = 0.15;
 export const beide = (y, z, w, x = 0.13) => ({ li: [x, y, z, w], re: [x, y, z, w] }), arme = (a) => ({ al: a, ar: a });
 export const GRUND = { m: 0, hx: 0, g: 0, dreh: 0, beuge: 0, kipp: 0, wende: 0 };
 export const steht = (z = 0, y = 0) => ({ h: [STEH + y, z], w: 89, kopf: 0, beuge: 0, ...beide(y + BODEN, z, 0), ...arme(HAENGT) });
@@ -258,10 +260,10 @@ export function linie() {
 export function huerdeSeit() {
   const M = 0.37, D = 1.75, f = (y, z, w) => ({ li: [0.12, y, z, w], re: [0.12, y, z, w] });
   return hinUndZurueck([
-    [0, { m: -M, hx: 0.02, h: [0.66, -0.17], w: 56, kopf: -14, ...f(BODEN, 0, 0), ...arme(LANDET) }], [0.4, { h: [0.62, -0.18], w: 52, ...arme(ZURUECK) }], [0.76, { hx: 0.16, h: [0.975, 0.05], w: 86, kopf: -4, ...f(BODEN, 0, 50), ...arme(VOR) }],
-    [1.06, { m: 0, hx: 0, h: [1.22, 0], w: 78, ...f(0.52, 0.0, 26), ...arme([10, 50, 0.24, 0.02]) }], [1.38, { m: M, hx: -0.1, h: [0.87, -0.04], w: 74, ...f(BODEN, 0, 18), ...arme([-20, 40, 0.24, 0.02]) }],
+    [0, { m: -M, hx: 0.02, h: [0.66, -0.17], w: 56, kopf: -14, ...f(BODEN, 0, 0), ...arme([-52, 54, 0.22, 0.02]) }], [0.4, { h: [0.62, -0.18], w: 52, ...arme(ARMZUG) }], [0.76, { hx: 0.16, h: [0.975, 0.05], w: 86, kopf: -4, ...f(BODEN, 0, 50), ...arme([12, 52, 0.16, 0.02]) }],
+    [1.06, { m: 0, hx: 0, h: [1.22, 0], w: 78, ...f(0.52, 0.0, 26), ...arme([0, 58, 0.24, 0.02]) }], [1.38, { m: M, hx: -0.1, h: [0.87, -0.04], w: 74, ...f(BODEN, 0, 18), ...arme([-20, 40, 0.24, 0.02]) }],
   ], D, { luft: [[0, 0.8], [0.4, 1], [1.05, 0], [D, 0.8]], last: [[0, 0.85], [0.6, 1], [1.05, 0.45], [1.5, 0.95], [D, 0.85]], phasen: [[0, 'ab'], [0.42, 'hoch'], [1.34, 'ab']] }, {
-    KAMERA: { az: 62, ziel: [0, 1.14, 0], breite: 2.5, hoehe: 2.65 },
+    hand: HANDRUHE, KAMERA: { az: 62, ziel: [0, 1.14, 0], breite: 2.5, hoehe: 2.65 },
     geraet: (m) => m.versetzt([0, 0, 1, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 0.02, 1], () => m.dazu(huerde())),
   });
 }
@@ -308,13 +310,13 @@ export function einbeinWeit(n) {
 }
 /** Ueber eine Huerde nach der anderen */
 export function huerdenVor() {
-  const W = 1.1, D = 1.5, ab = 0.62, an = 1.24, A = { h: [0.64, -0.16], w: 54, kopf: -14, ...beide(BODEN, 0, 0, 0.12), ...arme(LANDET) };
+  const W = 1.1, D = 1.5, ab = 0.62, an = 1.24, A = { h: [0.64, -0.16], w: 54, kopf: -14, ...beide(BODEN, 0, 0, 0.12), ...arme([-52, 54, 0.22, 0.02]) };
   const liste = [
-    [0, { ...GRUND, ...A }], [0.28, { h: [0.6, -0.13], w: 52, ...arme(ZURUECK) }], [ab, { h: [0.955, 0.17], w: 80, kopf: -6, ...beide(BODEN, 0, 56, 0.12), ...arme(HOCH) }], [0.92, { h: [1.24, W * 0.52], w: 74, ...beide(0.56, W * 0.52 - 0.02, 24, 0.12), ...arme([34, 44, 0.2, 0.02]) }],
-    [an, { h: [0.86, W - 0.08], w: 70, kopf: -8, ...beide(BODEN, W, 18, 0.12), ...arme([-10, 40, 0.24, 0.02]) }], [D, vor(A, W)],
+    [0, { ...GRUND, ...A }], [0.28, { h: [0.6, -0.13], w: 52, ...arme(ARMZUG) }], [ab, { h: [0.955, 0.17], w: 80, kopf: -6, ...beide(BODEN, 0, 56, 0.12), ...arme([12, 52, 0.16, 0.02]) }], [0.92, { h: [1.24, W * 0.52], w: 74, ...beide(0.56, W * 0.52 - 0.02, 24, 0.12), ...arme([2, 58, 0.2, 0.02]) }],
+    [an, { h: [0.86, W - 0.08], w: 70, kopf: -8, ...beide(BODEN, W, 18, 0.12), ...arme([-22, 56, 0.24, 0.02]) }], [D, vor(A, W)],
   ];
   const fahrt = (t) => ruhig(t, [[0, 0], [ab, 0.24], [an, W - 0.1], [D, W]]), lauf = bodenlinien(fahrt, W, { bau: huerde, start: W / 2 + 0.05, rand: 1.75, senkrecht: true });
-  return sprung(liste, { T: D, luft: [[0, 0.8], [0.3, 1], [0.95, 0], [D, 0.8]], last: [[0, 0.95], [ab - 0.05, 1], [0.95, 0.45], [an, 0.7], [D, 0.95]], phasen: [[0, 'ab'], [0.3, 'hoch'], [an - 0.04, 'ab']] }, { fahrt, linien: lauf, KAMERA: { az: 24, ziel: [0, 1.16, 0], breite: 2.6, hoehe: 2.75 } });
+  return sprung(liste, { T: D, luft: [[0, 0.8], [0.3, 1], [0.95, 0], [D, 0.8]], last: [[0, 0.95], [ab - 0.05, 1], [0.95, 0.45], [an, 0.7], [D, 0.95]], phasen: [[0, 'ab'], [0.3, 'hoch'], [an - 0.04, 'ab']] }, { fahrt, linien: lauf, hand: HANDRUHE, KAMERA: { az: 24, ziel: [0, 1.16, 0], breite: 2.6, hoehe: 2.75 } });
 }
 
 // ---------- Mit dem Kasten ----------

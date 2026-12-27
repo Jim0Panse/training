@@ -1,5 +1,5 @@
 // Arme und Griffkraft: Curls in allen Varianten, Trizepsdruecken am Kabel, Handgelenkcurls und Halten auf Zeit.
-import { add, sub, mix, mul, dirDeg, smooth } from './mathe.js';
+import { add, sub, mix, mul, norm, dirDeg, smooth } from './mathe.js';
 import { Mesh } from './formen.js';
 import { J } from './koerper.js';
 import { blockturm, dreh, schiebe, KOPF } from './maschine.js';
@@ -11,6 +11,7 @@ import { kabelturm, amTurm, einhand, zugtau, zugstange } from './kabelturm.js';
 import { sitzpolster, quer } from './rudersitz.js';
 import { baeuchlings } from './rudern.js';
 import { locker } from './schulter.js';
+import { mitRuhe } from './rumpf.js';
 
 const O = { REST: 0.5, ablauf: ziehen, PLATZ: 0 };
 const OA = 0.285, UA = 0.303; // Oberarm, Unterarm bis zur Faust
@@ -60,13 +61,14 @@ export function curlSchraegbank() {
 }
 const VORNSITZ = [0, 0.565, 0], sitzbank = (m) => m.versetzt(lage(X, Y, Z, [0, 0, -0.2]), () => bank(m, { huefte: VORNSITZ }));
 export function curlKonzentration() {
-  const w = 38, S = amRumpf(VORNSITZ, w, RUMPF);
+  // Der Oberarm lehnt kurz ueber dem Ellbogen oben innen am Oberschenkel, die Hantel haengt innen am Schienbein vorbei
+  const w = 34, S = amRumpf(VORNSITZ, w, RUMPF);
   const pose = (k) => {
-    const u = mix(-68, 40, k), xe = J.schulter[0] - 0.03, b = beuge(S, -91, u, xe + mix(-0.04, 0, k), xe);
-    const o = { huefte: VORNSITZ, rumpf: w, kopf: 12, bein: { knoechel: [0.36, 0.075, 0.4], vorn: [0.8, 1, 0.5] }, arm: { griff: b.griff, achse: griffachse(90, u), pol: b.pol } };
+    const u = mix(-66, 40, k), xe = 0.192, b = beuge(S, -106, u, xe + mix(-0.1, -0.02, k), xe);
+    const o = { huefte: VORNSITZ, rumpf: w, kopf: 12, bein: { knoechel: [0.31, 0.075, 0.43], vorn: [0.38, 1, 0.5] }, arm: { griff: b.griff, achse: griffachse(mix(74, 90, k), u), pol: b.pol } };
     return figur({ ...o, armRe: aufSchenkel(figur(o), { t: 0.17, quer: 0.05, pol: [1, 0.35, -0.45] }) });
   };
-  return mitHanteln({ ...O, pose, KAMERA: { az: 72, el: 12, ziel: [0, 0.56, 0.14], breite: 1.75, hoehe: 1.5 } }, { nur: 'links', dazu: sitzbank });
+  return mitHanteln({ ...O, ...mitRuhe(pose, { hueft: 60, knie: 50, spreiz: 25, flach: false, flachRe: true }), KAMERA: { az: 72, el: 12, ziel: [0, 0.56, 0.14], breite: 1.75, hoehe: 1.5 } }, { nur: 'links', dazu: sitzbank });
 }
 export function curlSpider() {
   const B = baeuchlings(46);
@@ -134,9 +136,11 @@ export function curlBayesian() {
 }
 /** Trizepsdruecken: die Ellbogen bleiben am Koerper, die Haende gehen nach unten. art: stange oder seil */
 export function pressdown(art) {
-  const seil = art === 'seil', T = kabelturm({ ort: [0, 0.66], zu: [0, -1], hoehe: 1.98 }), H = [0, 0.893, -0.12], w = 77, S = amRumpf(H, w, RUMPF), u = (k) => mix(26, -76, k); // leicht vorgelehnt, so haben die Haende vor den Oberschenkeln Platz
-  const g = (k) => beuge(S, mix(-86, -92, k), u(k), seil ? mix(0.075, 0.2, smooth(0.35, 1, k)) : 0.17);
-  const pose = (k) => figur({ huefte: H, rumpf: w, kopf: -4, bein: stand(-0.09, 0.13), arm: { griff: g(k).griff, achse: seil ? griffachse(-10 * k, u(k)) : [-1, 0, 0], pol: g(k).pol, fest: !seil } });
+  const seil = art === 'seil', T = kabelturm({ ort: [0, seil ? 0.58 : 0.66], zu: [0, -1], hoehe: 1.98 }), H = [0, 0.893, -0.12], w = 77, S = amRumpf(H, w, RUMPF), u = (k) => mix(seil ? 16 : 26, -76, k); // leicht vorgelehnt, so haben die Haende vor den Oberschenkeln Platz
+  const g = (k) => beuge(S, mix(-86, -92, k), u(k), seil ? mix(0.07, 0.225, smooth(0.25, 1, k)) : 0.17);
+  // Am Seil zeigt der Griff oben zur Rolle, das Tau bleibt gespannt. Nach unten hin gehen die Haende auseinander und drehen sich ein
+  const tau = (k) => { const q = smooth(0.15, 1, k); return norm(add(mul(norm(sub(T.quelle, g(k).griff)), 1 - q), mul(griffachse(-60, u(k)), q))); };
+  const pose = (k) => figur({ huefte: H, rumpf: w, kopf: -4, bein: stand(-0.09, 0.13), arm: { griff: g(k).griff, achse: seil ? tau(k) : [-1, 0, 0], pol: g(k).pol, fest: true } });
   return { ...O, pose, ...amTurm(T, seil ? zugtau(pose, T.quelle, -1, 0.27) : zugstange(kurzstange, (k) => [0, ...g(k).griff.slice(1)], T.quelle)), KAMERA: { ...KABEL, az: -20, ziel: [0, 1.06, 0.2] } };
 }
 

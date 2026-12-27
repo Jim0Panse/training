@@ -118,9 +118,9 @@ function hueftknochen(pose) {
 }
 /** Bauteile in die Haltung bringen */
 function stelle(pose, form) {
-  pose = { ...pose, halb: hueftknochen(pose) };
+  pose = { ...pose, halb: hueftknochen(pose) }; const po = pose.po ?? 1; // po in der Ruhehaltung: flacheres Gesaess fuer sehr tief gebeugte Hueften
   // Das Gesaess spannt sich bei gebeugter Huefte als flacher Bogen um das Gelenk, sonst steht es spitz heraus
-  const flach = ([x, y, z, r, kn]) => { if (kn !== 'halb') return [x, y, z, r, kn]; const f = Math.min(1.4, pose.halb.f), d = 1 - GESAESS.naeher * f; return [x, J.huefte[1] + (y - J.huefte[1]) * d, z * d, r * (1 - GESAESS.duenner * f), kn]; }, weicher = 1 + 1.2 * Math.min(1, pose.halb.f); // hoechstens 0.052: weiter reicht netz() nicht
+  const flach = ([x, y, z, r, kn]) => { if (kn !== 'halb') return [x, y, z, r, kn]; const f = Math.min(1.4, pose.halb.f), d = (1 - GESAESS.naeher * f) * po; return [x, J.huefte[1] + (y - J.huefte[1]) * d, z * d, r * (1 - GESAESS.duenner * f) * po, kn]; }, weicher = 1 + 1.2 * Math.min(1, pose.halb.f); // hoechstens 0.052: weiter reicht netz() nicht
   const kern = [], grund = grundform(kern);
   const greif = pose.griff || pose.hand;
   return BAU.filter((b) => (!b.form || b.form === form) && (b.helm === undefined || b.helm === !!pose.helm)).map(forme).map((b, nr) => {
@@ -131,7 +131,7 @@ function stelle(pose, form) {
       return Object.assign(o, { f, grund, raster: raster(b.umriss), d: b.d, w: b.w, voll: b.voll || [], rillen: b.rillen || [], mitte: lo.map((v, q) => (v + hi[q]) / 2), R: len(sub(hi, lo)) / 2 + 0.03 });
     }
     if (b.t === 'e') {
-      if (b.b === 'halb') { const v = clamp(pose.halb.f * 1.4); b = { ...b, r: b.r.map((r) => r * mix(0.8, 1, v)) }; }
+      if (b.b === 'halb') { const v = clamp(pose.halb.f * 1.4); b = { ...b, r: b.r.map((r) => r * mix(0.8, 1, v) * po) }; }
       Object.assign(o, { f, c: b.c, r: b.r, mitte: toWorld(f, b.c), R: Math.max(...b.r) });
       if (b.b === 'rumpf' && !b.m) kern.push(o);
       return o;

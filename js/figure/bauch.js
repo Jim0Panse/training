@@ -77,7 +77,7 @@ export function reverseCrunches() {
 /** Crunches am Kabel: kniend vor dem Turm, das Seil neben dem Kopf, die Huefte bleibt stehen */
 export function crunchesKabel() {
   // Der Turm steht nah: das Seil kommt steil von oben, am Hinterkopf vorbei zum Nacken
-  const T = kabelturm({ ort: [0, 0.74], zu: [0, -1], hoehe: 1.98 }), K = [0, KNIE_Y, 0], a = (k) => mix(108, 116, k), H = (k) => add(K, mul(dirDeg(a(k)), L.oberschenkel)), w = (k) => mix(68, 54, k), b = (k) => mix(16, 60, k), n = (k) => mix(8, 18, k); // auch oben bleibt der Ruecken rund, der Bauch wird nie ganz locker
+  const T = kabelturm({ ort: [0, 0.74], zu: [0, -1], hoehe: 1.98 }), K = [0, KNIE_Y, 0], a = (k) => mix(108, 116, k), H = (k) => add(K, mul(dirDeg(a(k)), L.oberschenkel)), w = (k) => mix(62, 52, k), b = (k) => mix(30, 64, k), n = (k) => mix(12, 18, k); // auch oben bleibt der Ruecken deutlich rund, so ist der Bauch die ganze Zeit angespannt
   const pose = (k) => {
     const p = figur({ huefte: H(k), rumpf: w(k), beuge: b(k), kopf: n(k), bein: { winkel: [a(k) + 180, 180, SPANN] }, arm: { ort: [0.3, 1, 0], oben: Y, finger: Z, pol: Y } }).rumpf, q = amKoerper(p);
     return figur({ huefte: H(k), rumpf: w(k), beuge: b(k), kopf: n(k), bein: { winkel: [a(k) + 180, 180, SPANN] }, arm: { griff: q.p([0.115, 1.455, 0.2]), achse: q.v([-0.15, 1, -0.5]), pol: q.v([0.9, -0.8, 0.35]) } }); // Daumen oben, das Tau laeuft von dort am Hals vorbei

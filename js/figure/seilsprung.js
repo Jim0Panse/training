@@ -43,10 +43,10 @@ export function hampelmann() {
   ]);
   const f = haltungen(bei, { vorn: () => ({ li: [0.35, 0, 1], re: [0.35, 0, 1] }) });
   // Arme fast gestreckt zur Seite. Der Oberarm dreht sich dabei nach aussen (v): haengend zeigt der Ellbogen nach hinten, ueber dem Kopf zur Seite, sonst stiesse die Schulter an.
-  // Das Schulterblatt geht mit. Ueber dem Kopf beugen sich die Ellbogen etwas (z), und die Haende klatschen: die Handflaechen zeigen zueinander, die Finger nach oben
+  // Das Schulterblatt geht mit. Nach oben hin beugen sich die Ellbogen immer mehr (beugt), und ueber dem Kopf (z) kommen die Haende zusammen: sie klatschen: die Handflaechen zeigen zueinander, die Finger nach oben
   const arm = (b, a) => {
-    const g = a * Math.PI / 180, c = Math.cos(g), s = Math.sin(g), d = norm([c, s, 0.1]), z = smooth(62, KLATSCH, a), q = mix(1.75 * smooth(-62, 76, a), 3.05, z), v = mix(-14, 118, smooth(-72, 96, a)) * Math.PI / 180, h = smooth(-40, 85, a), S = b.p(add(J.schulter, [-0.016 * h, 0.055 * h, 0]));
-    const f = norm(add(mul(d, 1 - z), mul([0.1, 1, 0.06], z))), n = [-f[1], f[0], 0], W = add(S, mul(d, mix(0.497, 0.478, z)));
+    const g = a * Math.PI / 180, c = Math.cos(g), s = Math.sin(g), d = norm([c, s, 0.1]), z = smooth(62, KLATSCH, a), beugt = smooth(20, KLATSCH, a), q = mix(1.75 * smooth(-62, 76, a), 3.05, z), v = mix(-14, 118, smooth(-72, 96, a)) * Math.PI / 180, h = smooth(-40, 85, a), S = b.p(add(J.schulter, [-0.016 * h, 0.055 * h, 0]));
+    const f = norm(add(mul(d, 1 - z), mul([0.1, 1, 0.06], z))), n = [-f[1], f[0], 0], W = add(S, mul(d, mix(0.497, 0.42, beugt)));
     return { ort: [mix(W[0], 0.031, z), W[1], W[2]], oben: add(mul(n, Math.cos(q)), [0, 0, -Math.sin(q)]), finger: f, form: 'locker', pol: mul(add(mul([s, -c, 0], Math.sin(v)), [0, 0, -Math.cos(v)]), 4) };
   };
   return {

@@ -37,9 +37,10 @@ export function liegen({ lage = 'flach', mit = 'langhantel', art = 'druecken', e
     return [breit, mix(oben[1], unten[1], k), mix(oben[2], unten[2], k)];
   };
   const pol = eng ? add(add(mul(X, 0.35), mul(front, -0.75)), mul(back, -0.75)) : art === 'fliegen' ? [0.75, -0.8, 0.25] : add(add(mul(X, 0.75), mul(front, -0.75)), mul(back, lage === 'boden' ? -0.55 : -0.42));
+  // Fliegende: Ueber der Brust liegen die Hanteln waagerecht nebeneinander, die Handflaechen zeigen genau zueinander. Laengs der Bank drehten sie sich oben ein
   const pose = (k) => figur({
     huefte: H, liegt: lage === 'boden', rumpf: O.lehne, kopf: lage === 'schraeg' ? 4 : 0, bein,
-    arm: art === 'fliegen' ? { griff: griff(k), achse: back, pol } : { griff: griff(k), achse: kh ? add([-1, 0, 0], mul(back, 0.25)) : [-1, 0, 0], pol, fest: !kh },
+    arm: art === 'fliegen' ? { griff: griff(k), achse: add(mul([0, 0, -1], 1 - k), mul(back, k)), pol } : { griff: griff(k), achse: kh ? add([-1, 0, 0], mul(back, 0.25)) : [-1, 0, 0], pol, fest: !kh },
   });
   return {
     pose, REST: 0.55,

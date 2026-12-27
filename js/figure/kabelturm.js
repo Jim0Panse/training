@@ -43,15 +43,15 @@ export const zugtau = (pose, quelle, knopf, lang = 0.2) => ({
   lage: (k) => {
     const f = pose(k).griff, o = add(f.o, mul(f.Y, -0.075)), a = add(o, mul(f.Z, -0.055 * knopf)), mitte = [0, a[1], a[2]], d = norm(sub(quelle, mitte));
     const ring = add(mitte, mul(d, Math.sqrt(Math.max(0.0025, lang * lang - a[0] * a[0])))), m = an(f);
-    // Das Tau verlaesst die Faust in Richtung des Griffs und schwingt in einem weichen Bogen zum Haken, ohne Knick
-    const w = Math.hypot(...sub(ring, a)) * 0.36, b = add(a, mul(f.Z, -knopf * w)), c = sub(ring, mul(norm(add(sub(ring, a), mul(d, 0.25))), w));
+    // Das Tau ist immer gespannt: nach einer kurzen Rundung an der Faust laeuft es gerade zum Haken
+    const w = Math.hypot(...sub(ring, a)) * 0.36, b = add(a, mul(norm(add(mul(f.Z, -knopf * 0.45), norm(sub(ring, a)))), w)), c = sub(ring, mul(norm(add(sub(ring, a), mul(d, 0.12))), w));
     const P = (t) => { const u = 1 - t; return add(add(mul(a, u * u * u), mul(b, 3 * u * u * t)), add(mul(c, 3 * u * t * t), mul(ring, t * t * t))); };
     const s = Array.from({ length: GLIEDER }, (_, i) => strecke(P(i / GLIEDER), P((i + 1.12) / GLIEDER)));
     return { m: [m, rechts(m), ...s.flatMap((x) => [x, rechts(x)])], ring };
   },
 });
 /** Tau, das im Nacken am Seil haengt und links und rechts am Hals vorbei nach vorn in die Haende laeuft. Stellen im Stand am Brustkorb gemessen */
-const HALSWEG = [[0.074, 1.512, 0.03], [0.079, 1.532, -0.035], [0.052, 1.552, -0.1]], KNOTEN = [0, 1.556, -0.125], HALSGLIEDER = 24;
+const HALSWEG = [[0.074, 1.512, 0.03], [0.079, 1.532, -0.035]], KNOTEN = [0, 1.556, -0.125], HALSGLIEDER = 24;
 export const nackentau = (pose, quelle) => ({
   teile: () => [seilende(-1), seilende(-1), ...Array.from({ length: 2 * HALSGLIEDER }, () => tau())],
   lage: (k) => {

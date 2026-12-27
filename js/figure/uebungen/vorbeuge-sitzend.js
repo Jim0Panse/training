@@ -11,7 +11,7 @@ export default uebung(vorbeugeSitz(), {
   ausfuehrung: [
     'Setz dich mit gestreckten Beinen auf die Matte.',
     'Richte dich auf und kipp das Becken nach vorn.',
-    'Wandere mit den Händen an den Beinen entlang nach vorn.',
+    'Wandere mit den Händen an den Beinen entlang nach vorn, am besten bis zu den Zehen.',
     'Halt die Dehnung und atme ruhig weiter.',
   ],
   achten: [

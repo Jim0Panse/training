@@ -7,6 +7,7 @@ import { ziehen } from './uebung.js';
 import { bank, multipresse, multistange, landminestange, landminefuss, LANDMINE, BANK, polster } from './geraete.js';
 import { mitHanteln, mitStange, stand } from './frei.js';
 import { schiebe } from './maschine.js';
+import { mitRuhe } from './rumpf.js';
 
 const O = { REST: 0.4, ablauf: ziehen, PLATZ: [1, 0] }; // von hinten gesehen: Oberer Ruecken oben, Latissimus unten
 
@@ -22,7 +23,7 @@ export function vorgebeugt(art) {
     huefte: P.H, rumpf: P.w + 2 * k, kopf: art === 'pendlay' ? -14 : -20, bein: stand(-0.02, 0.16),
     arm: { griff: [P.x, ...mitte(k).slice(1)], achse: P.achse, pol: P.pol, fest: true, schulter: [0, 0, 0.022 * (1 - 2 * k)] },
   });
-  return mitStange({ ...O, pose, KAMERA: { az: -34, el: 13, ziel: [0, 0.6, -0.06], breite: 2.25, hoehe: 1.6 } }, mitte);
+  return mitStange({ ...O, ...(art === 'pendlay' ? mitRuhe(pose, { hueft: 80, knie: 45, heb: 60, flach: false, po: 0.78 }) : { pose }), KAMERA: { az: -34, el: 13, ziel: [0, 0.6, -0.06], breite: 2.25, hoehe: 1.6 } }, mitte);
 }
 
 /** Einarmig mit der Kurzhantel, rechtes Knie und rechte Hand auf der Bank */

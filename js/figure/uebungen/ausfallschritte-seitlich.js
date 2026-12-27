@@ -8,7 +8,7 @@ export default uebung(seitlich(), {
     ab: ['Schritt zur Seite', 'Einatmen', 'Mach einen weiten Schritt zur Seite und schieb die Hüfte nach hinten. Das andere Bein bleibt gestreckt.'],
   },
   ausfuehrung: [
-    'Stell dich schmal hin und halt die Hantel mit beiden Händen vor der Brust.',
+    'Stell dich schmal hin und halt die Hantel senkrecht vor der Brust, die obere Scheibe liegt in beiden Händen.',
     'Atme ein und mach einen weiten Schritt zur Seite.',
     'Beug dieses Bein und schieb die Hüfte nach hinten, das andere bleibt gestreckt.',
     'Atme aus und drück dich zurück in den Stand.',
