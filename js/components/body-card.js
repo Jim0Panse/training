@@ -18,8 +18,8 @@ export function bodyModeSeg(mode, { balance = false } = {}) {
   </div>`;
 }
 
-/** Inhalt der Karte (ohne Kartenrahmen). Bei Erholung bleibt die Unterzeile leer, haelt aber die Hoehe. */
-export function bodyCardInner(mode, { title = $t('Muskeln'), hint = true } = {}) {
+/** Inhalt der Karte (ohne Kartenrahmen). extra: eigene Zeile unten statt des Pfeils. Bei Erholung bleibt die Unterzeile leer, haelt aber die Hoehe. */
+export function bodyCardInner(mode, { title = $t('Muskeln'), hint = true, extra = '' } = {}) {
   const now = new Date();
   const classes = mode === 'week' ? weekClasses(weekSets(now)) : recoveryClasses(recovery(now));
   // Die ganze Karte fuehrt ins Menue Muskeln (stretch-link). Die Figur bleibt ein eigener Link, damit sie
@@ -34,5 +34,5 @@ export function bodyCardInner(mode, { title = $t('Muskeln'), hint = true } = {})
     </div>
     <a class="body-card-fig" href="#/muskeln" data-press-card aria-label="${$t('Muskeln im Detail')}" data-zoom-hero="muskeln">${bodyMapHTML({ classes, cls: 'tappable' })}</a>
     <div class="mt-12">${mode === 'week' ? legendWeek() : legendRecovery()}</div>
-    ${hint ? `<div class="body-card-more">${icon('chevronRight')}</div>` : ''}`;
+    ${extra || !hint ? extra : `<div class="body-card-more">${icon('chevronRight')}</div>`}`;
 }

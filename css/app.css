@@ -1678,6 +1678,15 @@ body:has(.tile-done.show) .tm-pill { display: none; }
 @keyframes tileCheck { from { opacity: 0; transform: scale(.2) rotate(-25deg); } }
 /* Heute dran: Die Kachel zeigt das Workout, der Knopf darin startet es */
 .today-tile > :not(.stretch-link, .ink) { position: relative; z-index: 1; pointer-events: none; }
+/* In Erprobung: naechstes Workout an freien Tagen, Verpasstes auslassen, „Was fehlt noch?“ */
+.next-line { font-size: calc(15px * var(--fs)); line-height: 1.35; margin-top: 2px; color: var(--text-2); }
+.next-line strong { color: var(--text); font-weight: 650; }
+.today-tile .tile-head { align-self: stretch; }
+.late-skip { margin: -8px -6px -8px auto; pointer-events: auto; }
+.body-card > .miss-row { pointer-events: auto; }
+.miss-row { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin: 8px 0 -8px; padding: 6px 2px 0; border-top: 1px solid var(--line); text-align: left; font-size: calc(15px * var(--fs)); font-weight: 600; line-height: 1.3; }
+.miss-row svg { width: 16px; height: 16px; --ic-w: 2.7; flex: none; color: var(--text-2); }
+.miss-fine { margin: 0 2px; font-size: calc(14px * var(--fs)); line-height: 1.45; color: var(--text-2); }
 .today-row { display: flex; align-items: center; gap: 12px; align-self: stretch; margin-top: 4px; }
 .today-name { display: block; font-size: calc(19px * var(--fs)); font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
 .today-row .btn { position: relative; border-radius: calc(var(--radius) - 14px); flex: none; pointer-events: auto; }

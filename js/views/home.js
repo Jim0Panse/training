@@ -28,7 +28,10 @@ import { runningIcon, runningText, startWorkout } from '../lib/workout.js';
 import { cycleRing, ringState, cycleLines } from '../components/cycle-ring.js';
 import { energyHTML, periodButton, bindCycleInputs } from '../components/cycle-sheet.js';
 import * as cy from '../lib/cycle.js';
-import { sport, sportIcon, sportLabel, countBySport, doneEntries } from '../lib/sport.js';
+import { sport, sportIcon, sportLabel, countBySport, doneEntries, weekdayIdx, WEEKDAYS } from '../lib/sport.js';
+import { trial } from '../lib/trial.js';
+import { nextStep, skipLate } from '../lib/next-step.js';
+import { missingRowHTML, openMissing } from '../components/missing-sheet.js';
 import * as db from '../db.js';
 import { zoomNext } from '../router.js';
 import { latest, avgChange, weightGoal, goalBase } from '../lib/bodyweight.js';
@@ -61,7 +64,8 @@ export function weekSummary(now = new Date()) {
   };
 }
 
-function bannersHTML() {
+/** Laufendes Workout: immer ganz oben */
+function runHTML() {
   let out = '';
   const a = db.activeSession();
   if (a) {
@@ -71,6 +75,11 @@ function bannersHTML() {
         <span class="banner-sub">${esc(a.name)}</span></span>
       <span class="banner-action">${$t('Fortsetzen')}</span></a>`;
   }
+  return out;
+}
+/** Hinweise, die warten koennen: Jahresrueckblick und Sicherung */
+function notesHTML() {
+  let out = '';
   const year = reviewYear();
   if (year && (db.state.settings.yearSeen || 0) < year) {
     out += `<div class="banner banner-soft year-banner"><span class="icon-disc sm">${icon('star')}</span>
@@ -87,6 +96,10 @@ function bannersHTML() {
   }
   return out;
 }
+
+/** Hinweise ueber den Kacheln oder, in Erprobung („Hinweise unten“), darunter */
+const bannersHTML = () => runHTML() + (trial('calm') ? '' : notesHTML());
+const lowNotesHTML = () => (trial('calm') ? notesHTML() : '');
 
 /**
  * Woche geschafft: Alle Workouts, die der Wochenplan fuer diese Woche vorsieht, sind erledigt. Dann ist die Kachel
@@ -108,18 +121,31 @@ function firstDone(now = new Date()) {
   return true;
 }
 
-/** Heute dran: nur, wenn laut Wochenplan noch ein Workout offen ist und keines laeuft. Ein Tipp zeigt es, der Knopf startet es */
+/**
+ * Heute dran: nur, wenn laut Wochenplan noch ein Workout offen ist und keines laeuft. Ein Tipp zeigt es, der Knopf startet es.
+ * In Erprobung („next“) steht die Kachel immer da: Sie holt Verpasstes nach und zeigt sonst, was als Naechstes kommt.
+ */
 function todayHTML() {
-  const t = db.activeSession() || pauseOn(dateKey()) ? null : todayPlan().open;
-  if (!t) return '';
+  if (db.activeSession() || pauseOn(dateKey())) return '';
+  const t = todayPlan().open;
+  if (t) return startHTML(t, $t('Heute dran'));
+  const n = trial('next') ? nextStep() : null;
+  if (!n) return '';
+  if (n.kind === 'late') return startHTML(n.slot.t, $t`Von ${WEEKDAYS[n.slot.day]} noch offen`, true);
+  const day = n.next.inDays === 1 ? $t('morgen') : n.next.inDays < 7 ? WEEKDAYS[weekdayIdx(n.next.date)] : fmtDayMonthShort(n.next.date);
+  return `<a class="card card-tap tile next-tile" href="#/workouts/${esc(n.next.t.id)}" data-zoom="tpl-${esc(n.next.t.id)}">
+      <span class="tile-head">${icon(n.kind === 'done' ? 'check' : 'calendar')}<span>${n.kind === 'done' ? $t('Für heute geschafft') : $t('Heute frei')}</span></span>
+      <span class="next-line">${$t`Als Nächstes: <strong>${esc(n.next.t.name)}</strong>, ${esc(day)}`}</span></a>`;
+}
+function startHTML(t, head, late = false) {
   const n = t.items.length;
   const facts = [n === 1 ? $t('1 Übung') : $t`${n} Übungen`, n ? fmtEstimate(templateMinutes(t)) : ''].filter(Boolean);
   return `<section class="card tile today-tile" data-zoom="tpl-${esc(t.id)}">
       <a class="stretch-link" href="#/workouts/${esc(t.id)}" aria-label="${$t`„${esc(t.name)}“ ansehen`}"></a>
-      <span class="tile-head">${icon('dumbbell')}<span>${$t('Heute dran')}</span></span>
+      <span class="tile-head">${icon('dumbbell')}<span>${head}</span>${late ? `<button class="icon-btn plain sm late-skip" type="button" data-late-skip aria-label="${$t('Diese Woche auslassen')}">${icon('close')}</button>` : ''}</span>
       <span class="today-row"><span class="grow"><span class="today-name">${esc(t.name)}</span>
         <span class="tile-line">${facts.map((x) => `<span class="nowrap">${esc(x)}</span>`).join('\u2003')}</span></span>
-        <button class="btn btn-sm" type="button" data-today="${esc(t.id)}">${$t('Starten')}</button></span>
+        <button class="btn btn-sm" type="button" data-today="${esc(t.id)}">${late ? $t('Nachholen') : $t('Starten')}</button></span>
     </section>`;
 }
 
@@ -224,6 +250,7 @@ function homeTiles() {
     return { id, name: t.name(), icon: typeof t.icon === 'function' ? t.icon() : t.icon, on: tileOn(id) };
   });
 }
+const bodyExtra = (mode) => (mode === 'week' && trial('missing') ? missingRowHTML() : '');
 const tileOn = (id) => (id === 'bw' ? tracksWeight() : id === 'cycle' ? !!cy.cfg().tile : !(db.state.settings.homeHidden || []).includes(id));
 /** Kachel zeigen oder ausblenden; Koerpergewicht und Zyklus haben denselben Schalter auch auf ihrer Seite */
 function setTile(id, on) {
@@ -260,6 +287,7 @@ export function render(root) {
       <div class="contents" id="home-banners">${bannersHTML()}</div>
       <div class="home-grid" id="home-grid"></div>
       <div class="home-more" id="home-more"></div>
+      <div class="contents" id="home-notes">${lowNotesHTML()}</div>
       <div class="contents" id="home-new">${newHTML(active)}</div>
     </div>`;
 
@@ -293,7 +321,7 @@ export function render(root) {
     drawTile('week', weekHTML);
     drawTile('cycle', cycleHTML);
     drawTile('sport', () => c.html);
-    drawTile('body', () => bodyCardInner(mode));
+    drawTile('body', () => bodyCardInner(mode, { extra: bodyExtra(mode) }));
     drawTile('goal', () => streakCard());
     const want = tileOrder(c.top).filter((id) => boxes[id]).map((id) => boxes[id].el);
     if (want.some((n, i) => grid.children[i] !== n)) grid.append(...want);
@@ -315,6 +343,7 @@ export function render(root) {
     if (held) return;
     if (editing) { sort.change(() => { drawTiles(); drawMore(); }); return; }
     root.querySelector('#home-banners').innerHTML = bannersHTML();
+    root.querySelector('#home-notes').innerHTML = lowNotesHTML();
     drawTiles();
     drawMore();
     root.querySelector('#home-new').innerHTML = newHTML(db.activeSession());
@@ -436,7 +465,7 @@ export function render(root) {
       e.stopPropagation();
       mode = b.dataset.bodymode;
       setBodyMode(mode);
-      card.innerHTML = boxes.body.html = bodyCardInner(mode);
+      card.innerHTML = boxes.body.html = bodyCardInner(mode, { extra: bodyExtra(mode) });
       if (mode === 'recovery') breathe(card); // erholte Muskeln atmen einmal
     }),
     on(root, 'click', '[data-today]', (e, b) => {
@@ -446,6 +475,8 @@ export function render(root) {
       zoomNext('tpl-' + t.id); // das Workout geht aus der Kachel auf
       startWorkout(t);
     }),
+    on(root, 'click', '[data-late-skip]', () => { const undo = skipLate(nextStep().slot); redraw(); undoBar($t('Diese Woche ausgelassen'), () => { undo(); redraw(); }); }),
+    on(root, 'click', '[data-missing]', () => openMissing()),
     on(root, 'click', '[data-bw]', () => openBodyweight()),
     on(root, 'click', '[data-bw-today]', () => openQuickWeight()),
     on(root, 'click', '[data-plan-toggle]', (e, b) => togglePlan(b)),

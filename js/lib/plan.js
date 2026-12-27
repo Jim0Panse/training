@@ -224,7 +224,7 @@ export function usualStart(t) {
   return list.length ? list[Math.floor(list.length / 2)] : DEFAULT_START;
 }
 
-const planEntries = (t) => (t.items || []).map((it) => [db.exercise(it.exerciseId), it.sets || 0]);
+export const planEntries = (t) => (t.items || []).map((it) => [db.exercise(it.exerciseId), it.sets || 0]);
 
 /** Baustein fuer die Wochenprobe: alles, was sich beim Verschieben auf einen anderen Tag nicht aendert */
 const gymBase = (t) => ({ kind: 'gym', name: t.name, at: usualStart(t), min: Math.max(20, templateMinutes(t)), load: muscleSets(planEntries(t), { plyo: true }) });

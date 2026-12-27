@@ -45,6 +45,8 @@ const FILES = [
   'js/lib/icons.js',
   'js/lib/look.js',
   'js/lib/trial.js',
+  'js/lib/next-step.js',
+  'js/components/missing-sheet.js',
   'js/lib/plan-area.js',
   'js/lib/i18n.js',
   'js/lib/i18n-data.js',
