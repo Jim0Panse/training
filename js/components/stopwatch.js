@@ -1,6 +1,7 @@
 // Pausen-Stoppuhr (kein Countdown): zaehlt hoch. Im eingestellten Abstand (30/60/90/120 s) baut
 // sich ein Rahmen einmal um den Knopf auf; ist er voll, pulsiert der Knopf und das Startsignal
 // erklingt. Ohne Ton laeuft der Rahmen im Minutentakt. Startzeit liegt in der Session.
+// Klang, Lautstaerke und ob sich das Signal wiederholt, stehen in den Einstellungen.
 
 import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
@@ -33,14 +34,25 @@ export function unlockAudio() {
 // Startsignal „weiter geht's“: zwei kurze Toene (G5), dann ein laengerer tieferer Klang (C5 mit
 // leiser Terz E5), der sich nach unten aufloest. Jeder Ton glockig: Grundton plus leise Obertoene,
 // die schneller abklingen. [Einsatz s, Frequenz Hz, Dauer s, Lautstaerke]
-const SIGNAL = [
-  [0, 783.99, 0.2, 0.75], [0.22, 783.99, 0.2, 0.75],
-  [0.46, 523.25, 0.9, 1], [0.46, 659.25, 0.75, 0.32],
-];
+// „Sanft“ sind zwei leise Toene nacheinander, „Kurz“ ist ein einziger heller Schlag.
+const SIGNALS = {
+  bell: [
+    [0, 783.99, 0.2, 0.75], [0.22, 783.99, 0.2, 0.75],
+    [0.46, 523.25, 0.9, 1], [0.46, 659.25, 0.75, 0.32],
+  ],
+  soft: [[0, 440, 0.9, 0.6], [0.32, 554.37, 1.2, 0.6]],
+  short: [[0, 1046.5, 0.35, 0.9]],
+};
+export const REST_TONES = [['bell', $t('Glocke')], ['soft', $t('Sanft')], ['short', $t('Kurz##Ton')]];
+const GAINS = { low: 0.1, mid: 0.26, high: 0.55 };
+export const REST_VOLUMES = [['low', $t('Leise')], ['mid', $t('Mittel##Lautstärke')], ['high', $t('Laut')]];
 const PARTIALS = [[1, 1], [2, 0.26], [3, 0.09], [4.2, 0.04]]; // [Vielfaches, Anteil]
 
-/** Spielt das Startsignal (gut 1 s) */
-export function beep() { playNotes(SIGNAL); }
+/** Spielt das Startsignal (hoechstens gut 1 s) */
+export function beep() {
+  const { restTone, restVolume } = db.state.settings;
+  playNotes(SIGNALS[restTone] || SIGNALS.bell, { gain: GAINS[restVolume] || GAINS.mid });
+}
 
 /** Glockige Toene [[Einsatz s, Frequenz Hz, Dauer s, Lautstaerke]] in `at` Sekunden -> Ausgang (disconnect() stoppt sie) oder null */
 export function playNotes(notes, { at = 0.03, gain = 0.26 } = {}) {
@@ -159,7 +171,7 @@ export function stopwatchBar(host, { session, save }) {
     const n = Math.floor(e / c);
     if (n > lastN) {
       lastN = n;
-      if (interval() > 0) beep();
+      if (interval() > 0 && (n === 1 || db.state.settings.restRepeat !== false)) beep();
       flash(host.querySelector('.sw-bar'), 'pulse', 1200);
     }
   }

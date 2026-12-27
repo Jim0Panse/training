@@ -47,6 +47,9 @@ export const DEFAULT_SETTINGS = {
   sex: 'm', // Koerperfigur: 'm' maennlich, 'w' weiblich (components/body-map.js)
   stopwatchIntervalSec: 60,
   stopwatchAutoStart: false,
+  restTone: 'bell', // Pausensignal (components/stopwatch.js): 'bell' | 'soft' | 'short'
+  restVolume: 'mid', // 'low' | 'mid' | 'high'
+  restRepeat: true, // Signal nach jeder Pausenzeit erneut, sonst nur einmal
   lastBackupAt: null,
   backupSnoozeUntil: null,
   weightGoal: null, // Zielgewicht { kg, date: 'YYYY-MM-DD' (bis wann), startKg (Bezugswert beim Festlegen) }

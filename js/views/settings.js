@@ -10,7 +10,7 @@ import * as db from '../db.js';
 import { topbar } from '../components/header.js';
 import { confirmSheet, openSheet } from '../components/sheet.js';
 import { bodySex } from '../components/body-map.js';
-import { unlockAudio, beep } from '../components/stopwatch.js';
+import { unlockAudio, beep, REST_TONES, REST_VOLUMES } from '../components/stopwatch.js';
 import { isDark } from '../lib/theme.js';
 import { syncLook } from '../lib/look.js';
 import { exportBackup, readBackupFile, summaryText } from '../lib/backup.js';
@@ -100,7 +100,7 @@ export const SETTINGS_INDEX = [
   { at: 'sex', title: $t('Geschlecht'), words: $t('männlich weiblich Körper Figur') },
   { at: 'goals', title: $t('Ziele'), words: $t('Hauptziel Muskeln aufbauen abnehmen') },
   { at: 'sport', title: $t('Hauptsport'), words: $t('Sportart Trainingszeiten Turnier'), href: '#/sport' },
-  { at: 'sw', title: $t('Pausen-Stoppuhr'), words: $t('Pause Pausenzeit Ton Signal automatisch') },
+  { at: 'sw', title: $t('Pausen-Stoppuhr'), words: $t('Pause Pausenzeit Ton Signalton Lautstärke laut leise automatisch') },
   { at: 'weight', title: $t('Körpergewicht'), words: $t('Gewicht Waage Zielgewicht') },
   ...(TEST ? [{ at: 'cycle', title: $t('Zyklus und Training'), words: $t('Periode'), href: '#/zyklus' }] : []),
   { at: 'help', title: $t('Rundgang'), words: $t('Hilfe') },
@@ -177,6 +177,10 @@ export function render(root) {
   const restSub = () => [REST.label(restNow()), db.state.settings.stopwatchAutoStart ? $t('Startet von selbst') : $t('Startet per Tipp')].join('\u2003');
   const drawRestSub = () => { root.querySelector('[data-rest-sub]').textContent = restSub(); };
 
+  /** Signalton und Lautstaerke: Der Tipp auf ein Feld spielt es gleich vor */
+  const toneSeg = (key, name, list) => `<div class="set-line set-seg"><span class="row-title">${name}</span>
+      <div class="seg sm" role="tablist" aria-label="${name}">${list.map(([v, l]) => { const is = db.state.settings[key] === v; return `<button type="button" data-tone="${key}" data-v="${v}" class="${is ? 'on' : ''}" role="tab" aria-selected="${is}">${l}</button>`; }).join('')}</div></div>`;
+
   const draw = () => {
     const st = db.state.settings;
     const devS = db.state.sessions.filter((s) => s.dev).length;
@@ -196,6 +200,12 @@ export function render(root) {
             <label class="grow" for="sw-auto"><span class="row-title">${$t('Automatisch starten')}</span><span class="row-sub">${$t('beim Abhaken eines Satzes, im Supersatz nach der ganzen Runde')}</span></label>
             <label class="switch"><input type="checkbox" id="sw-auto" ${st.stopwatchAutoStart ? 'checked' : ''}><span></span></label>
           </div>
+          <div class="set-line">
+            <label class="grow" for="sw-repeat"><span class="row-title">${$t('Signal wiederholen')}</span><span class="row-sub">${$t('nach jeder weiteren Pausenzeit, bis du weitermachst')}</span></label>
+            <label class="switch"><input type="checkbox" id="sw-repeat" ${st.restRepeat ? 'checked' : ''}><span></span></label>
+          </div>
+          ${toneSeg('restTone', $t('Signalton'), REST_TONES)}
+          ${toneSeg('restVolume', $t('Lautstärke'), REST_VOLUMES)}
           <button class="btn btn-secondary mt-12" type="button" data-test-tone>${$t`${icon('volume')}Probe hören`}</button>
           <p class="field-hint tone-hint">${icon('mute')}<span>${$t('Nichts zu hören? Schalte am iPhone den Stummmodus aus und stell es lauter.')}</span></p>
         </div></div></div>
@@ -332,7 +342,7 @@ export function render(root) {
     if (!ok || !(await typedConfirm())) return;
     const st = db.state.settings;
     // onboarding: hier nicht noch einmal mit der Umfrage beginnen (sie steht unter „Hilfe“)
-    const keep = { onboarding: null, lang: st.lang, theme: st.theme, accent: st.accent, black: st.black, glow: st.glow, textSize: st.textSize, unit: st.unit, sex: st.sex, stopwatchIntervalSec: st.stopwatchIntervalSec, stopwatchAutoStart: st.stopwatchAutoStart };
+    const keep = { onboarding: null, lang: st.lang, theme: st.theme, accent: st.accent, black: st.black, glow: st.glow, textSize: st.textSize, unit: st.unit, sex: st.sex, stopwatchIntervalSec: st.stopwatchIntervalSec, stopwatchAutoStart: st.stopwatchAutoStart, restTone: st.restTone, restVolume: st.restVolume, restRepeat: st.restRepeat };
     await db.flushAll();
     const before = db.exportData();
     await db.wipeAll();
@@ -364,6 +374,16 @@ export function render(root) {
     bindTimeSlider(root, (v) => { restSec = v; drawRestSub(); saveRest(); }, REST),
     // Ohne Neuzeichnen, sonst waere der Schalter ausgetauscht, bevor sein Knopf drueben ist
     on(root, 'change', '#sw-auto', async (e, inp) => { quiet = true; await db.saveSettings({ stopwatchAutoStart: inp.checked }); quiet = false; drawRestSub(); }),
+    on(root, 'change', '#sw-repeat', async (e, inp) => { quiet = true; await db.saveSettings({ restRepeat: inp.checked }); quiet = false; }),
+    on(root, 'click', '[data-tone]', async (e, b) => {
+      [...b.parentElement.querySelectorAll('[data-tone]')].forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); });
+      quiet = true;
+      const saved = db.saveSettings({ [b.dataset.tone]: b.dataset.v });
+      unlockAudio();
+      beep();
+      await saved;
+      quiet = false;
+    }),
     on(root, 'click', '[data-rest-fold]', (e, b) => {
       restOpen = !restOpen;
       b.setAttribute('aria-expanded', restOpen);
