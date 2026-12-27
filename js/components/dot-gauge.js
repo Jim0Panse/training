@@ -15,7 +15,7 @@ import { streak, weekGoal, pauseOn, pauses, PAUSE_WHY } from '../lib/streak.js';
 import { weekPlan } from '../lib/plan.js';
 import { sports, sportOf, weekdayIdx, eventTitle, WEEKDAYS, WEEKDAYS_SHORT } from '../lib/sport.js';
 import { isDark } from '../lib/theme.js';
-import { accentRGB, mix, toHex } from '../lib/skin.js';
+import { accentRGB, DEFAULT_ACCENT, mix, toHex, toRGB } from '../lib/skin.js';
 import { icon } from '../lib/icons.js';
 import { esc } from '../lib/dom.js';
 import { dateKey, fromKey, fmtDateShort, startOfWeek } from '../lib/format.js';
@@ -149,8 +149,9 @@ export function togglePlan(btn) {
 }
 
 // ---------- Flamme mit der Zahl der Streak ----------
-// Aussen die Flamme im Verlauf der Hauptfarbe (oben heller), innen ein heller Kern wie bei einer Kerze, der
-// nach oben ausblendet. Die Zahl steht im Bauch des Kerns, in einem tiefen Ton der Hauptfarbe. Je mehr Stellen,
+// Sie ist immer orange, auch bei einer anderen Hauptfarbe: Eine Flamme ist nun mal orange, nur die Punkte ringsum folgen
+// der Wahl. Aussen der Verlauf (oben heller), innen ein heller Kern wie bei einer Kerze, der
+// nach oben ausblendet. Die Zahl steht im Bauch des Kerns, in einem tiefen Orange. Je mehr Stellen,
 // desto breiter der Kern und desto kleiner die Schrift, damit auch 10, 52 oder 104 Wochen gut sitzen. Pausiert: grau.
 const FLAME = 'M55 2C58 19 71 28 81 41C92 56 96 72 93 88C89 108 72 122 50 122C28 122 11 108 7 88C4 72 10 57 19 47C20 57 24 63 31 66C27 45 38 24 55 2Z';
 const CORE = 'M50 48C55 63 72 72 72 92C72 107 62 116 50 116C38 116 28 107 28 92C28 72 45 63 50 48Z';
@@ -163,7 +164,7 @@ const W = [255, 255, 255], B = [0, 0, 0];
 export function flameHTML(count, { paused = false, size = 'md' } = {}) {
   const dark = isDark();
   const [w, fonts] = FLAME_SIZE[size];
-  const c = paused ? (dark ? [104, 96, 89] : [168, 158, 149]) : accentRGB(dark);
+  const c = paused ? (dark ? [104, 96, 89] : [168, 158, 149]) : mix(toRGB(DEFAULT_ACCENT), W, dark ? 0.08 : 0);
   const n = Math.min(String(count).length, 3) - 1;
   const id = `fl-${size}`;
   const core = toHex(mix(c, [255, 250, 242], 0.86));

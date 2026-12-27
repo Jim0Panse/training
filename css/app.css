@@ -1487,7 +1487,7 @@ body.typing .sw-dock { transform: translateY(170%); }
 .icon-disc.good { background: var(--accent-soft); color: var(--accent); }
 .icon-disc.gold { width: 38px; height: 38px; background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn-ink); }
 .icon-disc.gold svg { width: 19px; height: 19px; --ic-w: 2.4; }
-/* Meilenstein (10., 25., 50., 100. Workout): Die Karte glueht in der Hauptfarbe wie die Flamme der Streak, dahinter
+/* Meilenstein (10., 25., 50., 100. Workout): Die Karte glueht in der Hauptfarbe, dahinter
    atmet ein Schein (::before am Rahmen, die Karte selbst ist Glas). Frisch beendet springt die Zahl auf und ein Glanz zieht darueber. */
 .ms-wrap { position: relative; margin-bottom: 16px; }
 .ms-wrap::before {
@@ -2777,7 +2777,7 @@ html:root .body-fig .m.hl { stroke: var(--text); stroke-opacity: 1; stroke-width
 .dg-svg { display: block; width: 100%; height: auto; overflow: visible; }
 .dg-off { fill: var(--text); opacity: .2; }
 .dg-num { position: absolute; left: 0; right: 0; bottom: -2%; display: flex; flex-direction: column; align-items: center; }
-.flame { position: relative; display: block; flex: none; }
+.flame { --fire: #FF7A2E; position: relative; display: block; flex: none; } /* folgt nicht der Hauptfarbe */
 .flame svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 6px 10px rgba(120, 50, 10, .22)); }
 html[data-theme="dark"] .flame svg { filter: none; }
 /* Zahl im Bauch des hellen Kerns (Mitte bei 76 % der Hoehe) */
@@ -2798,7 +2798,7 @@ html[data-theme="dark"] .flame svg { filter: none; }
 .flame::before {
   content: ""; position: absolute; left: 50%; top: 60%; z-index: -1; width: 210%; aspect-ratio: 1; translate: -50% -50%;
   border-radius: 50%; pointer-events: none; opacity: 0;
-  background: radial-gradient(circle, color-mix(in srgb, var(--gym) 42%, transparent) 0%, color-mix(in srgb, var(--gym) 14%, transparent) 38%, transparent 66%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--fire) 42%, transparent) 0%, color-mix(in srgb, var(--fire) 14%, transparent) 38%, transparent 66%);
 }
 .flame-lit { animation: flameLit 1150ms cubic-bezier(.25, .8, .25, 1) both; }
 .flame-lit::before { animation: flameHalo 1300ms cubic-bezier(.2, .7, .3, 1) 300ms both; }
@@ -2814,8 +2814,8 @@ html[data-theme="dark"] .flame svg { filter: none; }
 .ember {
   position: absolute; left: 50%; top: 46%; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%;
   pointer-events: none; opacity: 0;
-  background: color-mix(in srgb, var(--gym) 55%, #FFF1E0);
-  box-shadow: 0 0 6px color-mix(in srgb, var(--gym) 80%, transparent);
+  background: color-mix(in srgb, var(--fire) 55%, #FFF1E0);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--fire) 80%, transparent);
   animation: ember 950ms cubic-bezier(.2, .6, .35, 1) var(--d, 400ms) both;
 }
 @keyframes ember {
