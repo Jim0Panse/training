@@ -1673,7 +1673,7 @@ body:has(.tile-done.show) .tm-pill { display: none; }
 .today-tile > :not(.stretch-link, .ink) { position: relative; z-index: 1; pointer-events: none; }
 .today-row { display: flex; align-items: center; gap: 12px; align-self: stretch; margin-top: 4px; }
 .today-name { display: block; font-size: calc(19px * var(--fs)); font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
-.today-row .btn { position: relative; flex: none; pointer-events: auto; }
+.today-row .btn { position: relative; border-radius: calc(var(--radius) - 14px); flex: none; pointer-events: auto; }
 .today-row .btn::after { content: ""; position: absolute; inset: -6px -8px; } /* Tippflaeche */
 /* Koerpergewicht: Die Kachel oeffnet das Menue, „Heute eintragen“ darin gleich die Eingabe */
 .bw-tile > :not(.stretch-link, .ink, .bw-today) { position: relative; z-index: 1; pointer-events: none; }
