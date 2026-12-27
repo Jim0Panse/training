@@ -40,7 +40,7 @@ const seg = (attr, label, list, cur) => `<div class="seg" role="tablist" aria-la
   </div>`;
 
 export function render(root) {
-  root.classList.add('has-topbar');
+  root.classList.add('has-topbar', 'set-view');
 
   const draw = () => {
     const l = look();

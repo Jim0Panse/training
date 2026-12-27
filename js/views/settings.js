@@ -155,7 +155,7 @@ function openGoals() {
 }
 
 export function render(root) {
-  root.classList.add('has-topbar');
+  root.classList.add('has-topbar', 'set-view');
   const dev = devMode();
 
   /** Koerpergewicht: der Schalter und, solange er an ist, der Stand auf einen Blick (Tipp -> Verlauf und Eintragen) */
