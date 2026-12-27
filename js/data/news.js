@@ -11,6 +11,7 @@ export const NEWS = [
     { icon: 'eyeOff', title: $t('Start, wie du es willst'), text: $t('Halte auf der Startseite ein Feld gedrückt, um es zu verschieben oder auszublenden.') },
     { icon: 'timer', title: $t('Pausen nach deinem Takt'), text: $t('Jede Übung kann ihre eigene Pausenzeit haben. Signalton und Lautstärke wählst du in den Einstellungen.') },
     { icon: 'lock', title: $t('Import ohne Risiko'), text: $t('Vor jedem Import legt die App eine Kopie an, zu der du 30 Tage zurückkannst.') },
+    { icon: 'motion', title: $t('Natürlichere Bewegungen'), text: $t('Die Übungsfiguren gehen, laufen und greifen jetzt natürlicher.') },
   ] },
   { v: '1.77.0', items: [
     { icon: 'expand', title: $t('Mehr Platz beim Lesen'), text: $t('Die Menüleiste wird beim Scrollen nach unten klein und bei einer Berührung wieder groß.') },
