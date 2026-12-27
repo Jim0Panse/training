@@ -25,6 +25,8 @@ import { sessionMuscleSets } from '../lib/muscle-load.js';
 import { canReopen, reopenWorkout } from '../lib/workout.js';
 import { countUp } from '../lib/roll.js';
 import { fmtDuration, fmtVolume, fmtInt, fmtKg, fmtW, fmtNum, wu, fmtPct, PCT, fmtDateShort, fmtTimeOf, fmtDayMonthShort } from '../lib/format.js';
+import { trial } from '../lib/trial.js';
+import { recordsShortHTML, weekLineHTML, nextTimeHTML } from '../components/summary-short.js';
 import { esc, on, toast, flash } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
@@ -130,6 +132,7 @@ export function render(root, { id }) {
   const milestone = milestoneOf(s);
   let asAt = asIndex(s); // welcher Vergleich gerade unter dem Volumen steht
   const reopen = canReopen(s);
+  const short = trial('summary'); // in Erprobung: weniger Zeilen, dafuer Woche und naechstes Mal
   const lastDone = s.autoEnded && s.endedAt ? fmtTimeOf(new Date(s.endedAt)) : '';
   root.innerHTML = `
     <header class="topbar">${reopen
@@ -151,7 +154,7 @@ export function render(root, { id }) {
       ${volume > 0 ? `<button class="card" type="button" data-vol>${volumeCardHTML(volume, volBadge, asAt)}<span class="sr-only">${$t('Tippen für einen anderen Vergleich')}</span></button>` : ''}
     </div>
 
-    ${recs.length ? `<h2 class="section-title sum-in" style="--i:2">${$t('Neue Rekorde')} <span class="count">${recs.length}</span></h2>
+    ${short ? weekLineHTML(s) + recordsShortHTML(recs, { value: recordValue, prev: recordPrev, label: RECORD_LABEL }) + nextTimeHTML(s) : recs.length ? `<h2 class="section-title sum-in" style="--i:2">${$t('Neue Rekorde')} <span class="count">${recs.length}</span></h2>
     <div class="list sum-in" style="--i:2">${recs.map((r, i) => {
       const ex = db.exercise(r.exerciseId);
       return `<a class="row rec-row" href="#/uebung/${esc(r.exerciseId)}/diagramm" style="--r:${i}"><span class="icon-disc gold">${icon('trophy')}</span>
@@ -162,8 +165,8 @@ export function render(root, { id }) {
     <h2 class="section-title sum-in" style="--i:3">${$t('Trainierte Muskeln')}</h2>
     <div class="card sum-in" style="--i:3">${bodyMapHTML({ classes, cls: 'small' })}</div>
 
-    <h2 class="section-title sum-in" style="--i:4">${$t('Übungen')}</h2>
-    <div class="list sum-in" style="--i:4">${s.items.map((it) => {
+    ${short ? `<button class="btn btn-text sum-all sum-in" style="--i:4" type="button" data-sum-all aria-expanded="false">${$t('Alle Übungen und Sätze')}${icon('chevronDown')}</button>` : `<h2 class="section-title sum-in" style="--i:4">${$t('Übungen')}</h2>`}
+    <div class="list sum-in" id="sum-list" style="--i:4" ${short ? 'hidden' : ''}>${s.items.map((it) => {
       const ex = db.exercise(it.exerciseId);
       const done = it.sets.filter((x) => x.done);
       const work = doneWorkSets(it).length;
@@ -209,6 +212,11 @@ export function render(root, { id }) {
   const offs = [
     on(root, 'click', '[data-done]', () => navigate('#/start', { replace: true })),
     on(root, 'click', '[data-share]', () => openShareSheet(s)),
+    on(root, 'click', '[data-sum-all]', (e, b) => {
+      const list = root.querySelector('#sum-list');
+      list.hidden = !list.hidden;
+      b.setAttribute('aria-expanded', String(!list.hidden));
+    }),
     on(root, 'click', '[data-vol]', (e, b) => {
       const box = b.querySelector('[data-vol-as]');
       box.innerHTML = volumeAsHTML(volume, ++asAt);

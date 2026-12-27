@@ -1678,6 +1678,13 @@ body:has(.tile-done.show) .tm-pill { display: none; }
 @keyframes tileCheck { from { opacity: 0; transform: scale(.2) rotate(-25deg); } }
 /* Heute dran: Die Kachel zeigt das Workout, der Knopf darin startet es */
 .today-tile > :not(.stretch-link, .ink) { position: relative; z-index: 1; pointer-events: none; }
+/* In Erprobung: kuerzere Zusammenfassung */
+.rec-big { display: flex; align-items: center; gap: 14px; padding: 16px; }
+.rec-big-v { display: block; margin: 2px 0; font-size: calc(26px * var(--fs)); font-weight: 750; letter-spacing: -.01em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.sum-all svg { transition: transform 260ms var(--ease); }
+.sum-all[aria-expanded="true"] svg { transform: rotate(180deg); }
+#sum-list[hidden] { display: none; }
+.sum-in .pbox { border-radius: 6px; }
 /* In Erprobung: „Weniger Zeit heute?“ und das Leuchten am Ende der Pause */
 .short-btn { position: relative; display: inline-flex; align-items: center; gap: 2px; color: var(--accent); font-weight: 600; white-space: nowrap; pointer-events: auto; }
 .short-btn::after { content: ""; position: absolute; inset: -14px -8px; }

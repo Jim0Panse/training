@@ -46,6 +46,7 @@ const FILES = [
   'js/lib/look.js',
   'js/lib/trial.js',
   'js/lib/next-step.js',
+  'js/components/summary-short.js',
   'js/lib/shorten.js',
   'js/components/short-sheet.js',
   'js/components/missing-sheet.js',

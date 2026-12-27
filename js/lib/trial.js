@@ -8,6 +8,7 @@ import { TEST } from '../channel.js';
 
 const KEY = 'training-trial';
 
+const lastDone = () => db.doneSessions().slice(-1)[0];
 /** id, Gruppe, Name, ein Satz dazu, href: wo man es sieht (Zeichenkette oder Funktion, die auch null liefern darf) */
 export const TRIALS = [
   { id: 'next', group: $t('Start##Tab'), name: $t('Immer der nächste Schritt'), text: $t('Verpasstes nachholen, nach dem Training und an freien Tagen das nächste Workout sehen'), href: '#/start' },
@@ -16,6 +17,7 @@ export const TRIALS = [
   { id: 'short', group: $t('Im Workout'), name: $t('Weniger Zeit heute?'), text: $t('Dauer wählen, die App kürzt das Workout und zeigt vorher, was wegfällt'), href: '#/start' },
   { id: 'busy', group: $t('Im Workout'), name: $t('Gerät besetzt'), text: $t('Übung über ihr Menü nach hinten schieben, statt sie zu tauschen'), href: '#/start' },
   { id: 'flash', group: $t('Im Workout'), name: $t('Pausenende leuchtet'), text: $t('Der Bildschirm leuchtet kurz auf, gut ohne Ton'), href: '#/start' },
+  { id: 'summary', group: $t('Nach dem Workout'), name: $t('Kürzere Zusammenfassung'), text: $t('Ein großer Rekord, Stand der Woche und was du beim nächsten Mal steigerst'), href: () => (lastDone() ? `#/zusammenfassung/${lastDone().id}` : null) },
   { id: 'plan', group: $t('Aufbau'), name: $t('Bereich „Plan“'), text: $t('Woche, Workouts und Übungen an einem Ort, statt „Übungen“ in der Leiste'), href: '#/plan' },
 ];
 
