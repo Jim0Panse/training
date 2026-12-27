@@ -1656,6 +1656,12 @@ body:has(.tile-done.show) .tm-pill { display: none; }
   to { clip-path: inset(0 0 0 0); }
 }
 @keyframes tileCheck { from { opacity: 0; transform: scale(.2) rotate(-25deg); } }
+/* Heute dran: Die Kachel zeigt das Workout, der Knopf darin startet es */
+.today-tile > :not(.stretch-link, .ink) { position: relative; z-index: 1; pointer-events: none; }
+.today-row { display: flex; align-items: center; gap: 12px; align-self: stretch; margin-top: 4px; }
+.today-name { display: block; font-size: calc(19px * var(--fs)); font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.today-row .btn { position: relative; flex: none; pointer-events: auto; }
+.today-row .btn::after { content: ""; position: absolute; inset: -6px -8px; } /* Tippflaeche */
 /* Koerpergewicht: Die Kachel oeffnet das Menue, „Heute eintragen“ darin gleich die Eingabe */
 .bw-tile > :not(.stretch-link, .ink, .bw-today) { position: relative; z-index: 1; pointer-events: none; }
 .bw-row { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; margin-top: 10px; }
