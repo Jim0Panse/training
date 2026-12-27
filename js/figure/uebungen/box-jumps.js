@@ -12,7 +12,7 @@ export default uebung(boxsprung(), {
   ausfuehrung: [
     'Stell dich etwa einen halben Schritt vor die Box.',
     'Hol mit Hüfte und Armen Schwung.',
-    'Spring hoch und zieh die Füße unter dich.',
+    'Spring explosiv hoch und zieh die Füße unter dich.',
     'Lande weich, richte dich ganz auf und steig wieder herunter.',
   ],
   achten: [

@@ -12,7 +12,7 @@ export default uebung(reissen(), {
   ausfuehrung: [
     'Stell dich hüftbreit an die Stange und greif sie sehr breit.',
     'Hol Luft, spann den Rumpf an und zieh die Stange bis über die Knie.',
-    'Streck den ganzen Körper schnell, sobald die Stange an der Hüfte ist.',
+    'Streck den ganzen Körper explosiv, sobald die Stange an der Hüfte ist.',
     'Zieh dich unter die Stange und fang sie mit gestreckten Armen.',
     'Steh auf und lass die Stange dann ab.',
   ],

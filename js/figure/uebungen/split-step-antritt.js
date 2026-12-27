@@ -11,7 +11,7 @@ export default uebung(auftakt(), {
   ausfuehrung: [
     'Stell dich locker auf den Vorfuß, die Knie leicht gebeugt.',
     'Mach einen kleinen Sprung und lande etwas breiter.',
-    'Drück dich sofort in eine Richtung ab und sprinte ein paar Schritte.',
+    'Drück dich sofort explosiv in eine Richtung ab und sprinte ein paar Schritte.',
     'Geh zurück und wechsle die Richtung.',
   ],
   achten: [

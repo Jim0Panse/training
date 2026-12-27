@@ -11,7 +11,7 @@ export default uebung(ueberkopfwurf(), {
   ausfuehrung: [
     'Stell dich ein bis zwei Meter vor eine feste Wand, ein Fuß steht vorn.',
     'Führ den Ball mit beiden Händen über den Kopf nach hinten.',
-    'Wirf ihn mit Schwung aus dem Rumpf nach vorn gegen die Wand.',
+    'Wirf ihn explosiv aus dem Rumpf nach vorn gegen die Wand.',
     'Fang den Ball und hol erneut aus.',
   ],
   achten: [

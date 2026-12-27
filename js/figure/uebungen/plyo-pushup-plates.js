@@ -9,7 +9,7 @@ export default uebung(aufScheiben(), {
   },
   ausfuehrung: [
     'Leg zwei flache Hantelscheiben links und rechts neben deine Hände.',
-    'Senk dich ab und drück dich so schnell wie möglich hoch.',
+    'Senk dich ab und drück dich explosiv hoch.',
     'Lande mit beiden Händen gleichzeitig auf den Scheiben.',
     'Geh wieder tief und spring mit den Händen zurück auf den Boden.',
   ],

@@ -11,7 +11,7 @@ export default uebung(hockenStrecksprung(), {
   ausfuehrung: [
     'Stell dich hüft- bis schulterbreit hin.',
     'Geh in die Hocke, bis die Oberschenkel etwa waagerecht sind.',
-    'Bleib kurz unten und spring dann so hoch wie möglich.',
+    'Bleib kurz unten und spring dann explosiv so hoch wie möglich.',
     'Lande weich und richte dich auf.',
   ],
   achten: [

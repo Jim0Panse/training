@@ -10,7 +10,7 @@ export default uebung(abheben(), {
   ausfuehrung: [
     'Geh in den Liegestütz, die Hände stehen etwas weiter als schulterbreit.',
     'Senk dich kontrolliert ab, bis die Brust knapp über dem Boden ist.',
-    'Drück dich so schnell wie möglich hoch, bis die Hände abheben.',
+    'Drück dich explosiv hoch, bis die Hände abheben.',
     'Lande mit leicht gebeugten Armen und geh in die nächste Wiederholung.',
   ],
   achten: [

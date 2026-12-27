@@ -12,7 +12,7 @@ export default uebung(umsetzen(), {
   ausfuehrung: [
     'Stell dich hüftbreit an die Stange und greif sie etwas breiter als die Schultern.',
     'Hol Luft, spann den Rumpf an und zieh die Stange bis über die Knie.',
-    'Streck Hüfte, Knie und Fersen schnell und zieh die Schultern hoch.',
+    'Streck Hüfte, Knie und Fersen explosiv und zieh die Schultern hoch.',
     'Dreh die Ellbogen unter der Stange nach vorn und fang sie auf den Schultern.',
     'Steh auf und lass die Stange dann kontrolliert ab.',
   ],

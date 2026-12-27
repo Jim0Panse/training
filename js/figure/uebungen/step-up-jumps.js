@@ -9,7 +9,7 @@ export default uebung(stufenwechsel(), {
   },
   ausfuehrung: [
     'Stell einen Fuß ganz auf einen niedrigen Kasten.',
-    'Drück dich mit diesem Bein kräftig nach oben ab.',
+    'Drück dich mit diesem Bein explosiv nach oben ab.',
     'Tausch in der Luft die Beine.',
     'Lande mit dem anderen Fuß auf dem Kasten und spring weiter.',
   ],

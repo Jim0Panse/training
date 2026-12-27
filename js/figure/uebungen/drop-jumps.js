@@ -11,7 +11,7 @@ export default uebung(vomKasten(true), {
   ausfuehrung: [
     'Stell dich auf eine Box, für den Anfang etwa 30 Zentimeter hoch.',
     'Mach einen Schritt nach vorn und lass dich fallen.',
-    'Spring sofort nach dem Aufkommen so hoch wie möglich.',
+    'Spring sofort nach dem Aufkommen explosiv so hoch wie möglich.',
     'Lande weich und steig für den nächsten Sprung wieder auf die Box.',
   ],
   achten: [

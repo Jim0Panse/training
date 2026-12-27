@@ -11,7 +11,7 @@ export default uebung(strecksprung(), {
   ausfuehrung: [
     'Stell dich hüftbreit hin.',
     'Hol schnell mit Hüfte, Knien und Armen Schwung.',
-    'Spring ohne Pause so hoch wie möglich.',
+    'Spring ohne Pause explosiv so hoch wie möglich.',
     'Lande weich und stell dich für den nächsten Sprung neu auf.',
   ],
   achten: [

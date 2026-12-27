@@ -11,7 +11,7 @@ export default uebung(slam(), {
   ausfuehrung: [
     'Stell dich etwas weiter als hüftbreit hin.',
     'Heb den Ball über den Kopf und geh auf die Zehenballen.',
-    'Schmetter ihn vor deinen Füßen auf den Boden.',
+    'Schmetter ihn explosiv vor deinen Füßen auf den Boden.',
     'Geh in die Knie, nimm den Ball auf und mach direkt weiter.',
   ],
   achten: [

@@ -10,7 +10,7 @@ export default uebung(schrittSeitlich(), {
   ausfuehrung: [
     'Stell dich in Schrittstellung neben eine Linie, das hintere Knie zeigt zum Boden.',
     'Senk dich ab, bis das vordere Bein etwa im rechten Winkel steht.',
-    'Spring zur Seite über die Linie, die Schrittstellung bleibt gleich.',
+    'Spring explosiv zur Seite über die Linie, die Schrittstellung bleibt gleich.',
     'Lande weich, fang den Schwung ab und spring zurück.',
     'Wechsel nach der Hälfte das vordere Bein.',
   ],

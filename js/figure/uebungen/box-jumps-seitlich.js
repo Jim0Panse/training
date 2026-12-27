@@ -12,7 +12,7 @@ export default uebung(boxSeit(), {
   ausfuehrung: [
     'Stell dich seitlich neben die Box.',
     'Hol mit Hüfte und Armen Schwung.',
-    'Spring seitlich hoch und lande mit beiden Füßen auf der Box.',
+    'Spring explosiv zur Seite hoch und lande mit beiden Füßen auf der Box.',
     'Steig herunter und wechsle nach dem Satz die Seite.',
   ],
   achten: [

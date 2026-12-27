@@ -9,7 +9,7 @@ export default uebung(wechsel(), {
   },
   ausfuehrung: [
     'Geh in einen Ausfallschritt.',
-    'Drück dich mit beiden Beinen kräftig nach oben ab.',
+    'Drück dich mit beiden Beinen explosiv nach oben ab.',
     'Tausch in der Luft die Beine.',
     'Lande weich im Ausfallschritt und spring direkt weiter.',
   ],

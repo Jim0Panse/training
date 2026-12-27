@@ -10,7 +10,7 @@ export default uebung(einbeinWeit(3), {
   },
   ausfuehrung: [
     'Stell dich auf ein Bein.',
-    'Spring dreimal hintereinander auf demselben Bein nach vorn.',
+    'Spring dreimal hintereinander explosiv auf demselben Bein nach vorn.',
     'Bleib zwischen den Sprüngen nur kurz am Boden.',
     'Halt die letzte Landung kurz.',
     'Beginne mit der schwächeren Seite und mach auf der anderen gleich viele Wiederholungen.',

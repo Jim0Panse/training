@@ -11,7 +11,7 @@ export default uebung(weitsprung(), {
   ausfuehrung: [
     'Stell dich hüftbreit an eine Linie.',
     'Hol mit Hüfte und Armen kräftig Schwung.',
-    'Spring schräg nach vorn oben und zieh die Beine nach vorn.',
+    'Spring explosiv schräg nach vorn oben und zieh die Beine nach vorn.',
     'Lande mit beiden Füßen und bleib stehen.',
   ],
   achten: [

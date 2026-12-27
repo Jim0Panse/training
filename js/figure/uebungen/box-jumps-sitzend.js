@@ -12,7 +12,7 @@ export default uebung(boxsprung({ sitz: true }), {
   ausfuehrung: [
     'Setz dich auf eine Bank, die Füße stehen fest auf dem Boden.',
     'Neig dich vor und nimm die Arme zurück.',
-    'Spring ohne zweites Ausholen auf die Box.',
+    'Spring ohne zweites Ausholen explosiv auf die Box.',
     'Richte dich auf, steig herunter und setz dich wieder.',
   ],
   achten: [

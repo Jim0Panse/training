@@ -9,7 +9,7 @@ export default uebung(skater(), {
   },
   ausfuehrung: [
     'Stell dich auf ein Bein und beug Hüfte und Knie.',
-    'Drück dich seitlich ab und spring auf das andere Bein.',
+    'Drück dich explosiv zur Seite ab und spring auf das andere Bein.',
     'Lass das freie Bein hinter dem Standbein vorbeischwingen.',
     'Fang dich weich ab und spring zurück.',
   ],

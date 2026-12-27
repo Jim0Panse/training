@@ -14,7 +14,7 @@ export default uebung(stossen(), {
   ausfuehrung: [
     'Setz die Stange um, bis du mit ihr auf den Schultern stehst.',
     'Hol Luft und geh kurz und senkrecht in die Knie.',
-    'Stoß die Stange mit den Beinen nach oben und spring in den Ausfallschritt.',
+    'Stoß die Stange explosiv mit den Beinen nach oben und spring in den Ausfallschritt.',
     'Streck die Arme sofort ganz durch.',
     'Stell die Füße wieder nebeneinander und lass die Stange ab.',
   ],

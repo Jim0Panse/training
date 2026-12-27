@@ -9,7 +9,7 @@ export default uebung(huerdeSeit(), {
   },
   ausfuehrung: [
     'Stell dich seitlich neben eine niedrige Hürde.',
-    'Spring mit beiden Beinen seitlich darüber.',
+    'Spring mit beiden Beinen explosiv seitlich darüber.',
     'Lande weich mit beiden Füßen.',
     'Spring direkt wieder zurück.',
   ],

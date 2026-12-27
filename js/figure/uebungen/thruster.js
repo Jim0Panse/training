@@ -12,7 +12,7 @@ export default uebung(thruster(), {
   ausfuehrung: [
     'Leg die Stange vorn auf die Schultern, die Ellbogen zeigen nach vorn.',
     'Atme ein und geh tief in die Kniebeuge.',
-    'Atme aus, steh kräftig auf und drück die Stange dabei über den Kopf.',
+    'Atme aus, steh explosiv auf und drück die Stange dabei über den Kopf.',
     'Hol sie mit dem Einatmen zurück auf die Schultern.',
   ],
   achten: [

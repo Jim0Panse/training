@@ -10,7 +10,7 @@ export default uebung(swing(), {
   ausfuehrung: [
     'Stell dich etwas breiter als schulterbreit hin, die Kettlebell steht vor dir.',
     'Greif sie mit beiden Händen und schwing sie zwischen die Beine zurück.',
-    'Atme aus und streck die Hüfte schnell und kräftig.',
+    'Atme aus und streck die Hüfte explosiv.',
     'Lass die Kettlebell bis auf Brusthöhe schwingen.',
     'Atme ein und lass sie wieder zurückschwingen.',
   ],

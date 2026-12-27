@@ -10,7 +10,7 @@ export default uebung(druecken({ schwung: true }), {
   ausfuehrung: [
     'Leg die Stange auf Höhe des Schlüsselbeins ab, etwas weiter als schulterbreit gegriffen.',
     'Spann den Bauch an und beug die Knie ein kleines Stück.',
-    'Streck die Beine kräftig und drück die Stange sofort weiter nach oben.',
+    'Streck die Beine explosiv und drück die Stange sofort weiter nach oben.',
     'Streck die Arme ganz, die Stange steht über der Mitte der Füße.',
     'Lass sie langsam zurück und fang sie mit weichen Knien ab.',
   ],

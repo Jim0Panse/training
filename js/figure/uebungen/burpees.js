@@ -13,7 +13,7 @@ export default uebung(burpee(), {
     'Geh aus dem Stand in die Hocke und setz die Hände auf den Boden.',
     'Spring mit den Füßen nach hinten in den Stütz und mach einen Liegestütz.',
     'Spring mit den Füßen wieder nach vorn zu den Händen.',
-    'Spring aus der Hocke hoch und streck die Arme nach oben.',
+    'Spring explosiv aus der Hocke hoch und streck die Arme nach oben.',
   ],
   achten: [
     'Im Stütz hängt die Hüfte nicht durch.',

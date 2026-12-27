@@ -153,10 +153,10 @@ export function handDehnen(strecker) {
   // Der Rumpf dreht leicht zum gestreckten Arm, sonst reicht die rechte Hand nicht bis an die Finger
   const o = { ...STAND, dreh: 16, einseitig: true }, S = schulter(o), W = add(S, mul(norm([0.03 - S[0], -0.27, 0.42]), 0.506)), s = strecker ? 1 : -1;
   const pose = (k) => {
-    const w = mix(8, 78, k) * Math.PI / 180, f = [0, -Math.sin(w), Math.cos(w)], oben = mul([0, Math.cos(w), Math.sin(w)], s), P = add(W, mul(f, 0.072)), n = [0, Math.cos(w), Math.sin(w)], R = add(add(P, mul(n, strecker ? 0.046 : 0.06)), [-0.085, 0, 0]);
-    return figur({ ...o, kopf: { nick: 18, dreh: -10 }, arm: { ort: W, oben, finger: f, pol: [strecker ? 0.5 : 0.25, -1, 0], form: 'box' }, armRe: { ort: [-R[0], R[1], R[2]], oben: n, finger: [-1, 0.05, 0], pol: [0.9, -0.8, -0.1] } });
+    const w = mix(8, 78, k) * Math.PI / 180, f = [0, -Math.sin(w), Math.cos(w)], oben = mul([0, Math.cos(w), Math.sin(w)], s), P = add(W, mul(f, 0.1)), n = [0, Math.cos(w), Math.sin(w)], R = add(add(P, mul(n, 0.042)), [-0.085, 0, 0]);
+    return figur({ ...o, kopf: { nick: 18, dreh: -10 }, arm: { ort: W, oben, finger: f, pol: [strecker ? 0.5 : 0.1, -1, 0] }, armRe: { ort: [-R[0], R[1], R[2]], oben: n, finger: [-1, 0.05, 0], pol: [0.9, -0.8, -0.1] } });
   };
-  return { ...DEHNEN, ...mitRuhe(pose, { heb: 60, einseitig: true, form: 'box', formRe: 'flach' }), PLATZ: 0, ...OHNE, KAMERA: { az: 28, el: 9, ziel: [0, 1.3, 0.2], breite: 1.15, hoehe: 1.1, schwenk: 11 } };
+  return { ...DEHNEN, ...mitRuhe(pose, { heb: 60, einseitig: true }), PLATZ: 0, ...OHNE, KAMERA: { az: 28, el: 9, ziel: [0, 1.3, 0.2], breite: 1.15, hoehe: 1.1, schwenk: 11 } };
 }
 /** Beide Faeuste kreisen locker, die Unterarme bleiben ruhig */
 export function handKreisen() {

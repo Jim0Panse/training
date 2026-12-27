@@ -9,7 +9,7 @@ export default uebung(klatschen(), {
   },
   ausfuehrung: [
     'Geh in den Liegestütz, der Körper ist gerade.',
-    'Senk dich ab und drück dich so schnell wie möglich hoch.',
+    'Senk dich ab und drück dich explosiv hoch.',
     'Klatsch in der Luft vor der Brust.',
     'Setz die Hände wieder schulterbreit auf und fang dich weich ab.',
   ],

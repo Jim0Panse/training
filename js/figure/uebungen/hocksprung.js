@@ -10,7 +10,7 @@ export default uebung(hocksprung(), {
   },
   ausfuehrung: [
     'Stell dich hüftbreit hin.',
-    'Hol Schwung und spring so hoch wie möglich.',
+    'Hol Schwung und spring explosiv so hoch wie möglich.',
     'Zieh im höchsten Punkt die Knie zur Brust.',
     'Streck die Beine wieder und lande weich auf dem Vorfuß.',
   ],

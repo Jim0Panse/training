@@ -11,7 +11,7 @@ export default uebung(brustpass(), {
   ausfuehrung: [
     'Stell dich ein bis zwei Meter vor eine feste Wand, ein Fuß steht vorn.',
     'Halt den Ball mit beiden Händen vor der Brust.',
-    'Wirf ihn so kräftig wie möglich gegen die Wand.',
+    'Wirf ihn explosiv gegen die Wand.',
     'Fang den Ball und stell dich für den nächsten Wurf neu auf.',
   ],
   achten: [

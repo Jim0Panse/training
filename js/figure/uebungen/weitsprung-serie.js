@@ -10,7 +10,7 @@ export default uebung(weitsprung(true), {
   },
   ausfuehrung: [
     'Stell dich hüftbreit hin und hol Schwung.',
-    'Spring nach vorn und lande mit beiden Füßen.',
+    'Spring explosiv nach vorn und lande mit beiden Füßen.',
     'Geh aus der Landung direkt in den nächsten Sprung.',
     'Mach drei bis fünf Sprünge am Stück.',
   ],

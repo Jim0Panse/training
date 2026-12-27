@@ -9,7 +9,7 @@ export default uebung(huerdenVor(), {
   },
   ausfuehrung: [
     'Stell mehrere niedrige Hürden in gleichem Abstand auf.',
-    'Spring mit beiden Beinen über die erste Hürde.',
+    'Spring mit beiden Beinen explosiv über die erste Hürde.',
     'Lande weich und spring direkt über die nächste.',
     'Geh nach der letzten Hürde zurück und mach eine Pause.',
   ],

@@ -10,7 +10,7 @@ export default uebung(drehsprung(), {
   },
   ausfuehrung: [
     'Stell dich hüftbreit hin.',
-    'Hol Schwung und spring gerade nach oben.',
+    'Hol Schwung und spring explosiv gerade nach oben.',
     'Dreh dich in der Luft um eine halbe Drehung.',
     'Lande sicher und spring dann in die andere Richtung zurück.',
   ],

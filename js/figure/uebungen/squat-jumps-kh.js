@@ -11,7 +11,7 @@ export default uebung(hantelsprung(), {
   ausfuehrung: [
     'Halt zwei leichte Kurzhanteln neben dem Körper.',
     'Beug Hüfte und Knie und spann den Rumpf an.',
-    'Spring so hoch wie möglich, die Arme bleiben lang.',
+    'Spring explosiv so hoch wie möglich, die Arme bleiben lang.',
     'Lande weich und stell dich neu auf.',
   ],
   achten: [

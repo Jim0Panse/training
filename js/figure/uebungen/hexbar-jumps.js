@@ -12,7 +12,7 @@ export default uebung(trapbarsprung(), {
   ausfuehrung: [
     'Stell dich in die Mitte der Trap-Bar und greif die Griffe.',
     'Heb die Stange mit geradem Rücken an.',
-    'Geh leicht in die Knie und spring so hoch wie möglich.',
+    'Geh leicht in die Knie und spring explosiv so hoch wie möglich.',
     'Lande weich, feder ab und spring wieder. Die Stange setzt du erst nach der letzten Wiederholung ab.',
   ],
   achten: [

@@ -9,7 +9,7 @@ export default uebung(sprunglauf(), {
   },
   ausfuehrung: [
     'Lauf locker an.',
-    'Drück dich bei jedem Schritt so kräftig wie möglich nach vorn oben ab.',
+    'Drück dich bei jedem Schritt explosiv nach vorn oben ab.',
     'Zieh das vordere Knie bis etwa auf Hüfthöhe.',
     'Mach große Schritte über zwanzig bis dreißig Meter.',
   ],

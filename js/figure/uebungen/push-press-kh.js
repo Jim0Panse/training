@@ -10,7 +10,7 @@ export default uebung(schwungKH(), {
   ausfuehrung: [
     'Halt die Kurzhanteln neben den Schultern, die Handflächen zeigen zueinander.',
     'Spann den Bauch an und beug die Knie ein kleines Stück.',
-    'Streck die Beine kräftig und drück die Hanteln sofort weiter nach oben.',
+    'Streck die Beine explosiv und drück die Hanteln sofort weiter nach oben.',
     'Streck die Arme ganz, die Hanteln stehen über den Schultern.',
     'Lass sie langsam zurück und fang sie mit weichen Knien ab.',
   ],
