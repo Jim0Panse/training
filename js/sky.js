@@ -8,7 +8,8 @@
 // - Der Schein sitzt da, wo die Sonne steht: Er geht links auf, zieht ueber den Bildschirm und geht rechts unter (suedlich
 //   des Aequators umgekehrt). Unter dem Horizont bleibt er als breites Daemmerlicht am unteren Rand.
 // - Hell bleibt auch nachts hell und Dunkel auch mittags dunkel: Nur Farbton und Licht wandern, die Schrift bleibt lesbar.
-// - Hell ist immer etwas waermer als der echte Himmel, wie mit einem leichten Blaulichtfilter (WARM).
+// - Hell ist immer etwas waermer als der echte Himmel, wie mit einem Blaulichtfilter (WARM). Zum Abend hin und nachts wird er
+//   staerker (warmth), wie Night Shift am iPhone; morgens klingt er mit der aufgehenden Sonne ab.
 // - Nachts im dunklen Modus kommen ein paar schwache Sterne dazu.
 // - Die Hauptfarbe geht mit (ACCENT): so, wie die Sonne gerade leuchtet, in der Daemmerung rosa, nachts violett. Die
 //   gewaehlte Hauptfarbe ruht so lange (lib/skin.js, accent()).
@@ -80,8 +81,9 @@
     pm: [[-16, '#9A78E8'], [-9, '#C060C4'], [-4, '#E5537F'], [1, '#F2543F'], [8, '#FC7030'], [20, '#FA8F2C'], [45, '#F2AE24']],
   };
   var rgb = window.tint.toRGB, mix = window.tint.mix;
-  // Hell: so viel von diesem Cremeton kommt in Himmel und Schein. Die Kacheln waermt app.css (html[data-sky])
-  var WARM = [251, 230, 200], WARM_SKY = .36, WARM_GLOW = .2;
+  // Hell: so viel von diesem Cremeton kommt in Himmel und Schein, [am Tag, abends und nachts]. Die Kacheln waermt app.css
+  // (html[data-sky]) mit --sky-warm. Violett wirkt kalt, darum rueckt nachts auch die Hauptfarbe ein Stueck ins Rote
+  var WARM = [[251, 230, 200], [252, 214, 168]], WARM_SKY = [.36, .6], WARM_GLOW = [.2, .5], WARM_ACCENT = [[228, 104, 92], .38];
   var lum = function (c) { return c[0] * .3 + c[1] * .59 + c[2] * .11; };
   var css = function (c, a) { return 'rgba(' + c.map(Math.round).join(',') + ',' + (a == null ? 1 : a.toFixed(3)) + ')'; };
   /** Zwischen welchen Stuetzstellen steht die Sonne? */
@@ -93,9 +95,16 @@
   }
   // Um die Mittagszeit gehen Morgen- und Abendfarben ineinander ueber (im Winter steht die Sonne da noch tief)
   var noonOf = function (s) { return Math.max(0, Math.min(1, s.h / 50 + .5)); };
-  function accentAt(s) {
+  var ease = function (t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+  /** Wie weit ist es Abend? 0 = Tag, 1 = Daemmerung und Nacht. Abends beginnt es mit dem goldenen Licht, morgens endet es mit Sonnenaufgang */
+  function warmth(s) {
+    var am = ease((2 - s.alt) / 10), pm = ease((14 - s.alt) / 18);
+    return am + (pm - am) * noonOf(s);
+  }
+  function accentAt(s, dark) {
     var one = function (keys) { var k = between(keys, s.alt); return mix(rgb(k.a[1]), rgb(k.b[1]), k.t); };
-    return window.tint.toHex(mix(one(ACCENT.am), one(ACCENT.pm), noonOf(s)));
+    var c = mix(one(ACCENT.am), one(ACCENT.pm), noonOf(s));
+    return window.tint.toHex(dark ? c : mix(c, WARM_ACCENT[0], WARM_ACCENT[1] * warmth(s)));
   }
   function colours(keys, alt) {
     var k = between(keys, alt), a = k.a, b = k.b, t = k.t;
@@ -108,7 +117,10 @@
   function paint(dark, s) {
     var set = KEYS[dark ? 'dark' : 'light'], am = colours(set.am, s.alt), pm = colours(set.pm, s.alt), noon = noonOf(s);
     var c = { top: mix(am.top, pm.top, noon), low: mix(am.low, pm.low, noon), glow: mix(am.glow, pm.glow, noon), k: am.k + (pm.k - am.k) * noon };
-    if (!dark) c = { top: mix(c.top, WARM, WARM_SKY), low: mix(c.low, WARM, WARM_SKY), glow: mix(c.glow, WARM, WARM_GLOW), k: c.k };
+    if (!dark) {
+      var e = warmth(s), to = mix(WARM[0], WARM[1], e), at = function (v) { return v[0] + (v[1] - v[0]) * e; };
+      c = { top: mix(c.top, to, at(WARM_SKY)), low: mix(c.low, to, at(WARM_SKY)), glow: mix(c.glow, to, at(WARM_GLOW)), k: c.k };
+    }
     var side = Math.sin(s.h * RAD) * (s.south ? -1 : 1), up = Math.max(0, s.alt);
     var night = Math.max(0, Math.min(1, (-s.alt - 7) / 8)); // 0 = Daemmerung, 1 = Nacht
     // Nachts wandert der Schein als Mondlicht nach oben, sonst folgt er der Sonne
@@ -133,7 +145,7 @@
   }
 
   // ---------- Anwenden ----------
-  var on = false, accent = null, peek = null, peekEnd = 0, last = null, fades = window.matchMedia && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var on = false, accent = null /* { light, dark } */, peek = null, peekEnd = 0, last = null, fades = window.matchMedia && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function moment() {
     var d = new Date();
     if (peek != null) d.setHours(0, peek, 0, 0);
@@ -154,11 +166,12 @@
     if (!on) { accent = null; root.removeAttribute('data-sky'); return; }
     var s = sun(moment()), l = paint(false, s), d = paint(true, s);
     last = s;
-    accent = accentAt(s);
-    root.setAttribute('data-sky', accent); // am Wert merken die 3D-Figuren den Wechsel (exercise-figure.js)
+    accent = { light: accentAt(s, false), dark: accentAt(s, true) };
+    root.setAttribute('data-sky', accent.light + accent.dark); // am Wert merken die 3D-Figuren den Wechsel (exercise-figure.js)
+    root.style.setProperty('--sky-warm', Math.round(warmth(s) * 100) + '%');
     var st = document.getElementById('sky-accent');
     if (!st) { st = document.createElement('style'); st.id = 'sky-accent'; document.head.append(st); }
-    st.textContent = window.tint.css(accent, '[data-sky]', l.worst, d.worst);
+    st.textContent = window.tint.css(accent.light, '[data-sky]', l.worst, d.worst, accent.dark);
     [['--sky-light', l.sky], ['--sky-light-bg', l.bg], ['--sky-light-top', l.top], ['--sky-dark', d.sky], ['--sky-dark-bg', d.bg], ['--sky-dark-top', d.top]].forEach(function (v) { root.style.setProperty(v[0], v[1]); });
   }
   function tick() {
@@ -174,8 +187,8 @@
     /** Zum Ansehen eine andere Uhrzeit (Minuten seit Mitternacht), null = jetzt. Endet nach zwei Minuten von selbst */
     peek: function (min, soft) { peek = min; peekEnd = Date.now() + 12e4; draw(soft); },
     peeking: function () { return peek; },
-    /** Hauptfarbe der Tageszeit (#RRGGBB), null = ausgeschaltet */
-    accent: function () { return accent; },
+    /** Hauptfarbe der Tageszeit im gezeigten Modus (#RRGGBB), null = ausgeschaltet */
+    accent: function () { return accent && accent[root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light']; },
   };
   try { window.sky.set((JSON.parse(localStorage.getItem('training-look')) || {}).sky); } catch (e) { /* privat-Modus */ }
   setInterval(tick, 20000);

@@ -3911,13 +3911,18 @@ html[data-bare] .pbox.event { color: var(--sport-ink); }
 html:root[data-sky][data-theme="light"] {
   --bg: var(--sky-light-bg); --bar-bg: var(--sky-light-top); --glass-bar: color-mix(in srgb, var(--sky-light-top) 18%, transparent);
   --text-2: #5D554E; --shadow: 0 10px 30px rgba(90, 70, 60, .07); /* der Grund ist mal kuehl, mal warm */
-  /* Wie mit leichtem Blaulichtfilter: Glas und Blaetter in Creme statt Weiss */
-  --card: rgba(255, 249, 238, .38); --card-edge: rgba(255, 250, 240, .62);
-  --sheet-bg: #F6EBDC; --sheet-glass: rgba(246, 235, 220, .74); --sheet-card: rgba(255, 250, 241, .72);
-  --seg-bg: rgba(255, 249, 238, .34); --seg-on: rgba(255, 251, 243, .68);
-  --glass: rgba(255, 249, 238, .5); --glass-strong: rgba(255, 250, 241, .74); --glass-tab: rgba(255, 249, 238, .44);
-  --glass-lens: rgba(255, 249, 238, .56); --glass-pill: rgba(255, 249, 238, .52);
+  /* Wie mit Blaulichtfilter: Glas und Blaetter in Creme statt Weiss, abends und nachts satter (--sky-warm, 0 bis 100 %) */
+  --cream: color-mix(in srgb, #FFE9C6 var(--sky-warm, 0%), #FFF9EE);
+  --card: color-mix(in srgb, var(--cream) 38%, transparent); --card-edge: color-mix(in srgb, var(--cream) 62%, transparent);
+  --sheet-bg: color-mix(in srgb, #F3DDBE var(--sky-warm, 0%), #F6EBDC); --sheet-glass: color-mix(in srgb, var(--sheet-bg) 74%, transparent); --sheet-card: color-mix(in srgb, var(--cream) 72%, transparent);
+  --seg-bg: color-mix(in srgb, var(--cream) 34%, transparent); --seg-on: color-mix(in srgb, var(--cream) 68%, transparent);
+  --glass: color-mix(in srgb, var(--cream) 50%, transparent); --glass-strong: color-mix(in srgb, var(--cream) 74%, transparent); --glass-tab: color-mix(in srgb, var(--cream) 44%, transparent);
+  --glass-lens: color-mix(in srgb, var(--cream) 56%, transparent); --glass-pill: color-mix(in srgb, var(--cream) 52%, transparent);
 }
+/* Auf dem warmen Grund wuerde das sonst so satte Glas orange und gelb */
+html:root[data-sky][data-theme="light"] :is(.card, .list, .banner-soft, .btn-card):not(:where(.sheet *, .card *)) { -webkit-backdrop-filter: blur(16px) saturate(115%); backdrop-filter: blur(16px) saturate(115%); }
+html:root[data-sky][data-theme="light"] .sw-bar { -webkit-backdrop-filter: blur(5px) saturate(120%); backdrop-filter: blur(5px) saturate(120%); }
+html:root[data-sky][data-theme="light"] .tabbar { background-color: color-mix(in srgb, var(--cream) 40%, transparent); -webkit-backdrop-filter: blur(18px) saturate(120%); backdrop-filter: blur(18px) saturate(120%); }
 html:root[data-sky][data-theme="dark"]:not([data-black]) { --text-2: #ADA49B; --bg: var(--sky-dark-bg); --bar-bg: var(--sky-dark-top); --glass-bar: color-mix(in srgb, var(--sky-dark-top) 18%, transparent); }
 html:root[data-sky] .statusbar-scrim { background: var(--bar-bg); }
 /* Ohne die starke Saettigung der Kopfleisten, sonst steht dort ein blaues Band vor dem Himmel */
@@ -3930,3 +3935,47 @@ html:root[data-sky][data-theme="dark"]:not([data-black]) body::before, html:root
 .trial-look .info-fold-in > :first-child { margin-bottom: 0; }
 .sky-try { padding: 4px 16px 14px; }
 .sky-try .field-hint { margin-top: 6px; }
+
+/* ---------- Fluessiges Glas im laufenden Workout (mit html[data-sky]) ----------
+   Die Karten lassen den Himmel durch, statt im Dunkeln schwarz und im Hellen fast weiss zu sein. Glas erkennt man an der Kante: oben
+   links und unten rechts faengt sie Licht (::before), innen liegt ein zarter Schimmer. Felder und Haken sind kleine Mulden darin und
+   heben sich deutlich ab, damit im Gym alles auf einen Blick lesbar bleibt. Echtes Schwarz bleibt schwarz. */
+html:root[data-sky][data-theme="light"] .wk-view {
+  --card: color-mix(in srgb, var(--cream) 20%, transparent); --card-2: color-mix(in srgb, var(--cream) 56%, transparent); --line: rgba(70, 45, 20, .13);
+  --text-2: #50483F; --accent-ink: color-mix(in srgb, var(--gym-ink) 88%, #000);
+  --sat: 112%; --rim-1: rgba(255, 255, 255, .98); --rim-2: rgba(255, 255, 255, .22); --rim-3: rgba(255, 255, 255, .8);
+  --sheen: rgba(255, 255, 255, .34); --depth: 0 10px 26px -10px rgba(90, 55, 25, .2); --well: rgba(90, 55, 25, .1);
+}
+html:root[data-sky][data-theme="dark"]:not([data-black]) .wk-view {
+  --card: rgba(14, 11, 12, .3); --card-2: rgba(255, 255, 255, .09); --line: rgba(255, 255, 255, .11); /* Rauchglas: hell genug zum Durchscheinen, dunkel genug zum Lesen */
+  --text-2: #CFC7BE; --accent-ink: color-mix(in srgb, var(--gym-ink) 78%, #FFF);
+  --sat: 170%; --rim-1: rgba(255, 255, 255, .42); --rim-2: rgba(255, 255, 255, .06); --rim-3: rgba(255, 255, 255, .24);
+  --sheen: rgba(255, 255, 255, .07); --depth: 0 12px 28px -12px rgba(0, 0, 0, .5); --well: rgba(255, 255, 255, .06);
+}
+html:root[data-sky]:is([data-theme="light"], :not([data-black])) .wk-view :is(.card, .btn-card, .info-note) {
+  position: relative; background-color: var(--card);
+  background-image: linear-gradient(160deg, var(--sheen), transparent 38%, transparent 74%, color-mix(in srgb, var(--sheen) 55%, transparent));
+  -webkit-backdrop-filter: blur(10px) saturate(var(--sat)); backdrop-filter: blur(10px) saturate(var(--sat));
+  box-shadow: var(--depth), inset 0 0 14px color-mix(in srgb, var(--sheen) 55%, transparent);
+}
+html:root[data-sky]:is([data-theme="light"], :not([data-black])) .wk-view :is(.card, .btn-card, .info-note)::before {
+  content: ""; position: absolute; inset: 0; z-index: 2; padding: 1.25px; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(145deg, var(--rim-1), var(--rim-2) 32%, var(--rim-2) 68%, var(--rim-3));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+/* Die Satzzeilen haben kein eigenes Glas, sonst laege es doppelt; nur der naechste Satz ist getoent */
+html:root[data-sky]:is([data-theme="light"], :not([data-black])) .wk-view .set-main { background-color: transparent; }
+html:root[data-sky]:is([data-theme="light"], :not([data-black])) .wk-view .set-row.next .set-main { background-color: color-mix(in srgb, var(--gym) 17%, transparent); }
+html:root[data-sky]:is([data-theme="light"], :not([data-black])) .wk-view .set-row:has(.set-check.press-down) .set-main { background-color: var(--glass-strong); }
+html:root[data-sky]:is([data-theme="light"], :not([data-black])) .wk-view :is(.set-row:not(.done) .set-in, .set-row:not(.done) .set-check::before, .add-set, .ex-note, .warm-chip) { box-shadow: inset 0 0 0 1px var(--well); }
+html:root[data-sky]:is([data-theme="light"], :not([data-black])) .wk-view .set-row .set-in { background-clip: padding-box; }
+html:root[data-sky]:is([data-theme="light"], :not([data-black])) .wk-view .wu-row:not(.done) .wu-check { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--text) 32%, transparent); }
+/* Fertige Uebungen: gruenes Glas, an der Naht keine Kante */
+html:root[data-sky]:is([data-theme="light"], :not([data-black])) .wk-view .ex-card.folded { background-color: color-mix(in srgb, var(--good) 15%, var(--card)); }
+html:root[data-sky]:is([data-theme="light"], :not([data-black])) .wk-view:not(.reordering) .stack > .ex-card.folded + .ex-card.folded { box-shadow: var(--depth); }
+html:root[data-sky]:is([data-theme="light"], :not([data-black])) .wk-view:not(.reordering) .stack > .ex-card.folded + .ex-card.folded::before { clip-path: inset(1.25px 0 0); }
+html:root[data-sky]:is([data-theme="light"], :not([data-black])) .wk-view:not(.reordering) .stack > .ex-card.folded:has(+ .ex-card.folded)::before { clip-path: inset(0 0 1.25px); }
+html:root[data-sky]:is([data-theme="light"], :not([data-black])) .wk-view:not(.reordering) .stack > .ex-card.folded + .ex-card.folded:has(+ .ex-card.folded)::before { clip-path: inset(1.25px 0); }
+html:root[data-sky]:is([data-theme="light"], :not([data-black])) .wk-view .ex-card.lifted { background-color: var(--glass-strong); box-shadow: var(--float-shadow), inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 55%, transparent); }
+
