@@ -3880,22 +3880,23 @@ html[data-theme="dark"] .yt-sky { background: radial-gradient(75% 52% at 50% 34%
    ========================================================= */
 
 /* ---------- Icons ohne Kachel (html[data-bare]) ----------
-   Das Symbol steht frei: groesser, die geschlossenen Formen zart mit der Hauptfarbe gefuellt, darunter ein Hauch Schatten.
-   So traegt es so viel Gewicht wie vorher Kachel und Symbol zusammen. Knoepfe und Haken zum Antippen bleiben, wie sie sind. */
+   Das Symbol steht frei: etwas groesser als auf der Kachel, die geschlossenen Formen zart mit der Hauptfarbe gefuellt, darunter
+   kaum sichtbar ein Schatten. Frueher waren sie groesser und kraeftiger, das wirkte aufdringlich.
+   Knoepfe und Haken zum Antippen bleiben, wie sie sind. */
 html[data-bare] :is(.icon-disc, .pbox, .sport-check) { --tone: var(--gym); background: none; border-radius: 0; }
 html[data-bare] :is(.icon-disc.sport, .pbox.sport, .pbox.event) { --tone: currentColor; }
 html[data-bare] :is(.pbox.done, .sport-check) { --tone: var(--good); }
 html[data-bare] :is(.icon-disc.gold, .pbox.warn) { --tone: var(--warn); }
-html[data-bare] :is(.icon-disc, .pbox, .sport-check) svg { filter: drop-shadow(0 1px 1.5px rgba(70, 35, 10, .2)); }
-html[data-bare][data-theme="dark"] :is(.icon-disc, .pbox, .sport-check) svg { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .55)); }
-html[data-bare] :is(.icon-disc, .pbox) svg :is(rect, circle, path[d$="z" i]):not([fill]) { fill: color-mix(in srgb, var(--tone) 26%, transparent); }
-html[data-bare] .icon-disc { width: 44px; }
-html[data-bare] .icon-disc svg { width: 34px; height: 34px; --ic-w: 1.9; }
-html[data-bare] :is(.icon-disc.sm, .icon-disc.gold, .bal-head .icon-disc) { width: 30px; height: 36px; }
-html[data-bare] :is(.icon-disc.sm, .icon-disc.gold, .bal-head .icon-disc) svg { width: 28px; height: 28px; --ic-w: 2; }
+html[data-bare] :is(.icon-disc, .pbox, .sport-check) svg { filter: drop-shadow(0 1px 1px rgba(70, 35, 10, .07)); }
+html[data-bare][data-theme="dark"] :is(.icon-disc, .pbox, .sport-check) svg { filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, .3)); }
+html[data-bare] :is(.icon-disc, .pbox) svg :is(rect, circle, path[d$="z" i]):not([fill]) { fill: color-mix(in srgb, var(--tone) 17%, transparent); }
+html[data-bare] .icon-disc { width: 36px; }
+html[data-bare] .icon-disc svg { width: 27px; height: 27px; --ic-w: 2; }
+html[data-bare] :is(.icon-disc.sm, .icon-disc.gold, .bal-head .icon-disc) { width: 26px; height: 36px; }
+html[data-bare] :is(.icon-disc.sm, .icon-disc.gold, .bal-head .icon-disc) svg { width: 23px; height: 23px; --ic-w: 2.2; }
 html[data-bare] .st-tile-head .icon-disc { width: auto; height: auto; }
 html[data-bare] .st-tile-head .icon-disc svg { width: 18px; height: 18px; --ic-w: 2.5; filter: none; }
-html[data-bare] .pbox svg, html[data-bare] .pbox.sport svg, html[data-bare] .sport-check svg { width: 26px; height: 26px; --ic-w: 2.1; }
+html[data-bare] .pbox svg, html[data-bare] .pbox.sport svg, html[data-bare] .sport-check svg { width: 22px; height: 22px; --ic-w: 2.2; }
 html[data-bare] .pbox.event { color: var(--sport-ink); }
 
 /* ---------- Hintergrund nach der Tageszeit (html[data-sky], js/sky.js) ----------
