@@ -6,6 +6,9 @@
 import { $t } from '../lib/i18n.js';
 
 export const NEWS = [
+  { v: '1.78.5', items: [
+    { icon: 'sliders', title: $t('Einstellungen aufgeräumt'), text: $t('Weniger Überschriften, und was zusammengehört, steht beisammen.') },
+  ] },
   { v: '1.78.4', items: [
     { icon: 'motion', title: $t('Übungsfiguren genauer'), text: $t('Griffe, Seile und Bewegungen stimmen bei über 20 Übungen besser, zum Beispiel bei Konzentrationscurls und Crunches am Kabelzug.') },
     { icon: 'expand', title: $t('Neue Wadenmaschine'), text: $t('Beim Wadenheben im Sitzen siehst du jetzt, wie die Fersen das Gewicht heben.') },

@@ -538,6 +538,7 @@ export const EN = {
   'Einrichtung wiederholen': 'Repeat setup',
   'Einspielen': 'Restore',
   'Einstellungen': 'Settings',
+  'Einstellungen aufgeräumt': 'Tidier settings',
   'Eintrag entfernt': 'Entry removed',
   'Eintrag gelöscht': 'Entry deleted',
   'Eintrag löschen': 'Delete entry',
@@ -2166,5 +2167,6 @@ export const EN = {
   '„{0}“ ist noch nicht beendet. Setze es fort oder beende es zuerst.': '“{0}” isn’t finished yet. Resume it or finish it first.',
   '„{0}“ löschen?': 'Delete “{0}”?',
   '„{0}“ vom {1} wird gelöscht. Statistiken und Rekorde werden neu berechnet.': '“{0}” from {1} will be deleted. Stats and records will be recalculated.',
+  'Weniger Überschriften, und was zusammengehört, steht beisammen.': 'Fewer headings, and things that belong together are in one place.',
   '≈ {0} {1} pro Woche': '≈ {0} {1} per week',
 };
