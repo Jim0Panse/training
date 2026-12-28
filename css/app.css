@@ -3778,19 +3778,17 @@ body:is(.typing, .sheet-open) .tm-pill, body:has(#view .tm-run, #view .tm-done, 
 .sa-sheet .search .input { border-radius: 21px; background: color-mix(in srgb, var(--fill) 60%, var(--sheet-bg)); }
 .sa-sheet [data-hits] > :first-child { margin-top: 18px; }
 .sa-hint { margin-top: 14px; padding: 0 4px; color: var(--text-2); font-size: calc(15px * var(--fs)); line-height: 1.4; }
-/* Suche von oben (components/search-all.js): Beim Ziehen schliesst sich ein Ring um die Lupe, dann fuellt sich die Scheibe */
+/* Suche von oben (components/search-all.js): Beim Ziehen schliesst sich ein Ring um die Lupe; ist er zu, springt sie kurz auf und nimmt seine Farbe an */
 .pull-search { position: fixed; left: 50%; top: var(--safe-top); z-index: 60; width: 56px; height: 56px; display: grid; place-items: center; border-radius: 50%; background: var(--sheet-bg); color: var(--text); box-shadow: 0 6px 22px rgb(0 0 0 / .2); opacity: 0; pointer-events: none; will-change: transform, opacity; }
 .pull-search > * { grid-area: 1 / 1; }
-.pull-search > svg:not(.ps-ring) { position: relative; width: 23px; height: 23px; --ic-w: 2.4; transition: color 160ms; }
+.pull-search > svg:not(.ps-ring) { position: relative; width: 23px; height: 23px; --ic-w: 2.4; transition: color 160ms, transform 300ms cubic-bezier(.3, 1.5, .5, 1); }
 .ps-ring { width: 56px; height: 56px; fill: none; transform: rotate(-90deg); }
 .ps-ring circle { stroke: var(--fill); stroke-width: 3.6; }
 .ps-ring .on { stroke: var(--gym); stroke-linecap: round; stroke-dasharray: 1 1; stroke-dashoffset: 1; }
-.pull-search i { position: relative; width: 56px; height: 56px; border-radius: 50%; background: var(--gym); transform: scale(0); transition: transform 170ms cubic-bezier(.4, 0, .6, 1); }
-.pull-search.ready i { transform: none; transition: transform 300ms cubic-bezier(.3, 1.5, .5, 1); }
-.pull-search.ready > svg:not(.ps-ring) { color: var(--on-gym, #15110E); }
-/* Die Scheibe auf dem Weg zum Suchfeld */
-.ps-fly { position: absolute; z-index: 2; background: color-mix(in srgb, var(--fill) 60%, var(--sheet-bg)); pointer-events: none; will-change: transform, clip-path; }
-.ps-fly i { position: absolute; inset: 0; background: var(--gym); }
+.pull-search.ready > svg:not(.ps-ring) { color: var(--gym-ink); transform: scale(1.18); }
+/* Die Scheibe auf dem Weg zum Suchfeld: in seiner Farbe, Ring und Lupe verblassen in ihrer Mitte */
+.ps-fly { position: absolute; z-index: 2; display: grid; place-items: center; --f: color-mix(in srgb, var(--fill) 60%, var(--sheet-bg)); background: linear-gradient(var(--f), var(--f)), var(--bg); /* deckend: sonst schiene die Begruessung durch */ pointer-events: none; will-change: transform, clip-path; }
+.ps-fly .pull-search { position: relative; left: auto; top: auto; background: none; box-shadow: none; opacity: 1; }
 .focus-stand { position: fixed; left: 50%; top: 40%; width: 1px; height: 1px; padding: 0; border: 0; font-size: 16px; opacity: 0; pointer-events: none; }
 
 /* Jahresrueckblick */
@@ -3861,7 +3859,7 @@ html[data-theme="dark"] .yt-sky { background: radial-gradient(75% 52% at 50% 34%
 .yt-text p { margin-top: 5px; max-width: 30ch; color: var(--text-2); font-size: calc(15px * var(--fs)); line-height: 1.35; text-wrap: balance; }
 .yt-btns { display: flex; gap: 10px; }
 .yt-btns .btn { flex: 1; }
-@media (prefers-reduced-motion: reduce) { .yt *, .pull-search i { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .yt *, .pull-search * { animation: none !important; transition: none !important; } }
 .yr-share { display: grid; place-items: center; min-height: 50vh; }
 .yr-share img { max-width: 100%; max-height: 56vh; border-radius: 18px; }
 
