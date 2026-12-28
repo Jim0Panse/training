@@ -1,6 +1,5 @@
 // Uebungsauswahl als Bottom-Sheet: Suche und Schnellfilter (mehrere zugleich), Mehrfach- oder Einzelauswahl.
-// In Erprobung: „stretch“ zeigt Dehnuebungen erst, wenn man sie sucht oder ihren Filter antippt; „quick“ ergaenzt „Schon
-// gemacht“ und „Eigene“ und stellt die Schnellfilter (quickChips) auch auf die Seite „Übungen“ (views/exercises.js).
+// In Erprobung: „stretch“ zeigt Dehnuebungen erst, wenn man sie sucht oder ihren Filter antippt.
 // pickExercises({ title, multi, confirmLabel }) -> Promise<{ ids: string[], create: string|null }>
 
 import { $t } from '../lib/i18n.js';
@@ -13,24 +12,23 @@ import { esc, on } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { trial, rowArrow } from '../lib/trial.js';
 
-/** Schnellfilter ueber der Liste: alles, schon gemacht, Favoriten, eigene, Muskelgruppen, dazu Dehnen (stretch) */
-export function quickChips(ui, { stretch = false } = {}) {
+/** Schnellfilter ueber der Liste: alles, Favoriten, schon gemacht, Muskelgruppen, dazu Dehnen (stretch) */
+function quickChips(ui, { stretch = false } = {}) {
   const chip = (key, label, on, sym = '') => `<button class="chip ${on ? 'on' : ''}" type="button" data-quick="${key}" aria-pressed="${!!on}">${sym ? icon(sym) : ''}${label}</button>`;
-  const some = db.state.exercises.filter((e) => !e.archived), more = trial('quick'), trained = more ? trainedIds() : null;
+  const some = db.state.exercises.filter((e) => !e.archived), trained = trainedIds();
   const st = ui.cats.includes('stretching');
   return [
-    chip('', $t('Alle##Muskeln'), ![...ui.groups, ...ui.cats, ...(ui.equip || [])].length && !ui.fav && !ui.done && !ui.own),
-    more && (ui.done || some.some((e) => trained.has(e.id))) ? chip('done', $t('Schon gemacht'), ui.done) : '',
+    chip('', $t('Alle##Muskeln'), ![...ui.groups, ...ui.cats].length && !ui.fav && !ui.done),
     ui.fav || some.some((e) => e.fav) ? chip('fav', $t('Favoriten'), ui.fav, 'star') : '',
-    more && (ui.own || some.some((e) => !e.builtIn)) ? chip('own', $t('Eigene'), ui.own) : '',
+    ui.done || some.some((e) => trained.has(e.id)) ? chip('done', $t('Schon gemacht'), ui.done) : '',
     ...MUSCLE_GROUPS.map((g) => chip(`g-${g.id}`, esc(g.name), ui.groups.includes(g.id))),
     stretch ? chip('stretch', CATEGORIES.stretching, st) : '',
   ].join('');
 }
 /** Tipp auf einen Schnellfilter in ui uebernehmen */
-export function quickToggle(ui, key) {
+function quickToggle(ui, key) {
   const flip = (list, x) => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x]);
-  if (!key) Object.assign(ui, { groups: [], cats: [], equip: [], fav: false, done: false, own: false });
+  if (!key) Object.assign(ui, { groups: [], cats: [], fav: false, done: false });
   else if (key === 'stretch') ui.cats = flip(ui.cats, 'stretching');
   else if (key.startsWith('g-')) ui.groups = flip(ui.groups, key.slice(2));
   else ui[key] = !ui[key];
@@ -38,7 +36,7 @@ export function quickToggle(ui, key) {
 
 export function pickExercises({ title = $t('Übung hinzufügen'), multi = true, confirmLabel = $t('Hinzufügen') } = {}) {
   return new Promise((resolve) => {
-    const ui = { q: '', groups: [], cats: [], fav: false, done: false, own: false };
+    const ui = { q: '', groups: [], cats: [], fav: false, done: false };
     const picked = [];
     let result = { ids: [], create: null };
 

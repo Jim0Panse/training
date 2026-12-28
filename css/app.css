@@ -876,8 +876,6 @@ html[data-theme="light"] {
 .count { color: var(--text-2); font-weight: 600; font-size: calc(15px * var(--fs)); }
 .letter { margin: 18px 6px 6px; font-size: calc(13px * var(--fs)); font-weight: 700; color: var(--text-2); }
 .list-count { margin: 14px 6px 0; font-size: calc(13px * var(--fs)); color: var(--text-2); }
-.xd-chips { margin-top: 8px; }
-.xd-chips + #ex-list .list-count { margin-top: 10px; }
 .chip svg { width: 16px; height: 16px; --ic-w: 2.7; }
 .chip-warn { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn-ink); }
 .seg button[disabled] { opacity: .4; pointer-events: none; }
