@@ -6,7 +6,7 @@
 // <style id="accent-style"> im Kopf. Gewaehlt wird sie ueber saveAccent() (lib/look.js), das sie auch in den Einstellungen
 // ablegt. Hier merkt sich localStorage den fertigen CSS-Text, damit boot.js ihn schon vor dem ersten Zeichnen einsetzt.
 // Laeuft der Hintergrund nach der Tageszeit (js/sky.js), gibt er auch die Hauptfarbe vor: accent() ist die Farbe, die
-// gerade zu sehen ist, chosenAccent() die gewaehlte. Gespeichert wird immer nur die gewaehlte.
+// gerade zu sehen ist (auf Wunsch die gewaehlte, nur im Ton der Tageszeit), chosenAccent() die gewaehlte. Gespeichert wird immer nur die gewaehlte.
 
 import { $t } from './i18n.js';
 
@@ -67,4 +67,5 @@ export function setAccent(hex) {
     else { localStorage.removeItem(ACCENT_KEY); localStorage.removeItem(ACCENT_CSS_KEY); }
   } catch (e) { /* privat-Modus */ }
   applyAccentCSS(css);
+  window.sky.refresh();
 }

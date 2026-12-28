@@ -443,7 +443,7 @@ button.chip::after { content: ""; position: absolute; inset: -5px 0; }
   min-height: 54px; padding: 11px 16px;
   width: 100%; text-align: left;
 }
-.row + .row::before, .trial-look > .info-fold + .row::before {
+.row + .row::before, .trial-look > .info-fold + .row::before, .trial-look .info-fold-in > .row::before {
   content: ""; position: absolute; top: 0; left: 16px; right: 0;
   height: 1px; background: var(--line); transform: scaleY(.6); transform-origin: top;
 }
@@ -2903,8 +2903,7 @@ html:root .body-fig .m.hl { stroke: var(--text); stroke-opacity: 1; stroke-width
 .dg-num { position: absolute; left: 0; right: 0; bottom: -2%; display: flex; flex-direction: column; align-items: center; }
 .flame { --fire: #FF7A2E; position: relative; display: block; flex: none; } /* folgt nur in Erprobung der Hauptfarbe (html[data-flame]) */
 html[data-theme="dark"] .flame { --fire: #FF853F; }
-html[data-flame="same"] .flame { --fire: var(--gym); }
-html[data-flame="match"] .flame { --fire: var(--fire-fit, #FF7A2E); } /* flame() in js/tint.js */
+html[data-flame] .flame { --fire: var(--gym); }
 html[data-theme] .flame.paused { --fire: #A89E95; }
 html[data-theme="dark"] .flame.paused { --fire: #686059; }
 .fl-hi { stop-color: color-mix(in srgb, var(--fire) 62%, #FFF); }
@@ -3991,3 +3990,4 @@ html:root[data-sky]:is([data-theme="light"], :not([data-black])) .wk-view .ex-ca
 .trial-look .info-fold-in > :first-child { margin-bottom: 0; }
 .sky-try { padding: 4px 16px 14px; }
 .sky-try .field-hint { margin-top: 6px; }
+#flame-row[hidden] { display: none; }

@@ -131,10 +131,10 @@ export function render(root) {
 function accentHTML(glow) {
   const cur = chosenAccent();
   const preset = ACCENTS.some(([c]) => c === cur);
-  // Nach der Tageszeit (js/sky.js) gibt die Sonne die Hauptfarbe vor, zu waehlen ist dann nichts
+  // Gibt die Sonne die Hauptfarbe vor (js/sky.js), ist hier nichts zu waehlen
   return `<h2 class="section-title">${$t('Hauptfarbe')}</h2>
     <div class="card set-card">
-      ${window.sky.accent() ? `<p class="field-hint" id="accent-hint">${$t`Folgt gerade der Tageszeit. Deine Wahl (${esc(accentName(cur))}) gilt wieder, wenn du „Hintergrund nach Tageszeit“ ausschaltest.`}</p>`
+      ${window.sky.leads() ? `<p class="field-hint" id="accent-hint">${$t`Folgt gerade der Tageszeit. Deine Wahl (${esc(accentName(cur))}) gilt wieder, wenn du „Hintergrund nach Tageszeit“ ausschaltest.`}</p>`
     : `<div class="accent-row" role="radiogroup" aria-label="${$t('Hauptfarbe')}">
         ${ACCENTS.map(([c, l]) => `<button type="button" class="accent-sw ${c === cur ? 'on' : ''}" data-accent="${c}" role="radio" aria-checked="${c === cur}" aria-label="${l}" style="--sw:${c}"></button>`).join('')}
         <label class="accent-sw accent-free ${preset ? '' : 'on'}" style="--sw:${preset ? 'transparent' : cur}" aria-label="${$t('Eigene Farbe wählen')}">
@@ -145,7 +145,7 @@ function accentHTML(glow) {
     </div>`;
 }
 
-const accentHint = (cur) => $t`${esc(accentName(cur))}. Färbt Fortschritt, Muskeln, Glut und alles Antippbare.`;
+const accentHint = (cur) => (window.sky.accent() ? $t`${esc(accentName(cur))}. Der Ton wandert mit der Tageszeit.` : $t`${esc(accentName(cur))}. Färbt Fortschritt, Muskeln, Glut und alles Antippbare.`);
 
 /** Auswahl der Hauptfarbe auf den neuen Stand bringen, ohne das Eingabefeld zu ersetzen */
 function markAccent(root) {

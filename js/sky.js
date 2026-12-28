@@ -13,6 +13,8 @@
 // - Nachts im dunklen Modus kommen ein paar schwache Sterne dazu.
 // - Die Hauptfarbe geht mit (ACCENT): so, wie die Sonne gerade leuchtet, in der Daemmerung rosa, nachts violett. Die
 //   gewaehlte Hauptfarbe ruht so lange (lib/skin.js, accent()).
+// - Mit tone (Schalter „Hauptfarbe im Ton der Tageszeit“) bleibt es die gewaehlte Farbe, nur ihr Ton wandert (TONE): mittags heller und
+//   goldener, abends tiefer und roetlicher, nachts gedaempft. Die Flamme der Streak geht mit (lib/look.js).
 //
 // Klassisches Skript nach boot.js, damit der Himmel schon beim ersten Zeichnen stimmt. An oder aus steht in der Kopie der
 // Einstellungen (training-look, lib/look.js). Hier entstehen nur CSS-Variablen; app.css setzt sie ein (html[data-sky]).
@@ -80,6 +82,11 @@
     am: [[-16, '#9A78E8'], [-9, '#B56BD6'], [-4, '#E2659C'], [1, '#F26A62'], [8, '#FB8440'], [20, '#F9992E'], [45, '#F2AE24']],
     pm: [[-16, '#9A78E8'], [-9, '#C060C4'], [-4, '#E5537F'], [1, '#F2543F'], [8, '#FC7030'], [20, '#FA8F2C'], [45, '#F2AE24']],
   };
+  // Ton der gewaehlten Hauptfarbe je Sonnenhoehe: [Hoehe, Weg (-1 zum Gold, 1 zum Rot), heller oder dunkler, Buntheit], shade() in tint.js
+  var TONE = {
+    am: [[-16, .4, -.075, .84], [-9, .5, -.06, .88], [-4, .65, -.035, .95], [1, .6, -.01, 1], [8, .1, .005, 1], [20, -.6, .02, 1], [45, -1, .035, 1]],
+    pm: [[-16, .4, -.075, .84], [-9, .7, -.06, .92], [-4, 1, -.04, 1], [1, 1, -.025, 1], [8, .4, 0, 1], [20, -.5, .015, 1], [45, -1, .035, 1]],
+  };
   var rgb = window.tint.toRGB, mix = window.tint.mix;
   // Hell: so viel von diesem Cremeton kommt in Himmel und Schein, [am Tag, abends und nachts]. Die Kacheln waermt app.css
   // (html[data-sky]) mit --sky-warm. Violett wirkt kalt, darum rueckt nachts auch die Hauptfarbe ein Stueck ins Rote
@@ -101,7 +108,16 @@
     var am = ease((2 - s.alt) / 10), pm = ease((14 - s.alt) / 18);
     return am + (pm - am) * noonOf(s);
   }
+  /** Die gewaehlte Hauptfarbe (Kopie in localStorage, lib/skin.js) */
+  function chosen() {
+    try { var v = localStorage.getItem('training-accent'); if (/^#[0-9A-F]{6}$/i.test(v || '')) return v; } catch (e) { /* egal */ }
+    return '#FF7A2E';
+  }
   function accentAt(s, dark) {
+    if (tone) {
+      var part = function (keys) { var q = between(keys, s.alt); return mix(q.a, q.b, q.t); }, v = mix(part(TONE.am), part(TONE.pm), noonOf(s));
+      return window.tint.toHex(window.tint.shade(rgb(chosen()), v[1], v[2], v[3]));
+    }
     var one = function (keys) { var k = between(keys, s.alt); return mix(rgb(k.a[1]), rgb(k.b[1]), k.t); };
     var c = mix(one(ACCENT.am), one(ACCENT.pm), noonOf(s));
     return window.tint.toHex(dark ? c : mix(c, WARM_ACCENT[0], WARM_ACCENT[1] * warmth(s)));
@@ -145,7 +161,7 @@
   }
 
   // ---------- Anwenden ----------
-  var on = false, accent = null /* { light, dark } */, peek = null, peekEnd = 0, last = null, fades = window.matchMedia && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var on = false, tone = false, accent = null /* { light, dark } */, peek = null, peekEnd = 0, last = null, fades = window.matchMedia && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function moment() {
     var d = new Date();
     if (peek != null) d.setHours(0, peek, 0, 0);
@@ -182,15 +198,19 @@
     draw(!last || Math.abs(s.alt - last.alt) > 1.5); // nach einer laengeren Pause ueberblenden, sonst unmerklich
   }
   window.sky = {
-    /** Ein- oder ausschalten; soft blendet ueber */
-    set: function (v, soft) { v = !!v; if (v === on) return; on = v; if (!v) peek = null; draw(soft); },
+    /** Ein- oder ausschalten; soft blendet ueber. t: Die Hauptfarbe bleibt die gewaehlte, nur ihr Ton folgt der Tageszeit */
+    set: function (v, soft, t) { v = !!v; t = !!t; if (v === on && t === tone) return; soft = soft && v !== on; on = v; tone = t; if (!v) peek = null; draw(soft); },
+    /** Neu rechnen, nachdem eine andere Hauptfarbe gewaehlt wurde */
+    refresh: function () { if (on && tone) draw(); },
+    /** Gibt die Tageszeit die Hauptfarbe vor? Dann ruht die gewaehlte */
+    leads: function () { return on && !tone; },
     /** Zum Ansehen eine andere Uhrzeit (Minuten seit Mitternacht), null = jetzt. Endet nach zwei Minuten von selbst */
     peek: function (min, soft) { peek = min; peekEnd = Date.now() + 12e4; draw(soft); },
     peeking: function () { return peek; },
     /** Hauptfarbe der Tageszeit im gezeigten Modus (#RRGGBB), null = ausgeschaltet */
     accent: function () { return accent && accent[root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light']; },
   };
-  try { window.sky.set((JSON.parse(localStorage.getItem('training-look')) || {}).sky); } catch (e) { /* privat-Modus */ }
+  try { var saved = JSON.parse(localStorage.getItem('training-look')) || {}; window.sky.set(saved.sky, false, saved.tone); } catch (e) { /* privat-Modus */ }
   setInterval(tick, 20000);
   document.addEventListener('visibilitychange', tick);
 })();

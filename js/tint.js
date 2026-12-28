@@ -20,23 +20,32 @@
     return to;
   }
 
-  // Farbton in Grad und zurueck, s = Saettigung (die Helligkeit ist die der orangen Flamme)
-  function hue(c) {
-    var r = c[0], g = c[1], b = c[2], max = Math.max(r, g, b), d = max - Math.min(r, g, b);
-    if (!d) return 22;
-    return 60 * (max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4);
+  // Oklch: Helligkeit, Buntheit und Farbton (Grad) so, wie das Auge sie sieht. Nur so bleibt eine Farbe beim Verschieben dieselbe
+  function toLCH(c) {
+    var f = c.map(function (v) { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    var l = Math.cbrt(0.4122214708 * f[0] + 0.5363325363 * f[1] + 0.0514459929 * f[2]), m = Math.cbrt(0.2119034982 * f[0] + 0.6806995451 * f[1] + 0.1073969566 * f[2]), s = Math.cbrt(0.0883024619 * f[0] + 0.2817188376 * f[1] + 0.6299787005 * f[2]);
+    var a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, b = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+    return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, Math.hypot(a, b), (Math.atan2(b, a) * 180 / Math.PI + 360) % 360];
   }
-  function ofHue(h, s) {
-    return [0, 8, 4].map(function (n) { var k = (n + ((h + 360) % 360) / 30) % 12; return 255 * (.59 - .41 * s * Math.max(-1, Math.min(k - 3, 9 - k, 1))); });
+  /** Zurueck zu [r, g, b]; was der Bildschirm nicht zeigen kann, wird etwas weniger bunt */
+  function fromLCH(L, C, h) {
+    for (;; C -= 0.004) {
+      var a = C * Math.cos(h * Math.PI / 180), b = C * Math.sin(h * Math.PI / 180);
+      var l = Math.pow(L + 0.3963377774 * a + 0.2158037573 * b, 3), m = Math.pow(L - 0.1055613458 * a - 0.0638541728 * b, 3), s = Math.pow(L - 0.0894841775 * a - 1.291485548 * b, 3);
+      var f = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s];
+      if (C <= 0 || f.every(function (v) { return v > -0.002 && v < 1.002; })) return f.map(function (v) { v = Math.max(0, Math.min(1, v)); return 255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055); });
+    }
   }
   /**
-   * Flamme der Streak, passend zur Hauptfarbe (Einstellungen › In Erprobung): Sie geht ihr den halben Weg entgegen, aber nur so weit,
-   * wie eine Flamme es kann, von Gold bis Rosenrot. Zu Violett gehoert so ein Rosenrot, zu Gruen ein Gold. Je weiter weg vom
-   * Orange, desto weniger satt, sonst wird das Rosenrot grell.
+   * Dieselbe Farbe in einem anderen Ton (js/sky.js, Hauptfarbe im Ton der Tageszeit): way von -1 (Mittag, zum Gold) bis 1 (Abend, zum
+   * Rot), dL = heller oder dunkler, k = Anteil der Buntheit. Der Farbton rueckt hoechstens 12 Grad (Rot und Pink mittags 5): Orange bleibt Orange. Kalte
+   * Farben gehen abends stattdessen ein wenig Richtung Violett und mittags gar nicht, sonst wuerde Tuerkis gruen.
    */
-  function flame(c) {
-    var way = ((hue(c) - 22 + 540) % 360) - 180, to = Math.max(-38, Math.min(22, way / 2));
-    return ofHue(22 + to, 1 - Math.abs(to) / 130);
+  function shade(c, way, dL, k) {
+    var x = toLCH(c), h = x[2], cold = h > 130 && h < 300;
+    var to = function (goal, part, max) { var d = ((goal - h + 540) % 360) - 180; return Math.max(-max, Math.min(max, d * part)); };
+    var turn = way < 0 ? (cold ? 0 : -way * to(85, .3, h < 35 || h > 300 ? 5 : 10)) : way * (cold ? 7 : to(25, .5, 12));
+    return fromLCH(x[0] + dL, x[1] * k, h + turn);
   }
 
   var W = [255, 255, 255], K = [0, 0, 0];
@@ -53,18 +62,16 @@
       '--accent-soft': rgba(c, 0.16), '--gym-soft': rgba(c, 0.16), '--ink': rgba(c, 0.11),
       '--lvl-1': toHex(mix(c, W, 0.62)), '--lvl-2': toHex(mix(c, W, 0.32)), '--lvl-3': toHex(c), '--lvl-4': toHex(mix(c, K, 0.24)),
       '--glow-1': rgba(mix(c, K, 0.05), 0.7), '--glow-2': rgba(mix(c, W, 0.12), 0.5), '--glow-3': rgba(mix(c, W, 0.38), 0.55),
-      '--fire-fit': toHex(flame(c)),
     };
     var dark = {
       '--accent': inkD, '--accent-ink': inkD, '--gym-ink': inkD, '--gym': toHex(gymD),
       '--accent-soft': rgba(gymD, 0.14), '--gym-soft': rgba(gymD, 0.14), '--ink': rgba(gymD, 0.1),
       '--lvl-1': toHex(mix(d, BG_D, 0.72)), '--lvl-2': toHex(mix(d, BG_D, 0.45)), '--lvl-3': toHex(mix(d, K, 0.08)), '--lvl-4': toHex(mix(d, W, 0.35)),
       '--glow-1': rgba(d, 0.2), '--glow-2': rgba(mix(d, W, 0.1), 0.1),
-      '--fire-fit': toHex(mix(flame(d), W, 0.08)),
     };
     var block = function (o) { return Object.keys(o).map(function (k) { return k + ': ' + o[k] + ';'; }).join(' '); };
     var root = 'html:root' + (at || '');
     return root + '[data-theme="light"] { ' + block(light) + ' }\n' + root + '[data-theme="dark"] { ' + block(dark) + ' }';
   }
-  window.tint = { toRGB: toRGB, toHex: toHex, mix: mix, contrast: contrast, css: css };
+  window.tint = { toRGB: toRGB, toHex: toHex, mix: mix, contrast: contrast, css: css, shade: shade };
 })();
