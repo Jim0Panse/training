@@ -7,9 +7,12 @@ import { $t } from '../lib/i18n.js';
 import { TEST } from '../channel.js';
 
 export const NEWS = [
+  { v: '1.79.4', items: [
+    { icon: 'search', title: $t('Suche öffnet ruhiger'), text: $t('Ziehst du die Startseite herunter, kommt die Suche von unten, genau wie beim Tipp auf die Lupe.') },
+    { icon: 'check', title: $t('„Beenden“ leuchtet mehr'), text: $t('Der Knopf beim Beenden eines Workouts ist jetzt heller.') },
+  ] },
   { v: '1.79.3', items: [
     { icon: 'sliders', title: $t('Alle Filter beim Hinzufügen'), text: $t('Fügst du im Workout eine Übung hinzu, öffnest du oben rechts dieselben Filter wie bei den Übungen.') },
-    { icon: 'search', title: $t('Suche öffnet ruhiger'), text: $t('Ziehst du die Startseite herunter, wird aus der Lupe ohne Farbblitz das Suchfeld.') },
     { icon: 'check', title: $t('Workout beenden'), text: $t('Der Knopf ist jetzt kräftig grün.') },
     ...(TEST ? [{ icon: 'body', title: $t('Haupt- oder Nebenmuskel'), text: $t('Der Umschalter ist kleiner und steht neben „Vorne/Hinten“.') }] : []),
   ] },
