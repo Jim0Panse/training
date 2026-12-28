@@ -18,7 +18,6 @@ export const TRIALS = [
   { id: 'next', group: $t('Start##Tab'), name: $t('Immer der nächste Schritt'), text: $t('Verpasstes nachholen, nach dem Training und an freien Tagen das nächste Workout sehen'), href: '#/start' },
   { id: 'missing', group: $t('Start##Tab'), name: $t('Was fehlt noch?'), text: $t('Welche Muskeln diese Woche noch Sätze brauchen und ob dein Plan sie bringt'), href: '#/start' },
   { id: 'calm', group: $t('Start##Tab'), name: $t('Hinweise unten'), text: $t('Backup und Jahresrückblick stehen unter den Kacheln, oben beginnt gleich dein Training'), href: '#/start' },
-  { id: 'toplan', group: $t('Workouts planen'), name: $t('Wochenplan beim Starten'), text: $t('Kalender statt zweitem Timer in der Workout-Auswahl'), href: '#/workout-auswahl' },
   { id: 'fold', group: $t('Workouts planen'), name: $t('Übungen als kurze Zeilen'), text: $t('Beim Bearbeiten eines Workouts klappt ein Tipp eine Übung auf'), href: firstTemplate },
   { id: 'late', group: $t('Workouts planen'), name: $t('Am Tag nachtragen'), text: $t('Vergangenen Tag im Wochenplan antippen, Datum und Workout stehen schon da'), href: '#/wochenplan' },
   { id: 'pause', group: $t('Im Workout'), name: $t('Pausieren mit einem Tipp'), text: $t('Ein Tipp oben auf die Uhr pausiert das Workout'), href: '#/start' },
