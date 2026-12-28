@@ -26,7 +26,7 @@ export const TRIALS = [
   { id: 'flash', group: $t('Im Workout'), name: $t('Pausenende leuchtet'), text: $t('Der Bildschirm leuchtet kurz auf, gut ohne Ton'), href: '#/start' },
   { id: 'summary', group: $t('Nach dem Workout'), name: $t('Kürzere Zusammenfassung'), text: $t('Ein großer Rekord, Stand der Woche und was du beim nächsten Mal steigerst'), href: () => (lastDone() ? `#/zusammenfassung/${lastDone().id}` : null) },
   { id: 'onerec', group: $t('Nach dem Workout'), name: $t('Ein Rekord je Übung'), text: $t('In einem alten Workout steht nur der wichtigste statt bis zu vier'), href: () => (lastDone() ? `#/verlauf/${lastDone().id}` : null) },
-  { id: 'stretch', group: $t('Übungen'), name: $t('Auswahl ohne Dehnübungen'), text: $t('Beim Hinzufügen erst da, wenn du sie suchst oder „Stretching“ antippst'), href: firstTemplate },
+  { id: 'stretch', group: $t('Übungen'), name: $t('Auswahl ohne Dehnübungen'), text: $t('Beim Hinzufügen erst da, wenn du sie suchst oder nach „Stretching“ filterst'), href: firstTemplate },
   { id: 'muscles', group: $t('Übungen'), name: $t('Haupt- oder Nebenmuskel umschalten'), text: $t('Statt ein-, zwei- oder dreimal zu tippen'), href: '#/neue-uebung' },
   { id: 'exercise', group: $t('Übungen'), name: $t('Übung in zwei Ansichten'), text: $t('Ausführung und deine Werte getrennt, statt einer langen Seite'), href: () => (lastExercise() ? `#/uebung/${lastExercise()}` : '#/uebungen') },
   { id: 'take', group: $t('Muskeln'), name: $t('Vorschläge mit einem Tipp'), text: $t('Das Plus in der Balance trägt den Vorschlag gleich ins Workout ein'), href: '#/muskelbalance' },

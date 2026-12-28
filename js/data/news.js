@@ -7,6 +7,11 @@ import { $t } from '../lib/i18n.js';
 import { TEST } from '../channel.js';
 
 export const NEWS = [
+  { v: '1.79.3', items: [
+    { icon: 'sliders', title: $t('Alle Filter beim Hinzufügen'), text: $t('Fügst du im Workout eine Übung hinzu, öffnest du oben rechts dieselben Filter wie bei den Übungen.') },
+    { icon: 'search', title: $t('Suche öffnet ruhiger'), text: $t('Ziehst du die Startseite herunter, wird aus der Lupe ohne Farbblitz das Suchfeld.') },
+    { icon: 'check', title: $t('Workout beenden'), text: $t('Der Knopf ist jetzt kräftig grün.') },
+  ] },
   { v: '1.79.2', items: [
     { icon: 'dumbbell', title: $t('Zusammenfassung auf einen Blick'), text: $t('Kleinere Kacheln, und die Übungen klappst du bei Bedarf unten auf.') },
     { icon: 'check', title: $t('Woche geschafft'), text: $t('„Diese Woche“ wird im Schriftzug grün und bekommt einen Haken. Die Kachel bleibt ruhig.') },
