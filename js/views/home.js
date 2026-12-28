@@ -123,12 +123,13 @@ function firstDone(now = new Date()) {
   return true;
 }
 
+const hasToday = () => trial('today') || trial('next');
 /**
- * Heute dran: nur, wenn laut Wochenplan noch ein Workout offen ist und keines laeuft. Ein Tipp zeigt es, der Knopf startet es.
- * In Erprobung („next“) steht die Kachel immer da: Sie holt Verpasstes nach und zeigt sonst, was als Naechstes kommt.
+ * In Erprobung. „today“: Heute dran, nur, wenn laut Wochenplan noch ein Workout offen ist und keines laeuft. Ein Tipp zeigt es,
+ * der Knopf startet es. „next“: Die Kachel steht immer da, holt Verpasstes nach und zeigt sonst, was als Naechstes kommt.
  */
 function todayHTML() {
-  if (db.activeSession() || pauseOn(dateKey())) return '';
+  if (!hasToday() || db.activeSession() || pauseOn(dateKey())) return '';
   const t = todayPlan().open;
   if (t) return startHTML(t, $t('Heute dran'));
   const n = trial('next') ? nextStep() : null;
@@ -246,7 +247,7 @@ const TILES = {
 };
 /** Kacheln, die es gerade gibt, in ihrer Reihenfolge -> [{ id, name, icon, on }] */
 function homeTiles() {
-  const there = { cycle: cy.isOn(), sport: !!sport() };
+  const there = { today: hasToday(), cycle: cy.isOn(), sport: !!sport() };
   return tileOrder(false).filter((id) => there[id] !== false).map((id) => {
     const t = TILES[id];
     return { id, name: t.name(), icon: typeof t.icon === 'function' ? t.icon() : t.icon, on: tileOn(id) };

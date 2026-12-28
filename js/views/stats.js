@@ -9,7 +9,7 @@ import { pageHead } from '../components/header.js';
 import { barChart, sparkline } from '../components/chart.js';
 import { sloth } from '../components/sloth.js';
 import { doneWorkSets } from '../lib/muscle-load.js';
-import { trial } from '../lib/trial.js';
+import { trial, rowArrow } from '../lib/trial.js';
 import { nameList } from '../lib/plan.js';
 import { sessionVolume, sessionWorkSets, sessionDuration, exerciseSeries, bestMarks, progressKey, progressText, isWeighted } from '../lib/stats.js';
 import { analyzeBalance, topFindings, waitText, byNeed } from '../lib/balance.js';
@@ -330,7 +330,7 @@ function exRow({ ex, sets, sessions }, from) {
   return `<a class="row st-ex" href="#/uebung/${esc(ex.id)}">
     <span class="grow"><span class="row-title">${esc(ex.name)}</span>
       <span class="row-sub">${sets}&nbsp;${sets === 1 ? $t('Satz##Anzahl') : $t('Sätze##Anzahl')}\u2003${sessions}&nbsp;${sessions === 1 ? $t('Einheit##Anzahl') : $t('Einheiten##Anzahl')}</span></span>
-    <span class="st-ex-r">${sparkline(values)}${trend}</span>
+    <span class="st-ex-r">${sparkline(values)}${trend}</span>${rowArrow()}
   </a>`;
 }
 

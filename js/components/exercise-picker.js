@@ -1,6 +1,6 @@
-// Uebungsauswahl als Bottom-Sheet: Suche und Schnellfilter (mehrere zugleich), Mehrfach- oder Einzelauswahl. Dehnuebungen
-// stehen erst in der Liste, wenn man sie sucht oder ihren Filter antippt: Beim Bauen eines Workouts braucht sie kaum jemand.
-// Die Schnellfilter (quickChips) stehen genauso auf der Seite „Übungen“ (views/exercises.js).
+// Uebungsauswahl als Bottom-Sheet: Suche und Schnellfilter (mehrere zugleich), Mehrfach- oder Einzelauswahl.
+// In Erprobung: „stretch“ zeigt Dehnuebungen erst, wenn man sie sucht oder ihren Filter antippt; „quick“ ergaenzt „Schon
+// gemacht“ und „Eigene“ und stellt die Schnellfilter (quickChips) auch auf die Seite „Übungen“ (views/exercises.js).
 // pickExercises({ title, multi, confirmLabel }) -> Promise<{ ids: string[], create: string|null }>
 
 import { $t } from '../lib/i18n.js';
@@ -11,17 +11,18 @@ import * as db from '../db.js';
 import { filterExercises, exerciseMeta, trainedIds } from '../lib/exercise-search.js';
 import { esc, on } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
+import { trial, rowArrow } from '../lib/trial.js';
 
 /** Schnellfilter ueber der Liste: alles, schon gemacht, Favoriten, eigene, Muskelgruppen, dazu Dehnen (stretch) */
 export function quickChips(ui, { stretch = false } = {}) {
   const chip = (key, label, on, sym = '') => `<button class="chip ${on ? 'on' : ''}" type="button" data-quick="${key}" aria-pressed="${!!on}">${sym ? icon(sym) : ''}${label}</button>`;
-  const some = db.state.exercises.filter((e) => !e.archived), trained = trainedIds();
+  const some = db.state.exercises.filter((e) => !e.archived), more = trial('quick'), trained = more ? trainedIds() : null;
   const st = ui.cats.includes('stretching');
   return [
     chip('', $t('Alle##Muskeln'), ![...ui.groups, ...ui.cats, ...(ui.equip || [])].length && !ui.fav && !ui.done && !ui.own),
-    ui.done || some.some((e) => trained.has(e.id)) ? chip('done', $t('Schon gemacht'), ui.done) : '',
+    more && (ui.done || some.some((e) => trained.has(e.id))) ? chip('done', $t('Schon gemacht'), ui.done) : '',
     ui.fav || some.some((e) => e.fav) ? chip('fav', $t('Favoriten'), ui.fav, 'star') : '',
-    ui.own || some.some((e) => !e.builtIn) ? chip('own', $t('Eigene'), ui.own) : '',
+    more && (ui.own || some.some((e) => !e.builtIn)) ? chip('own', $t('Eigene'), ui.own) : '',
     ...MUSCLE_GROUPS.map((g) => chip(`g-${g.id}`, esc(g.name), ui.groups.includes(g.id))),
     stretch ? chip('stretch', CATEGORIES.stretching, st) : '',
   ].join('');
@@ -42,18 +43,18 @@ export function pickExercises({ title = $t('Übung hinzufügen'), multi = true, 
     let result = { ids: [], create: null };
 
     const rows = () => {
-      const list = filterExercises({ ...ui, noStretch: !ui.q.trim() && !ui.cats.length });
+      const list = filterExercises({ ...ui, noStretch: trial('stretch') && !ui.q.trim() && !ui.cats.length });
       const create = `<button class="row pick-create" data-create>${icon('plus')}<span class="grow">${ui.q.trim() ? $t`„${esc(ui.q.trim())}“ als neue Übung anlegen` : $t('Neue Übung anlegen')}</span></button>`;
       if (!list.length) return `<div class="empty">${$t('Keine Übung gefunden.')}</div><div class="list">${create}</div>`;
       return `<div class="list">${list.map((ex) => {
         const n = picked.indexOf(ex.id);
         return `<button class="row pick-row ${n >= 0 ? 'sel' : ''}" data-pick="${esc(ex.id)}" aria-pressed="${n >= 0}">
           <span class="grow"><span class="row-title ellipsis">${esc(ex.name)}</span><span class="row-sub ellipsis">${esc(exerciseMeta(ex))}</span></span>
-          ${multi ? `<span class="pick-check">${n >= 0 ? (picked.length > 1 ? n + 1 : icon('check')) : ''}</span>` : ''}
+          ${multi ? `<span class="pick-check">${n >= 0 ? (picked.length > 1 ? n + 1 : icon('check')) : ''}</span>` : rowArrow()}
         </button>`;
       }).join('')}</div><div class="list mt-12">${create}</div>`;
     };
-    const chips = () => quickChips(ui, { stretch: true });
+    const chips = () => quickChips(ui, { stretch: trial('stretch') });
     const footer = () => `${icon('plus')}${esc(confirmLabel)}${picked.length ? ` (${picked.length})` : ''}`;
 
     const s = openSheet({

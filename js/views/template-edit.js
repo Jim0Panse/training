@@ -1,7 +1,7 @@
 // Workout-Vorlage anlegen / bearbeiten: Name, Hinweis, feste Wochentage (Wochenplan), Uebungen (Karte gedrueckt halten
 // und ziehen zum Sortieren, wie im laufenden Workout: lib/hold-sort.js),
 // pro Uebung Saetze, Wdh. von–bis (bei Zeituebungen die Zielzeit, bei Cardio Strecke und Zeit), Startgewicht, Notiz; Supersatz zwischen zwei Uebungen
-// verbinden/loesen. Die Uebungen sind schmale Zeilen; ein Tipp klappt eine zum Bearbeiten auf (D.open), die vorige zu.
+// verbinden/loesen. In Erprobung („fold“) sind die Uebungen schmale Zeilen; ein Tipp klappt eine zum Bearbeiten auf (D.open), die vorige zu.
 
 import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
@@ -13,6 +13,7 @@ import { holdSort, glide } from '../lib/hold-sort.js';
 import { on, esc, uid, toast, clamp } from '../lib/dom.js';
 import { parseNum, parseW, wInput, numToInput, wu, fmtKg } from '../lib/format.js';
 import { isWeighted } from '../lib/stats.js';
+import { trial } from '../lib/trial.js';
 import { icon } from '../lib/icons.js';
 import { navigate, goBack } from '../router.js';
 import { prefill } from './exercise-edit.js';
@@ -70,6 +71,9 @@ export function render(root, params, { isBack } = {}) {
   }
   const D = draft;
   const t = D.t;
+  const folds = trial('fold');
+  const weighted = (it) => { const ex = db.exercise(it.exerciseId); return ex && isWeighted(ex); };
+  const startHint = (cls) => `<p class="field-hint ${cls}">${$t('Das Startgewicht gilt, solange du eine Übung noch nie gemacht hast. Danach zählt dein letztes Gewicht.')}</p>`;
   /** Zugeklappt: Vorgabe, Startgewicht und Notiz in einer Zeile */
   const sumHTML = (it, ex) => [targetText(it), ex && isWeighted(ex) && it.startKg != null ? $t`ab ${fmtKg(it.startKg)} ${wu()}` : '', (it.note || '').trim()].filter(Boolean).map(esc).join('\u2003');
   // data-block = Index der Uebung (Kennung beim Umsortieren, lib/hold-sort.js)
@@ -78,15 +82,19 @@ export function render(root, params, { isBack } = {}) {
     const g = info[i];
     const linked = info[i] && info[i + 1] && it.supersetGroup === t.items[i + 1].supersetGroup;
     const reps = !ex || REP_BASED.has(ex.tracking);
-    const open = it === D.open;
+    const open = !folds || it === D.open;
+    const name = `${g ? `<span class="ss-badge">${g.letter}${g.pos}</span>` : ''}${esc(ex ? ex.name : $t('Unbekannte Übung'))}`;
     return `<div class="tpl-item ${open ? 'open' : ''} ${g ? 'in-ss' : ''} ${g && g.first ? 'ss-first' : ''} ${g && g.last ? 'ss-last' : ''}" data-idx="${i}" data-block="${i}">
       <div class="card tpl-card">
         <div class="tpl-top">
-          <button class="tpl-main" type="button" data-fold="${i}" aria-expanded="${open}">
-            <span class="grow"><span class="tpl-name">${g ? `<span class="ss-badge">${g.letter}${g.pos}</span>` : ''}${esc(ex ? ex.name : $t('Unbekannte Übung'))}</span>
+          ${!folds ? `<div class="grow">
+            <div class="tpl-name">${name}</div>
+            ${ex && ex.archived ? '<div class="row-sub">' + $t('Archiviert') + '</div>' : ''}
+          </div>` : `<button class="tpl-main" type="button" data-fold="${i}" aria-expanded="${open}">
+            <span class="grow"><span class="tpl-name">${name}</span>
               ${ex && ex.archived ? '<span class="row-sub">' + $t('Archiviert') + '</span>' : ''}${open ? '' : `<span class="tpl-sum">${sumHTML(it, ex)}</span>`}</span>
             ${icon('chevronDown', 'chev')}
-          </button>
+          </button>`}
           <button class="icon-btn plain sm" type="button" data-more="${i}" aria-label="${$t('Optionen')}">${icon('more')}</button>
           <span class="ex-grip" aria-hidden="true">${icon('grip')}</span>
         </div>
@@ -113,7 +121,7 @@ export function render(root, params, { isBack } = {}) {
             <span class="reps-range"><input class="input input-sm wide" data-start-kg data-i="${i}" type="text" inputmode="decimal" value="${it.startKg != null ? esc(wInput(it.startKg)) : ''}" placeholder="–" aria-label="${$t`Startgewicht in ${wu()}`}"><span>${wu()}</span></span></label>` : ''}
         </div>
         <input class="input input-sm tpl-note" data-note="${i}" type="text" value="${esc(it.note)}" placeholder="${$t('Notiz (optional)')}" aria-label="${$t('Notiz')}" enterkeyhint="done">
-        ${ex && isWeighted(ex) ? `<p class="field-hint mt-8">${$t('Das Startgewicht gilt, solange du eine Übung noch nie gemacht hast. Danach zählt dein letztes Gewicht.')}</p>` : ''}`}
+        ${folds && weighted(it) ? startHint('mt-8') : ''}`}
       </div>
       ${i < t.items.length - 1 ? `<div class="link-zone"><button type="button" class="ss-link ${linked ? 'on' : ''}" data-link="${i}">${icon(linked ? 'unlink' : 'link')}${linked ? $t('Supersatz lösen') : $t('Supersatz')}</button></div>` : ''}
     </div>`;
@@ -156,8 +164,9 @@ export function render(root, params, { isBack } = {}) {
       </div>
       <h2 class="section-title">${$t('Übungen')} <span class="count">${t.items.length || ''}</span></h2>
       ${t.items.length ? `<div class="tpl-list" id="tpl-list">${t.items.map((it, i) => itemHTML(it, i, info)).join('')}</div>` : `<div class="card empty ${itemsErr ? 'invalid' : ''}"><strong>${$t('Noch keine Übungen')}</strong>${$t('Füge Übungen hinzu; gedrückt halten und ziehen sortiert sie.')}</div>`}
+      ${!folds && t.items.some(weighted) ? startHint('mt-12') : ''}
       <button class="btn btn-card mt-12" data-add>${$t`${icon('plus')}Übung hinzufügen`}</button>
-      ${t.items.length > 1 ? '<p class="small muted center mt-12">' + $t('Antippen zum Bearbeiten\u2003Halten und ziehen zum Sortieren\u2003„Supersatz“ verbindet zwei Übungen') + '</p>' : ''}
+      ${t.items.length > 1 ? `<p class="small muted center mt-12">${folds ? $t('Antippen zum Bearbeiten\u2003Halten und ziehen zum Sortieren\u2003„Supersatz“ verbindet zwei Übungen') : $t('Übung gedrückt halten und ziehen zum Sortieren\u2003„Supersatz“ verbindet zwei Übungen')}</p>` : ''}
       ${existing ? `<button class="btn btn-text danger mt-12" data-delete>${$t`${icon('trash')}Workout löschen`}</button>` : ''}
       <div class="sticky-actions"><button class="btn" data-save>${$t`${icon('check')}Speichern`}</button></div>`;
   };

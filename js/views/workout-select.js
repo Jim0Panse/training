@@ -25,7 +25,7 @@ import { navigate, zoomNext } from '../router.js';
 import { swipeCard, swipeCards, dropTemplate } from './templates.js';
 import * as cy from '../lib/cycle.js';
 
-function card(t, kind) {
+function card(t, kind, isToday = false) {
   const last = lastSessionOfTemplate(t.id);
 
   const est = fmtEstimate(templateMinutes(t)); // voraussichtliche Dauer (lib/estimate.js)
@@ -38,7 +38,7 @@ function card(t, kind) {
     <div class="row-flex">
       <div class="grow">
         <div class="tpl-head">
-          <span class="card-title">${esc(t.name)}</span>
+          <span class="card-title">${esc(t.name)}</span>${isToday && !trial('toplan') ? '<span class="chip-sm chip-accent">' + $t('Heute dran') + '</span>' : ''}
         </div>
         <div class="card-sub">${sub}</div>
       </div>
@@ -64,7 +64,7 @@ function groupsHTML() {
   const rest = groups.map((g) => ({ ...g, list: g.list.filter((t) => t !== open) })).filter((g) => g.list.length);
   return (top ? `<section class="tpl-group tpl-today">
       <h2 class="kind-head">${esc(head)}</h2>
-      <div class="stack">${card(open, top.kind)}</div>
+      <div class="stack">${card(open, top.kind, !!tp.open)}</div>
     </section>` : '')
     + rest.map((g) => `<section class="tpl-group">
       ${named || top ? `<h2 class="kind-head ${g.kind ? `kind-${g.kind}` : ''}">${g.kind ? KIND_LABEL[g.kind] : top && !named ? $t('Weitere Workouts') : $t('Weitere')}</h2>` : ''}
@@ -102,7 +102,7 @@ export function render(root) {
   const draw = () => {
     const active = db.activeSession();
     root.innerHTML = `
-      ${topbar({ title: $t('Workout starten'), back: '#/start', right: `<a class="icon-btn" href="#/wochenplan" aria-label="${$t('Wochenplan')}">${icon('calendar')}</a><a class="icon-btn" href="#/vorlage/neu" aria-label="${$t('Neues Workout')}">${icon('plus')}</a>` })}
+      ${topbar({ title: $t('Workout starten'), back: '#/start', right: `${trial('toplan') ? `<a class="icon-btn" href="#/wochenplan" aria-label="${$t('Wochenplan')}">${icon('calendar')}</a>` : `<a class="icon-btn" href="#/timer" data-zoom="timer" aria-label="${$t('Timer')}">${icon('timer')}</a>`}<a class="icon-btn" href="#/vorlage/neu" aria-label="${$t('Neues Workout')}">${icon('plus')}</a>` })}
       ${active ? `<button class="banner mb-12" data-resume>${icon(active.pausedAt ? 'pause' : 'play')}<span class="grow">${runningText(active)}\u2003<span class="num" data-clock>${fmtClock(sessionDuration(active))}</span><span class="banner-sub">${esc(active.name)}</span></span><span class="banner-action">${$t('Fortsetzen')}</span></button>` : ''}
       ${!active && (cy.lightDay() || (cy.isOn() && ['leicht', 'ruhe'].includes(cy.advice().level))) ? `<div class="card cy-toggle mb-12"><label class="grow" for="cy-light"><span class="row-title">${$t('Leichter trainieren')}</span><span class="row-sub">${$t('Nur heute, etwa ein Drittel weniger Sätze')}</span></label>
         <label class="switch"><input type="checkbox" id="cy-light" ${cy.lightDay() ? 'checked' : ''}><span></span></label></div>` : ''}

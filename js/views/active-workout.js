@@ -631,7 +631,7 @@ export function render(root, params, { isBack = false } = {}) {
       <div class="wk-scroll"><div class="wk-inner">
       <header class="wk-head">
         <button class="icon-btn" data-back="#/start" aria-label="${$t('Zur Startseite – das Workout läuft weiter')}">${icon('chevronLeft')}</button>
-        <button class="wk-pill" type="button" data-pause aria-label="${$t('Workout pausieren')}"><span class="wk-clock" role="timer" aria-label="${$t('Dauer')}">${icon('pause')}<span id="wk-clock">${elapsed()}</span></span><span class="wk-left" id="wk-left" aria-label="${$t('Voraussichtliche Restdauer')}">${leftText()}</span></button>
+        ${trial('pause') ? `<button class="wk-pill" type="button" data-pause aria-label="${$t('Workout pausieren')}">` : '<div class="wk-pill">'}<span class="wk-clock" role="timer" aria-label="${$t('Dauer')}">${icon(trial('pause') ? 'pause' : 'timer')}<span id="wk-clock">${elapsed()}</span></span><span class="wk-left" id="wk-left" aria-label="${$t('Voraussichtliche Restdauer')}">${leftText()}</span>${trial('pause') ? '</button>' : '</div>'}
         <button class="wk-finish" type="button" data-finish><svg class="wk-ring" aria-hidden="true"><path class="wk-ring-track"/><path class="wk-ring-prog"/></svg>${$t('Beenden')}</button>
       </header>
       <div class="wk-title"><h1 class="wk-name">${esc(s.name)}</h1><a class="wk-lib" href="#/workouts" aria-label="${$t('Deine Workouts ansehen')}">${icon('layers')}<span>${$t('Workouts')}</span></a></div>
@@ -1115,7 +1115,7 @@ export function render(root, params, { isBack = false } = {}) {
     // Alles abgehakt: ohne Nachfrage fertig
     const ok = !open || await confirmSheet({
       title: $t('Workout beenden?'),
-      message: `${open === 1 ? $t('1 offener Satz wird verworfen.') : $t`${open} offene Sätze werden verworfen.`} ${list}`,
+      message: `${open === 1 ? $t('1 offener Satz wird verworfen.') : $t`${open} offene Sätze werden verworfen.`}${trial('open') ? ` ${list}` : ''}`,
       confirm: $t('Beenden'), cancel: null, tone: 'good', alt, // Abbrechen: wegwischen oder daneben tippen
     });
     if (ok === 'pause') return pause();

@@ -2253,7 +2253,7 @@ button.sport-kind { width: 100%; text-align: left; }
 .set-seg > .seg { flex: 1; }
 .set-hint { margin: 8px 4px 0; }
 .set-hint.end { margin-bottom: 26px; } /* letzter Satz einer Seite: nicht unter dem Startknopf */
-.rest-set { padding: 0; overflow: hidden; }
+.bw-set, .rest-set { padding: 0; overflow: hidden; }
 /* Pausen-Stoppuhr: eine Zeile mit der Pausenzeit, alles Weitere klappt darunter auf */
 .rest-head { width: 100%; text-align: left; }
 .rest-head .chev { flex: none; width: 18px; height: 18px; --ic-w: 2.5; color: var(--text-2); transition: rotate 300ms var(--ease); }
@@ -2371,7 +2371,7 @@ html[data-theme="light"] { --b-low: #9A5B34; --b-mid: #B5B01E; --b-much: #F07A2A
 .bal-head .card-title, .bal-head .card-sub { display: block; }
 .bal-head .card-title { font-size: calc(16px * var(--fs)); line-height: 1.2; }
 .bal-head .card-sub { margin-top: 1px; font-size: calc(13px * var(--fs)); }
-.bal-head .chev, .bal-info-head .chev { width: 18px; height: 18px; --ic-w: 2.5; flex: none; color: var(--text-2); }
+.bal-head .chev, .bal-act .chev, .bal-info-head .chev { width: 18px; height: 18px; --ic-w: 2.5; flex: none; color: var(--text-2); }
 .bal-strip { display: flex; gap: 3px; margin-top: 14px; }
 .bal-strip i { flex: 1; height: 8px; border-radius: 3px; background: var(--b); }
 .bal-counts { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 9px; font-size: max(11px, calc(12px * var(--fs))); font-weight: 600; color: var(--text-2); }
@@ -2420,7 +2420,7 @@ html[data-theme="light"] { --b-low: #9A5B34; --b-mid: #B5B01E; --b-much: #F07A2A
 /* Der Text oeffnet das Workout, das Plus rechts uebernimmt den Vorschlag */
 .bal-act:has(.bal-act-open) { gap: 4px; padding: 0 7px 0 0; }
 .bal-act-open { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; min-height: 50px; padding: 7px 4px 7px 12px; border-radius: inherit; text-align: left; }
-.bal-act.static { padding-left: 12px; }
+.bal-act.static:not(:has(.bal-act-ic)) { padding-left: 12px; }
 .bal-act .bal-take { position: relative; background: var(--accent-soft); color: var(--accent-ink); }
 .bal-take::after { content: ""; position: absolute; inset: -7px -7px -7px -4px; } /* Tippflaeche */
 .bal-act-done { display: grid; place-items: center; flex: none; width: 36px; height: 36px; color: var(--good-ink); }
@@ -2428,6 +2428,7 @@ html[data-theme="light"] { --b-low: #9A5B34; --b-mid: #B5B01E; --b-much: #F07A2A
 .bal-act-ex { display: block; font-size: calc(15px * var(--fs)); font-weight: 650; line-height: 1.25; }
 .bal-act-tpl { display: block; margin-top: 1px; font-size: max(11px, calc(12px * var(--fs))); color: var(--text-2); }
 .bal-act-sets { flex: none; font-size: calc(13px * var(--fs)); font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bal-act .chev { width: 16px; height: 16px; --ic-w: 2.7; margin-left: -4px; }
 
 .bal-pairs { padding: 2px 16px; }
 .bal-pair { padding: 14px 0; }

@@ -1,20 +1,24 @@
-// Muskeln am Koerper waehlen: Der Umschalter (modeSeg) sagt, was ein Tipp eintraegt, Haupt- oder Nebenmuskel. Nochmal
-// tippen entfernt ihn wieder. Editor, Hauptsport und Vollbild teilen sich Umschalter und Regel (pickMuscle).
+// Muskeln am Koerper waehlen: 1× tippen Haupt, 2× Neben, 3× entfernen. In Erprobung („muscles“) sagt stattdessen ein
+// Umschalter (modeSeg), was ein Tipp eintraegt, und nochmal tippen entfernt. Editor, Hauptsport und Vollbild teilen
+// sich Umschalter und Regel (pickMuscle).
 // openMusclePicker ist das Vollbild; es arbeitet direkt auf dem Zustand des Aufrufers (state/pick).
 
 import { $t } from '../lib/i18n.js';
 import { openSheet } from './sheet.js';
-import { figureSVG, applyClasses } from './body-map.js';
+import { figureSVG, applyClasses, legendSelect } from './body-map.js';
+import { trial } from '../lib/trial.js';
 import { MUSCLES, MUSCLE, MUSCLE_GROUPS } from '../data/muscles.js';
 import { esc, on } from '../lib/dom.js';
 
 const ORDER = MUSCLE_GROUPS.flatMap((g) => g.muscles);
-export const PICK_HINT = $t('Tippen wählt, nochmal entfernt');
+/** Kurze Anleitung; card: unter der Ueberschrift einer Karte, wo sie umbrechen darf */
+export const pickHint = (card = false) => (trial('muscles') ? $t('Tippen wählt, nochmal entfernt')
+  : card ? $t('1× tippen Haupt\u20032×&nbsp;Neben\u20033×&nbsp;entfernen') : $t('1× tippen Haupt\u20032× Neben\u20033× entfernen'));
 const MODES = [['pri', $t('Hauptmuskel')], ['sec', $t('Nebenmuskel')]];
 let mode = 'pri';
 
-/** Umschalter, zugleich die Legende der Farben */
-export const modeSeg = () => `<div class="seg sm mp-mode" role="group" aria-label="${$t('Muskeln wählen als')}">${MODES.map(([k, l]) =>
+/** Umschalter, zugleich die Legende der Farben; ohne ihn steht dort nichts */
+export const modeSeg = () => !trial('muscles') ? '' : `<div class="seg sm mp-mode" role="group" aria-label="${$t('Muskeln wählen als')}">${MODES.map(([k, l]) =>
   `<button type="button" data-mpmode="${k}" class="${mode === k ? 'on' : ''}" aria-pressed="${mode === k}"><i class="sw ${k}"></i>${l}</button>`).join('')}</div>`;
 
 const setMode = (root, m) => {
@@ -29,7 +33,8 @@ export function bindMode(root) {
 
 /** Tipp auf einen Muskel -> { primary, secondary, status } */
 export function pickMuscle({ primary = [], secondary = [] }, m) {
-  const was = primary.includes(m) ? 'pri' : secondary.includes(m) ? 'sec' : '', now = was === mode ? '' : mode;
+  const was = primary.includes(m) ? 'pri' : secondary.includes(m) ? 'sec' : '';
+  const now = trial('muscles') ? (was === mode ? '' : mode) : { '': 'pri', pri: 'sec', sec: '' }[was];
   const rest = (list) => list.filter((x) => x !== m);
   return {
     primary: now === 'pri' ? [...rest(primary), m] : rest(primary),
@@ -66,8 +71,8 @@ export function openMusclePicker({ state, pick, view = 'front' }) {
           <button type="button" data-mpview="back" class="${cur === 'back' ? 'on' : ''}">${$t('Hinten')}</button>
         </div>
         <div class="mp-fig no-sheet-drag">${figureSVG(cur, classes(), { hit: true })}</div>
-        <p class="mp-status" aria-live="polite">${PICK_HINT}</p>
-        ${modeSeg()}
+        <p class="mp-status" aria-live="polite">${pickHint()}</p>
+        ${modeSeg() || legendSelect()}
         <div class="chips mp-sel no-sheet-drag">${chosen()}</div>
       </div>`,
       onClose: () => { off(); resolve(cur); },

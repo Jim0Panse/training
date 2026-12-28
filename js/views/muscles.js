@@ -19,6 +19,7 @@ import { showTip } from '../components/tip.js';
 import { sport, sports, sportOf, nextSlot, dayLabel, sportLoad, defaultMin, sportIcon, slotMuscles, nextText } from '../lib/sport.js';
 import { on, esc } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
+import { trial, rowArrow } from '../lib/trial.js';
 import { navigate } from '../router.js';
 import { pager } from '../lib/pager.js';
 
@@ -32,7 +33,7 @@ function weekNote() {
     if (sp.countWeek) t += $t` ${esc(sp.name)} zählt mit: je Training etwa ${esc(fmtNum(sportLoad(defaultMin(sp), sp), 1))} Sätze für die Hauptmuskeln.`;
     else t += $t` ${esc(sp.name)} zählt nur für die Erholung.`;
   });
-  return `<p class="field-hint mb-12">${t}</p>`;
+  return `<p class="${trial('explain') ? 'field-hint mb-12' : 'small muted mt-12 center'}">${t}</p>`;
 }
 
 /** Erholung: naechstes Training im Hauptsport und ob seine Hauptmuskeln bis dahin erholt sind */
@@ -78,7 +79,7 @@ export function render(root, params = {}, { isBack } = {}) {
   const row = (m, cls, value, sub = '') => `<button class="row muscle-row" data-muscle="${m.id}">
       <span class="dot ${cls || ''}"></span>
       <span class="grow"><span class="row-title">${esc(m.name)}</span>${sub ? `<span class="row-sub" style="display:block">${sub}</span>` : ''}</span>
-      <span class="row-value">${value}</span></button>`;
+      <span class="row-value">${value}</span>${rowArrow()}</button>`;
 
   const head = () => `${topbar({ title: $t('Muskeln'), back: from === 'plan' ? '#/wochenplan' : from === 'balance' ? '#/statistik' : '#/start' })}
       ${bodyModeSeg(mode, { balance: true })}`;
@@ -123,8 +124,9 @@ export function render(root, params = {}, { isBack } = {}) {
       </div>
       ${mode === 'recovery' ? `${sportPlanHTML(rec)}<div class="info-note mt-12">${icon('info')}<span>${$t('Richtwert typischer Erholungszeit: dein Körpergefühl geht vor.')}</span></div>` : ''}
       <h2 class="section-title">${mode === 'week' ? $t('Effektive Sätze') : $t('Status')}</h2>
-      ${mode === 'week' ? weekNote() : ''}
-      <div class="list muscle-list">${rows.join('')}</div>`;
+      ${mode === 'week' && trial('explain') ? weekNote() : ''}
+      <div class="list muscle-list">${rows.join('')}</div>
+      ${mode === 'week' && !trial('explain') ? weekNote() : ''}`;
   };
 
   draw();

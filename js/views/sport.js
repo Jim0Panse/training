@@ -7,7 +7,7 @@ import * as db from '../db.js';
 import { topbar } from '../components/header.js';
 import { openSheet, confirmSheet, actionSheet } from '../components/sheet.js';
 import { bodyMapHTML, applyClasses } from '../components/body-map.js';
-import { openMusclePicker, pickMuscle, modeSeg, bindMode, PICK_HINT } from '../components/muscle-picker.js';
+import { openMusclePicker, pickMuscle, modeSeg, bindMode, pickHint } from '../components/muscle-picker.js';
 import { MUSCLES, MUSCLE, muscleName } from '../data/muscles.js';
 import { SPORT_PRESETS } from '../data/sports.js';
 import {
@@ -24,6 +24,7 @@ import { undoBar } from '../components/undo.js';
 import { sportTimers } from './timer.js';
 import { sportMove } from '../data/sport-moves.js';
 import { icon } from '../lib/icons.js';
+import { trial } from '../lib/trial.js';
 import { navigate, goBack } from '../router.js';
 
 const LOG_ROWS = 8;
@@ -37,8 +38,9 @@ function statsHTML(sp) {
   const q = quoteBetween(from, addDays(startOfDay(now), 1), now, sp);
   const quote = q.planned ? `${Math.round((q.attended / q.planned) * 100)}<small>%</small>` : '–';
   const last = doneEntries(-Infinity, Infinity, sp).slice(-1)[0];
-  if (!last && !q.attended) return ''; // lauter Nullen sagen nichts
-  return `<div class="stat-row mb-12">
+  const sorted = trial('sport');
+  if (sorted && !last && !q.attended) return ''; // lauter Nullen sagen nichts
+  return `<div class="stat-row ${sorted ? 'mb-12' : ''}">
     <div class="card stat-mini"><div class="v">${month}</div><div class="l">${$t('diesen Monat')}</div></div>
     <div class="card stat-mini"><div class="v">${quote}</div><div class="l">${$t('Quote 4 Wochen')}</div></div>
     <div class="card stat-mini"><div class="v sm">${last ? esc(fmtRelDay(fromKey(last.date), now)) : '–'}</div><div class="l">${$t('zuletzt##Sport')}</div></div>
@@ -257,36 +259,43 @@ export function render(root, { id: own } = {}) {
       root.innerHTML = `${topbar({ title: own ? $t('Sportart') : $t('Hauptsport'), back: '#/start' })}${own ? `<div class="empty"><strong>${$t('Diese Sportart gibt es nicht mehr')}</strong></div>` : setupHTML()}`;
       return;
     }
+    // In Erprobung („sport“): Zeiten und Eintraege zuerst, Muskeln und Belastung zugeklappt
+    const sorted = trial('sport');
+    const log = `<h2 class="section-title">${$t('Eingetragen')}</h2>
+      ${sorted ? `<div id="sp-stats">${statsHTML(sp)}</div>` : ''}
+      <div id="sp-log">${logHTML(sp)}</div>`;
     root.innerHTML = `
       ${topbar({ title: isMain() ? $t('Hauptsport') : esc(sp.name), back: '#/start' })}
+      ${sorted ? '' : `<div id="sp-stats">${statsHTML(sp)}</div>
+
+      <h2 class="section-title">${$t('Sportart')}</h2>`}
       <button class="card card-tap sport-kind" type="button" id="sp-kind" data-sport-change>${kindHTML(sp)}</button>
       <div class="list mt-12" id="sp-timer">${moveHTML(sp)}${timerHTML()}</div>
 
       <h2 class="section-title">${$t('Trainingszeiten')}<a class="link" href="#/wochenplan">${$t('Wochenplan')}</a></h2>
       <div id="sp-slots">${slotsHTML(sp)}</div>
 
-      <h2 class="section-title">${$t('Eingetragen')}</h2>
-      <div id="sp-stats">${statsHTML(sp)}</div>
-      <div id="sp-log">${logHTML(sp)}</div>
+      ${sorted ? log : ''}
 
       <h2 class="section-title">${esc(eventWords(sp).title)}</h2>
       <div id="sp-events">${eventsListHTML(new Date(), sp)}</div>
 
-      <div class="card rest-set mt-24">
+      ${!sorted ? `<h2 class="section-title">${$t('Beanspruchte Muskeln')}</h2>` : `<div class="card rest-set mt-24">
         <button class="bs-top rest-head" type="button" data-body-fold aria-expanded="${bodyOpen}" aria-controls="body-fold"><span class="icon-disc sm">${icon('body')}</span>
           <span class="grow"><span class="row-title">${$t('Muskeln und Belastung')}</span><span class="row-sub" id="sp-body">${esc(bodySub(sp))}</span></span>${icon('chevronDown', 'chev')}</button>
       </div>
-      <div class="info-fold ${bodyOpen ? 'open' : ''}" id="body-fold" ${bodyOpen ? '' : 'inert'}><div class="info-fold-in sp-body-in">
+      <div class="info-fold ${bodyOpen ? 'open' : ''}" id="body-fold" ${bodyOpen ? '' : 'inert'}><div class="info-fold-in sp-body-in">`}
       <section class="card muscle-pick">
         <div class="row-flex">
-          <div class="grow"><div class="card-title">${$t('Muskeln')}</div><div class="card-sub">${PICK_HINT}</div></div>
+          <div class="grow"><div class="card-title">${$t('Muskeln')}</div><div class="card-sub">${pickHint(true)}</div></div>
           <button type="button" class="btn btn-secondary btn-sm mp-open" data-bigpick aria-label="${$t('Vollbild')}">${icon('expand')}</button>
         </div>
-        <div class="mt-12">${modeSeg()}</div>
+        ${modeSeg() && `<div class="mt-12">${modeSeg()}</div>`}
         <div class="edit-fig sport-fig mt-12">${bodyMapHTML({ classes: classes(), cls: 'tappable', hit: true })}</div>
         <p class="tap-status" aria-live="polite">${esc(lastTap)}</p>
       </section>
 
+      ${sorted ? '' : `<h2 class="section-title">${$t('Belastung')}</h2>`}
       <div class="card set-card">
         <div class="seg sm" role="tablist" aria-label="${$t('Belastung')}">
           ${INTENSITY.map(([v, l]) => `<button type="button" data-intensity="${v}" class="${sp.intensity === v ? 'on' : ''}" role="tab" aria-selected="${sp.intensity === v}">${l}</button>`).join('')}
@@ -297,7 +306,7 @@ export function render(root, { id: own } = {}) {
           <label class="switch"><input type="checkbox" id="sp-week" ${sp.countWeek ? 'checked' : ''}><span></span></label>
         </div>
       </div>
-      </div></div>
+      ${sorted ? '</div></div>' : log}
 
       <h2 class="section-title">${$t('Weitere Sportarten')}</h2>
       <div id="sp-more">${othersHTML(sp)}</div>
@@ -320,7 +329,7 @@ export function render(root, { id: own } = {}) {
     root.querySelector('#sp-log').innerHTML = logHTML(sp);
     root.querySelector('#sp-more').innerHTML = othersHTML(sp);
     root.querySelector('#sp-load').textContent = loadText(sp);
-    root.querySelector('#sp-body').textContent = bodySub(sp);
+    if (root.querySelector('#sp-body')) root.querySelector('#sp-body').textContent = bodySub(sp);
     root.querySelector('#sp-week').checked = !!sp.countWeek;
     applyClasses(root.querySelector('.edit-fig'), classes());
     root.querySelector('.tap-status').textContent = lastTap;

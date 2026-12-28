@@ -12,6 +12,7 @@ import { templateKind, KIND_LABEL } from '../lib/workout.js';
 import { templateMinutes, fmtEstimate } from '../lib/estimate.js';
 import { pauseOn, weekGoal } from '../lib/streak.js';
 import { startLate, openLate } from './late-start.js';
+import { trial } from '../lib/trial.js';
 import { sessionDuration } from '../lib/stats.js';
 import { listText } from '../lib/i18n.js';
 import { addDays, dateKey, fromKey, dayDiff, startOfWeek, isoWeek, fmtNum, fmtDayMonth, fmtDateShort, fmtDM, fmtSpan, fmtDuration } from '../lib/format.js';
@@ -78,11 +79,12 @@ export function openDayPlan(day, now = new Date()) {
       });
     const units = d.units.map((u) => row(u.s.event ? `data-event="${esc(u.s.event.id)}"` : `data-unit="${esc(u.s.id)}"`, unitHTML(u)));
     const rows = [...gym, ...units];
+    const late = trial('late') && past && !doneOn(date).length && !pause; // in Erprobung
     s.body.innerHTML = `
       ${rows.length ? `<div class="list">${rows.join('')}</div>` : `<p class="dp-free">${weekGoal() ? $t('Kein Workout an diesem Tag.') : $t('Frei. Für diesen Tag steht nichts im Wochenplan.')}</p>`}
       ${pause ? `<p class="field-hint mt-12">${$t`Pause bis ${fmtDateShort(fromKey(pause.to))}: Was hier steht, zählt nicht für deine Streak.`}</p>` : ''}
-      ${past && !doneOn(date).length && !pause ? `<button class="btn btn-secondary mt-16" type="button" data-late>${icon('plus')}${$t('Workout nachtragen')}</button>` : ''}
-      <button class="btn btn-secondary ${past ? 'mt-8' : 'mt-16'}" type="button" data-edit>${$t`${icon('pencil')}Tag bearbeiten`}</button>`;
+      ${late ? `<button class="btn btn-secondary mt-16" type="button" data-late>${icon('plus')}${$t('Workout nachtragen')}</button>` : ''}
+      <button class="btn btn-secondary ${late ? 'mt-8' : 'mt-16'}" type="button" data-edit>${$t`${icon('pencil')}Tag bearbeiten`}</button>`;
   };
   const off = db.subscribe(draw);
   draw();

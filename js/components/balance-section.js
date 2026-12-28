@@ -20,10 +20,11 @@ import { navigate } from '../router.js';
 import * as db from '../db.js';
 import { newTemplateItem } from '../lib/workout.js';
 import { undoBar } from './undo.js';
+import { trial, rowArrow } from '../lib/trial.js';
 
 const RANGES = [['4', $t('4 Wochen')], ['12', $t('12 Wochen')], ['plan', $t('Wochenplan')]];
 let showInfo = false;
-let showAll = false;   // „Alle Muskeln“ ganz zeigen, sonst nur die mit dem groessten Handlungsbedarf
+let showAll = false;   // „Alle Muskeln“ ganz zeigen, sonst nur die mit dem groessten Handlungsbedarf (in Erprobung, „few“)
 const FIRST = 6;
 // Uebernommene Vorschlaege: Der Rueckblick zaehlt nur erledigte Saetze und schluege dasselbe gleich nochmal vor. Darum
 // bleibt die Karte, wie sie war, mit Haken (nicht im Wochenplan, dort rechnet die App sofort neu). Muskel -> { s, done }
@@ -54,7 +55,16 @@ function notesHTML(res) {
 }
 
 // ---------- Vorschlaege ----------
+/** In Erprobung („take“) uebernimmt das Plus den Vorschlag, sonst oeffnet die ganze Zeile das Workout */
 function actionHTML(a, m, i, done) {
+  if (!trial('take')) {
+    return `<button class="bal-act" type="button" data-tpl="${esc(a.tpl.id)}">
+      <span class="bal-act-ic">${icon('plus')}</span>
+      <span class="grow"><span class="bal-act-ex">${esc(a.ex.name)}</span><span class="bal-act-tpl">${esc(a.tpl.name)}</span></span>
+      <span class="bal-act-sets">${a.isNew ? $t`neu\u2003${a.to} Sätze` : $t`${a.from} → ${a.to} Sätze`}</span>
+      ${icon('chevronRight', 'chev')}
+    </button>`;
+  }
   return `<div class="bal-act"><button class="bal-act-open" type="button" data-tpl="${esc(a.tpl.id)}">
       <span class="grow"><span class="bal-act-ex">${esc(a.ex.name)}</span><span class="bal-act-tpl">${esc(a.tpl.name)}</span></span>
       <span class="bal-act-sets">${a.isNew ? $t`neu\u2003${a.to} Sätze` : $t`${a.from} → ${a.to} Sätze`}</span></button>
@@ -64,13 +74,14 @@ function actionHTML(a, m, i, done) {
 }
 
 function suggestionHTML(now, plan) {
-  const t0 = !plan && taken.get(now.muscle.id), s = t0 ? t0.s : now;
+  const t0 = trial('take') && !plan && taken.get(now.muscle.id), s = t0 ? t0.s : now;
   const m = s.muscle, t = m.target;
   const why = m.status === 'low'
     ? $t`Unter dem Minimum von ${t.min} Sätzen pro Woche`
     : $t`Unter dem Zielbereich von ${t.from}–${t.to} Sätzen pro Woche`;
   const acts = s.actions.map((a, i) => actionHTML(a, m.id, i, t0 && t0.done.has(i))).join('');
   const gen = s.generic ? `<div class="bal-act static">
+      ${trial('take') ? '' : `<span class="bal-act-ic">${icon('plus')}</span>`}
       <span class="grow"><span class="bal-act-ex">${esc(s.generic.ex.name)}</span><span class="bal-act-tpl">${$t`${s.generic.times}× pro Woche`}</span></span>
       <span class="bal-act-sets">${$t`je ${s.generic.sets} Sätze`}</span>
     </div>` : '';
@@ -115,7 +126,7 @@ function suggestionsHTML(res) {
     return `<div class="card empty small"><strong>${$t('Nichts Größeres auszugleichen')}</strong>${text}</div>`;
   }
   return `<div class="stack">${cards.join('')}</div>
-    ${res.suggestions.some((s) => s.actions.length) ? `<p class="st-foot">${res.plan ? $t('Das Plus übernimmt den Vorschlag, ein Tipp daneben öffnet das Workout. Wie viel es pro Woche bringt, hängt davon ab, wie oft das Workout im Plan steht.') : $t('Das Plus übernimmt den Vorschlag, ein Tipp daneben öffnet das Workout. Wie viel es pro Woche bringt, hängt davon ab, wie oft du das Workout zuletzt gemacht hast.')}</p>` : ''}`;
+    ${res.suggestions.some((s) => s.actions.length) ? `<p class="st-foot">${!trial('take') ? (res.plan ? $t('Tippe auf einen Vorschlag, um das Workout zu bearbeiten. Die Wirkung pro Woche ergibt sich daraus, wie oft das Workout im Plan steht.') : $t('Tippe auf einen Vorschlag, um das Workout zu bearbeiten. Die Wirkung pro Woche ergibt sich daraus, wie oft du das Workout zuletzt gemacht hast.')) : res.plan ? $t('Das Plus übernimmt den Vorschlag, ein Tipp daneben öffnet das Workout. Wie viel es pro Woche bringt, hängt davon ab, wie oft das Workout im Plan steht.') : $t('Das Plus übernimmt den Vorschlag, ein Tipp daneben öffnet das Workout. Wie viel es pro Woche bringt, hängt davon ab, wie oft du das Workout zuletzt gemacht hast.')}</p>` : ''}`;
 }
 
 // ---------- Verhaeltnisse ----------
@@ -162,15 +173,15 @@ function rowHTML(m, scale) {
       <span class="bal-row-top"><span class="row-title">${esc(m.name)}</span><span class="bal-val"><b>${fmtNum(m.perWeek, 1)}</b> / ${t.from}–${t.to}</span></span>
       <span class="bal-bar" aria-hidden="true"><i class="band" style="left:${pct(t.from).toFixed(1)}%;width:${(pct(t.to) - pct(t.from)).toFixed(1)}%"></i><i class="fill b-${st}" style="width:${pct(m.perWeek).toFixed(1)}%"></i><i class="min" style="left:${pct(t.min).toFixed(1)}%"></i></span>
       <span class="bal-sub">${bits.map((b) => `<span>${b}</span>`).join('')}</span>
-    </span>
+    </span>${rowArrow()}
   </button>`;
 }
 
 function musclesHTML(res) {
   const ms = res.muscles.slice().sort(byNeed);
   const scale = Math.max(24, Math.ceil(Math.max(...ms.map((m) => m.perWeek)) / 4) * 4);
-  const some = showAll ? ms : ms.slice(0, FIRST);
-  return `<div class="list">${some.map((m) => rowHTML(m, scale)).join('')}${showAll ? '' : `<button class="row add-row" type="button" data-bal-all><span class="grow">${$t`Alle ${ms.length} Muskeln anzeigen`}</span></button>`}</div>
+  const full = showAll || !trial('few'), some = full ? ms : ms.slice(0, FIRST);
+  return `<div class="list">${some.map((m) => rowHTML(m, scale)).join('')}${full ? '' : `<button class="row add-row" type="button" data-bal-all><span class="grow">${$t`Alle ${ms.length} Muskeln anzeigen`}</span></button>`}</div>
     <p class="st-foot">${res.plan ? $t('Geplante effektive Sätze pro Woche gegenüber dem Zielbereich (grün hinterlegt), Strich = Minimum. Sortiert nach Handlungsbedarf.') : $t('Ø effektive Sätze pro Woche gegenüber dem Zielbereich (grün hinterlegt), Strich = Minimum. Sortiert nach Handlungsbedarf. Kraft: e1RM-Trend der Hauptübungen.')}</p>`;
 }
 

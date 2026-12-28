@@ -1,5 +1,5 @@
-// Uebungen-Tab: Suche, darunter die Schnellfilter wie in der Uebungsauswahl, alle Filter hinter dem Symbol oben (mehrere
-// zugleich), alphabetisch; Favoriten tragen einen Stern.
+// Uebungen-Tab: Suche, alle Filter hinter dem Symbol oben (mehrere zugleich), alphabetisch; Favoriten tragen einen Stern.
+// In Erprobung („quick“) stehen unter der Suche dazu die Schnellfilter wie in der Uebungsauswahl.
 // Suche, Filter und „+“ bleiben beim Scrollen erreichbar: Die beiden Knoepfe kleben oben (.xd-acts), der
 // Titel wandert hinaus, und die Suche rueckt an seine Stelle neben die Knoepfe. Beim Hochrollen macht sie
 // ihnen Platz (.narrow), oben angekommen liegt unter der Reihe die Glasleiste (.docked). Gehalten wird
@@ -16,6 +16,7 @@ import { on, esc } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
 import { partSeg } from '../lib/plan-area.js';
+import { trial, rowArrow } from '../lib/trial.js';
 import { prefill } from './exercise-edit.js';
 
 // Bleibt beim Zurueckkehren aus dem Detail erhalten
@@ -28,14 +29,15 @@ const resetFilters = () => Object.assign(ui, { groups: [], cats: [], equip: [], 
 /** Nur, was die Schnellfilter nicht schon zeigen */
 function filterSummary() {
   const parts = [];
+  if (!trial('quick')) parts.push(ui.fav ? $t('Favoriten') : '', ...ui.groups.map((id) => MUSCLE_GROUPS.find((g) => g.id === id)?.name));
   parts.push(...ui.cats.map((id) => CATEGORIES[id]), ...ui.equip.map((id) => EQUIPMENT[id]));
   if (ui.archived) parts.push($t('mit archivierten'));
   return parts.filter(Boolean).join(', ');
 }
 
 const rowHTML = (ex) => `<a class="row" href="#/uebung/${esc(ex.id)}">
-    <span class="grow"><span class="row-title ellipsis">${esc(ex.name)}</span><span class="row-sub ellipsis">${esc(exerciseMeta(ex))}</span></span>
-    ${ex.fav ? `<span class="fav-mark" role="img" aria-label="${$t('Favorit')}">${icon('star')}</span>` : ''}${ex.archived ? '<span class="chip-sm">' + $t('Archiviert') + '</span>' : ''}
+    <span class="grow"><span class="row-title ellipsis">${esc(ex.name)}</span><span class="row-sub ellipsis">${esc(trial('quick') ? exerciseMeta(ex) : CATEGORIES[ex.category] || '')}</span></span>
+    ${ex.fav ? `<span class="fav-mark" role="img" aria-label="${$t('Favorit')}">${icon('star')}</span>` : ''}${ex.archived ? '<span class="chip-sm">' + $t('Archiviert') + '</span>' : ''}${rowArrow()}
   </a>`;
 
 function filterBtnHTML() {
@@ -106,7 +108,9 @@ function openFilters(onChange) {
 export function render(root, params, { area } = {}) {
   if (!db.state.exercises.some((e) => e.archived)) ui.archived = false;
   if (!db.state.exercises.some((e) => e.fav)) ui.fav = false;
-  if (!db.state.exercises.some((e) => !e.builtIn && !e.archived)) ui.own = false;
+  const quick = trial('quick');
+  if (!quick || !db.state.exercises.some((e) => !e.builtIn && !e.archived)) ui.own = false;
+  if (!quick) ui.done = false;
   root.classList.add('xd-view');
   root.classList.toggle('in-plan', !!area);
   root.innerHTML = `
@@ -119,7 +123,7 @@ export function render(root, params, { area } = {}) {
         <button class="search-clear ${ui.q ? '' : 'hidden'}" type="button" aria-label="${$t('Suche leeren')}">${icon('close')}</button>
       </label>
     </header>
-    <div class="chips-scroll xd-chips" id="ex-quick">${quickChips(ui)}</div>
+    ${quick ? `<div class="chips-scroll xd-chips" id="ex-quick">${quickChips(ui)}</div>` : ''}
     <div id="ex-list">${listHTML()}</div>`;
 
   const input = root.querySelector('.search input');
@@ -128,7 +132,7 @@ export function render(root, params, { area } = {}) {
   const filterEl = root.querySelector('#ex-filter');
   const refreshList = () => { listEl.innerHTML = listHTML(); };
   const quickEl = root.querySelector('#ex-quick');
-  const refreshAll = () => { filterEl.innerHTML = filterBtnHTML(); quickEl.innerHTML = quickChips(ui); refreshList(); };
+  const refreshAll = () => { filterEl.innerHTML = filterBtnHTML(); if (quickEl) quickEl.innerHTML = quickChips(ui); refreshList(); };
 
   // Andocken. way: so weit rollt die Suche, bis sie neben den Knoepfen steht (die Hoehe des Titels)
   const way = parseFloat(getComputedStyle(root).getPropertyValue('--xd-way')) || 58;
