@@ -6,6 +6,13 @@
 import { $t } from '../lib/i18n.js';
 
 export const NEWS = [
+  { v: '1.78.6', items: [
+    { icon: 'pause', title: $t('Uhr anhalten'), text: $t('Ein Tipp auf die Uhr im Workout hält sie an, der nächste lässt sie weiterlaufen.') },
+    { icon: 'sliders', title: $t('„Schon gemacht“'), text: $t('Im Filter der Übungen zeigst du nur die, die du schon trainiert hast.') },
+    { icon: 'check', title: $t('Woche geschafft'), text: $t('Aus dem Kalender wird ein Haken, der Rest der Karte bleibt ruhig.') },
+    { icon: 'scale', title: $t('Sofas statt Waschmaschinen'), text: $t('Dein Volumen wird jetzt auch in Sofas umgerechnet.') },
+    { icon: 'timer', title: $t('Workout starten aufgeräumt'), text: $t('Der Timer steht nur noch unten auf der Seite.') },
+  ] },
   { v: '1.78.5', items: [
     { icon: 'sliders', title: $t('Einstellungen aufgeräumt'), text: $t('Weniger Überschriften, und was zusammengehört, steht beisammen.') },
   ] },
