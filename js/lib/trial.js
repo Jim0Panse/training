@@ -21,7 +21,6 @@ export const TRIALS = [
   { id: 'open', group: $t('Im Workout'), name: $t('Offene Übungen beim Beenden'), text: $t('Die Nachfrage nennt die Übungen, die noch fehlen'), href: '#/start' },
   { id: 'short', group: $t('Im Workout'), name: $t('Weniger Zeit heute?'), text: $t('Dauer wählen, die App kürzt das Workout und zeigt vorher, was wegfällt'), href: '#/workout-auswahl' },
   { id: 'busy', group: $t('Im Workout'), name: $t('Gerät besetzt'), text: $t('Übung über ihr Menü nach hinten schieben, statt sie zu tauschen'), href: '#/start' },
-  { id: 'flash', group: $t('Im Workout'), name: $t('Pausenende leuchtet'), text: $t('Der Bildschirm leuchtet kurz auf, gut ohne Ton'), href: '#/start' },
   { id: 'summary', group: $t('Nach dem Workout'), name: $t('Kürzere Zusammenfassung'), text: $t('Ein großer Rekord, Stand der Woche und was du beim nächsten Mal steigerst'), href: () => (lastDone() ? `#/zusammenfassung/${lastDone().id}` : null) },
   { id: 'onerec', group: $t('Nach dem Workout'), name: $t('Ein Rekord je Übung'), text: $t('In einem alten Workout steht nur der wichtigste statt bis zu vier'), href: () => (lastDone() ? `#/verlauf/${lastDone().id}` : null) },
   { id: 'stretch', group: $t('Übungen'), name: $t('Auswahl ohne Dehnübungen'), text: $t('Beim Hinzufügen erst da, wenn du sie suchst oder nach „Stretching“ filterst'), href: firstTemplate },
