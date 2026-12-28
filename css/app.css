@@ -3910,6 +3910,12 @@ html[data-bare] .pbox.event { color: var(--sport-ink); }
 html:root[data-sky][data-theme="light"] {
   --bg: var(--sky-light-bg); --bar-bg: var(--sky-light-top); --glass-bar: color-mix(in srgb, var(--sky-light-top) 18%, transparent);
   --text-2: #5D554E; --shadow: 0 10px 30px rgba(90, 70, 60, .07); /* der Grund ist mal kuehl, mal warm */
+  /* Wie mit leichtem Blaulichtfilter: Glas und Blaetter in Creme statt Weiss */
+  --card: rgba(255, 249, 238, .38); --card-edge: rgba(255, 250, 240, .62);
+  --sheet-bg: #F6EBDC; --sheet-glass: rgba(246, 235, 220, .74); --sheet-card: rgba(255, 250, 241, .72);
+  --seg-bg: rgba(255, 249, 238, .34); --seg-on: rgba(255, 251, 243, .68);
+  --glass: rgba(255, 249, 238, .5); --glass-strong: rgba(255, 250, 241, .74); --glass-tab: rgba(255, 249, 238, .44);
+  --glass-lens: rgba(255, 249, 238, .56); --glass-pill: rgba(255, 249, 238, .52);
 }
 html:root[data-sky][data-theme="dark"]:not([data-black]) { --text-2: #ADA49B; --bg: var(--sky-dark-bg); --bar-bg: var(--sky-dark-top); --glass-bar: color-mix(in srgb, var(--sky-dark-top) 18%, transparent); }
 html:root[data-sky] .statusbar-scrim { background: var(--bar-bg); }

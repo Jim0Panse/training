@@ -8,6 +8,7 @@
 // - Der Schein sitzt da, wo die Sonne steht: Er geht links auf, zieht ueber den Bildschirm und geht rechts unter (suedlich
 //   des Aequators umgekehrt). Unter dem Horizont bleibt er als breites Daemmerlicht am unteren Rand.
 // - Hell bleibt auch nachts hell und Dunkel auch mittags dunkel: Nur Farbton und Licht wandern, die Schrift bleibt lesbar.
+// - Hell ist immer etwas waermer als der echte Himmel, wie mit einem leichten Blaulichtfilter (WARM).
 // - Nachts im dunklen Modus kommen ein paar schwache Sterne dazu.
 // - Die Hauptfarbe geht mit (ACCENT): so, wie die Sonne gerade leuchtet, in der Daemmerung rosa, nachts violett. Die
 //   gewaehlte Hauptfarbe ruht so lange (lib/skin.js, accent()).
@@ -79,6 +80,8 @@
     pm: [[-16, '#9A78E8'], [-9, '#C060C4'], [-4, '#E5537F'], [1, '#F2543F'], [8, '#FC7030'], [20, '#FA8F2C'], [45, '#F2AE24']],
   };
   var rgb = window.tint.toRGB, mix = window.tint.mix;
+  // Hell: so viel von diesem Cremeton kommt in Himmel und Schein. Die Kacheln waermt app.css (html[data-sky])
+  var WARM = [251, 230, 200], WARM_SKY = .36, WARM_GLOW = .2;
   var lum = function (c) { return c[0] * .3 + c[1] * .59 + c[2] * .11; };
   var css = function (c, a) { return 'rgba(' + c.map(Math.round).join(',') + ',' + (a == null ? 1 : a.toFixed(3)) + ')'; };
   /** Zwischen welchen Stuetzstellen steht die Sonne? */
@@ -105,6 +108,7 @@
   function paint(dark, s) {
     var set = KEYS[dark ? 'dark' : 'light'], am = colours(set.am, s.alt), pm = colours(set.pm, s.alt), noon = noonOf(s);
     var c = { top: mix(am.top, pm.top, noon), low: mix(am.low, pm.low, noon), glow: mix(am.glow, pm.glow, noon), k: am.k + (pm.k - am.k) * noon };
+    if (!dark) c = { top: mix(c.top, WARM, WARM_SKY), low: mix(c.low, WARM, WARM_SKY), glow: mix(c.glow, WARM, WARM_GLOW), k: c.k };
     var side = Math.sin(s.h * RAD) * (s.south ? -1 : 1), up = Math.max(0, s.alt);
     var night = Math.max(0, Math.min(1, (-s.alt - 7) / 8)); // 0 = Daemmerung, 1 = Nacht
     // Nachts wandert der Schein als Mondlicht nach oben, sonst folgt er der Sonne
