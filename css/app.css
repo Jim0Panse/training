@@ -1115,6 +1115,9 @@ html[data-theme="dark"] .m-chip.sec { --mt: #fff; }
 .mp-mode .sw.sec { background: var(--lvl-2); }
 .mp-fig { position: relative; flex: 1; min-height: 260px; touch-action: none; }
 .mp-fig .body-fig { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; }
+/* Vorne und hinten nebeneinander: jede Figur fuellt ihre Haelfte, so hoch der Platz reicht */
+.mp-fig.both { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; margin: 0 -10px; }
+.mp-fig.both > div { position: relative; min-width: 0; }
 .mp-fig .m { cursor: pointer; }
 .mp-fig .m:active { filter: brightness(1.25); }
 /* Status und Auswahl haben feste Hoehen, damit die Figur beim Tippen nicht springt */
