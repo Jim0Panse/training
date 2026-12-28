@@ -9,25 +9,30 @@ import * as db from '../db.js';
 import { openSheet } from '../components/sheet.js';
 import { MUSCLE_GROUPS } from '../data/muscles.js';
 import { CATEGORIES, EQUIPMENT } from '../data/exercises.js';
-import { filterExercises, firstLetter } from '../lib/exercise-search.js';
+import { filterExercises, firstLetter, trainedIds } from '../lib/exercise-search.js';
 import { on, esc } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
 import { prefill } from './exercise-edit.js';
 
 // Bleibt beim Zurueckkehren aus dem Detail erhalten
-const ui = { q: '', groups: [], cats: [], equip: [], fav: false, archived: false };
+const ui = { q: '', groups: [], cats: [], equip: [], fav: false, done: false, archived: false };
 
-const activeCount = () => ui.groups.length + ui.cats.length + ui.equip.length + (ui.fav ? 1 : 0) + (ui.archived ? 1 : 0);
-const resetFilters = () => Object.assign(ui, { groups: [], cats: [], equip: [], fav: false, archived: false });
+const activeCount = () => ui.groups.length + ui.cats.length + ui.equip.length + [ui.fav, ui.done, ui.archived].filter(Boolean).length;
+const resetFilters = () => Object.assign(ui, { groups: [], cats: [], equip: [], fav: false, done: false, archived: false });
 
 function filterSummary() {
   const parts = [];
   if (ui.fav) parts.push($t('Favoriten'));
+  if (ui.done) parts.push($t('Schon gemacht'));
   parts.push(...ui.groups.map((id) => MUSCLE_GROUPS.find((g) => g.id === id)?.name), ...ui.cats.map((id) => CATEGORIES[id]), ...ui.equip.map((id) => EQUIPMENT[id]));
   if (ui.archived) parts.push($t('mit archivierten'));
   return parts.filter(Boolean).join(', ');
 }
+
+/** Gibt es etwas unter „Favoriten“ und „Schon gemacht“? Sonst fehlt der Filter */
+const hasFav = () => db.state.exercises.some((e) => e.fav);
+const hasDone = () => { const t = trainedIds(); return db.state.exercises.some((e) => !e.archived && t.has(e.id)); };
 
 const rowHTML = (ex) => `<a class="row" href="#/uebung/${esc(ex.id)}">
     <span class="grow"><span class="row-title ellipsis">${esc(ex.name)}</span><span class="row-sub ellipsis">${esc(CATEGORIES[ex.category] || '')}</span></span>
@@ -64,9 +69,10 @@ function openFilters(onChange) {
   const chips = (kind, list) => list.map(([id, name]) => `<button class="chip ${ui[kind].includes(id) ? 'on' : ''}" type="button" data-kind="${kind}" data-id="${id}" aria-pressed="${ui[kind].includes(id)}">${esc(name)}</button>`).join('');
   const body = () => {
     const archivedCount = db.state.exercises.filter((e) => e.archived).length;
+    const only = [hasFav() || ui.fav ? ['fav', $t('Favoriten'), 'star'] : null, hasDone() || ui.done ? ['done', $t('Schon gemacht')] : null].filter(Boolean);
     return `
-      ${db.state.exercises.some((e) => e.fav) || ui.fav ? `<div class="chips"><button class="chip ${ui.fav ? 'on' : ''}" type="button" data-fav aria-pressed="${ui.fav}">${icon('star')}${$t('Nur Favoriten')}</button></div>` : ''}
-      <div class="field-label ${db.state.exercises.some((e) => e.fav) || ui.fav ? 'mt-16' : ''}">${$t('Muskelgruppe')}</div>
+      ${only.length ? `<div class="chips">${only.map(([k, l, sym]) => `<button class="chip ${ui[k] ? 'on' : ''}" type="button" data-only="${k}" aria-pressed="${ui[k]}">${sym ? icon(sym) : ''}${l}</button>`).join('')}</div>` : ''}
+      <div class="field-label ${only.length ? 'mt-16' : ''}">${$t('Muskelgruppe')}</div>
       <div class="chips mt-8">${chips('groups', MUSCLE_GROUPS.map((g) => [g.id, g.name]))}</div>
       <div class="field-label mt-16">${$t('Kategorie')}</div>
       <div class="chips mt-8">${chips('cats', Object.entries(CATEGORIES))}</div>
@@ -90,7 +96,8 @@ function openFilters(onChange) {
       ui[kind] = ui[kind].includes(id) ? ui[kind].filter((x) => x !== id) : [...ui[kind], id];
       changed(); return;
     }
-    if (e.target.closest('[data-fav]')) { ui.fav = !ui.fav; changed(); return; }
+    const o = e.target.closest('[data-only]');
+    if (o) { ui[o.dataset.only] = !ui[o.dataset.only]; changed(); return; }
     if (e.target.closest('[data-f-reset]')) { resetFilters(); changed(); return; }
     if (e.target.closest('[data-f-done]')) s.close();
   });
@@ -101,7 +108,8 @@ function openFilters(onChange) {
 
 export function render(root) {
   if (!db.state.exercises.some((e) => e.archived)) ui.archived = false;
-  if (!db.state.exercises.some((e) => e.fav)) ui.fav = false;
+  if (!hasFav()) ui.fav = false;
+  if (!hasDone()) ui.done = false;
   root.classList.add('xd-view');
   root.innerHTML = `
     <div class="xd-acts"><span class="contents" id="ex-filter">${filterBtnHTML()}</span><a class="icon-btn" href="#/neue-uebung" aria-label="${$t('Neue Übung')}">${icon('plus')}</a></div>

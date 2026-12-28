@@ -1205,7 +1205,6 @@ export const EN = {
   'Nur das Wichtigste, gut für volle Tage': 'Just the essentials, good for busy days',
   'Nur die vorgespeicherten Übungen und Workouts': 'Only the built-in exercises and workouts',
   'Nur dieses Mal': 'Just this time',
-  'Nur Favoriten': 'Favorites only',
   'Nur für dich, steht in keinem Bericht': 'Just for you, never in a report',
   'Nur für dich.': 'Just for you.',
   'Nur heute, etwa ein Drittel weniger Sätze': 'Today only, about a third fewer sets',
