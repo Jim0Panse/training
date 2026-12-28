@@ -1,5 +1,4 @@
 // Uebungen-Tab: Suche, alle Filter hinter dem Symbol oben (mehrere zugleich), alphabetisch; Favoriten tragen einen Stern.
-// In Erprobung („quick“): In jeder Zeile stehen Muskeln und Geraet statt der Kategorie.
 // Suche, Filter und „+“ bleiben beim Scrollen erreichbar: Die beiden Knoepfe kleben oben (.xd-acts), der
 // Titel wandert hinaus, und die Suche rueckt an seine Stelle neben die Knoepfe. Beim Hochrollen macht sie
 // ihnen Platz (.narrow), oben angekommen liegt unter der Reihe die Glasleiste (.docked). Gehalten wird
@@ -11,12 +10,12 @@ import { openSheet } from '../components/sheet.js';
 
 import { MUSCLE_GROUPS } from '../data/muscles.js';
 import { CATEGORIES, EQUIPMENT } from '../data/exercises.js';
-import { filterExercises, firstLetter, exerciseMeta, trainedIds } from '../lib/exercise-search.js';
+import { filterExercises, firstLetter, trainedIds } from '../lib/exercise-search.js';
 import { on, esc } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
 import { partSeg } from '../lib/plan-area.js';
-import { trial, rowArrow } from '../lib/trial.js';
+import { rowArrow } from '../lib/trial.js';
 import { prefill } from './exercise-edit.js';
 
 // Bleibt beim Zurueckkehren aus dem Detail erhalten
@@ -35,7 +34,7 @@ const hasFav = () => db.state.exercises.some((e) => e.fav);
 const hasDone = () => { const t = trainedIds(); return db.state.exercises.some((e) => !e.archived && t.has(e.id)); };
 
 const rowHTML = (ex) => `<a class="row" href="#/uebung/${esc(ex.id)}">
-    <span class="grow"><span class="row-title ellipsis">${esc(ex.name)}</span><span class="row-sub ellipsis">${esc(trial('quick') ? exerciseMeta(ex) : CATEGORIES[ex.category] || '')}</span></span>
+    <span class="grow"><span class="row-title ellipsis">${esc(ex.name)}</span><span class="row-sub ellipsis">${esc(CATEGORIES[ex.category] || '')}</span></span>
     ${ex.fav ? `<span class="fav-mark" role="img" aria-label="${$t('Favorit')}">${icon('star')}</span>` : ''}${ex.archived ? '<span class="chip-sm">' + $t('Archiviert') + '</span>' : ''}${rowArrow()}
   </a>`;
 
