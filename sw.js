@@ -14,6 +14,7 @@ const FILES = [
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
   'js/boot.js',
+  'js/tint.js',
   'js/sky.js',
   'js/splash.js',
   'js/app.js',

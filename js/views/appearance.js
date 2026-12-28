@@ -5,7 +5,7 @@ import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { topbar } from '../components/header.js';
 import { applyTheme, isDark, onTheme } from '../lib/theme.js';
-import { accent, setAccent, ACCENTS } from '../lib/skin.js';
+import { chosenAccent, setAccent, ACCENTS } from '../lib/skin.js';
 import { look, saveLook, saveAccent, showGlow, TEXT_SIZES } from '../lib/look.js';
 import { on, esc, debounce } from '../lib/dom.js';
 import { timeSliderHTML, bindTimeSlider, GLOW } from '../components/time-slider.js';
@@ -26,7 +26,7 @@ let jumpTo = null;
 export function openLookAt(at) { jumpTo = at; navigate('#/erscheinungsbild'); }
 
 /** Name der gewaehlten Farbe: „Orange“ oder „Eigene Farbe“ */
-const accentName = (cur = accent()) => (ACCENTS.find(([c]) => c === cur) || [, $t('Eigene Farbe')])[1];
+const accentName = (cur = chosenAccent()) => (ACCENTS.find(([c]) => c === cur) || [, $t('Eigene Farbe')])[1];
 
 /** Echtes Schwarz wirkt nur im dunklen Modus: Bei „Hell“ gibt es den Schalter nicht, bei „System“ kann es dunkel werden */
 const blackMatters = () => db.state.settings.theme !== 'light';
@@ -123,22 +123,24 @@ export function render(root) {
   return () => {
     clearTimeout(jump);
     offs.forEach((f) => f());
-    if (accent() !== db.state.settings.accent) saveAccent(accent()); // Farbmischer beim Verlassen noch offen
+    if (chosenAccent() !== db.state.settings.accent) saveAccent(chosenAccent()); // Farbmischer beim Verlassen noch offen
   };
 }
 
 /** Hauptfarbe waehlen: Vorgaben als runde Felder, dazu eine freie Farbe. Darunter, wie stark sie im Hintergrund leuchtet */
 function accentHTML(glow) {
-  const cur = accent();
+  const cur = chosenAccent();
   const preset = ACCENTS.some(([c]) => c === cur);
+  // Nach der Tageszeit (js/sky.js) gibt die Sonne die Hauptfarbe vor, zu waehlen ist dann nichts
   return `<h2 class="section-title">${$t('Hauptfarbe')}</h2>
     <div class="card set-card">
-      <div class="accent-row" role="radiogroup" aria-label="${$t('Hauptfarbe')}">
+      ${window.sky.accent() ? `<p class="field-hint" id="accent-hint">${$t`Folgt gerade der Tageszeit. Deine Wahl (${esc(accentName(cur))}) gilt wieder, wenn du „Hintergrund nach Tageszeit“ ausschaltest.`}</p>`
+    : `<div class="accent-row" role="radiogroup" aria-label="${$t('Hauptfarbe')}">
         ${ACCENTS.map(([c, l]) => `<button type="button" class="accent-sw ${c === cur ? 'on' : ''}" data-accent="${c}" role="radio" aria-checked="${c === cur}" aria-label="${l}" style="--sw:${c}"></button>`).join('')}
         <label class="accent-sw accent-free ${preset ? '' : 'on'}" style="--sw:${preset ? 'transparent' : cur}" aria-label="${$t('Eigene Farbe wählen')}">
           <input type="color" id="accent-custom" value="${cur.toLowerCase()}">${icon('plus')}</label>
       </div>
-      <p class="field-hint mt-8" id="accent-hint">${accentHint(cur)}</p>
+      <p class="field-hint mt-8" id="accent-hint">${accentHint(cur)}</p>`}
       <div class="info-fold ${glowShows() ? 'open' : ''}" id="glow-fold" ${glowShows() ? '' : 'inert'}><div class="info-fold-in"><div class="set-line">${timeSliderHTML(glow, GLOW)}</div></div></div>
     </div>`;
 }
@@ -147,7 +149,7 @@ const accentHint = (cur) => $t`${esc(accentName(cur))}. Färbt Fortschritt, Musk
 
 /** Auswahl der Hauptfarbe auf den neuen Stand bringen, ohne das Eingabefeld zu ersetzen */
 function markAccent(root) {
-  const cur = accent();
+  const cur = chosenAccent();
   const preset = ACCENTS.some(([c]) => c === cur);
   root.querySelectorAll('[data-accent]').forEach((b) => { const on = b.dataset.accent === cur; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
   const free = root.querySelector('.accent-free');

@@ -8,7 +8,7 @@
 import { $t } from './i18n.js';
 import * as db from '../db.js';
 import { applyTheme } from './theme.js';
-import { accent, setAccent, themeColor } from './skin.js';
+import { chosenAccent, setAccent, themeColor } from './skin.js';
 import { TEST } from '../channel.js';
 
 const KEY = 'training-look';
@@ -56,7 +56,7 @@ export async function saveLook(patch) {
 /** Hauptfarbe waehlen und merken */
 export function saveAccent(hex) {
   setAccent(hex);
-  return db.saveSettings({ accent: accent() });
+  return db.saveSettings({ accent: chosenAccent() });
 }
 
 /** Alles nach den Einstellungen richten: beim Start, nach einem Import und nach dem Loeschen */
@@ -64,6 +64,6 @@ export async function syncLook() {
   const st = db.state.settings;
   applyTheme(st.theme);
   applyLook();
-  setAccent(st.accent || accent()); // rechnet auch die abgeleiteten Farben neu aus
-  if (!st.accent && !db.inSandbox) await db.saveSettings({ accent: accent() });
+  setAccent(st.accent || chosenAccent()); // rechnet auch die abgeleiteten Farben neu aus
+  if (!st.accent && !db.inSandbox) await db.saveSettings({ accent: chosenAccent() });
 }

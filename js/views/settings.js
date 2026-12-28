@@ -320,7 +320,7 @@ export function render(root) {
       <div class="list trial-look">
         <div class="row"><span class="icon-disc sm">${icon('star')}</span><label class="grow" for="try-bare"><span class="row-title">${$t('Icons ohne Kachel')}</span><span class="row-sub">${$t('Größer und frei auf dem Grund')}</span></label>
           <label class="switch"><input type="checkbox" id="try-bare" ${look().bareIcons ? 'checked' : ''}><span></span></label></div>
-        <div class="row"><span class="icon-disc sm">${icon('sun')}</span><label class="grow" for="try-sky"><span class="row-title">${$t('Hintergrund nach Tageszeit')}</span><span class="row-sub">${look().black && isDark() ? $t('Bei „Echtes Schwarz“ nicht zu sehen') : $t('Folgt dem Stand der Sonne')}</span></label>
+        <div class="row"><span class="icon-disc sm">${icon('sun')}</span><label class="grow" for="try-sky"><span class="row-title">${$t('Hintergrund nach Tageszeit')}</span><span class="row-sub">${look().black && isDark() ? $t('Bei „Echtes Schwarz“ wechselt nur die Hauptfarbe') : $t('Auch die Hauptfarbe folgt der Sonne')}</span></label>
           <label class="switch"><input type="checkbox" id="try-sky" ${look().sky ? 'checked' : ''}><span></span></label></div>
         <div class="info-fold ${look().sky ? 'open' : ''}" id="sky-fold" ${look().sky ? '' : 'inert'}><div class="info-fold-in"><div class="sky-try">
           ${timeSliderHTML(window.sky.peeking() ?? nowMin(), { ...SKY, mark: [nowMin(), $t('Jetzt')] })}
