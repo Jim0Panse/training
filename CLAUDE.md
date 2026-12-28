@@ -310,6 +310,7 @@ Ein Code, drei Staende. Sie unterscheiden sich nur darin, welche Commits sie hab
 - Nach `vorschau` und `stabil` nur auf ausdrueckliche Ansage des Nutzers.
 - Hosting: Cloudflare Workers, Projekt `slothycoach` (`wrangler.jsonc`, `.assetsignore`), baut bei jedem Push. `stabil`: https://slothycoach.sparren-hochebene-5s.workers.dev , `vorschau`: https://vorschau-slothycoach.sparren-hochebene-5s.workers.dev . Eine eigene Domain fuer die Tester fehlt noch; vorher geht der Tester-Link an niemanden.
 - `main` pushen aktualisiert nur die Testversion. Cloudflare baut dabei auch eine unbenutzte Vorschau von `main`; das ist harmlos.
+- **Liste `AENDERUNGEN.md`** (nur lokal, im Hauptordner `fitness-app/`): alles, was noch nicht in `vorschau` ist, nummeriert, je ein kurzer Satz ohne Technik. Jede Sitzung traegt jede sichtbare Aenderung an der App mit der naechsten freien Nummer ein, im selben Zug wie den Commit; Nachbesserungen an einem offenen Punkt bekommen keine neue Nummer. „Uebernimm 3 und 7“ meint diese Nummern: nach dem Uebernehmen die Punkte loeschen, ebenso Verworfenes. Nummern nie neu vergeben.
 
 ## Releasing
 
