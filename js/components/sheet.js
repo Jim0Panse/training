@@ -23,12 +23,11 @@ export const sheetOpen = () => open.length > 0;
 export function closeAllSheets() { [...open].forEach((s) => s.close()); }
 
 /**
- * openSheet({ title, body, full, cls, headRight, onClose, label, enter, underKb }) -> { el, body, close(result) }
+ * openSheet({ title, body, full, cls, headRight, onClose, label, underKb }) -> { el, body, close(result) }
  * body: HTML-String oder Element. label: Name fuer Vorleser, wenn es keinen Titel gibt.
  * underKb: Das Blatt bleibt hinter der Tastatur stehen, statt darueber zu enden; beim Herunterziehen geht sie sofort zu
- * enter(sheet, wrap): Das Blatt steht sofort an seinem Platz und faehrt nicht hoch; enter bewegt es selbst herein
  */
-export function openSheet({ title = '', body = '', full = false, cls = '', headRight = '', onClose, label = title, enter = null, underKb = false } = {}) {
+export function openSheet({ title = '', body = '', full = false, cls = '', headRight = '', onClose, label = title, underKb = false } = {}) {
   bindKeyboard();
   const host = document.getElementById('sheets');
   const wrap = el(`<div class="sheet-wrap">
@@ -47,13 +46,7 @@ export function openSheet({ title = '', body = '', full = false, cls = '', headR
   // Hochfahren mit leichtem Nachfedern: etwas ueber das Ziel hinaus, dann zurueck. Der Ueberstand ist in px
   // fest, damit hohe und niedrige Blaetter gleich federn; unten haengt das Blatt dafuer ueber den Rand.
   let rise = null;
-  if (enter) {
-    sheet.classList.add('rising');
-    wrap.classList.add('open');
-    enter(sheet, wrap);
-    void sheet.offsetWidth;
-    sheet.classList.remove('rising');
-  } else requestAnimationFrame(() => requestAnimationFrame(() => {
+  requestAnimationFrame(() => requestAnimationFrame(() => {
     wrap.classList.add('open');
     if (closed || still()) return;
     sheet.classList.add('rising');

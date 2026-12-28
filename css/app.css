@@ -3789,9 +3789,6 @@ body:is(.typing, .sheet-open) .tm-pill, body:has(#view .tm-run, #view .tm-done, 
 .ps-ring circle { stroke: var(--fill); stroke-width: 3.6; }
 .ps-ring .on { stroke: var(--gym); stroke-linecap: round; stroke-dasharray: 1 1; stroke-dashoffset: 1; }
 .pull-search.ready > svg:not(.ps-ring) { color: var(--gym-ink); transform: scale(1.18); }
-/* Die Scheibe auf dem Weg zum Suchfeld: in seiner Farbe, Ring und Lupe verblassen in ihrer Mitte */
-.ps-fly { position: absolute; z-index: 2; display: grid; place-items: center; --f: color-mix(in srgb, var(--fill) 60%, var(--sheet-bg)); background: linear-gradient(var(--f), var(--f)), var(--bg); /* deckend: sonst schiene die Begruessung durch */ pointer-events: none; will-change: transform, clip-path; }
-.ps-fly .pull-search { position: relative; left: auto; top: auto; background: none; box-shadow: none; opacity: 1; }
 .focus-stand { position: fixed; left: 50%; top: 40%; width: 1px; height: 1px; padding: 0; border: 0; font-size: 16px; opacity: 0; pointer-events: none; }
 
 /* Jahresrueckblick */

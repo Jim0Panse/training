@@ -2,7 +2,7 @@
 // Verlauf (Name, Notiz, Datum) und Einstellungen. Rechtschreibung verzeiht sie wie die Uebungssuche (exercise-search.js).
 //
 // Beim Ziehen waechst die Lupe in der Luecke ueber der Begruessung, und um sie schliesst sich ein Ring. Ist er zu, nimmt die Lupe seine Farbe an:
-// Loslassen oeffnet die Suche. Die Scheibe wird dann selbst zum Suchfeld (grow), und darunter klappt das Blatt auf.
+// Loslassen oeffnet die Suche. Das Blatt faehrt dann von unten herein wie beim Tipp auf die Lupe, die Scheibe zieht sich dahinter zurueck.
 
 import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
@@ -30,41 +30,6 @@ function sections(q, typos = false) {
   return list.length || typos ? list : sections(q, true);
 }
 
-/**
- * Aus der runden Scheibe (from: ihr Rechteck) wird das Suchfeld, danach oeffnet sich das Blatt von ihm aus nach unten.
- * Ring und Lupe (disc) verblassen gleich zu Beginn, sonst staenden sie kurz mitten im Blatt. Kein Farbton dazwischen: Eine
- * orange gefuellte Scheibe blitzte auf dem Weg als oranger Balken auf (vom Nutzer gestrichen).
- */
-function grow(sheet, wrap, from, disc) {
-  const ease = 'cubic-bezier(.3, .9, .25, 1)', back = wrap.querySelector('.sheet-backdrop');
-  if (still()) {
-    [back, sheet].forEach((n) => n.animate && n.animate([{ opacity: 0 }, { opacity: 1 }], 180));
-    return;
-  }
-  const f = sheet.querySelector('.search').getBoundingClientRect(), s = sheet.getBoundingClientRect();
-  const R = parseFloat(getComputedStyle(sheet.querySelector('.search .input')).borderTopLeftRadius) || 16, rad = from.width / 2;
-  const fly = el(`<div class="ps-fly" aria-hidden="true" style="left:${f.left}px;top:${f.top}px;width:${f.width}px;height:${f.height}px"></div>`);
-  disc.removeAttribute('style');
-  fly.append(disc);
-  const mid = (r) => [r.left + r.width / 2, r.top + r.height / 2];
-  const [fx, fy] = mid(from), [cx, cy] = mid(f);
-  wrap.append(fly);
-  const o = { duration: 460, easing: ease };
-  fly.animate([
-    { transform: `translate(${fx - cx}px, ${fy - cy}px)`, clipPath: `inset(calc(50% - ${rad}px) calc(50% - ${rad}px) round ${rad}px)` },
-    { transform: 'none', clipPath: `inset(0px 0px round ${R}px)` }], o);
-  disc.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 170, easing: 'ease-out', fill: 'both' });
-  back.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320 });
-  // Das Blatt: erst nur so gross wie das Feld, dann nach allen Seiten auf, vor allem nach unten
-  const open = { duration: 480, delay: 210, easing: ease, fill: 'backwards' };
-  sheet.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 130, delay: 210, fill: 'backwards' });
-  sheet.animate([
-    { clipPath: `inset(${f.top - s.top}px ${s.right - f.right}px calc(100% - ${f.bottom - s.top}px) ${f.left - s.left}px round ${R}px)` },
-    { clipPath: 'inset(-40px -20px 0px -20px round 50px)' }], open);
-  sheet.querySelector('[data-hits]').animate([{ opacity: 0, transform: 'translateY(-14px)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: 320, easing: ease, fill: 'backwards' });
-  fly.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, delay: 330, fill: 'both' }).onfinish = () => fly.remove();
-}
-
 /** Das Feld kommt erst noch von unten herein, und iOS schoebe die Seite zu ihm hin: Bis es da ist, haelt ein unsichtbares
  *  den Fokus. Was man bis dahin tippt, wandert mit. */
 function focusLater(s, inp) {
@@ -80,12 +45,11 @@ function focusLater(s, inp) {
   }, still() ? 60 : 620);
 }
 
-/** from: Rechteck der gezogenen Scheibe (disc), aus der das Suchfeld entsteht. Ohne (Tipp auf die Lupe) faehrt das Blatt von unten herein */
-export function openSearchAll(from = null, disc = null) {
+export function openSearchAll() {
   const all = new Set(); // Abschnitte, die ganz gezeigt werden
   let q = '';
   const s = openSheet({
-    label: $t('Suche'), full: true, underKb: true, cls: 'sa-sheet', enter: from && ((sheet, wrap) => grow(sheet, wrap, from, disc)),
+    label: $t('Suche'), full: true, underKb: true, cls: 'sa-sheet',
     body: `<label class="search">${icon('search')}<input class="input" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${$t('Alles durchsuchen')}" aria-label="${$t('Alles durchsuchen')}">
         <button class="search-clear hidden" type="button" aria-label="${$t('Suche leeren')}">${icon('close')}</button></label>
       <div data-hits aria-live="polite"></div>`,
@@ -108,7 +72,7 @@ export function openSearchAll(from = null, disc = null) {
   on(s.body, 'click', '[data-go]', (e, b) => { s.close(); if (b.dataset.at) openSettingsAt(b.dataset.at); else navigate(b.dataset.go); });
   draw();
   // Der Fokus muss gleich aus der Geste kommen, sonst zeigt iOS keine Tastatur
-  if (from) inp.focus({ preventScroll: true }); else focusLater(s, inp);
+  focusLater(s, inp);
   return s;
 }
 
@@ -186,10 +150,7 @@ export function bindPullSearch(root, head, blocked = () => false) {
   const onEnd = (e) => {
     const go = disc && g && g.ready && g.over >= PULL - 16 && e.type === 'touchend';
     g = null;
-    if (!go) return; // frame() laeuft weiter und raeumt auf
-    const from = disc.getBoundingClientRect(), d = disc;
-    clear();
-    openSearchAll(from, d);
+    if (go) openSearchAll(); // frame() laeuft weiter und raeumt auf
   };
   const events = [['touchstart', onStart], ['touchmove', onMove], ['touchend', onEnd], ['touchcancel', onEnd]];
   events.forEach(([t, f]) => root.addEventListener(t, f, { passive: true }));
