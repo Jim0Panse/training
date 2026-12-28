@@ -325,6 +325,8 @@ export function render(root) {
         <div class="info-fold ${look().sky ? 'open' : ''}" id="sky-fold" ${look().sky ? '' : 'inert'}><div class="info-fold-in"><div class="sky-try">
           ${timeSliderHTML(window.sky.peeking() ?? nowMin(), { ...SKY, mark: [nowMin(), $t('Jetzt')] })}
           <p class="field-hint">${$t('Zum Ansehen, auch auf den anderen Seiten. Nach zwei Minuten gilt wieder die echte Uhrzeit.')}</p></div></div></div>
+        ${[['same', $t('Flamme in der Hauptfarbe'), $t('Die Flamme deiner Streak hat genau dieselbe Farbe')], ['match', $t('Flamme passend zur Hauptfarbe'), $t('Ein eigener Ton zwischen Gold und Rosenrot, der dazu passt')]].map(([v, name, text]) => `<div class="row"><span class="icon-disc sm">${icon('flame')}</span><label class="grow" for="try-flame-${v}"><span class="row-title">${name}</span><span class="row-sub">${text}</span></label>
+          <label class="switch"><input type="checkbox" id="try-flame-${v}" data-flame-way="${v}" ${look().flame === v ? 'checked' : ''}><span></span></label></div>`).join('')}
       </div>
       <div class="list mt-12">
         <a class="row" href="#/zyklus" data-zoom="zyklus"><span class="icon-disc sm">${icon('drop')}</span>
@@ -401,7 +403,7 @@ export function render(root) {
     if (!ok || !(await typedConfirm())) return;
     const st = db.state.settings;
     // onboarding: hier nicht noch einmal mit der Umfrage beginnen (sie steht unter „Hilfe“)
-    const keep = { onboarding: null, lang: st.lang, theme: st.theme, accent: st.accent, black: st.black, glow: st.glow, textSize: st.textSize, bareIcons: st.bareIcons, sky: st.sky, unit: st.unit, sex: st.sex, stopwatchIntervalSec: st.stopwatchIntervalSec, stopwatchAutoStart: st.stopwatchAutoStart, restTone: st.restTone, restVolume: st.restVolume, restRepeat: st.restRepeat, autoFinishMin: st.autoFinishMin, backupEvery: st.backupEvery };
+    const keep = { onboarding: null, lang: st.lang, theme: st.theme, accent: st.accent, black: st.black, glow: st.glow, textSize: st.textSize, bareIcons: st.bareIcons, sky: st.sky, flame: st.flame, unit: st.unit, sex: st.sex, stopwatchIntervalSec: st.stopwatchIntervalSec, stopwatchAutoStart: st.stopwatchAutoStart, restTone: st.restTone, restVolume: st.restVolume, restRepeat: st.restRepeat, autoFinishMin: st.autoFinishMin, backupEvery: st.backupEvery };
     await db.flushAll();
     const before = db.exportData();
     await db.wipeAll();
@@ -434,6 +436,13 @@ export function render(root) {
     // Jetzt: Die Marke wandert mit der Uhrzeit, darum hier statt ueber mark im Regler
     on(root, 'click', '[data-ts-mark="sky"]', () => { window.sky.peek(null, true); draw(); }),
     on(root, 'change', '#try-bare', async (e, inp) => { quiet = true; await saveLook({ bareIcons: inp.checked }); quiet = false; }),
+    // Flamme: hoechstens einer von beiden ist an, aus heisst orange
+    on(root, 'change', '[data-flame-way]', async (e, inp) => {
+      root.querySelectorAll('[data-flame-way]').forEach((x) => { if (x !== inp) x.checked = false; });
+      quiet = true;
+      await saveLook({ flame: inp.checked ? inp.dataset.flameWay : '' });
+      quiet = false;
+    }),
     on(root, 'change', '#try-sky', async (e, inp) => {
       const fold = root.querySelector('#sky-fold');
       fold.classList.toggle('open', inp.checked);

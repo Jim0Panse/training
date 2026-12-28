@@ -443,7 +443,7 @@ button.chip::after { content: ""; position: absolute; inset: -5px 0; }
   min-height: 54px; padding: 11px 16px;
   width: 100%; text-align: left;
 }
-.row + .row::before {
+.row + .row::before, .trial-look > .info-fold + .row::before {
   content: ""; position: absolute; top: 0; left: 16px; right: 0;
   height: 1px; background: var(--line); transform: scaleY(.6); transform-origin: top;
 }
@@ -2901,7 +2901,19 @@ html:root .body-fig .m.hl { stroke: var(--text); stroke-opacity: 1; stroke-width
 .dg-svg { display: block; width: 100%; height: auto; overflow: visible; }
 .dg-off { fill: var(--text); opacity: .2; }
 .dg-num { position: absolute; left: 0; right: 0; bottom: -2%; display: flex; flex-direction: column; align-items: center; }
-.flame { --fire: #FF7A2E; position: relative; display: block; flex: none; } /* folgt nicht der Hauptfarbe */
+.flame { --fire: #FF7A2E; position: relative; display: block; flex: none; } /* folgt nur in Erprobung der Hauptfarbe (html[data-flame]) */
+html[data-theme="dark"] .flame { --fire: #FF853F; }
+html[data-flame="same"] .flame { --fire: var(--gym); }
+html[data-flame="match"] .flame { --fire: var(--fire-fit, #FF7A2E); } /* flame() in js/tint.js */
+html[data-theme] .flame.paused { --fire: #A89E95; }
+html[data-theme="dark"] .flame.paused { --fire: #686059; }
+.fl-hi { stop-color: color-mix(in srgb, var(--fire) 62%, #FFF); }
+.fl-mid { stop-color: var(--fire); }
+.fl-lo { stop-color: color-mix(in srgb, var(--fire) 84%, #000); }
+.fl-core { stop-color: color-mix(in srgb, var(--fire) 14%, #FFFAF2); }
+.flame-num { color: color-mix(in srgb, var(--fire) 58%, #000); }
+html[data-flame] .flame-num { color: color-mix(in srgb, var(--fire) 50%, #000); } /* auch auf Gold gut zu lesen */
+html[data-theme] .flame.paused .flame-num { color: color-mix(in srgb, var(--fire) 55%, #000); }
 .flame svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 6px 10px rgba(120, 50, 10, .22)); }
 html[data-theme="dark"] .flame svg { filter: none; }
 /* Zahl im Bauch des hellen Kerns (Mitte bei 76 % der Hoehe) */
@@ -3929,12 +3941,6 @@ html:root[data-sky] .statusbar-scrim { background: var(--bar-bg); }
 html:root[data-sky] :is(.topbar, .wk-head, .xd-glass) { -webkit-backdrop-filter: blur(3px) saturate(115%); backdrop-filter: blur(3px) saturate(115%); }
 html:root[data-sky][data-theme="light"] body::before, html:root[data-sky][data-theme="light"] .splash { background: var(--sky-light); }
 html:root[data-sky][data-theme="dark"]:not([data-black]) body::before, html:root[data-sky][data-theme="dark"]:not([data-black]) .splash { background: var(--sky-dark); }
-/* Der alte Grund verblasst ueber dem neuen */
-.sky-old { position: fixed; inset: 0; z-index: -1; pointer-events: none; animation: sky-out 1.4s ease both; }
-@keyframes sky-out { to { opacity: 0; } }
-.trial-look .info-fold-in > :first-child { margin-bottom: 0; }
-.sky-try { padding: 4px 16px 14px; }
-.sky-try .field-hint { margin-top: 6px; }
 
 /* ---------- Fluessiges Glas im laufenden Workout (mit html[data-sky]) ----------
    Die Karten lassen den Himmel durch, statt im Dunkeln schwarz und im Hellen fast weiss zu sein. Glas erkennt man an der Kante: oben
@@ -3979,3 +3985,9 @@ html:root[data-sky]:is([data-theme="light"], :not([data-black])) .wk-view:not(.r
 html:root[data-sky]:is([data-theme="light"], :not([data-black])) .wk-view:not(.reordering) .stack > .ex-card.folded + .ex-card.folded:has(+ .ex-card.folded)::before { clip-path: inset(1.25px 0); }
 html:root[data-sky]:is([data-theme="light"], :not([data-black])) .wk-view .ex-card.lifted { background-color: var(--glass-strong); box-shadow: var(--float-shadow), inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 55%, transparent); }
 
+/* Der alte Grund verblasst ueber dem neuen */
+.sky-old { position: fixed; inset: 0; z-index: -1; pointer-events: none; animation: sky-out 1.4s ease both; }
+@keyframes sky-out { to { opacity: 0; } }
+.trial-look .info-fold-in > :first-child { margin-bottom: 0; }
+.sky-try { padding: 4px 16px 14px; }
+.sky-try .field-hint { margin-top: 6px; }
