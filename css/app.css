@@ -3944,18 +3944,18 @@ html:root[data-sky][data-theme="dark"]:not([data-black]) body::before, html:root
 
 /* ---------- Fluessiges Glas im laufenden Workout (mit html[data-sky]) ----------
    Die Karten lassen den Himmel durch, statt im Dunkeln schwarz und im Hellen fast weiss zu sein. Glas erkennt man an der Kante: oben
-   links und unten rechts faengt sie Licht (::before), innen liegt ein zarter Schimmer. Felder und Haken sind kleine Mulden darin und
+   links und unten rechts faengt sie ein wenig Licht (::before), innen liegt ein zarter Schimmer. Felder und Haken sind kleine Mulden darin und
    heben sich deutlich ab, damit im Gym alles auf einen Blick lesbar bleibt. Echtes Schwarz bleibt schwarz. */
 html:root[data-sky][data-theme="light"] .wk-view {
   --card: color-mix(in srgb, var(--cream) 20%, transparent); --card-2: color-mix(in srgb, var(--cream) 56%, transparent); --line: rgba(70, 45, 20, .13);
   --text-2: #50483F; --accent-ink: color-mix(in srgb, var(--gym-ink) 88%, #000);
-  --sat: 112%; --rim-1: rgba(255, 255, 255, .98); --rim-2: rgba(255, 255, 255, .22); --rim-3: rgba(255, 255, 255, .8);
+  --sat: 112%; --rim-1: rgba(255, 255, 255, .58); --rim-2: rgba(255, 255, 255, .14); --rim-3: rgba(255, 255, 255, .42);
   --sheen: rgba(255, 255, 255, .34); --depth: 0 10px 26px -10px rgba(90, 55, 25, .2); --well: rgba(90, 55, 25, .1);
 }
 html:root[data-sky][data-theme="dark"]:not([data-black]) .wk-view {
   --card: rgba(14, 11, 12, .3); --card-2: rgba(255, 255, 255, .09); --line: rgba(255, 255, 255, .11); /* Rauchglas: hell genug zum Durchscheinen, dunkel genug zum Lesen */
   --text-2: #CFC7BE; --accent-ink: color-mix(in srgb, var(--gym-ink) 78%, #FFF);
-  --sat: 170%; --rim-1: rgba(255, 255, 255, .42); --rim-2: rgba(255, 255, 255, .06); --rim-3: rgba(255, 255, 255, .24);
+  --sat: 170%; --rim-1: rgba(255, 255, 255, .22); --rim-2: rgba(255, 255, 255, .05); --rim-3: rgba(255, 255, 255, .13);
   --sheen: rgba(255, 255, 255, .07); --depth: 0 12px 28px -12px rgba(0, 0, 0, .5); --well: rgba(255, 255, 255, .06);
 }
 html:root[data-sky]:is([data-theme="light"], :not([data-black])) .wk-view :is(.card, .btn-card, .info-note) {
