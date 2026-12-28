@@ -99,7 +99,7 @@ export function render(root) {
   const draw = () => {
     const active = db.activeSession();
     root.innerHTML = `
-      ${topbar({ title: $t('Workout starten'), back: '#/start', right: `<a class="icon-btn" href="#/timer" data-zoom="timer" aria-label="${$t('Timer')}">${icon('timer')}</a><a class="icon-btn" href="#/vorlage/neu" aria-label="${$t('Neues Workout')}">${icon('plus')}</a>` })}
+      ${topbar({ title: $t('Workout starten'), back: '#/start', right: `<a class="icon-btn" href="#/vorlage/neu" aria-label="${$t('Neues Workout')}">${icon('plus')}</a>` })}
       ${active ? `<button class="banner mb-12" data-resume>${icon(active.pausedAt ? 'pause' : 'play')}<span class="grow">${runningText(active)}\u2003<span class="num" data-clock>${fmtClock(sessionDuration(active))}</span><span class="banner-sub">${esc(active.name)}</span></span><span class="banner-action">${$t('Fortsetzen')}</span></button>` : ''}
       ${!active && (cy.lightDay() || (cy.isOn() && ['leicht', 'ruhe'].includes(cy.advice().level))) ? `<div class="card cy-toggle mb-12"><label class="grow" for="cy-light"><span class="row-title">${$t('Leichter trainieren')}</span><span class="row-sub">${$t('Nur heute, etwa ein Drittel weniger Sätze')}</span></label>
         <label class="switch"><input type="checkbox" id="cy-light" ${cy.lightDay() ? 'checked' : ''}><span></span></label></div>` : ''}
