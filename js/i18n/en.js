@@ -526,7 +526,6 @@ export const EN = {
   'Duplizieren': 'Duplicate',
   'Dupliziert': 'Duplicated',
   'Dynamischer Zug': 'Dyno',
-  'e1RM = geschätztes Maximalgewicht für 1 Wiederholung (Epley), aus Sätzen mit 1–12 Wdh.': 'e1RM = estimated one-rep max (Epley), from sets of 1–12 reps.',
   'Echtes Schwarz': 'True black',
   'Echtes Schwarz, ein Regler für den Farbschein und vier Schriftgrößen.': 'True black, a slider for the color glow and four text sizes.',
   'Echtes Tempo': 'Real speed',

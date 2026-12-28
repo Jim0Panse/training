@@ -206,7 +206,6 @@ export function render(root, { id, focus }, { isBack } = {}) {
               ${trend != null ? `<span class="trend ${trend.value >= 0 ? 'up' : 'down'}">${$t`${icon(trend.value >= 0 ? 'arrowUp' : 'arrowDown')}${esc(trend.text)} in 4 Wochen`}</span>` : ''}</div>
           </div>
           <div class="chart-host mt-12" id="ex-chart"></div>
-          ${spec.mode === 'e1rm' ? '<p class="chart-foot">' + $t('e1RM = geschätztes Maximalgewicht für 1 Wiederholung (Epley), aus Sätzen mit 1–12 Wdh.') + '</p>' : ''}
         </section>
         ${goalSection(ex)}
 
