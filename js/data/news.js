@@ -7,6 +7,15 @@ import { $t } from '../lib/i18n.js';
 import { TEST } from '../channel.js';
 
 export const NEWS = [
+  { v: '1.79.8', items: [
+    { icon: 'timer', title: $t('Pausenende sehen'), text: $t('Mit dem Signal leuchtet der Rand des Bildschirms einmal sanft auf.') },
+    { icon: 'clock', title: $t('Restzeit genauer'), text: $t('Ein Arbeitssatz im Supersatz zählt jetzt 2 statt 3 Minuten.') },
+    { icon: 'grid', title: $t('Startseite ruhiger'), text: $t('Den Timer findest du bei „Workout starten“, im Workout und bei deinem Hauptsport.') },
+    ...(TEST ? [
+      { icon: 'sun', title: $t('Deine Farbe, dein Tag'), text: $t('Unter „In Erprobung“ bleibt auf Wunsch deine Hauptfarbe, nur ihr Ton wandert mit der Tageszeit. Die Flamme geht mit.') },
+      { icon: 'layers', title: $t('Glas im Workout'), text: $t('Die Kanten der Karten leuchten nicht mehr so hell.') },
+    ] : []),
+  ] },
   { v: '1.79.7', items: [
     { icon: 'dumbbell', title: $t('Übungen in zwei Ansichten'), text: $t('Auf der Seite einer Übung wechselst du oben zwischen der Ausführung und deinen Werten.') },
     { icon: 'info', title: $t('Muskeln aufgeräumt'), text: $t('Was effektive Sätze sind, steht jetzt hinter dem i neben der Überschrift.') },
