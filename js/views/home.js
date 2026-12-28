@@ -525,5 +525,5 @@ export function render(root) {
 
 
 function newHTML(active) {
-  return `<div class="btn-row start-more">${active ? '' : `<a class="btn btn-text" href="#/vorlage/neu">${$t`${icon('plus')}Neues Workout`}</a>`}<a class="btn btn-text" href="#/timer" data-zoom="timer">${$t`${icon('timer')}Timer`}</a></div>`;
+  return active ? '' : `<div class="btn-row start-more"><a class="btn btn-text" href="#/vorlage/neu">${$t`${icon('plus')}Neues Workout`}</a></div>`;
 }
