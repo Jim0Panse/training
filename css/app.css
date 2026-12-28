@@ -1728,6 +1728,17 @@ body:has(.tile-done.show) .tm-pill { display: none; }
 .today-name { display: block; font-size: calc(19px * var(--fs)); font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
 .today-row .btn { position: relative; border-radius: calc(var(--radius) - 14px); flex: none; pointer-events: auto; }
 .today-row .btn::after { content: ""; position: absolute; inset: -6px -8px; } /* Tippflaeche */
+.today-sport { display: flex; align-items: center; gap: 10px; align-self: stretch; min-height: 44px; }
+.today-tile > .tile-head ~ .today-sport { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.today-tile > .tile-head + .today-sport { margin-top: 4px; padding-top: 0; border-top: 0; }
+.today-sport > a { min-width: 0; color: inherit; pointer-events: auto; }
+.today-sport :is(strong, small) { display: block; line-height: 1.3; }
+.today-sport strong { font-size: calc(17px * var(--fs)); font-weight: 650; overflow-wrap: anywhere; }
+.today-sport small { margin-top: 1px; font-size: calc(13px * var(--fs)); font-weight: 600; color: var(--text-2); }
+.today-sport button { pointer-events: auto; }
+.today-yn { display: flex; gap: 6px; flex: none; }
+.today-yn .btn { position: relative; min-width: 46px; padding-inline: 9px; border-radius: calc(var(--radius) - 14px); }
+.today-yn .btn::after { content: ""; position: absolute; inset: -6px -4px; } /* Tippflaeche */
 /* Koerpergewicht: Die Kachel oeffnet das Menue, „Heute eintragen“ darin gleich die Eingabe */
 .bw-tile > :not(.stretch-link, .ink, .bw-today) { position: relative; z-index: 1; pointer-events: none; }
 .bw-row { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; margin-top: 10px; }

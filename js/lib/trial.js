@@ -14,7 +14,7 @@ const lastExercise = () => { const s = lastDone(), it = s && s.items.find((x) =>
 const firstTemplate = () => (db.state.templates[0] ? `#/vorlage/${db.state.templates[0].id}` : '#/vorlage/neu');
 /** id, Gruppe, Name, ein Satz dazu, href: wo man es sieht (Zeichenkette oder Funktion, die auch null liefern darf) */
 export const TRIALS = [
-  { id: 'today', group: $t('Start##Tab'), name: $t('Karte „Heute dran“'), text: $t('Das offene Workout steht ganz oben und startet mit einem Tipp'), href: '#/start' },
+  { id: 'today', group: $t('Start##Tab'), name: $t('Karte „Heute dran“'), text: $t('Das offene Workout zum Starten, dazu an Sporttagen die Frage nach deinem Hauptsport'), href: '#/start' },
   { id: 'next', group: $t('Start##Tab'), name: $t('Immer der nächste Schritt'), text: $t('Verpasstes nachholen, nach dem Training und an freien Tagen das nächste Workout sehen'), href: '#/start' },
   { id: 'missing', group: $t('Start##Tab'), name: $t('Was fehlt noch?'), text: $t('Welche Muskeln diese Woche noch Sätze brauchen und ob dein Plan sie bringt'), href: '#/start' },
   { id: 'calm', group: $t('Start##Tab'), name: $t('Hinweise unten'), text: $t('Backup und Jahresrückblick stehen unter den Kacheln, oben beginnt gleich dein Training'), href: '#/start' },

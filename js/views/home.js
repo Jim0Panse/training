@@ -15,7 +15,7 @@ import { breathe } from '../components/body-map.js';
 import { openBodyweight, openQuickWeight } from '../components/bodyweight-sheet.js';
 import { openSearchAll, bindPullSearch } from '../components/search-all.js';
 import { reviewYear } from '../lib/year-review.js';
-import { sportCard, bindSportCard } from '../components/sport-card.js';
+import { sportCard, sportRows, sportHref, bindSportCard } from '../components/sport-card.js';
 import { wishForEvent } from '../components/sloth-wish.js';
 import { streakCard, togglePlan, playStreak } from '../components/dot-gauge.js';
 import { openDayPlan } from '../components/plan-parts.js';
@@ -125,31 +125,45 @@ function firstDone(now = new Date()) {
 
 const hasToday = () => trial('today') || trial('next');
 /**
- * In Erprobung. „today“: Heute dran, nur, wenn laut Wochenplan noch ein Workout offen ist und keines laeuft. Ein Tipp zeigt es,
- * der Knopf startet es. „next“: Die Kachel steht immer da, holt Verpasstes nach und zeigt sonst, was als Naechstes kommt.
+ * In Erprobung. „today“: Heute dran, das Workout, das laut Wochenplan noch offen ist (ein Tipp zeigt es, der Knopf startet
+ * es), und an Sporttagen darunter die Frage nach dem Hauptsport. „next“: Die Kachel steht immer da, holt Verpasstes nach
+ * und zeigt sonst, was als Naechstes kommt. -> { html, asked: Sportarten, die hier stehen und keine eigene Karte brauchen }
  */
-function todayHTML() {
-  if (!hasToday() || db.activeSession() || pauseOn(dateKey())) return '';
+function todayTile(now = new Date()) {
+  if (!hasToday() || !tileOn('today')) return { html: '', asked: [] };
+  const sportsOn = tileOn('sport') ? (o) => sportRows(now, o) : () => [];
+  const asks = sportsOn().length > 0;
+  const w = workoutPart(asks);
+  const rows = sportsOn({ done: !!w && w.due });
+  if (!w && !rows.length) return { html: '', asked: [] };
+  const main = w || { zoom: 'sport', href: sportHref(rows[0].sp), label: $t('Hauptsport'), html: `<span class="tile-head">${icon('calendar')}<span>${$t('Heute dran')}</span></span>` };
+  return { asked: rows.map((r) => r.sp), html: `<section class="card tile today-tile" data-zoom="${esc(main.zoom)}">
+      <a class="stretch-link" href="${esc(main.href)}" aria-label="${main.label}"></a>
+      ${main.html}${rows.map((r) => r.html).join('')}
+    </section>` };
+}
+/** Das Workout in der Kachel -> { zoom, href, label, html, due: heute offen } oder null */
+function workoutPart(asks) {
+  if (db.activeSession() || pauseOn(dateKey())) return null;
+  const part = (t, html, due) => ({ zoom: 'tpl-' + t.id, href: '#/workouts/' + t.id, label: $t`„${esc(t.name)}“ ansehen`, html, due });
   const t = todayPlan().open;
-  if (t) return startHTML(t, $t('Heute dran'));
+  if (t) return part(t, startHTML(t, $t('Heute dran')), true);
   const n = trial('next') ? nextStep() : null;
-  if (!n) return '';
-  if (n.kind === 'late') return startHTML(n.slot.t, $t`Von ${WEEKDAYS[n.slot.day]} noch offen`, true);
+  if (!n) return null;
+  if (n.kind === 'late') return part(n.slot.t, startHTML(n.slot.t, $t`Von ${WEEKDAYS[n.slot.day]} noch offen`, true), true);
   const day = n.next.inDays === 1 ? $t('morgen') : n.next.inDays < 7 ? WEEKDAYS[weekdayIdx(n.next.date)] : fmtDayMonthShort(n.next.date);
-  return `<a class="card card-tap tile next-tile" href="#/workouts/${esc(n.next.t.id)}" data-zoom="tpl-${esc(n.next.t.id)}">
-      <span class="tile-head">${icon(n.kind === 'done' ? 'check' : 'calendar')}<span>${n.kind === 'done' ? $t('Für heute geschafft') : $t('Heute frei')}</span></span>
-      <span class="next-line">${$t`Als Nächstes: <strong>${esc(n.next.t.name)}</strong>, ${esc(day)}`}</span></a>`;
+  // Mit einer Frage nach dem Sport darunter ist der Tag nicht frei
+  const head = n.kind === 'done' ? (asks ? $t('Workout geschafft') : $t('Für heute geschafft')) : asks ? $t('Heute kein Workout') : $t('Heute frei');
+  return part(n.next.t, `<span class="tile-head">${icon(n.kind === 'done' ? 'check' : 'calendar')}<span>${head}</span></span>
+      <span class="next-line">${$t`Als Nächstes: <strong>${esc(n.next.t.name)}</strong>, ${esc(day)}`}</span>`, false);
 }
 function startHTML(t, head, late = false) {
   const n = t.items.length;
   const facts = [n === 1 ? $t('1 Übung') : $t`${n} Übungen`, n ? fmtEstimate(templateMinutes(t)) : ''].filter(Boolean);
-  return `<section class="card tile today-tile" data-zoom="tpl-${esc(t.id)}">
-      <a class="stretch-link" href="#/workouts/${esc(t.id)}" aria-label="${$t`„${esc(t.name)}“ ansehen`}"></a>
-      <span class="tile-head">${icon('dumbbell')}<span>${head}</span>${late ? `<button class="icon-btn plain sm late-skip" type="button" data-late-skip aria-label="${$t('Diese Woche auslassen')}">${icon('close')}</button>` : ''}</span>
+  return `<span class="tile-head">${icon('dumbbell')}<span>${head}</span>${late ? `<button class="icon-btn plain sm late-skip" type="button" data-late-skip aria-label="${$t('Diese Woche auslassen')}">${icon('close')}</button>` : ''}</span>
       <span class="today-row"><span class="grow"><span class="today-name">${esc(t.name)}</span>
         <span class="tile-line">${facts.map((x, i) => (i && trial('short') && shortRange(t) ? `<button class="short-btn" type="button" data-short="${esc(t.id)}" aria-label="${$t`${esc(x)}, weniger Zeit heute?`}">${esc(x)}${icon('chevronDown')}</button>` : `<span class="nowrap">${esc(x)}</span>`)).join('\u2003')}</span></span>
-        <button class="btn btn-sm" type="button" data-today="${esc(t.id)}">${late ? $t('Nachholen') : $t('Starten')}</button></span>
-    </section>`;
+        <button class="btn btn-sm" type="button" data-today="${esc(t.id)}">${late ? $t('Nachholen') : $t('Starten')}</button></span>`;
 }
 
 /** Kachel Koerpergewicht. Gewicht verfolgen ist abschaltbar (Einrichtung, Einstellungen), dann gibt es sie nicht */
@@ -317,9 +331,9 @@ export function render(root) {
     if (id === 'goal') playStreak(b.el);
   };
   const drawTiles = () => {
-    const c = sportCard();
+    const today = todayTile(), c = sportCard(new Date(), today.asked);
 
-    drawTile('today', todayHTML);
+    drawTile('today', () => today.html);
     drawTile('bw', bwHTML);
     drawTile('week', weekHTML);
     drawTile('cycle', cycleHTML);

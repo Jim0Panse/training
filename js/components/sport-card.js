@@ -9,7 +9,7 @@
 
 import { $t } from '../lib/i18n.js';
 import { sports, sportId, sportById, sportLog, cardState, logSport, removeSportEntry, restoreSportEntry, dayLabel, entryStart, entryEnd, sportIcon, occText, slotOf, eventKind, nextText } from '../lib/sport.js';
-import { fmtRelDay, fmtTimeSpan, fromKey, dateKey } from '../lib/format.js';
+import { fmtRelDay, fmtSpan, fmtTimeSpan, fromKey, dateKey } from '../lib/format.js';
 import { on, esc, toast } from '../lib/dom.js';
 import { undoBar } from './undo.js';
 import { icon } from '../lib/icons.js';
@@ -22,9 +22,29 @@ const atWhat = (slot) => (slot && slot.event ? $t`beim ${eventKind(slot.event)}`
 const unitName = (o) => (o.slot && (o.slot.name || '').trim()) || '';
 const cap = (t) => t[0].toUpperCase() + t.slice(1);
 
-/** Eine Karte je Sportart, die mit einer Frage zuerst -> { top: true, wenn heute eine etwas fragt (steht dann oben), html } */
-export function sportCard(now = new Date()) {
-  const cards = sports().map((sp) => oneCard(sp, now)).sort((a, b) => b.top - a.top);
+/**
+ * In Erprobung (lib/trial.js „today“): die Frage nach dem Hauptsport als Zeile in der Kachel „Heute dran“ (views/home.js),
+ * je Sportart, die heute etwas fragt -> [{ sp, html }]. Name und Ort der Einheit stehen auf der Sportseite.
+ * done: auch zeigen, was fuer heute schon eingetragen ist.
+ */
+export function sportRows(now = new Date(), { done = false } = {}) {
+  const row = (sp, sym, q, sub, right) => ({ sp, html: `<div class="today-sport" data-zoom="sport">${sym}
+      <a class="grow" href="${sportHref(sp)}"><strong>${esc(q)}</strong><small>${sub.map((x) => `<span class="nowrap">${esc(x)}</span>`).join('\u2003')}</small></a>${right}</div>` });
+  return sports().map((sp) => {
+    const st = cardState(now, sp), o = st.occ, disc = `<span class="icon-disc sport sm">${icon(sportIcon(sp))}</span>`;
+    const yesNo = o && `<span class="today-yn">${btn('skip', $t('Nein'), false, o)}${btn('go', $t('Ja'), true, o)}</span>`;
+    if (st.kind === 'today') return row(sp, disc, $t`${o.slot.event ? eventKind(o.slot.event) : sp.name} heute?`, [fmtSpan(o.start, o.end)], yesNo);
+    if (st.kind === 'ask') return row(sp, disc, $t`Warst du ${atWhat(o.slot)}?`, [dayLabel(o.startAt, now), fmtSpan(o.start, o.end)], yesNo);
+    if (st.kind !== 'done' || !done) return null;
+    const e = st.entry;
+    return row(sp, `<span class="sport-check">${icon('check')}</span>`, $t`Heute ${atWhat(slotOf(e, sp))}`, [fmtTimeSpan(entryStart(e), entryEnd(e))],
+      `<button class="btn-text btn-sm" type="button" data-sport-undo="${esc(e.id)}">${$t('Rückgängig')}</button>`);
+  }).filter(Boolean);
+}
+
+/** Eine Karte je Sportart, die mit einer Frage zuerst, ohne die in skip -> { top: true, wenn heute eine etwas fragt (steht dann oben), html } */
+export function sportCard(now = new Date(), skip = []) {
+  const cards = sports().filter((sp) => !skip.includes(sp)).map((sp) => oneCard(sp, now)).sort((a, b) => b.top - a.top);
   return { top: cards.some((c) => c.top), html: cards.map((c) => c.html).join('') };
 }
 
