@@ -7,6 +7,11 @@ import { $t } from '../lib/i18n.js';
 import { TEST } from '../channel.js';
 
 export const NEWS = [
+  ...(TEST ? [{ v: '1.79.6', items: [
+    { icon: 'sun', title: $t('Farben im Lauf des Tages'), text: $t('Mit „Hintergrund nach Tageszeit“ ändert sich auch die Hauptfarbe. Das helle Design ist dabei etwas wärmer.') },
+    { icon: 'body', title: $t('Vorne und hinten auf einen Blick'), text: $t('In der großen Muskelansicht stehen beide Seiten nebeneinander, wenn der Umschalter für Haupt- und Nebenmuskel an ist.') },
+    { icon: 'star', title: $t('Icons ohne Kachel'), text: $t('Sie werfen kaum noch Schatten.') },
+  ] }] : []),
   { v: '1.79.5', items: [
     { icon: 'check', title: $t('Workout beenden'), text: $t('Der Knopf in der Nachfrage hat jetzt denselben grünen Rahmen wie der oben im Workout.') },
   ] },
