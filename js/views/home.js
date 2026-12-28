@@ -21,7 +21,6 @@ import { streakCard, togglePlan, playStreak } from '../components/dot-gauge.js';
 import { openDayPlan } from '../components/plan-parts.js';
 import { tileSort, layoutTiles } from '../lib/tile-sort.js';
 import { hasPlan, weekPlan, todayPlan } from '../lib/plan.js';
-import { templateMinutes, fmtEstimate } from '../lib/estimate.js';
 import { streak, pauseOn } from '../lib/streak.js';
 import { tracksWeight, setupState } from '../lib/setup.js';
 import { runningIcon, runningText, startWorkout } from '../lib/workout.js';
@@ -30,8 +29,6 @@ import { energyHTML, periodButton, bindCycleInputs } from '../components/cycle-s
 import * as cy from '../lib/cycle.js';
 import { sport, sportIcon, sportLabel, countBySport, doneEntries, weekdayIdx, WEEKDAYS } from '../lib/sport.js';
 import { trial } from '../lib/trial.js';
-import { shortRange } from '../lib/shorten.js';
-import { openShort } from '../components/short-sheet.js';
 import { nextStep, skipLate } from '../lib/next-step.js';
 import { missingRowHTML, openMissing } from '../components/missing-sheet.js';
 import * as db from '../db.js';
@@ -160,12 +157,10 @@ function workoutPart(asks) {
   return part(n.next.t, `<span class="tile-head">${icon(n.kind === 'done' ? 'check' : 'calendar')}<span>${head}</span></span>
       <span class="next-line">${$t`Als Nächstes: <strong>${esc(n.next.t.name)}</strong>, ${esc(day)}`}</span>`, false);
 }
+/** Nur der Name: Uebungen und Dauer stehen auf der Seite des Workouts (Wunsch des Nutzers) */
 function startHTML(t, head, late = false) {
-  const n = t.items.length;
-  const facts = [n === 1 ? $t('1 Übung') : $t`${n} Übungen`, n ? fmtEstimate(templateMinutes(t)) : ''].filter(Boolean);
   return `<span class="tile-head">${icon('dumbbell')}<span>${head}</span>${late ? `<button class="icon-btn plain sm late-skip" type="button" data-late-skip aria-label="${$t('Diese Woche auslassen')}">${icon('close')}</button>` : ''}</span>
-      <span class="today-row"><span class="grow"><span class="today-name">${esc(t.name)}</span>
-        <span class="tile-line">${facts.map((x, i) => (i && trial('short') && shortRange(t) ? `<button class="short-btn" type="button" data-short="${esc(t.id)}" aria-label="${$t`${esc(x)}, weniger Zeit heute?`}">${esc(x)}${icon('chevronDown')}</button>` : `<span class="nowrap">${esc(x)}</span>`)).join('\u2003')}</span></span>
+      <span class="today-row"><span class="grow today-name">${esc(t.name)}</span>
         <button class="btn btn-sm" type="button" data-today="${esc(t.id)}">${late ? $t('Nachholen') : $t('Starten')}</button></span>`;
 }
 
@@ -495,7 +490,6 @@ export function render(root) {
       zoomNext('tpl-' + t.id); // das Workout geht aus der Kachel auf
       startWorkout(t);
     }),
-    on(root, 'click', '[data-short]', (e, b) => { const t = db.template(b.dataset.short); if (t) openShort(t); }),
     on(root, 'click', '[data-late-skip]', () => { const undo = skipLate(nextStep().slot); redraw(); undoBar($t('Diese Woche ausgelassen'), () => { undo(); redraw(); }); }),
     on(root, 'click', '[data-missing]', () => openMissing()),
     on(root, 'click', '[data-bw]', () => openBodyweight()),
