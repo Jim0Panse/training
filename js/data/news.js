@@ -7,6 +7,11 @@ import { $t } from '../lib/i18n.js';
 import { TEST } from '../channel.js';
 
 export const NEWS = [
+  { v: '1.79.1', items: [
+    { icon: 'pause', title: $t('Uhr anhalten'), text: $t('Tippe im Workout auf die Uhr, um sie anzuhalten. Der nächste Tipp lässt sie weiterlaufen.') },
+    { icon: 'check', title: $t('„Schon gemacht“ im Filter'), text: $t('Der Filter bei den Übungen zeigt dir auf Wunsch nur, was du schon trainiert hast.') },
+    { icon: 'sliders', title: $t('Einstellungen aufgeräumt'), text: $t('Fünf Gruppen statt vieler einzelner Überschriften.') },
+  ] },
   // Bisher steckt alles aus 1.79.0 hinter Schaltern der Testversion
   ...(TEST ? [{ v: '1.79.0', items: [
     { icon: 'sliders', title: $t('Neue Bedienung ausprobieren'), text: $t('In den Einstellungen schaltest du unter „In Erprobung“ jede Änderung einzeln ein und aus.') },
