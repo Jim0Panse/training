@@ -45,6 +45,7 @@ html[data-theme="dark"] {
   --bad: #FF453A;
   --bad-ink: #FF5449; /* rote Schrift: auf den grauen Sheet-Karten reicht --bad nicht */
   --bad-fill: #E3211C; /* Rot als Flaeche hinter weisser Schrift (Loesch-Knoepfe, Wischen zum Loeschen): dunkler als --bad, damit Weiss mind. 4,5 : 1 erreicht */
+  --good-fill: #1E8439; /* dasselbe in Gruen („Beenden“), Weiss darauf 4,7 : 1 */
   --on-accent: #FFFFFF;
   --on-warn: #1C1C1E;
   --accent-soft: rgba(53, 132, 211, .2);
@@ -115,6 +116,7 @@ html[data-theme="light"] {
   --bad: #D9493D;
   --bad-ink: #D20500; /* rote Schrift: mind. 4,5 : 1 auch auf dem grauen Grund (--bad nur fuer Flaechen und Rahmen) */
   --bad-fill: var(--bad-ink); /* hinter weisser Schrift derselbe Ton wie die rote Schrift */
+  --good-fill: #1E8439;
   --on-accent: #FFFFFF;
   --on-warn: #FFFFFF;
   --accent-soft: rgba(20, 89, 182, .1);
@@ -341,8 +343,7 @@ body.no-tabbar .tabbar { display: none; }
 .sheet .btn-secondary { background: var(--card); } /* „Abbrechen“ im Blatt als eigene helle Gruppe wie bei iOS */
 .btn-card { background: var(--card); color: var(--accent); --ink: var(--accent-soft); }
 .btn-danger { background: var(--bad-fill); color: #fff; }
-.btn-good { background: var(--good-soft); color: var(--good-ink); --ink: color-mix(in srgb, var(--good) 28%, transparent); } /* „Beenden“: getoent wie die Pille im Workout */
-html[data-theme="light"] .btn-good { background: color-mix(in srgb, var(--good) 22%, #fff); } /* so breit etwas kraeftiger, Schrift weiter 4,5 : 1 */
+.btn-good { background: var(--good-fill); color: #fff; } /* „Beenden“ im Dialog, das Gegenstueck zu „Verwerfen“ */
 .btn-text { background: none; color: var(--accent); min-height: 46px; box-shadow: none; --ink: var(--accent-soft); }
 .btn-text.danger { --ink: color-mix(in srgb, var(--bad) 16%, transparent); }
 .btn-text.danger { color: var(--bad-ink); }
