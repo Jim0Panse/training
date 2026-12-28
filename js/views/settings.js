@@ -5,6 +5,7 @@
 // vergessene Workouts beenden, Export als Tabelle, Import aus Strong und Hevy, dazu der Testbereich (views/sandbox.js),
 // mit ?dev=1 auch Testdaten.
 // Erklaertexte stehen hinter einem ⓘ rechts neben der Ueberschrift und klappen darunter auf.
+// Wenige Gruppen: Eine einzelne Zeile bekommt keine eigene Ueberschrift.
 
 import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
@@ -155,11 +156,9 @@ export function render(root) {
   const dev = devMode();
 
   /** Koerpergewicht: nur der Schalter. Verlauf, Eintragen und Ziel oeffnet die Kachel auf Start */
-  const weightCard = () => `<div class="card bw-set">
-      <div class="bs-top"><span class="icon-disc sm">${icon('scale')}</span>
-        <label class="grow" for="bw-track"><span class="row-title">${$t('Auf Start anzeigen')}</span></label>
-        <label class="switch"><input type="checkbox" id="bw-track" ${tracksWeight() ? 'checked' : ''}><span></span></label></div>
-    </div>`;
+  const weightRow = () => `<div class="row" id="set-weight"><span class="icon-disc sm">${icon('scale')}</span>
+        <label class="grow" for="bw-track"><span class="row-title">${$t('Körpergewicht auf Start')}</span></label>
+        <label class="switch"><input type="checkbox" id="bw-track" ${tracksWeight() ? 'checked' : ''}><span></span></label></div>`;
 
   // Pausenzeit: Der Regler zeigt sie sofort, gespeichert wird kurz nach dem Loslassen und ohne neu zu zeichnen
   let quiet = false;
@@ -237,15 +236,16 @@ export function render(root) {
     const devS = db.state.sessions.filter((s) => s.dev).length;
     const devB = db.state.bodyweight.filter((b) => b.dev).length;
     const sp = sport();
+    const restWhy = $t('Die Stoppuhr zählt die Pause hoch. Nach der gewählten Zeit ist der Rahmen um den Knopf voll und ein kurzes Startsignal ertönt. Pausierst du länger, beginnt er von vorn.');
     root.innerHTML = `
       ${topbar({ title: $t('Einstellungen'), back: '#/start' })}
 
-      ${infoTitle($t('Pausen-Stoppuhr'), 'sw')}
-      ${infoHTML('sw', `<div class="info-note">${icon('timer')}<span>${$t('Die Stoppuhr zählt die Pause hoch. Nach der gewählten Zeit ist der Rahmen um den Knopf voll und ein kurzes Startsignal ertönt. Pausierst du länger, beginnt er von vorn.')}</span></div>`)}
+      <h2 class="section-title" id="set-sw">${$t('Training##Einstellungen')}</h2>
       <div class="card rest-set">
         <button class="bs-top rest-head" type="button" data-rest-fold aria-expanded="${restOpen}" aria-controls="rest-fold"><span class="icon-disc sm">${icon('timer')}</span>
           <span class="grow"><span class="row-title">${$t('Pausenzeit')}</span><span class="row-sub" data-rest-sub>${restSub()}</span></span>${icon('chevronDown', 'chev')}</button>
         <div class="info-fold ${restOpen ? 'open' : ''}" id="rest-fold" ${restOpen ? '' : 'inert'}><div class="info-fold-in"><div class="rest-in">
+          <p class="field-hint rest-why">${restWhy}</p>
           ${timeSliderHTML(restNow(), REST)}
           <div class="set-line">
             <label class="grow" for="sw-auto"><span class="row-title">${$t('Automatisch starten')}</span><span class="row-sub">${$t('beim Abhaken eines Satzes, im Supersatz nach der ganzen Runde')}</span></label>
@@ -262,27 +262,20 @@ export function render(root) {
         </div></div></div>
       </div>
 
-      <h2 class="section-title" id="set-goals">${$t('Ziele')}</h2>
-      <div class="list">
-        <button class="row" type="button" data-goals><span class="icon-disc sm">${icon('trophy')}</span>
-          <span class="grow"><span class="row-title">${esc(goalNames()[0] || $t('Noch kein Ziel'))}</span><span class="row-sub">${esc(goalNames().slice(1).join(', ') || (goalNames().length ? $t('Hauptziel') : $t('Was möchtest du erreichen?')))}</span></span>${icon('chevronRight', 'chev')}</button>
+      <div class="list mt-12">
+        <button class="row" type="button" data-goals id="set-goals"><span class="icon-disc sm">${icon('trophy')}</span>
+          <span class="grow"><span class="row-title">${$t('Ziele')}</span><span class="row-sub">${esc(goalNames().join(', ') || $t('Was möchtest du erreichen?'))}</span></span>${icon('chevronRight', 'chev')}</button>
+        <a class="row" href="#/sport" data-zoom="sport" id="set-sport"><span class="icon-disc sport sm">${icon(sp ? sportIcon(sp) : 'sp_eigene')}</span>
+          <span class="grow"><span class="row-title">${$t('Hauptsport')}</span>
+            <span class="row-sub">${sp ? esc(sports().map((x) => x.name).join(', ')) : $t('Z. B. Badminton: Trainings mit einem Tipp festhalten')}</span></span>${icon('chevronRight', 'chev')}</a>
       </div>
-
-      <h2 class="section-title" id="set-sport">${$t('Hauptsport')}</h2>
-      <div class="list">
-        <a class="row" href="#/sport" data-zoom="sport"><span class="icon-disc sport sm">${icon(sp ? sportIcon(sp) : 'sp_eigene')}</span>
-          <span class="grow"><span class="row-title">${sp ? esc(sports().map((x) => x.name).join(', ')) : $t('Nicht eingetragen')}</span>
-            ${sp ? '' : `<span class="row-sub">${$t('Z. B. Badminton: Trainings mit einem Tipp festhalten')}</span>`}</span>${icon('chevronRight', 'chev')}</a>
-      </div>
-
-      <h2 class="section-title" id="set-weight">${$t('Körpergewicht')}</h2>
-      ${weightCard()}
 
       <h2 class="section-title">${$t('Allgemein')}</h2>
       <div class="list">
         <a class="row" href="#/erscheinungsbild"><span class="icon-disc sm">${icon(isDark() ? 'moon' : 'sun')}</span>
           <span class="grow"><span class="row-title">${$t('Darstellung und Sprache')}</span>
             <span class="row-sub">${$t('Aussehen, Einheit, Geschlecht')}</span></span>${icon('chevronRight', 'chev')}</a>
+        ${weightRow()}
       </div>
 
       ${infoTitle($t('Daten'), 'data')}
@@ -301,20 +294,16 @@ export function render(root) {
       </div>
       <button class="btn btn-text danger mt-8" type="button" data-wipe>${$t`${icon('trash')}Alle Daten löschen`}</button>
 
-      <h2 class="section-title" id="set-help">${$t('Hilfe')}</h2>
+      <h2 class="section-title" id="set-help">${$t('Hilfe und Info')}</h2>
       <div class="list">
         <button class="row" type="button" data-tour><span class="icon-disc sm">${icon('play')}</span>
           <span class="grow"><span class="row-title">${$t('Rundgang')}</span><span class="row-sub">${$t('Das Faultier zeigt dir die App')}</span></span>${icon('chevronRight', 'chev')}</button>
         <a class="row" href="#/einrichtung"><span class="icon-disc sm">${icon('list')}</span>
           <span class="grow"><span class="row-title">${$t('Einrichtung wiederholen')}</span><span class="row-sub">${$t('Ziele, Trainingstage und mehr neu festlegen')}</span></span>${icon('chevronRight', 'chev')}</a>
-      </div>
-
-      <h2 class="section-title" id="set-info">${$t('Info')}</h2>
-      <div class="list">
-        <div class="row"><img class="sloth app-logo" src="icons/icon-${isDark() ? '' : 'hell-'}180.png" alt="" width="44" height="44"
+        <button class="row" type="button" data-news><span class="icon-disc sm">${icon('bolt')}</span><span class="grow row-title">${$t('Was ist neu')}</span>${icon('chevronRight', 'chev')}</button>
+        <div class="row" id="set-info"><img class="sloth app-logo" src="icons/icon-${isDark() ? '' : 'hell-'}180.png" alt="" width="44" height="44"
             role="button" tabindex="0" aria-label="${$t('Faultier – antippen für einen Spruch')}" data-sloth="logo" data-quotes="motivate">
           <span class="grow"><span class="row-title">SlothyCoach</span><span class="row-sub">${$t`Version ${esc(APP_VERSION)}`}</span></span></div>
-        <button class="row" type="button" data-news><span class="icon-disc sm">${icon('bolt')}</span><span class="grow row-title">${$t('Was ist neu')}</span>${icon('chevronRight', 'chev')}</button>
       </div>
 
       ${TEST ? `<h2 class="section-title" id="set-trial">${$t('In Erprobung')}</h2>
