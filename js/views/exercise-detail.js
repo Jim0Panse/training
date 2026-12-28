@@ -21,14 +21,13 @@ import { editExerciseNote, addToTemplate, openSimilar, openGoalSheet, openRestSh
 import { swipeRows, delButton } from '../lib/swipe.js';
 import { undoBar } from '../components/undo.js';
 import { normalizeGroups } from '../lib/workout.js';
-import { trial } from '../lib/trial.js';
 import { openSealSheet, openCapsuleSheet, capsuleRows, capsuleMenu } from '../components/capsule.js';
 
 // So heissen die Uebungen in den Aufwaerm-Routinen; andere aka sind nur Suchbegriffe
 const WARMUP_NAMES = new Set(Object.values(MOBILITY).flatMap((r) => r.items.map((i) => i.name)));
 
 let chartMode = 'e1rm';
-// In Erprobung („exercise“): 'how' Ausfuehrung oder 'mine' eigene Werte; bleibt von Uebung zu Uebung stehen
+// Zwei Ansichten, sobald die Uebung einmal trainiert ist: 'how' Ausfuehrung oder 'mine' eigene Werte; bleibt von Uebung zu Uebung stehen
 let side = 'how';
 
 const dateLabel = (d) => (d.getFullYear() === new Date().getFullYear() ? fmtDateShort(d) : `${fmtDateShort(d)} ${d.getFullYear()}`);
@@ -153,7 +152,7 @@ export function render(root, { id, focus }, { isBack } = {}) {
     const lastPt = spec.pts[spec.pts.length - 1];
     const trend = spec.mode === 'e1rm' || isPlyo(ex) ? exerciseTrend(ex) : null;
     const classes = Object.fromEntries([...ex.primary.map((m) => [m, 'pri']), ...ex.secondary.filter((m) => !ex.primary.includes(m)).map((m) => [m, 'sec'])]);
-    const two = trial('exercise') && series.length > 0, how = !two || side === 'how', mine = !two || side === 'mine';
+    const two = series.length > 0, how = !two || side === 'how', mine = !two || side === 'mine';
     const names = (arr, cls) => (arr.length ? `<ul class="ex-dots ${cls}">${arr.map((m) => `<li>${esc(muscleName(m))}</li>`).join('')}</ul>` : '<div class="mt-2">–</div>');
 
     root.innerHTML = `

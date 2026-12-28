@@ -10,7 +10,6 @@ import { icon } from './icons.js';
 const KEY = 'training-trial';
 
 const lastDone = () => db.doneSessions().slice(-1)[0];
-const lastExercise = () => { const s = lastDone(), it = s && s.items.find((x) => db.exercise(x.exerciseId)); return it && it.exerciseId; };
 const firstTemplate = () => (db.state.templates[0] ? `#/vorlage/${db.state.templates[0].id}` : '#/vorlage/neu');
 /** id, Gruppe, Name, ein Satz dazu, href: wo man es sieht (Zeichenkette oder Funktion, die auch null liefern darf) */
 export const TRIALS = [
@@ -28,7 +27,6 @@ export const TRIALS = [
   { id: 'onerec', group: $t('Nach dem Workout'), name: $t('Ein Rekord je Übung'), text: $t('In einem alten Workout steht nur der wichtigste statt bis zu vier'), href: () => (lastDone() ? `#/verlauf/${lastDone().id}` : null) },
   { id: 'stretch', group: $t('Übungen'), name: $t('Auswahl ohne Dehnübungen'), text: $t('Beim Hinzufügen erst da, wenn du sie suchst oder nach „Stretching“ filterst'), href: firstTemplate },
   { id: 'muscles', group: $t('Übungen'), name: $t('Haupt- oder Nebenmuskel umschalten'), text: $t('Statt ein-, zwei- oder dreimal zu tippen'), href: '#/neue-uebung' },
-  { id: 'exercise', group: $t('Übungen'), name: $t('Übung in zwei Ansichten'), text: $t('Ausführung und deine Werte getrennt, statt einer langen Seite'), href: () => (lastExercise() ? `#/uebung/${lastExercise()}` : '#/uebungen') },
   { id: 'take', group: $t('Muskeln'), name: $t('Vorschläge mit einem Tipp'), text: $t('Das Plus in der Balance trägt den Vorschlag gleich ins Workout ein'), href: '#/muskelbalance' },
   { id: 'few', group: $t('Muskeln'), name: $t('Kürzere Muskelliste'), text: $t('Die Balance zeigt erst sechs Muskeln, den Rest mit einem Tipp'), href: '#/muskelbalance' },
   { id: 'explain', group: $t('Muskeln'), name: $t('Effektive Sätze gleich erklärt'), text: $t('Die Erklärung steht über der Liste statt ganz unten'), href: '#/muskeln' },
