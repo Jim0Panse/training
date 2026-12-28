@@ -105,7 +105,8 @@ const lowNotesHTML = () => (trial('calm') ? notesHTML() : '');
 
 /**
  * Woche geschafft: Alle Workouts, die der Wochenplan fuer diese Woche vorsieht, sind erledigt. Dann ist die Kachel
- * „Diese Woche“ gruen mit Haken; beim ersten Mal (einmal je Woche) fuellt sie sich sanft von unten.
+ * „Diese Woche“ im Kopf gruen mit Haken, sonst bleibt sie, wie sie ist (Wunsch des Nutzers). Beim ersten Mal, einmal je Woche,
+ * wird aus dem Kalender der Haken und das Gruen laeuft durch den Schriftzug.
  */
 function weekDone(now = new Date()) {
   if (!hasPlan()) return streak(now).week.ok; // Ziel ohne feste Tage
@@ -113,13 +114,15 @@ function weekDone(now = new Date()) {
   return wp.slots.length > 0 && wp.slots.every((s) => s.done);
 }
 const DONE_KEY = db.localKey('training-week-done');
+let playUntil = 0; // solange laeuft die Bewegung: Ein Neuzeichnen darf sie nicht abbrechen
 /** true nur beim ersten Mal in dieser Woche */
 function firstDone(now = new Date()) {
   const week = dateKey(startOfWeek(now));
   try {
-    if (localStorage.getItem(DONE_KEY) === week) return false;
+    if (localStorage.getItem(DONE_KEY) === week) return Date.now() < playUntil;
     localStorage.setItem(DONE_KEY, week);
   } catch (e) { return false; }
+  playUntil = Date.now() + 2500;
   return true;
 }
 
@@ -206,13 +209,13 @@ function weekHTML() {
     .map((x) => `<div class="tile-line"><i class="pt sport"></i><span>${esc(x)}</span></div>`).join('');
 
   const done = weekDone();
-  const fill = done && firstDone() ? 'fill-anim' : '';
+  const play = done && firstDone();
+  const mark = play ? `<span class="week-mark">${icon('calendar')}${icon('check')}</span>` : icon(done ? 'check' : 'calendar');
 
   // Das Faultier liegt neben dem Link (Antippen = Spruch, nicht Statistik); ab 10 Workouts braucht die Zahl den Platz.
   return `<div class="tile-wrap">
-      <a class="card card-tap tile ${done ? 'week-done' : ''} ${fill}" href="#/statistik/woche" data-zoom="woche"${fill ? ' data-once="fill-anim"' : ''}>
-        ${done ? '<span class="tile-fill" aria-hidden="true"></span>' : ''}
-        <span class="tile-head">${icon(done ? 'check' : 'calendar')}<span>${$t('Diese Woche')}</span>${done ? '<span class="sr-only">' + $t(': Woche geschafft') + '</span>' : ''}</span>
+      <a class="card card-tap tile ${done ? 'week-done' : ''} ${play ? 'week-play' : ''}" href="#/statistik/woche" data-zoom="woche"${play ? ' data-once="week-play"' : ''}>
+        <span class="tile-head">${mark}<span class="week-name">${$t('Diese Woche')}</span>${done ? '<span class="sr-only">' + $t(': Woche geschafft') + '</span>' : ''}</span>
         <span class="big-md"><span data-roll="wk-n">${w.count}</span><span class="unit">${w.count === 1 ? $t('Workout##Anzahl') : $t('Workouts##Anzahl')}</span></span>
         ${weekLine}
         ${sportLine}

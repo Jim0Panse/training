@@ -74,7 +74,7 @@ async function leave() {
 // ---------- Voreinstellungen ----------
 async function reset() {
   await db.wipeAll();
-  localStorage.removeItem(db.localKey('training-week-done')); // „Woche geschafft“ fuellt sich wieder
+  localStorage.removeItem(db.localKey('training-week-done')); // der Haken von „Woche geschafft“ zeichnet sich wieder
 }
 
 /** Wochentage der Vorlagen festlegen: { id: [tage] }, alle anderen ohne */
