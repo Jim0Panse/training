@@ -16,7 +16,13 @@ const pileArt = (id, v) => (c) => PILE_ART[id].draw(v, c);
 const ART = {
   faultier: { box: '-42 -44 84 98', draw: (c) => slothTumble(1, c) },
   kleinwagen: { box: '-57 -30 114 60', draw: pileArt('kleinwagen', 0) },
-  waschmaschine: { box: '-33 -37 66 74', draw: pileArt('waschmaschine', 1) },
+  sofa: {
+    box: '0 0 104 62',
+    draw: (c) => `<path d="M16 52V60M88 52V60" stroke="#7A5238" stroke-width="6" stroke-linecap="round"/>
+      <rect x="13" y="3" width="78" height="40" rx="11" fill="${c}"/><path d="M52 7V30" stroke="#15110E" stroke-opacity=".28" stroke-width="2.6" stroke-linecap="round"/>
+      <rect x="18" y="29" width="68" height="17" rx="6" fill="${c}"/><path d="M18 31H86M52 31V44" fill="none" stroke="#15110E" stroke-opacity=".28" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M3 28A9 9 0 0 1 21 28V42H83V28A9 9 0 0 1 101 28V48Q101 55 94 55H10Q3 55 3 48Z" fill="${c}"/><path d="M3 28A9 9 0 0 1 21 28V42H83V28A9 9 0 0 1 101 28V48Q101 55 94 55H10Q3 55 3 48Z" fill="#15110E" fill-opacity=".2"/>`,
+  },
   blauwal: {
     box: '0 0 126 54',
     draw: () => `<path d="${WHALE}" fill="#5B87A8"/><path d="M4 35C16 40 42 42 62 46Q56 49 48 49C22 49 5 46 4 35Z" fill="#C9DCE8"/>
@@ -50,7 +56,7 @@ const ART = {
 
 /** Zeichnung eines Dings als eigenes Bild */
 export const thingArt = (id) => `<svg viewBox="${ART[id].box}" aria-hidden="true">${ART[id].draw(accent())}</svg>`;
-/** Der Vergleich unter der Zahl: kleines Bild, daneben „24 Waschmaschinen“ */
+/** Der Vergleich unter der Zahl: kleines Bild, daneben „24 Sofas“ */
 export function volumeAsHTML(kg, i) {
   const { id, num, name } = volumeAs(kg, i);
   return `${thingArt(id)}<span><strong>${esc(num)}</strong> ${esc(name)}</span>`;
