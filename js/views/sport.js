@@ -290,7 +290,7 @@ export function render(root, { id: own } = {}) {
           <div class="grow"><div class="card-title">${$t('Muskeln')}</div><div class="card-sub">${pickHint(true)}</div></div>
           <button type="button" class="btn btn-secondary btn-sm mp-open" data-bigpick aria-label="${$t('Vollbild')}">${icon('expand')}</button>
         </div>
-        ${modeSeg() && `<div class="mt-12">${modeSeg()}</div>`}
+        ${modeSeg() && `<div class="mp-bar mt-12">${modeSeg()}</div>`}
         <div class="edit-fig sport-fig mt-12">${bodyMapHTML({ classes: classes(), cls: 'tappable', hit: true })}</div>
         <p class="tap-status" aria-live="polite">${esc(lastTap)}</p>
       </section>

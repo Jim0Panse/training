@@ -112,11 +112,11 @@ export function render(root, params) {
             <div class="grow"><div class="card-title">${$t('Muskeln')}</div><div class="card-sub">${pickHint(true)}</div></div>
             <button type="button" class="btn btn-secondary btn-sm mp-open" data-bigpick aria-label="${$t('Vollbild')}">${icon('expand')}</button>
           </div>
-          ${modeSeg() && `<div class="mt-12">${modeSeg()}</div>`}
-          <div class="seg sm ${modeSeg() ? 'mt-8' : 'mt-12'}" role="tablist" aria-label="${$t('Ansicht')}">
+          ${modeSeg() && `<div class="mp-bar mt-12">${modeSeg()}`}
+          <div class="seg sm ${modeSeg() ? '' : 'mt-12'}" role="tablist" aria-label="${$t('Ansicht')}">
             <button type="button" data-view="front" class="${figView === 'front' ? 'on' : ''}">${$t('Vorne')}</button>
             <button type="button" data-view="back" class="${figView === 'back' ? 'on' : ''}">${$t('Hinten')}</button>
-          </div>
+          </div>${modeSeg() && '</div>'}
           <div class="edit-fig mt-12">${bodyMapHTML({ classes: classes(), cls: 'tappable single', views: [figView], labels: false, hit: true })}</div>
           <p class="tap-status" aria-live="polite">${esc(lastTap)}</p>
           ${modeSeg() ? '' : legendSelect()}

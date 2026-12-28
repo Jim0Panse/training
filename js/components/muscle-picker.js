@@ -14,12 +14,12 @@ const ORDER = MUSCLE_GROUPS.flatMap((g) => g.muscles);
 /** Kurze Anleitung; card: unter der Ueberschrift einer Karte, wo sie umbrechen darf */
 export const pickHint = (card = false) => (trial('muscles') ? $t('Tippen wählt, nochmal entfernt')
   : card ? $t('1× tippen Haupt\u20032×&nbsp;Neben\u20033×&nbsp;entfernen') : $t('1× tippen Haupt\u20032× Neben\u20033× entfernen'));
-const MODES = [['pri', $t('Hauptmuskel')], ['sec', $t('Nebenmuskel')]];
+const MODES = [['pri', $t('Haupt'), $t('Hauptmuskel')], ['sec', $t('Neben'), $t('Nebenmuskel')]];
 let mode = 'pri';
 
-/** Umschalter, zugleich die Legende der Farben; ohne ihn steht dort nichts */
-export const modeSeg = () => !trial('muscles') ? '' : `<div class="seg sm mp-mode" role="group" aria-label="${$t('Muskeln wählen als')}">${MODES.map(([k, l]) =>
-  `<button type="button" data-mpmode="${k}" class="${mode === k ? 'on' : ''}" aria-pressed="${mode === k}"><i class="sw ${k}"></i>${l}</button>`).join('')}</div>`;
+/** Kleiner Umschalter, zugleich die Legende der Farben; ohne ihn steht dort nichts. Er teilt sich die Zeile (.mp-bar) mit „Vorne/Hinten“ */
+export const modeSeg = () => !trial('muscles') ? '' : `<div class="seg sm mp-mode" role="group" aria-label="${$t('Muskeln wählen als')}">${MODES.map(([k, l, name]) =>
+  `<button type="button" data-mpmode="${k}" class="${mode === k ? 'on' : ''}" aria-pressed="${mode === k}" aria-label="${name}"><i class="sw ${k}"></i>${l}</button>`).join('')}</div>`;
 
 const setMode = (root, m) => {
   mode = m;
@@ -66,13 +66,14 @@ export function openMusclePicker({ state, pick, view = 'front' }) {
       cls: 'mp-sheet',
       headRight: '<button type="button" class="btn btn-sm" data-mpdone>' + $t('Fertig') + '</button>',
       body: `<div class="mp">
+        ${modeSeg() && `<div class="mp-bar">${modeSeg()}`}
         <div class="seg sm mp-seg" role="tablist" aria-label="${$t('Ansicht')}">
           <button type="button" data-mpview="front" class="${cur === 'front' ? 'on' : ''}">${$t('Vorne')}</button>
           <button type="button" data-mpview="back" class="${cur === 'back' ? 'on' : ''}">${$t('Hinten')}</button>
-        </div>
+        </div>${modeSeg() && '</div>'}
         <div class="mp-fig no-sheet-drag">${figureSVG(cur, classes(), { hit: true })}</div>
         <p class="mp-status" aria-live="polite">${pickHint()}</p>
-        ${modeSeg() || legendSelect()}
+        ${modeSeg() ? '' : legendSelect()}
         <div class="chips mp-sel no-sheet-drag">${chosen()}</div>
       </div>`,
       onClose: () => { off(); resolve(cur); },
