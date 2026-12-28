@@ -7,6 +7,14 @@ import { $t } from '../lib/i18n.js';
 import { TEST } from '../channel.js';
 
 export const NEWS = [
+  { v: '1.79.2', items: [
+    { icon: 'dumbbell', title: $t('Zusammenfassung auf einen Blick'), text: $t('Kleinere Kacheln, und die Übungen klappst du bei Bedarf unten auf.') },
+    { icon: 'check', title: $t('Woche geschafft'), text: $t('„Diese Woche“ wird im Schriftzug grün und bekommt einen Haken. Die Kachel bleibt ruhig.') },
+    ...(TEST ? [
+      { icon: 'calendar', title: $t('„Heute dran“ klarer'), text: $t('Nur noch der Name des Workouts, und beim Hauptsport antwortest du mit „Ich gehe hin“ oder „Heute nicht“.') },
+      { icon: 'star', title: $t('Icons ohne Kachel'), text: $t('Kleiner und fast ohne Schatten.') },
+    ] : []),
+  ] },
   { v: '1.79.1', items: [
     { icon: 'pause', title: $t('Uhr anhalten'), text: $t('Tippe im Workout auf die Uhr, um sie anzuhalten. Der nächste Tipp lässt sie weiterlaufen.') },
     { icon: 'check', title: $t('„Schon gemacht“ im Filter'), text: $t('Der Filter bei den Übungen zeigt dir auf Wunsch nur, was du schon trainiert hast.') },
