@@ -117,11 +117,15 @@ export function pauseWorkout(s) {
   s.stopwatch = { startedAt: null };
   return db.putSession(s);
 }
-/** Uhr laeuft weiter (beim Oeffnen eines pausierten Workouts) */
-export function resumeWorkout(s) {
-  if (s.pausedAt) s.pausedMs = (s.pausedMs || 0) + Math.max(0, Date.now() - new Date(s.pausedAt));
+/** Laufende Pause bis `until` abrechnen */
+function endPause(s, until = Date.now()) {
+  if (s.pausedAt) s.pausedMs = (s.pausedMs || 0) + Math.max(0, until - new Date(s.pausedAt));
   s.pausedAt = null;
-  return db.putSession(s, { silent: true });
+}
+/** Uhr laeuft weiter (Tipp auf die Uhr, naechster Haken oder beim Oeffnen eines pausierten Workouts) */
+export function resumeWorkout(s) {
+  endPause(s);
+  return db.putSession(s);
 }
 // ---------- Beenden und wieder oeffnen ----------
 // Beim Beenden fallen offene Saetze weg. Der Stand davor bleibt fuer diese Sitzung der App (sessionStorage)
@@ -136,6 +140,7 @@ export function closeSession(s, endedAt = new Date()) {
   normalizeGroups(s.items);
   s.status = 'done';
   s.endedAt = new Date(endedAt).toISOString();
+  endPause(s, new Date(endedAt)); // aus der Pause heraus beendet
   s.stopwatch = { startedAt: null };
   return s;
 }
