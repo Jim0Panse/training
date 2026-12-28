@@ -1556,14 +1556,14 @@ body.typing .sw-dock { transform: translateY(170%); }
 
 /* Kennzahlen: Dauer, Arbeitssaetze und Volumen nebeneinander, unter dem Volumen ein Vergleich (components/volume-card.js) */
 .sum-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.sum-facts.three { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr); }
-.sum-facts > .card { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding: 11px 12px; text-align: left; }
-.sum-facts .l { font-size: calc(12.5px * var(--fs)); font-weight: 600; line-height: 1.2; color: var(--text-2); white-space: nowrap; }
-.sum-facts .v { margin-top: 5px; font-size: calc(19px * var(--fs)); font-weight: 700; letter-spacing: -.015em; line-height: 1.15; font-variant-numeric: tabular-nums; }
-.sum-facts .sum-badge { margin-top: 5px; }
-.vol-as { display: flex; align-items: center; gap: 5px; min-height: 30px; margin-top: 8px; font-size: max(11px, calc(12px * var(--fs))); font-weight: 600; line-height: 1.2; color: var(--text-2); }
-.vol-as svg { width: 25px; height: 24px; flex: none; }
-.vol-as strong { display: block; font-size: calc(13px * var(--fs)); font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+.sum-facts.three { grid-template-columns: minmax(0, .9fr) minmax(0, 1.05fr) minmax(0, 1.45fr); }
+.sum-facts > .card { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding: 10px; text-align: left; }
+/* Die Kacheln sind schmal: Alles darin waechst mit grosser Schrift nur wenig mit */
+.sum-facts .l { font-size: min(13.4px, calc(12.5px * var(--fs))); font-weight: 600; line-height: 1.2; color: var(--text-2); white-space: nowrap; }
+.sum-facts .v { margin-top: 3px; font-size: min(21px, calc(19px * var(--fs))); font-weight: 700; letter-spacing: -.015em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.vol-as { display: flex; align-items: center; gap: 5px; min-height: 18px; margin-top: 5px; font-size: clamp(11px, calc(12px * var(--fs)), 12.5px); font-weight: 600; line-height: 1.2; color: var(--text-2); }
+.vol-as svg { width: auto; max-width: 22px; height: 18px; flex: none; }
+.vol-as strong { font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
 .vol-as.next { animation: vol-next 300ms var(--ease); }
 @keyframes vol-next { from { opacity: 0; transform: translateX(10px); } }
 
@@ -2539,14 +2539,6 @@ html[data-theme="dark"] .wk-view:not(.reordering) .stack > .ex-card.folded + .ex
 /* Beenden: Waehrend die Uebungen zusammenfallen, nimmt das Workout keine Tipps mehr an */
 .wk-view.wk-closing { pointer-events: none; }
 
-/* Zusammenfassung: Marke „±x %“ zum letzten Mal unter der Kennzahl */
-.sum-badge {
-  display: inline-flex; align-items: center; gap: 2px; margin-top: 6px; height: 20px; padding: 0 7px 0 5px;
-  border-radius: 999px; background: var(--fill); color: var(--text-2);
-  font-family: var(--font-num); font-size: max(11px, calc(12px * var(--fs))); font-weight: 700; font-variant-numeric: tabular-nums;
-}
-.sum-badge svg { width: 12px; height: 12px; --ic-w: 3.4; }
-.sum-badge.up { background: var(--good-soft); color: var(--good-ink); }
 .sum-auto strong { display: block; margin-bottom: 2px; }
 .stat-mini .v[data-count] { font-variant-numeric: tabular-nums; }
 /* Frisch beendet: Die Abschnitte steigen nacheinander auf */

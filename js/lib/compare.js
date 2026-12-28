@@ -35,13 +35,14 @@ export function weighIn(kg, id) {
   return { id, n, text: n < 10 ? fmtNum(n, 1) : fmtInt(n), per, count: Math.max(1, Math.round(n / per)) };
 }
 
-// Reihenfolge des Wechsels: [Ding, kg, Einzahl, Mehrzahl]. Ungefaehre Gewichte: Elefant = grosser Bulle, Klavier ohne Fluegel
+// Reihenfolge des Wechsels: [Ding, kg, Einzahl, Mehrzahl]. Ungefaehre Gewichte: Elefant = grosser Bulle, Klavier ohne Fluegel,
+// Sofa = Dreisitzer. Die Kachel ist schmal: Namen mit hoechstens zehn Buchstaben
 const AS = [
   ['faultier', THINGS.faultier.kg, $t('Faultier'), $t('Faultiere')],
   ['kleinwagen', THINGS.kleinwagen.kg, $t('Kleinwagen##eins'), $t('Kleinwagen')],
   ['blauwal', 150000, $t('Blauwal'), $t('Blauwale')],
   ['elefant', 5000, $t('Elefant'), $t('Elefanten')],
-  ['waschmaschine', THINGS.waschmaschine.kg, $t('Waschmaschine'), $t('Waschmaschinen')],
+  ['sofa', 70, $t('Sofa'), $t('Sofas')],
   ['klavier', 250, $t('Klavier'), $t('Klaviere')],
   ['fahrrad', 15, $t('Fahrrad'), $t('Fahrräder')],
 ];
