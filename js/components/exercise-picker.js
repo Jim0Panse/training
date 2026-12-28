@@ -1,50 +1,29 @@
-// Uebungsauswahl als Bottom-Sheet: Suche und Schnellfilter (mehrere zugleich), Mehrfach- oder Einzelauswahl.
-// In Erprobung: „stretch“ zeigt Dehnuebungen erst, wenn man sie sucht oder ihren Filter antippt.
+// Uebungsauswahl als Bottom-Sheet: Suche, alle Filter hinter dem Knopf oben rechts (components/exercise-filter.js),
+// Mehrfach- oder Einzelauswahl.
+// In Erprobung: „stretch“ zeigt Dehnuebungen erst, wenn man sie sucht oder nach einer Kategorie filtert.
 // pickExercises({ title, multi, confirmLabel }) -> Promise<{ ids: string[], create: string|null }>
 
 import { $t } from '../lib/i18n.js';
 import { openSheet } from './sheet.js';
-import { MUSCLE_GROUPS } from '../data/muscles.js';
-import { CATEGORIES } from '../data/exercises.js';
-import * as db from '../db.js';
-import { filterExercises, exerciseMeta, trainedIds } from '../lib/exercise-search.js';
+import { noFilters, filterCount, filterSummary, filterBtnHTML, openFilters } from './exercise-filter.js';
+import { filterExercises, exerciseMeta } from '../lib/exercise-search.js';
 import { esc, on } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { trial, rowArrow } from '../lib/trial.js';
 
-/** Schnellfilter ueber der Liste: alles, Favoriten, schon gemacht, Muskelgruppen, dazu Dehnen (stretch) */
-function quickChips(ui, { stretch = false } = {}) {
-  const chip = (key, label, on, sym = '') => `<button class="chip ${on ? 'on' : ''}" type="button" data-quick="${key}" aria-pressed="${!!on}">${sym ? icon(sym) : ''}${label}</button>`;
-  const some = db.state.exercises.filter((e) => !e.archived), trained = trainedIds();
-  const st = ui.cats.includes('stretching');
-  return [
-    chip('', $t('Alle##Muskeln'), ![...ui.groups, ...ui.cats].length && !ui.fav && !ui.done),
-    ui.fav || some.some((e) => e.fav) ? chip('fav', $t('Favoriten'), ui.fav, 'star') : '',
-    ui.done || some.some((e) => trained.has(e.id)) ? chip('done', $t('Schon gemacht'), ui.done) : '',
-    ...MUSCLE_GROUPS.map((g) => chip(`g-${g.id}`, esc(g.name), ui.groups.includes(g.id))),
-    stretch ? chip('stretch', CATEGORIES.stretching, st) : '',
-  ].join('');
-}
-/** Tipp auf einen Schnellfilter in ui uebernehmen */
-function quickToggle(ui, key) {
-  const flip = (list, x) => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x]);
-  if (!key) Object.assign(ui, { groups: [], cats: [], fav: false, done: false });
-  else if (key === 'stretch') ui.cats = flip(ui.cats, 'stretching');
-  else if (key.startsWith('g-')) ui.groups = flip(ui.groups, key.slice(2));
-  else ui[key] = !ui[key];
-}
-
 export function pickExercises({ title = $t('Übung hinzufügen'), multi = true, confirmLabel = $t('Hinzufügen') } = {}) {
   return new Promise((resolve) => {
-    const ui = { q: '', groups: [], cats: [], fav: false, done: false };
+    const ui = { q: '', ...noFilters() };
     const picked = [];
     let result = { ids: [], create: null };
 
     const rows = () => {
       const list = filterExercises({ ...ui, noStretch: trial('stretch') && !ui.q.trim() && !ui.cats.length });
       const create = `<button class="row pick-create" data-create>${icon('plus')}<span class="grow">${ui.q.trim() ? $t`„${esc(ui.q.trim())}“ als neue Übung anlegen` : $t('Neue Übung anlegen')}</span></button>`;
-      if (!list.length) return `<div class="empty">${$t('Keine Übung gefunden.')}</div><div class="list">${create}</div>`;
-      return `<div class="list">${list.map((ex) => {
+      const n = filterCount(ui);
+      const active = n ? `<p class="list-count">${esc(filterSummary(ui))}<button class="link-btn inline" type="button" data-reset>${$t('Filter löschen')}</button></p>` : '';
+      if (!list.length) return `${active}<div class="empty">${$t('Keine Übung gefunden.')}</div><div class="list">${create}</div>`;
+      return `${active}<div class="list">${list.map((ex) => {
         const n = picked.indexOf(ex.id);
         return `<button class="row pick-row ${n >= 0 ? 'sel' : ''}" data-pick="${esc(ex.id)}" aria-pressed="${n >= 0}">
           <span class="grow"><span class="row-title ellipsis">${esc(ex.name)}</span><span class="row-sub ellipsis">${esc(exerciseMeta(ex))}</span></span>
@@ -52,16 +31,15 @@ export function pickExercises({ title = $t('Übung hinzufügen'), multi = true, 
         </button>`;
       }).join('')}</div><div class="list mt-12">${create}</div>`;
     };
-    const chips = () => quickChips(ui, { stretch: trial('stretch') });
     const footer = () => `${icon('plus')}${esc(confirmLabel)}${picked.length ? ` (${picked.length})` : ''}`;
 
     const s = openSheet({
       title,
       full: true,
       cls: 'picker-sheet',
+      headRight: `<span class="contents" data-filter-box>${filterBtnHTML(ui)}</span>`,
       body: `<div class="picker-top">
           <label class="search">${icon('search')}<input class="input" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${$t('Übung suchen')}" aria-label="${$t('Übung suchen')}"></label>
-          <div class="chips-scroll picker-chips">${chips()}</div>
         </div>
         <div class="picker-list">${rows()}</div>
         ${multi ? `<div class="picker-foot"><button class="btn" data-done disabled>${footer()}</button></div>` : ''}`,
@@ -78,12 +56,13 @@ export function pickExercises({ title = $t('Übung hinzufügen'), multi = true, 
 
     on(body, 'input', 'input', () => { ui.q = input.value; refresh(); });
     on(body, 'keydown', 'input', (e) => { if (e.key === 'Enter') input.blur(); });
-    on(body, 'click', '[data-quick]', (e, b) => {
-      quickToggle(ui, b.dataset.quick);
-      body.querySelector('.picker-chips').innerHTML = chips();
-      listEl.scrollTop = 0;
+    const filtered = () => {
+      s.el.querySelector('[data-filter-box]').innerHTML = filterBtnHTML(ui);
+      body.scrollTop = 0;
       refresh();
-    });
+    };
+    on(s.el, 'click', '[data-filter]', () => { input.blur(); openFilters(ui, filtered); });
+    on(body, 'click', '[data-reset]', () => { Object.assign(ui, noFilters()); filtered(); });
     on(body, 'click', '[data-pick]', (e, b) => {
       const id = b.dataset.pick;
       if (!multi) { result = { ids: [id], create: null }; s.close(); return; }

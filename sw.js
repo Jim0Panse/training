@@ -101,6 +101,7 @@ const FILES = [
   'js/components/body-map.js',
   'js/components/body-card.js',
   'js/components/chart.js',
+  'js/components/exercise-filter.js',
   'js/components/exercise-picker.js',
   'js/components/swap-sheet.js',
   'js/components/exercise-sheet.js',
