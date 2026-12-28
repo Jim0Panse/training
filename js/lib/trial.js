@@ -29,7 +29,6 @@ export const TRIALS = [
   { id: 'muscles', group: $t('Übungen'), name: $t('Haupt- oder Nebenmuskel umschalten'), text: $t('Statt ein-, zwei- oder dreimal zu tippen'), href: '#/neue-uebung' },
   { id: 'take', group: $t('Muskeln'), name: $t('Vorschläge mit einem Tipp'), text: $t('Das Plus in der Balance trägt den Vorschlag gleich ins Workout ein'), href: '#/muskelbalance' },
   { id: 'few', group: $t('Muskeln'), name: $t('Kürzere Muskelliste'), text: $t('Die Balance zeigt erst sechs Muskeln, den Rest mit einem Tipp'), href: '#/muskelbalance' },
-  { id: 'explain', group: $t('Muskeln'), name: $t('Effektive Sätze gleich erklärt'), text: $t('Die Erklärung steht über der Liste statt ganz unten'), href: '#/muskeln' },
   { id: 'history', group: $t('Nachschlagen'), name: $t('Verlauf filtern'), text: $t('Nach Workout oder nur die mit einem deiner Bestwerte, dazu Pokale in der Liste'), href: '#/verlauf' },
   { id: 'stats', group: $t('Nachschlagen'), name: $t('Statistik in Worten'), text: $t('Das Wichtigste als Sätze, die Zahlen in einer Karte, nie eine leere Woche'), href: '#/statistik' },
   { id: 'arrows', group: $t('Aufbau'), name: $t('Listen ohne Pfeile'), text: $t('In langen, gleichen Listen fällt der Pfeil in jeder Zeile weg'), href: '#/verlauf' },

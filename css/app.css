@@ -2306,6 +2306,7 @@ button.sport-kind { width: 100%; text-align: left; }
 }
 .info-btn::after { content: ""; position: absolute; inset: -6px; } /* Tippflaeche 44 px */
 .info-btn svg { width: 22px; height: 22px; --ic-w: 2.2; }
+.section-title .info-btn.near { margin-left: 4px; margin-right: auto; } /* gleich neben dem Wort */
 .info-btn.on { background: var(--accent-soft); color: var(--accent-ink); }
 .info-fold { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 300ms var(--ease), opacity 220ms; }
 .info-fold.open { grid-template-rows: 1fr; opacity: 1; }

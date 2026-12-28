@@ -24,16 +24,17 @@ import { navigate } from '../router.js';
 import { pager } from '../lib/pager.js';
 
 const remembered = {}; // je Adresse { mode, week, range }: beim Zurueckkehren (z. B. vom Muskel-Detail) dasselbe zeigen
+let showNote = false;  // Erklaerung der effektiven Saetze aufgeklappt
 let lastRange = '4';   // Zeitraum der Balance, bleibt beim Hin- und Herwechseln erhalten
 
-/** Hinweis unter den Wochen-Saetzen: was zaehlt, und ob der Hauptsport mitzaehlt */
+/** Erklaerung hinter dem i bei „Effektive Sätze“: was zaehlt, und ob der Hauptsport mitzaehlt */
 function weekNote() {
   let t = $t('Hauptmuskel zählt 1 Satz, Nebenmuskel 0,5 – ohne Aufwärmsätze. Sprung- und Explosivsätze zählen nur für die Erholung.');
   sports().forEach((sp) => {
     if (sp.countWeek) t += $t` ${esc(sp.name)} zählt mit: je Training etwa ${esc(fmtNum(sportLoad(defaultMin(sp), sp), 1))} Sätze für die Hauptmuskeln.`;
     else t += $t` ${esc(sp.name)} zählt nur für die Erholung.`;
   });
-  return `<p class="${trial('explain') ? 'field-hint mb-12' : 'small muted mt-12 center'}">${t}</p>`;
+  return `<div class="info-fold ${showNote ? 'open' : ''}" id="week-note" ${showNote ? '' : 'inert'}><div class="info-fold-in"><p class="field-hint">${t}</p></div></div>`;
 }
 
 /** Erholung: naechstes Training im Hauptsport und ob seine Hauptmuskeln bis dahin erholt sind */
@@ -123,10 +124,9 @@ export function render(root, params = {}, { isBack } = {}) {
         <div class="mt-12">${mode === 'week' ? legendWeek() : legendRecovery()}</div>
       </div>
       ${mode === 'recovery' ? `${sportPlanHTML(rec)}<div class="info-note mt-12">${icon('info')}<span>${$t('Richtwert typischer Erholungszeit: dein Körpergefühl geht vor.')}</span></div>` : ''}
-      <h2 class="section-title">${mode === 'week' ? $t('Effektive Sätze') : $t('Status')}</h2>
-      ${mode === 'week' && trial('explain') ? weekNote() : ''}
-      <div class="list muscle-list">${rows.join('')}</div>
-      ${mode === 'week' && !trial('explain') ? weekNote() : ''}`;
+      ${mode === 'week' ? `<h2 class="section-title">${$t('Effektive Sätze')}<button class="info-btn near ${showNote ? 'on' : ''}" type="button" data-week-note aria-expanded="${showNote}" aria-controls="week-note"
+        aria-label="${$t`Erklärung zu ${$t('Effektive Sätze')}`}">${icon('info')}</button></h2>${weekNote()}` : `<h2 class="section-title">${$t('Status')}</h2>`}
+      <div class="list muscle-list">${rows.join('')}</div>`;
   };
 
   draw();
@@ -151,6 +151,14 @@ export function render(root, params = {}, { isBack } = {}) {
       res: () => bal,
       setRange: (r) => { st.range = r; if (r !== 'plan') lastRange = r; draw(); },
       draw,
+    on(root, 'click', '[data-week-note]', (e, b) => {
+      showNote = !showNote;
+      b.classList.toggle('on', showNote);
+      b.setAttribute('aria-expanded', showNote);
+      const fold = root.querySelector('#week-note');
+      fold.classList.toggle('open', showNote);
+      fold.inert = !showNote;
+    }),
     }),
     on(root, 'click', '[data-week]', (e, b) => pg.slide(Number(b.dataset.week))),
     on(root, 'click', '[data-muscle]', (e, b) => navigate('#/muskel/' + b.dataset.muscle)),
