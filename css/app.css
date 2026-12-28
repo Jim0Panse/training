@@ -1226,13 +1226,16 @@ html[data-theme="dark"] .m-chip.sec { --mt: #fff; }
 .wk-head .icon-btn { justify-self: start; }
 /* Mitte: Dauer und Restzeit in einer Pille */
 .wk-pill {
-  justify-self: center; min-width: 0; max-width: 100%;
+  position: relative; justify-self: center; min-width: 0; max-width: 100%;
   display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 12px 0 10px;
   border-radius: 999px;
   font-family: var(--font-num); font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 .wk-clock { display: inline-flex; align-items: center; gap: 4px; font-size: calc(17px * var(--fs)); font-weight: 600; }
 .wk-pill svg { width: 17px; height: 17px; --ic-w: 2.6; color: var(--text-2); flex: none; }
+.wk-pill::after { content: ""; position: absolute; inset: -5px 0; } /* Tippflaeche */
+.wk-pill.paused { background: var(--accent-soft); color: var(--accent-ink); }
+.wk-pill.paused :is(svg, .wk-left) { color: inherit; }
 /* Restzeit: durch einen feinen Strich von der Dauer getrennt, leiser */
 .wk-left { position: relative; min-width: 0; padding-left: 7px; font-size: calc(14px * var(--fs)); font-weight: 500; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; }
 .wk-left::before { content: ""; position: absolute; left: 0; top: 2px; bottom: 2px; width: 1px; background: currentColor; opacity: .4; }

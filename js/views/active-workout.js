@@ -46,7 +46,7 @@ import { swipeRows, delButton, altHint, foldAway } from '../lib/swipe.js';
 import { rollTo } from '../lib/roll.js';
 import { holdSort, glide } from '../lib/hold-sort.js';
 import { icon } from '../lib/icons.js';
-import { navigate, goBack } from '../router.js';
+import { navigate } from '../router.js';
 import { prefill } from './exercise-edit.js';
 
 // Spalten je Erfassungsart: [Feld, Beschriftung]
@@ -224,7 +224,7 @@ export function render(root, params, { isBack = false } = {}) {
     return;
   }
   root.classList.add('wk-view');
-  if (s.pausedAt) resumeWorkout(s); // Oeffnen heisst weitermachen
+  if (s.pausedAt && !isBack) resumeWorkout(s); // Oeffnen heisst weitermachen, nur kurz nachsehen (Uebung, Timer) nicht
 
   // Fertige Uebungen klappen zu einer Zeile zusammen (siehe „Einklappen“ unten)
   const unfolded = new Set(); // fertige Bloecke, die man wieder aufgeklappt hat (data-block)
@@ -581,6 +581,21 @@ export function render(root, params, { isBack = false } = {}) {
     const r = Math.max(1, Math.round(m));
     return r < 60 ? $t`noch ${r} min` : $t`noch ${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')} h`;
   }
+  // Ein Tipp auf die Pille haelt die Uhr an, der naechste laesst sie weiterlaufen; das Workout bleibt offen
+  const pillHTML = () => `<span class="wk-clock">${icon(s.pausedAt ? 'play' : 'pause')}<span id="wk-clock" role="timer" aria-label="${$t('Dauer')}">${elapsed()}</span></span>
+    ${s.pausedAt ? `<span class="wk-left">${$t('Pausiert')}</span>` : `<span class="wk-left" id="wk-left" aria-label="${$t('Voraussichtliche Restdauer')}">${leftText()}</span>`}`;
+  function drawPill() {
+    const b = root.querySelector('.wk-pill');
+    if (!b) return;
+    b.classList.toggle('paused', !!s.pausedAt);
+    b.setAttribute('aria-label', s.pausedAt ? $t('Workout fortsetzen') : $t('Workout pausieren'));
+    b.innerHTML = pillHTML();
+  }
+  function togglePause(on = !s.pausedAt) {
+    if (finished || on === !!s.pausedAt) return;
+    if (on) { if (sw) sw.stop(); pauseWorkout(s); } else resumeWorkout(s);
+    drawPill();
+  }
   // Restzeit rollt wie ein Zaehlwerk auf den neuen Wert (lib/roll.js)
   function updateLeft() {
     const el = root.querySelector('#wk-left');
@@ -631,7 +646,7 @@ export function render(root, params, { isBack = false } = {}) {
       <div class="wk-scroll"><div class="wk-inner">
       <header class="wk-head">
         <button class="icon-btn" data-back="#/start" aria-label="${$t('Zur Startseite – das Workout läuft weiter')}">${icon('chevronLeft')}</button>
-        ${trial('pause') ? `<button class="wk-pill" type="button" data-pause aria-label="${$t('Workout pausieren')}">` : '<div class="wk-pill">'}<span class="wk-clock" role="timer" aria-label="${$t('Dauer')}">${icon(trial('pause') ? 'pause' : 'timer')}<span id="wk-clock">${elapsed()}</span></span><span class="wk-left" id="wk-left" aria-label="${$t('Voraussichtliche Restdauer')}">${leftText()}</span>${trial('pause') ? '</button>' : '</div>'}
+        <button class="wk-pill" type="button" data-pause>${pillHTML()}</button>
         <button class="wk-finish" type="button" data-finish><svg class="wk-ring" aria-hidden="true"><path class="wk-ring-track"/><path class="wk-ring-prog"/></svg>${$t('Beenden')}</button>
       </header>
       <div class="wk-title"><h1 class="wk-name">${esc(s.name)}</h1><a class="wk-lib" href="#/workouts" aria-label="${$t('Deine Workouts ansehen')}">${icon('layers')}<span>${$t('Workouts')}</span></a></div>
@@ -651,6 +666,7 @@ export function render(root, params, { isBack = false } = {}) {
         <div class="sw-host" id="sw-host"></div>
       </div>`;
     if (top != null) scroller().scrollTop = top;
+    drawPill();
     sw = stopwatchBar(root.querySelector('#sw-host'), { session: s, save });
     layoutRing();
   }
@@ -767,6 +783,7 @@ export function render(root, params, { isBack = false } = {}) {
       }
       set.done = true;
       set.doneAt = new Date().toISOString();
+      togglePause(false); // weiter trainiert, ohne die Uhr wieder anzutippen
       unlockAudio();
       startRest(item, idx);
     }
@@ -1080,22 +1097,14 @@ export function render(root, params, { isBack = false } = {}) {
     return { ...tpl, items: normalizeGroups(items) };
   }
 
-  async function pause() {
-    save.flush();
-    finished = true; // die Ansicht speichert ab hier nichts mehr, sonst liefe eine spaete Eingabe in die Pause
-    await pauseWorkout(s);
-    goBack('#/start', { shrink: true });
-    toast($t('Workout pausiert'));
-  }
 
   async function finish() {
     if (finished) return; // zweiter Tipp, waehrend schon gespeichert wird
     save.flush();
-    const alt = { label: $t('Pausieren'), value: 'pause', icon: 'pause' };
+
     const doneCount = s.items.reduce((n, it) => n + it.sets.filter((x) => x.done).length, 0);
     if (!doneCount) {
-      const ok = await confirmSheet({ title: $t('Workout verwerfen?'), message: $t('Du hast noch keinen Satz abgehakt. Das Workout wird nicht gespeichert.'), confirm: $t('Verwerfen'), cancel: null, danger: true, alt });
-      if (ok === 'pause') return pause();
+      const ok = await confirmSheet({ title: $t('Workout verwerfen?'), message: $t('Du hast noch keinen Satz abgehakt. Das Workout wird nicht gespeichert.'), confirm: $t('Verwerfen'), cancel: null, danger: true });
       if (!ok) return;
       finished = true;
       await db.deleteSession(s.id);
@@ -1116,9 +1125,8 @@ export function render(root, params, { isBack = false } = {}) {
     const ok = !open || await confirmSheet({
       title: $t('Workout beenden?'),
       message: `${open === 1 ? $t('1 offener Satz wird verworfen.') : $t`${open} offene Sätze werden verworfen.`}${trial('open') ? ` ${list}` : ''}`,
-      confirm: $t('Beenden'), cancel: null, tone: 'good', alt, // Abbrechen: wegwischen oder daneben tippen
+      confirm: $t('Beenden'), cancel: null, tone: 'good', // Abbrechen: wegwischen oder daneben tippen
     });
-    if (ok === 'pause') return pause();
     if (!ok) return;
     const tpl = s.templateId ? db.template(s.templateId) : null;
     if (tpl && templateChanged(tpl)) {
@@ -1387,7 +1395,7 @@ export function render(root, params, { isBack = false } = {}) {
     }),
     on(root, 'click', '[data-add-ex]', () => addExercises()),
     on(root, 'click', '[data-finish]', () => finish()),
-    on(root, 'click', '[data-pause]', () => { if (!finished) pause(); }),
+    on(root, 'click', '[data-pause]', () => togglePause()),
     on(root, 'input', '[data-session-note]', (e, ta) => { s.note = ta.value; save(); }),
   ];
 

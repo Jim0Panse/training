@@ -20,7 +20,6 @@ export const TRIALS = [
   { id: 'calm', group: $t('Start##Tab'), name: $t('Hinweise unten'), text: $t('Backup und Jahresrückblick stehen unter den Kacheln, oben beginnt gleich dein Training'), href: '#/start' },
   { id: 'fold', group: $t('Workouts planen'), name: $t('Übungen als kurze Zeilen'), text: $t('Beim Bearbeiten eines Workouts klappt ein Tipp eine Übung auf'), href: firstTemplate },
   { id: 'late', group: $t('Workouts planen'), name: $t('Am Tag nachtragen'), text: $t('Vergangenen Tag im Wochenplan antippen, Datum und Workout stehen schon da'), href: '#/wochenplan' },
-  { id: 'pause', group: $t('Im Workout'), name: $t('Pausieren mit einem Tipp'), text: $t('Ein Tipp oben auf die Uhr pausiert das Workout'), href: '#/start' },
   { id: 'open', group: $t('Im Workout'), name: $t('Offene Übungen beim Beenden'), text: $t('Die Nachfrage nennt die Übungen, die noch fehlen'), href: '#/start' },
   { id: 'short', group: $t('Im Workout'), name: $t('Weniger Zeit heute?'), text: $t('Dauer wählen, die App kürzt das Workout und zeigt vorher, was wegfällt'), href: () => (trial('today') || trial('next') ? '#/start' : '#/workout-auswahl') },
   { id: 'busy', group: $t('Im Workout'), name: $t('Gerät besetzt'), text: $t('Übung über ihr Menü nach hinten schieben, statt sie zu tauschen'), href: '#/start' },

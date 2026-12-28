@@ -222,9 +222,9 @@ function enableDrag(sheet, bodyEl, close, stopRise, backdrop, underKb) {
 
 /**
  * Bestaetigung: resolves true/false. cancel: null -> nur ein Knopf (Hinweis).
- * tone: 'good' -> gruener Knopf. alt: { label, value, icon } -> weiterer Knopf darunter, resolves value
+ * tone: 'good' -> gruener Knopf
  */
-export function confirmSheet({ title, message = '', confirm = 'OK', cancel = $t('Abbrechen'), danger = false, tone = '', alt = null }) {
+export function confirmSheet({ title, message = '', confirm = 'OK', cancel = $t('Abbrechen'), danger = false, tone = '' }) {
   return new Promise((resolve) => {
     const s = openSheet({
       body: `<div class="confirm">
@@ -232,14 +232,13 @@ export function confirmSheet({ title, message = '', confirm = 'OK', cancel = $t(
         ${message ? `<p>${esc(message)}</p>` : ''}
         <div class="stack-sm">
           <button class="btn ${danger ? 'btn-danger' : tone === 'good' ? 'btn-good' : ''}" data-r="1">${esc(confirm)}</button>
-          ${alt ? `<button class="btn btn-secondary" data-r="alt">${alt.icon ? icon(alt.icon) : ''}${esc(alt.label)}</button>` : ''}
           ${cancel ? `<button class="btn btn-secondary" data-r="0">${esc(cancel)}</button>` : ''}
         </div></div>`,
       onClose: (r) => resolve(r === undefined ? false : r),
     });
     s.body.addEventListener('click', (e) => {
       const b = e.target.closest('[data-r]');
-      if (b) s.close(b.dataset.r === 'alt' ? alt.value : b.dataset.r === '1');
+      if (b) s.close(b.dataset.r === '1');
     });
   });
 }
