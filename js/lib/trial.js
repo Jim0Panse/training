@@ -5,7 +5,6 @@
 import { $t } from './i18n.js';
 import * as db from '../db.js';
 import { TEST } from '../channel.js';
-import { icon } from './icons.js';
 
 const KEY = 'training-trial';
 
@@ -31,7 +30,6 @@ export const TRIALS = [
   { id: 'few', group: $t('Muskeln'), name: $t('Kürzere Muskelliste'), text: $t('Die Balance zeigt erst sechs Muskeln, den Rest mit einem Tipp'), href: '#/muskelbalance' },
   { id: 'history', group: $t('Nachschlagen'), name: $t('Verlauf filtern'), text: $t('Nach Workout oder nur die mit einem deiner Bestwerte, dazu Pokale in der Liste'), href: '#/verlauf' },
   { id: 'stats', group: $t('Nachschlagen'), name: $t('Statistik in Worten'), text: $t('Das Wichtigste als Sätze, die Zahlen in einer Karte, nie eine leere Woche'), href: '#/statistik' },
-  { id: 'arrows', group: $t('Aufbau'), name: $t('Listen ohne Pfeile'), text: $t('In langen, gleichen Listen fällt der Pfeil in jeder Zeile weg'), href: '#/verlauf' },
   { id: 'sport', group: $t('Aufbau'), name: $t('Hauptsport neu sortiert'), text: $t('Zeiten und Einträge zuerst, Muskeln und Belastung zugeklappt'), href: '#/sport' },
   { id: 'plan', group: $t('Aufbau'), name: $t('Bereich „Plan“'), text: $t('Woche, Workouts und Übungen an einem Ort, statt „Übungen“ in der Leiste'), href: '#/plan' },
 ];
@@ -43,8 +41,6 @@ function flags() {
 }
 /** Ist die Aenderung eingeschaltet? */
 export const trial = (id) => TEST && flags()[id] === true;
-/** Pfeil am Ende einer Zeile in langen, gleichen Listen; mit „Listen ohne Pfeile“ faellt er weg */
-export const rowArrow = () => (trial('arrows') ? '' : icon('chevronRight', 'chev'));
 export const trialCount = () => TRIALS.filter((t) => trial(t.id)).length;
 /** Eine oder mehrere schalten: { id: true | false } */
 export async function setTrial(patch) {

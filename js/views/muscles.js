@@ -19,13 +19,12 @@ import { showTip } from '../components/tip.js';
 import { sport, sports, sportOf, nextSlot, dayLabel, sportLoad, defaultMin, sportIcon, slotMuscles, nextText } from '../lib/sport.js';
 import { on, esc } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
-import { trial, rowArrow } from '../lib/trial.js';
 import { navigate } from '../router.js';
 import { pager } from '../lib/pager.js';
 
 const remembered = {}; // je Adresse { mode, week, range }: beim Zurueckkehren (z. B. vom Muskel-Detail) dasselbe zeigen
-let showNote = false;  // Erklaerung der effektiven Saetze aufgeklappt
 let lastRange = '4';   // Zeitraum der Balance, bleibt beim Hin- und Herwechseln erhalten
+let showNote = false;  // Erklaerung der effektiven Saetze aufgeklappt
 
 /** Erklaerung hinter dem i bei „Effektive Sätze“: was zaehlt, und ob der Hauptsport mitzaehlt */
 function weekNote() {
@@ -80,7 +79,7 @@ export function render(root, params = {}, { isBack } = {}) {
   const row = (m, cls, value, sub = '') => `<button class="row muscle-row" data-muscle="${m.id}">
       <span class="dot ${cls || ''}"></span>
       <span class="grow"><span class="row-title">${esc(m.name)}</span>${sub ? `<span class="row-sub" style="display:block">${sub}</span>` : ''}</span>
-      <span class="row-value">${value}</span>${rowArrow()}</button>`;
+      <span class="row-value">${value}</span>${icon('chevronRight', 'chev')}</button>`;
 
   const head = () => `${topbar({ title: $t('Muskeln'), back: from === 'plan' ? '#/wochenplan' : from === 'balance' ? '#/statistik' : '#/start' })}
       ${bodyModeSeg(mode, { balance: true })}`;
@@ -151,6 +150,7 @@ export function render(root, params = {}, { isBack } = {}) {
       res: () => bal,
       setRange: (r) => { st.range = r; if (r !== 'plan') lastRange = r; draw(); },
       draw,
+    }),
     on(root, 'click', '[data-week-note]', (e, b) => {
       showNote = !showNote;
       b.classList.toggle('on', showNote);
@@ -158,7 +158,6 @@ export function render(root, params = {}, { isBack } = {}) {
       const fold = root.querySelector('#week-note');
       fold.classList.toggle('open', showNote);
       fold.inert = !showNote;
-    }),
     }),
     on(root, 'click', '[data-week]', (e, b) => pg.slide(Number(b.dataset.week))),
     on(root, 'click', '[data-muscle]', (e, b) => navigate('#/muskel/' + b.dataset.muscle)),

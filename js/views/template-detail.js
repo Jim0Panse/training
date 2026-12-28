@@ -14,7 +14,7 @@ import { lastPerformance, setLabel } from '../lib/stats.js';
 import { planDays } from '../lib/plan.js';
 import { on, esc, uid, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
-import { trial, rowArrow } from '../lib/trial.js';
+import { trial } from '../lib/trial.js';
 import { shortRange } from '../lib/shorten.js';
 import { openShort } from '../components/short-sheet.js';
 import { goBack } from '../router.js';
@@ -56,7 +56,7 @@ function viewHTML(t) {
           <span class="row-title">${g ? `<span class="ss-badge">${g.letter}${g.pos}</span>` : ''}${esc(ex.name)}</span>
           <span class="row-sub">${sub}</span>
           ${it.note ? `<span class="row-sub tpl-ex-note">${esc(it.note)}</span>` : ''}
-        </span>${rowArrow()}</a>`;
+        </span>${icon('chevronRight', 'chev')}</a>`;
     }).join('')}</div>` : '<div class="card empty"><strong>' + $t('Noch keine Übungen') + '</strong>' + $t('Füge über den Stift Übungen hinzu.') + '</div>'}
     ${warm ? warmHTML(warm) : ''}
     ${db.activeSession() ? '' : `<div class="sticky-actions btn-row">${trial('short') && shortRange(t) ? `<button class="btn btn-card" type="button" data-short>${$t`${icon('timer')}Kürzer`}</button>` : ''}<button class="btn" type="button" data-start>${$t`${icon('play')}Starten`}</button></div>`}`;

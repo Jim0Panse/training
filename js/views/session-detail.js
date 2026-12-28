@@ -21,7 +21,7 @@ import { dropSession } from './history.js';
 import { fmtDuration, fmtVolume, fmtDateFull, fmtTimeOf, fmtTimeSpan, dateKey, fromKey } from '../lib/format.js';
 import { on, esc, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
-import { trial, rowArrow } from '../lib/trial.js';
+import { trial } from '../lib/trial.js';
 import { goBack, navigate } from '../router.js';
 import { COLS, REQUIRED, fieldValue, fieldText, colLabel, parseField } from './active-workout.js';
 import { recordValue } from './summary.js';
@@ -118,7 +118,7 @@ export function render(root, { id }) {
               <span class="sd-sets">${sets}</span>
             </span>`;
           return ex.id
-            ? `<a class="row sd-row" href="#/uebung/${esc(ex.id)}">${inner}${rowArrow()}</a>`
+            ? `<a class="row sd-row" href="#/uebung/${esc(ex.id)}">${inner}${icon('chevronRight', 'chev')}</a>`
             : `<div class="row sd-row">${inner}</div>`;
         }).join('')}
       </div>

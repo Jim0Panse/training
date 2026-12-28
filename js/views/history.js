@@ -9,7 +9,7 @@ import { actionSheet } from '../components/sheet.js';
 import { sloth } from '../components/sloth.js';
 import { sessionsByDay, calendarData, monthHTML, legendHTML } from '../components/calendar.js';
 import { sessionVolume, sessionWorkSets, sessionDuration, bestMarks } from '../lib/stats.js';
-import { trial, rowArrow } from '../lib/trial.js';
+import { trial } from '../lib/trial.js';
 import { startLate } from '../components/late-start.js';
 import { runningIcon, runningText } from '../lib/workout.js';
 import { fmtDuration, fmtVolume, fmtMonthShort, fmtMonthYear, fmtDateShort, fmtTimeOf, fmtClock, fromKey, addMonths, startOfMonth } from '../lib/format.js';
@@ -54,7 +54,7 @@ function rowHTML(s, best = null) {
     <span class="grow"><span class="row-title">${esc(s.name)}</span>
       <span class="row-sub">${esc(fmtDuration(sessionDuration(s)))}</span></span>
     ${best ? `<span class="hist-pr" role="img" aria-label="${best === 1 ? $t('Hält 1 deiner Bestwerte') : $t`Hält ${best} deiner Bestwerte`}">${icon('trophy')}</span>` : ''}
-    <span class="row-value"><strong>${vol > 0 ? esc(fmtVolume(vol)) : '–'}</strong><small>${sets} ${sets === 1 ? $t('Satz##Anzahl') : $t('Sätze##Anzahl')}</small></span>${rowArrow()}
+    <span class="row-value"><strong>${vol > 0 ? esc(fmtVolume(vol)) : '–'}</strong><small>${sets} ${sets === 1 ? $t('Satz##Anzahl') : $t('Sätze##Anzahl')}</small></span>${icon('chevronRight', 'chev')}
   </a></div>`;
 }
 
