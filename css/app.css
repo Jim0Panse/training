@@ -1567,6 +1567,13 @@ body.typing .sw-dock { transform: translateY(170%); }
 .vol-as.next { animation: vol-next 300ms var(--ease); }
 @keyframes vol-next { from { opacity: 0; transform: translateX(10px); } }
 
+/* Alle Uebungen: ein Feld, das nach unten aufklappt */
+.sum-ex { margin-top: 12px; }
+.sum-ex .info-fold-in > .row:first-child { border-top: 1px solid var(--line); }
+.sum-ex .chev { transition: transform 260ms var(--ease); }
+.sum-ex > [aria-expanded="true"] .chev { transform: rotate(180deg); }
+.sum-ex .info-fold-in > :first-child { margin-bottom: 0; }
+
 /* ---------- Workout teilen (components/share-sheet.js) ----------
    Die Bilder sind 9 : 16 und so gross, wie das Blatt es zulaesst; das andere schaut am Rand hervor. */
 .share-track {
@@ -1705,9 +1712,6 @@ body:has(.tile-done.show) .tm-pill { display: none; }
 /* In Erprobung: kuerzere Zusammenfassung */
 .rec-big { display: flex; align-items: center; gap: 14px; padding: 16px; }
 .rec-big-v { display: block; margin: 2px 0; font-size: calc(26px * var(--fs)); font-weight: 750; letter-spacing: -.01em; line-height: 1.15; font-variant-numeric: tabular-nums; }
-.sum-all svg { transition: transform 260ms var(--ease); }
-.sum-all[aria-expanded="true"] svg { transform: rotate(180deg); }
-#sum-list[hidden] { display: none; }
 .sum-in .pbox { border-radius: 6px; }
 /* In Erprobung: „Weniger Zeit heute?“ und das Leuchten am Ende der Pause */
 .short-cuts { display: grid; gap: 10px; }

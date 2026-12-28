@@ -92,7 +92,11 @@ function capsuleCards(s) {
   return [...dueIn(s).map((c) => card(c, true)), ...openedIn(s).map((c) => card(c, false))].join('');
 }
 
-export function render(root, { id }) {
+// Aufgeklappte Uebungen: Wer von einer Uebung zurueckkommt, findet sie wieder offen
+let openList = null;
+const allLabel = (open) => (open ? $t('Übungen ausblenden') : $t('Alle Übungen anzeigen'));
+
+export function render(root, { id }, { isBack } = {}) {
   root.classList.add('has-topbar');
   const s = db.session(id);
   if (!s) {
@@ -130,6 +134,8 @@ export function render(root, { id }) {
   }
 
   const milestone = milestoneOf(s);
+  if (!isBack) openList = null;
+  const listOpen = openList === s.id;
   let asAt = asIndex(s); // welcher Vergleich gerade unter dem Volumen steht
   const reopen = canReopen(s);
   const short = trial('summary'); // in Erprobung: weniger Zeilen, dafuer Woche und naechstes Mal
@@ -165,8 +171,9 @@ export function render(root, { id }) {
     <h2 class="section-title sum-in" style="--i:3">${$t('Trainierte Muskeln')}</h2>
     <div class="card sum-in" style="--i:3">${bodyMapHTML({ classes, cls: 'small' })}</div>
 
-    ${short ? `<button class="btn btn-text sum-all sum-in" style="--i:4" type="button" data-sum-all aria-expanded="false">${$t('Alle Übungen und Sätze')}${icon('chevronDown')}</button>` : `<h2 class="section-title sum-in" style="--i:4">${$t('Übungen')}</h2>`}
-    <div class="list sum-in" id="sum-list" style="--i:4" ${short ? 'hidden' : ''}>${s.items.map((it) => {
+    <div class="list sum-ex sum-in" style="--i:4">
+      <button class="row" type="button" data-sum-all aria-expanded="${listOpen}" aria-controls="sum-list"><span class="grow row-title" data-sum-label>${allLabel(listOpen)}</span><span class="row-value">${s.items.length}</span>${icon('chevronDown', 'chev')}</button>
+      <div class="info-fold ${listOpen ? 'open' : ''}" id="sum-list" ${listOpen ? '' : 'inert'}><div class="info-fold-in">${s.items.map((it) => {
       const ex = db.exercise(it.exerciseId);
       const done = it.sets.filter((x) => x.done);
       const work = doneWorkSets(it).length;
@@ -174,7 +181,7 @@ export function render(root, { id }) {
       return `<${tag} class="row" ${ex ? `href="#/uebung/${esc(ex.id)}"` : ''}><span class="grow"><span class="row-title">${esc(ex ? ex.name : '–')}</span>
         <span class="row-sub sets-line">${done.map((x) => `${x.type === 'warmup' ? $t('A: ##Aufwärmsatz') : ''}${esc(ex ? setLabel(x, ex) : '')}`).join('\u2003')}</span></span>
         <span class="row-value">${work} ${work === 1 ? $t('Satz##Anzahl') : $t('Sätze##Anzahl')}</span>${ex ? rowArrow() : ''}</${tag}>`;
-    }).join('')}</div>
+    }).join('')}</div></div></div>
     ${s.note ? `<div class="info-note mt-12">${icon('note')}<span>${esc(s.note)}</span></div>` : ''}
     <div data-tpl class="sum-in" style="--i:4">${saveTemplateHTML(s)}</div>
     <div class="sticky-actions btn-row">
@@ -213,9 +220,17 @@ export function render(root, { id }) {
     on(root, 'click', '[data-done]', () => navigate('#/start', { replace: true })),
     on(root, 'click', '[data-share]', () => openShareSheet(s)),
     on(root, 'click', '[data-sum-all]', (e, b) => {
-      const list = root.querySelector('#sum-list');
-      list.hidden = !list.hidden;
-      b.setAttribute('aria-expanded', String(!list.hidden));
+      const list = root.querySelector('#sum-list'), open = list.classList.toggle('open');
+      list.inert = !open;
+      openList = open ? s.id : null;
+      b.setAttribute('aria-expanded', String(open));
+      b.querySelector('[data-sum-label]').textContent = allLabel(open);
+      // Das Feld steht ganz unten: mitrollen, bis die Uebungen zu sehen sind
+      if (open) setTimeout(() => {
+        const box = b.parentElement.getBoundingClientRect(), bar = root.querySelector('.sticky-actions').getBoundingClientRect();
+        const by = Math.min(box.bottom + 12 - bar.top, box.top - 84);
+        if (by > 0) window.scrollBy({ top: by, behavior: 'smooth' });
+      }, 310);
     }),
     on(root, 'click', '[data-vol]', (e, b) => {
       const box = b.querySelector('[data-vol-as]');
