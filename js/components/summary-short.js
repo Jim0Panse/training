@@ -5,7 +5,7 @@ import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { streak } from '../lib/streak.js';
 import { todayPlan } from '../lib/plan.js';
-import { progressionHint } from '../lib/stats.js';
+import { raiseHint } from '../lib/stats.js';
 import { weekdayIdx, WEEKDAYS } from '../lib/sport.js';
 import { dateKey, startOfWeek, fmtDayMonthShort, fmtKg, wu } from '../lib/format.js';
 import { esc } from '../lib/dom.js';
@@ -52,9 +52,9 @@ export function weekLineHTML(s, now = new Date()) {
 export function nextTimeHTML(s) {
   const seen = new Set();
   const rows = s.items.filter((it) => !seen.has(it.exerciseId) && seen.add(it.exerciseId))
-    .map((it) => ({ ex: db.exercise(it.exerciseId), h: progressionHint(it.exerciseId, it.target ? it.target.repsMax : null) })).filter((x) => x.ex && x.h);
+    .map((it) => ({ ex: db.exercise(it.exerciseId), h: raiseHint(it.exerciseId, it.target ? it.target.repsMax ?? it.target.repsMin : null) })).filter((x) => x.ex && x.h);
   if (!rows.length) return '';
-  return `<h2 class="section-title sum-in" style="--i:3">${$t('Beim nächsten Mal mehr')}</h2>
+  return `<h2 class="section-title sum-in" style="--i:3">${$t('Beim nächsten Mal mehr Gewicht')}</h2>
     <div class="list sum-in" style="--i:3">${rows.map(({ ex, h }) => `<a class="row" href="#/uebung/${esc(ex.id)}"><span class="grow row-title">${esc(ex.name)}</span>
-      <span class="row-value"><strong>${esc(fmtKg(h.kg))} ${wu()}</strong><small>${$t`statt ${fmtKg(h.from)} ${wu()}`}</small></span></a>`).join('')}</div>`;
+      ${h.kg > 0 ? `<span class="row-value"><strong>${esc(fmtKg(h.kg))} ${wu()}</strong><small>${$t('geschafft')}</small></span>` : ''}</a>`).join('')}</div>`;
 }

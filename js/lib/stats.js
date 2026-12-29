@@ -3,7 +3,7 @@
 import { $t } from './i18n.js';
 import * as db from '../db.js';
 import { doneWorkSets } from './muscle-load.js';
-import { dateKey, startOfDay, addDays, fmtKg, fmtNum, fmtPct, fmtSigned, toW, wu, stepKg, roundKg } from './format.js';
+import { dateKey, startOfDay, addDays, fmtKg, fmtNum, fmtPct, fmtSigned, toW, wu } from './format.js';
 
 export { doneWorkSets };
 
@@ -251,21 +251,23 @@ export function bestMarks() {
 
 // ---------- Steigerungshinweis ----------
 /**
- * Wenn in der letzten Session dieser Uebung ALLE Arbeitssaetze mit demselben Gewicht
- * mindestens repsMax erreicht haben -> Gewicht + Steigerungsschritt vorschlagen.
+ * Zeit fuer mehr Gewicht? Ja, sobald ein Arbeitssatz mit dem aktuellen Gewicht die Zielwiederholungen erreicht hat, bei
+ * einer Spanne (6–8) die obere Zahl. Um wie viel, sagt die App nicht: Die Stufen sind an jedem Geraet anders (Wunsch des Nutzers).
+ * Aktuell ist das hoechste Gewicht, das heute eingetragen oder geschafft ist, sonst das vom letzten Mal.
+ * goal: Zielwiederholungen, today: Saetze im laufenden Workout, not: dessen ID. -> { kg: geschafftes Gewicht } oder null
  * Nie, wenn die Empfehlung fuer die Uebung ausgeschaltet ist (ex.noHint).
  */
-export function progressionHint(exId, repsMax, excludeSessionId = null) {
+export function raiseHint(exId, goal, { today = [], not = null } = {}) {
   const ex = db.exercise(exId);
-  if (!ex || ex.noHint || !repsMax || !isWeighted(ex)) return null;
-  const last = lastPerformance(exId, excludeSessionId);
-  if (!last || !last.work.length) return null;
-  const kgs = last.work.map((s) => s.kg ?? 0);
-  if (!kgs.every((k) => k === kgs[0])) return null;
+  if (!ex || ex.noHint || !goal || !isWeighted(ex)) return null;
+  const last = lastPerformance(exId, not), kgOf = (x) => x.kg ?? 0;
+  const work = today.filter((x) => x.type !== 'warmup'), before = last ? last.work : [];
+  const used = work.filter((x) => x.done || x.kg != null), ref = used.length ? used : before;
+  if (!ref.length) return null;
+  const kg = Math.max(...ref.map(kgOf));
   // Plyometrie wird immer ueber das Gewicht gesteigert, auch von 0 kg aus
-  if (ex.tracking === 'gewicht_wdh' && !isPlyo(ex) && !(kgs[0] > 0)) return null;
-  if (!last.work.every((s) => (s.reps ?? 0) >= repsMax)) return null;
-  return { kg: roundKg(kgs[0] + stepKg(ex.incrementKg || 2.5)), from: kgs[0] };
+  if (ex.tracking === 'gewicht_wdh' && !isPlyo(ex) && !(kg > 0)) return null;
+  return [...before, ...work.filter((x) => x.done)].some((x) => kgOf(x) >= kg && (x.reps ?? 0) >= goal) ? { kg } : null;
 }
 
 // ---------- Verlaeufe ----------

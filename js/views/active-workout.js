@@ -1,6 +1,6 @@
 // Laufendes Workout (wichtigster Screen): Aufwaermen (Cardio + Mobility-Routine zum Abhaken), Satz-Tabelle mit
 // Vorwerten als Platzhalter (Gewicht vom letzten Mal, Wiederholungen aus dem Ziel),
-// Steigerungshinweis, Aufwaermsaetze (bei Kraftuebungen mit Gewicht voreingestellt: Gewicht vom letzten
+// Hinweis, wenn es Zeit fuer mehr Gewicht ist, Aufwaermsaetze (bei Kraftuebungen mit Gewicht voreingestellt: Gewicht vom letzten
 // Aufwaermen, sonst halbes Arbeitsgewicht; Wdh. wie das Ziel; Hinweis zum Anpassen nach einer Steigerung),
 // gesteigertes Gewicht mit mehr als 6 Wdh. gilt fuer alle Arbeitssaetze, Supersaetze (abwechselnd),
 // Einschaetzung am Ende (components/feel.js), Pausen-Stoppuhr, Wake Lock.
@@ -36,7 +36,7 @@ import { openExercise } from '../components/exercise-sheet.js';
 import { holdTimer } from '../components/hold-timer.js';
 import { stopwatchBar, unlockAudio } from '../components/stopwatch.js';
 import { feelHTML, bindFeel } from '../components/feel.js';
-import { lastPerformance, progressionHint, sessionRecords, sessionDuration, setLabel, isPlyo } from '../lib/stats.js';
+import { lastPerformance, raiseHint, sessionRecords, sessionDuration, setLabel, isPlyo } from '../lib/stats.js';
 import { sessionItem, newSet, groupInfo, normalizeGroups, takeItem, presetWarmup, pauseWorkout, resumeWorkout, closeSession } from '../lib/workout.js';
 import { markFresh } from './summary.js';
 import { fmtClock, fmtKg, parseNum, numToInput, wu, wInput, parseW, stepKg, roundKg } from '../lib/format.js';
@@ -252,12 +252,8 @@ export function render(root, params, { isBack = false } = {}) {
   // ---------- Darstellung ----------
   let ctx = null;
   function buildCtx() {
-    const c = { last: new Map(), hints: new Map(), prs: new Set() };
-    s.items.forEach((it) => {
-      c.last.set(it.id, lastPerformance(it.exerciseId, s.id));
-      const h = progressionHint(it.exerciseId, it.target ? it.target.repsMax : null, s.id);
-      if (h) c.hints.set(it.id, h);
-    });
+    const c = { last: new Map(), prs: new Set() };
+    s.items.forEach((it) => c.last.set(it.id, lastPerformance(it.exerciseId, s.id)));
     sessionRecords(s).bySet.forEach((v, set) => c.prs.add(set));
     c.next = nextSet();
     c.final = finalSet();
@@ -353,8 +349,6 @@ export function render(root, params, { isBack = false } = {}) {
   // Kopf: nur Name und Knoepfe. Das Ziel zeigen Zahl der Zeilen und Platzhalter, das letzte Mal die Spalte
   // „Vorher“; Hinweise aus der Vorlage stehen in der Notiz der Uebung (db.js, notesToExercises).
   function exHead(item, ex, badge) {
-    const hint = ctx.hints.get(item.id);
-    const applied = hint && item.sets.filter((x) => !isWarm(x) && !x.done).every((x) => x.kg === hint.kg) && item.sets.some((x) => !isWarm(x) && !x.done);
     return `<div class="ex-head" data-item="${item.id}">
       <div class="ex-title">
         <div class="grow">
@@ -366,21 +360,26 @@ export function render(root, params, { isBack = false } = {}) {
       </div>
       <p class="ex-sum" data-item="${item.id}">${sumHTML(item)}</p>
       ${ex.id && ex.note ? `<button class="ex-note" type="button" data-ex-note aria-label="${$t`Notiz ändern: ${esc(ex.note)}`}">${icon('note')}<span>${esc(ex.note)}</span></button>` : ''}
-      ${hint ? `<button class="chip chip-accent prog-chip ${applied ? 'applied' : ''}" type="button" data-prog="${hint.kg}">${icon(applied ? 'check' : 'arrowUp')}${applied ? $t`${esc(fmtKg(hint.kg))} ${wu()} eingetragen` : $t`${esc(fmtKg(hint.kg))} ${wu()} versuchen`}</button>` : ''}
-      <div class="warm-slot" data-item="${item.id}">${warmHintHTML(item)}</div>
+      <div class="hint-slot" data-item="${item.id}">${hintsHTML(item)}</div>
     </div>`;
   }
 
-  /** Empfehlung unter dem Kopf: Aufwaermgewicht ans gestiegene Arbeitsgewicht anpassen */
+  // Empfehlungen unter dem Kopf: mehr Gewicht, sobald die Zielwiederholungen geschafft sind (lib/stats.js), und …
+  const hintsHTML = (item) => raiseHTML(item) + warmHintHTML(item);
+  function raiseHTML(item) {
+    if (!item.sets.some((x) => !isWarm(x) && !x.done) || !raiseHint(item.exerciseId, targetReps(item), { today: item.sets, not: s.id })) return '';
+    return `<p class="chip chip-accent prog-chip">${icon('arrowUp')}${$t('Ziel erreicht: Nimm mehr Gewicht')}</p>`;
+  }
+  /** … das Aufwaermgewicht ans gestiegene Arbeitsgewicht anpassen */
   function warmHintHTML(item) {
     const kg = warmAdjust(item, ctx.last.get(item.id));
     if (kg == null) return '';
     return `<button class="chip warm-chip" type="button" data-warm-adj="${kg}">${icon('flame')}<span>${$t`Mehr Gewicht – aufwärmen mit ${esc(fmtKg(kg))} ${wu()}?`}</span></button>`;
   }
-  function refreshWarmHint(item) {
-    const slot = root.querySelector(`.warm-slot[data-item="${item.id}"]`);
+  function refreshHints(item) {
+    const slot = root.querySelector(`.hint-slot[data-item="${item.id}"]`);
     if (!slot) return;
-    const html = warmHintHTML(item);
+    const html = hintsHTML(item);
     if (slot.innerHTML !== html) slot.innerHTML = html;
   }
 
@@ -789,7 +788,7 @@ export function render(root, params, { isBack = false } = {}) {
     save();
     syncFold(item, set.done);
     refreshPlaceholders(item, idx);
-    refreshWarmHint(item);
+    refreshHints(item);
     return true;
   }
 
@@ -1243,7 +1242,7 @@ export function render(root, params, { isBack = false } = {}) {
       save();
       if (set.done) refreshPRsSoon();
       refreshPlaceholders(item, idx);
-      refreshWarmHint(item);
+      refreshHints(item);
     }),
     on(root, 'change', '.set-in', (e, inp) => {
       const { item, set } = locate(inp);
@@ -1289,13 +1288,6 @@ export function render(root, params, { isBack = false } = {}) {
       save();
       draw();
       growSets(added);
-    }),
-    on(root, 'click', '[data-prog]', (e, b) => {
-      const item = itemById(b.closest('[data-item]').dataset.item);
-      const kg = Number(b.dataset.prog);
-      item.sets.forEach((x) => { if (!x.done && !isWarm(x)) x.kg = kg; });
-      save();
-      draw();
     }),
     on(root, 'click', '[data-warm-adj]', (e, b) => {
       const item = itemById(b.closest('[data-item]').dataset.item);

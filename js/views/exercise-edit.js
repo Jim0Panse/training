@@ -1,5 +1,5 @@
 // Uebung anlegen / bearbeiten: Name, Muskeln per Figur (1x Haupt, 2x Neben, 3x weg) + Chips,
-// Kategorie, Equipment, Erfassungsart (Vorschlag), Steigerungsschritt mit Schalter fuer die Empfehlung, Notiz.
+// Kategorie, Equipment, Erfassungsart (Vorschlag), Schalter fuer die Empfehlung von mehr Gewicht, Notiz.
 // Ganz unten bei bestehenden Uebungen: Archivieren (schon trainiert) bzw. Loeschen.
 
 import { $t } from '../lib/i18n.js';
@@ -11,7 +11,6 @@ import { CATEGORIES, EQUIPMENT, TRACKING, DEFAULT_INCREMENT, suggestTracking, tr
 import { confirmSheet } from '../components/sheet.js';
 import { on, esc, uid, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
-import { parseW, wInput, wu, stepKg } from '../lib/format.js';
 import { navigate, goBack, forgetPage } from '../router.js';
 import { undoBar } from '../components/undo.js';
 import { exerciseUseCount } from '../lib/stats.js';
@@ -52,7 +51,7 @@ export function render(root, params) {
   prefill.name = ''; prefill.onSaved = null;
   if (!trackingAllowed(d.category, d.tracking)) d.tracking = suggestTracking(d.category, d.equipment);
   let trackingTouched = !!existing && d.tracking !== suggestTracking(d.category, d.equipment);
-  let incTouched = !!existing && d.incrementKg !== DEFAULT_INCREMENT[d.equipment];
+  const incTouched = !!existing && d.incrementKg !== DEFAULT_INCREMENT[d.equipment]; // Stufen des Geraets, nur noch zum Runden des Aufwaermgewichts
   const original = JSON.stringify(d);
   let showErrors = false;
   let lastTap = '';
@@ -77,8 +76,8 @@ export function render(root, params) {
   }).join('');
 
   const recHint = () => (d.noHint
-    ? $t('Die App schlägt dir bei dieser Übung kein neues Gewicht vor.')
-    : $t('So viel schlägt die App vor draufzupacken, wenn du alle Sätze geschafft hast.'));
+    ? $t('Die App sagt dir bei dieser Übung nicht, wann es Zeit für mehr Gewicht ist.')
+    : $t('Sobald du die Zielwiederholungen schaffst, rät dir die App zu mehr Gewicht.'));
 
   const removeHTML = () => {
     if (!existing || existing.archived) return '';
@@ -138,17 +137,11 @@ export function render(root, params) {
         </div>
         ${WEIGHTED(d.tracking) ? `
         <div class="field">
-          <div class="inc-row">
-            <label class="field">
-              <span class="field-label">${$t('Steigerungsschritt')}</span>
-              <div class="input-unit"><input class="input" name="inc" type="text" inputmode="decimal" autocomplete="off" value="${esc(wInput(stepKg(d.incrementKg)))}"><span>${wu()}</span></div>
-            </label>
-            <label class="field">
-              <span class="field-label">${$t('Empfehlung')}</span>
-              <span class="input inc-rec"><span data-rec-state>${d.noHint ? $t('Aus') : $t('An')}</span>
-                <span class="switch"><input type="checkbox" name="rec" ${d.noHint ? '' : 'checked'}><span></span></span></span>
-            </label>
-          </div>
+          <label class="field">
+            <span class="field-label">${$t('Empfehlung')}</span>
+            <span class="input inc-rec"><span data-rec-state>${d.noHint ? $t('Aus') : $t('An')}</span>
+              <span class="switch"><input type="checkbox" name="rec" ${d.noHint ? '' : 'checked'}><span></span></span></span>
+          </label>
           <span class="field-hint" data-rec-hint>${recHint()}</span>
         </div>` : ''}
         ${d.category === 'stretching' ? `
@@ -183,10 +176,6 @@ export function render(root, params) {
     d.name = f.elements.name.value;
     d.note = f.elements.note.value;
     if (f.elements.effect && (d.effect || f.elements.effect.value)) d.effect = f.elements.effect.value;
-    if (f.elements.inc) {
-      const v = parseW(f.elements.inc.value);
-      if (v != null && v > 0) d.incrementKg = v;
-    }
   };
   const isDirty = () => { readInputs(); return JSON.stringify(d) !== original; };
 
@@ -277,7 +266,6 @@ export function render(root, params) {
       draw();
     }),
     on(root, 'click', '[data-tr]', (e, b) => { readInputs(); d.tracking = b.dataset.tr; trackingTouched = true; draw(); }),
-    on(root, 'input', 'input[name="inc"]', () => { incTouched = true; }),
     on(root, 'change', 'input[name="rec"]', (e, inp) => {
       d.noHint = !inp.checked;
       root.querySelector('[data-rec-state]').textContent = d.noHint ? $t('Aus') : $t('An');
