@@ -11,8 +11,6 @@ import { sports, sportOf, sportLabel, sportIcon, eventsOn, eventTitle, eventKind
 import { templateKind, KIND_LABEL } from '../lib/workout.js';
 import { templateMinutes, fmtEstimate } from '../lib/estimate.js';
 import { pauseOn, weekGoal } from '../lib/streak.js';
-import { startLate, openLate } from './late-start.js';
-import { trial } from '../lib/trial.js';
 import { sessionDuration } from '../lib/stats.js';
 import { listText } from '../lib/i18n.js';
 import { addDays, dateKey, fromKey, dayDiff, startOfWeek, isoWeek, fmtNum, fmtDayMonth, fmtDateShort, fmtDM, fmtSpan, fmtDuration } from '../lib/format.js';
@@ -63,7 +61,7 @@ export const dayRowHTML = (i, items, { date = null, today = false } = {}) => `<b
  * Turniere. Offene Workouts fuehren zu ihrer Seite, erledigte in den Verlauf; „Tag bearbeiten“ oeffnet openDaySheet().
  */
 export function openDayPlan(day, now = new Date()) {
-  const week = startOfWeek(now), date = addDays(week, day), key = dateKey(date), past = key < dateKey(now);
+  const week = startOfWeek(now), date = addDays(week, day), key = dateKey(date);
   const s = openSheet({ title: `${WEEKDAYS[day]}, ${fmtDayMonth(date)}`, cls: 'plan-sheet', onClose: () => off() });
   const row = (attr, html, ex = '') => `<button class="row" type="button" ${attr}><span class="grow">${html}${ex ? `<span class="dp-ex">${esc(ex)}</span>` : ''}</span>${icon('chevronRight', 'chev')}</button>`;
   const exNames = (items) => (items || []).map((it) => (db.exercise(it.exerciseId) || {}).name).filter(Boolean).join(', ');
@@ -79,12 +77,10 @@ export function openDayPlan(day, now = new Date()) {
       });
     const units = d.units.map((u) => row(u.s.event ? `data-event="${esc(u.s.event.id)}"` : `data-unit="${esc(u.s.id)}"`, unitHTML(u)));
     const rows = [...gym, ...units];
-    const late = trial('late') && past && !doneOn(date).length && !pause; // in Erprobung
     s.body.innerHTML = `
       ${rows.length ? `<div class="list">${rows.join('')}</div>` : `<p class="dp-free">${weekGoal() ? $t('Kein Workout an diesem Tag.') : $t('Frei. Für diesen Tag steht nichts im Wochenplan.')}</p>`}
       ${pause ? `<p class="field-hint mt-12">${$t`Pause bis ${fmtDateShort(fromKey(pause.to))}: Was hier steht, zählt nicht für deine Streak.`}</p>` : ''}
-      ${late ? `<button class="btn btn-secondary mt-16" type="button" data-late>${icon('plus')}${$t('Workout nachtragen')}</button>` : ''}
-      <button class="btn btn-secondary ${late ? 'mt-8' : 'mt-16'}" type="button" data-edit>${$t`${icon('pencil')}Tag bearbeiten`}</button>`;
+      <button class="btn btn-secondary mt-16" type="button" data-edit>${$t`${icon('pencil')}Tag bearbeiten`}</button>`;
   };
   const off = db.subscribe(draw);
   draw();
@@ -96,12 +92,7 @@ export function openDayPlan(day, now = new Date()) {
     else if (sess) { s.close(); navigate(`#/verlauf/${sess}`); }
     else if (event) openEventSheet({ id: event });
     else if (unit) openUnitSheet(unit);
-    else if (b.hasAttribute('data-late')) {
-      // Steht fuer den Tag genau ein Workout im Plan, ist es das; sonst fragt ein Blatt
-      const open = weekGoal() ? [] : weekPlan(now, now).days[day].slots.filter((x) => !x.done);
-      s.close();
-      if (open.length === 1) openLate(open[0].t, date); else startLate(date);
-    } else if (b.hasAttribute('data-edit')) openDaySheet(day, { mode: weekPlan(now, now).mode, date });
+    else if (b.hasAttribute('data-edit')) openDaySheet(day, { mode: weekPlan(now, now).mode, date });
   });
 }
 

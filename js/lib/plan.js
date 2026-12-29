@@ -216,7 +216,7 @@ export function todayPlan(now = new Date()) {
 
 // ---------- Erholung im Plan ----------
 /** Uebliche Startzeit (Minuten ab Mitternacht): Mittelwert der letzten Workouts dieser Vorlage, sonst aller */
-export function usualStart(t) {
+function usualStart(t) {
   const min = (s) => { const d = new Date(s.startedAt); return d.getHours() * 60 + d.getMinutes(); };
   const all = db.doneSessions();
   const own = all.filter((s) => t && s.templateId === t.id).slice(-12);
