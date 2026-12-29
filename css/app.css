@@ -2834,6 +2834,11 @@ html:root body.tabbar-small .tabbar { transform: scale(.8); }
 html:root body.tabbar-small .tab-play { transform: translateY(12px) scale(.8); }
 html:root body.tabbar-small .tab svg { transform: translateY(8.5px) scale(1.12); }
 body.tabbar-small .tab span { opacity: 0; }
+/* Beruehrt (bindBig): Leiste und Knopf wachsen gemeinsam, solange man drueckt, und federn dann zurueck. 60 × .05 = 3 px hoeher bleibt der
+   Knopf in der Aussparung */
+html:root body.tabbar-big .tabbar { transform: scale(1.05); transition-duration: 180ms; transition-timing-function: ease-out; }
+html:root body.tabbar-big .tab-play { transform: translateY(-3px) scale(1.05); transition-duration: 180ms; transition-timing-function: ease-out; }
+html:root body.tabbar-big .tab-play:active { transform: translateY(-3px) scale(.98); }
 /* Was ueber der Leiste schwebt (Rueckgaengig, laufender Timer), rueckt mit nach unten */
 body.tabbar-small:not(.no-tabbar, .sheet-open) { --bar-drop: 14px; }
 /* Gedrueckt halten: Ein Ring laeuft einmal um den Knopf, dann startet das heutige Workout */

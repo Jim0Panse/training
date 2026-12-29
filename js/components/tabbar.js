@@ -8,6 +8,9 @@
 //
 // Ein Doppeltipp auf „Uebungen“ oeffnet von jeder Seite aus die Uebungssuche (bindDoubleTap).
 //
+// Drueckt man auf einen Knopf der Leiste, wachsen Leiste und Play-Knopf gemeinsam ein Stueck, solange man drueckt (bindBig,
+// body.tabbar-big in app.css).
+//
 // Scrollt man nach unten, wird die Leiste samt Play-Knopf klein und verliert ihre Beschriftung; nach oben gescrollt
 // oder beruehrt ist sie wieder gross (bindShrink, body.tabbar-small in app.css).
 //
@@ -87,6 +90,24 @@ function bindShrink(nav, play) {
     a.click();
   }, true);
   [nav, play].forEach((n) => n.addEventListener('focusin', () => { if (isSmall()) setSmall(false); }));
+}
+
+// ---------- Gross beim Druecken ----------
+function bindBig(nav, play) {
+  let at = 0, timer = null;
+  const big = (is) => document.body.classList.toggle('tabbar-big', is);
+  window.addEventListener('pointerdown', (e) => {
+    if (e.button > 0 || !e.isPrimary || !(nav.contains(e.target) || play.contains(e.target)) || document.querySelector('.guide')) return;
+    clearTimeout(timer);
+    at = performance.now();
+    big(true);
+  }, true);
+  const up = () => {
+    if (!at) return;
+    timer = setTimeout(() => big(false), Math.max(0, MIN_PRESS - (performance.now() - at)));
+    at = 0;
+  };
+  ['pointerup', 'pointercancel'].forEach((t) => window.addEventListener(t, up, true));
 }
 
 /** Play-Knopf gehalten: das heutige Workout, ein laufendes geht vor */
@@ -206,6 +227,7 @@ export function renderTabbar(nav) {
     navigate('#/workout');
   });
   bindShrink(nav, nav.nextElementSibling);
+  bindBig(nav, nav.nextElementSibling);
   const tabs = [...nav.querySelectorAll('.tab')];
   bindDoubleTap(tabs[TABS.findIndex((t) => t.id === 'uebungen')]);
   nav.addEventListener('click', (e) => {
