@@ -78,7 +78,6 @@ function noteSheet(t) {
     const s = openSheet({
       title: $t('Notiz'),
       body: `<textarea class="input" id="card-note" rows="3" maxlength="300" placeholder="${$t('z. B. Fokus: Beinpresse steigern')}" aria-label="${$t`Notiz zu ${esc(t.name)}`}">${esc(noteOf(t))}</textarea>
-        <p class="field-hint mt-8">${$t('Steht auf der Karte des Workouts und oben im Training.')}</p>
         <div class="btn-row start-more mt-16">
           <button class="btn btn-secondary" type="button" data-r="cancel">${$t('Abbrechen')}</button>
           <button class="btn" type="button" data-r="save">${$t('Speichern')}</button>

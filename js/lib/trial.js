@@ -16,7 +16,6 @@ export const TRIALS = [
   { id: 'next', group: $t('Start##Tab'), name: $t('Immer der nächste Schritt'), text: $t('Verpasstes nachholen, nach dem Training und an freien Tagen das nächste Workout sehen'), href: '#/start' },
   { id: 'missing', group: $t('Start##Tab'), name: $t('Was fehlt noch?'), text: $t('Welche Muskeln diese Woche noch Sätze brauchen und ob dein Plan sie bringt'), href: '#/start' },
   { id: 'calm', group: $t('Start##Tab'), name: $t('Hinweise unten'), text: $t('Backup und Jahresrückblick stehen unter den Kacheln, oben beginnt gleich dein Training'), href: '#/start' },
-  { id: 'fold', group: $t('Workouts planen'), name: $t('Übungen als kurze Zeilen'), text: $t('Beim Bearbeiten eines Workouts klappt ein Tipp eine Übung auf'), href: firstTemplate },
   { id: 'late', group: $t('Workouts planen'), name: $t('Am Tag nachtragen'), text: $t('Vergangenen Tag im Wochenplan antippen, Datum und Workout stehen schon da'), href: '#/wochenplan' },
   { id: 'short', group: $t('Im Workout'), name: $t('Weniger Zeit heute?'), text: $t('Dauer wählen, die App kürzt das Workout und zeigt vorher, was wegfällt'), href: '#/workout-auswahl' },
   { id: 'summary', group: $t('Nach dem Workout'), name: $t('Kürzere Zusammenfassung'), text: $t('Ein großer Rekord, Stand der Woche und was du beim nächsten Mal steigerst'), href: () => (lastDone() ? `#/zusammenfassung/${lastDone().id}` : null) },

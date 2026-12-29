@@ -1142,7 +1142,7 @@ html[data-theme="dark"] .m-chip.sec { --mt: #fff; }
 /* Umsortieren (gedrueckt halten, lib/hold-sort.js): wie im laufenden Workout. Die Felder bleiben,
    Notiz, Supersatz-Knoepfe und „…“ verschwinden fuer den Moment, der Griff zeigt, was man zieht. */
 .tpl-item.hold-pending .tpl-card { transform: scale(.985); }
-.reordering .tpl-item :is(.tpl-note, [data-more], .chev, .field-hint) { display: none; }
+.reordering .tpl-item :is(.tpl-note-in, [data-more], .chev, .field-hint) { display: none; }
 .reordering .tpl-item .link-zone { visibility: hidden; height: 12px; padding: 0; }
 .reordering .tpl-item .ex-grip { margin: -4px -6px -4px 0; }
 .tpl-item.lifted { z-index: 5; }
@@ -1168,7 +1168,12 @@ html[data-theme="dark"] .m-chip.sec { --mt: #fff; }
 .reps-range { display: flex; align-items: center; gap: 6px; }
 .reps-range span { color: var(--text-2); font-weight: 600; }
 .reps-range .input { width: 58px; text-align: center; padding: 0 6px; }
-.tpl-note { margin-top: 10px; }
+.tpl-note-in { margin-top: 10px; }
+.tpl-last { display: flex; align-items: center; min-height: 28px; font-weight: 650; font-size: calc(17px * var(--fs)); font-variant-numeric: tabular-nums; }
+/* Der ganze Kopf der Karte klappt sie auf, zugeklappt also die ganze Karte */
+.tpl-main::before { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.tpl-item.open .tpl-main::before { bottom: auto; height: 54px; }
+.tpl-top [data-more] { position: relative; }
 .link-zone { position: relative; display: flex; justify-content: center; padding: 5px 0; }
 .ss-link { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 999px; font-size: calc(13px * var(--fs)); font-weight: 650; color: var(--text-2); }
 .ss-link::after { content: ""; position: absolute; inset: -7px -12px; }

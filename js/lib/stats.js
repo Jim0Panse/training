@@ -97,6 +97,12 @@ export function lastPerformance(exId, excludeSessionId = null) {
   return null;
 }
 
+/** Schwerstes Gewicht der Arbeitssaetze vom letzten Mal in kg; null, wenn die Uebung noch nie gemacht wurde */
+export function lastKg(exId) {
+  const last = lastPerformance(exId);
+  return last && last.work.length ? Math.max(...last.work.map((x) => x.kg ?? 0)) : null;
+}
+
 /** Kurzform eines Satzes: „80 × 8“, „12 Wdh.“, „+10 × 8“, „1:30 min“, „5 km  25:00“ (Geviert-Leerzeichen) */
 export function setLabel(set, ex) {
   if (isPlyo(ex) && isWeighted(ex)) {

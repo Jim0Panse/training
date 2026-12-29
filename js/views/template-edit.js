@@ -1,7 +1,9 @@
-// Workout-Vorlage anlegen / bearbeiten: Name, Hinweis, feste Wochentage (Wochenplan), Uebungen (Karte gedrueckt halten
-// und ziehen zum Sortieren, wie im laufenden Workout: lib/hold-sort.js),
-// pro Uebung Saetze, Wdh. von–bis (bei Zeituebungen die Zielzeit, bei Cardio Strecke und Zeit), Startgewicht, Notiz; Supersatz zwischen zwei Uebungen
-// verbinden/loesen. In Erprobung („fold“) sind die Uebungen schmale Zeilen; ein Tipp klappt eine zum Bearbeiten auf (D.open), die vorige zu.
+// Workout-Vorlage anlegen / bearbeiten: Name, Notiz, feste Wochentage (Wochenplan), Aufwaermen (Text und Uebungen,
+// components/warm-list.js), Mobility-Routine (lib/routines.js, bearbeitet in views/routine-edit.js), Uebungen (Karte gedrueckt
+// halten und ziehen zum Sortieren, wie im laufenden Workout: lib/hold-sort.js).
+// Pro Uebung Saetze, Wdh. von–bis (bei Zeituebungen die Zielzeit, bei Cardio Strecke und Zeit), Gewicht, Notiz; Supersatz zwischen zwei
+// Uebungen verbinden/loesen. Die Uebungen sind schmale Zeilen; ein Tipp klappt eine zum Bearbeiten auf (D.open), die vorige zu.
+// Ein Startgewicht traegt man nur ein, solange man die Uebung noch nie gemacht hat; danach steht dort das letzte Gewicht.
 
 import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
@@ -10,16 +12,15 @@ import { pickExercises } from '../components/exercise-picker.js';
 import { groupInfo, toggleLink, normalizeGroups, takeItem, newTemplateItem, noteOf, targetText } from '../lib/workout.js';
 import { undoBar } from '../components/undo.js';
 import { holdSort, glide } from '../lib/hold-sort.js';
-import { on, esc, uid, toast, clamp } from '../lib/dom.js';
+import { el, on, esc, uid, toast, clamp } from '../lib/dom.js';
 import { parseNum, parseW, wInput, numToInput, wu, fmtKg } from '../lib/format.js';
-import { isWeighted } from '../lib/stats.js';
-import { trial } from '../lib/trial.js';
+import { isWeighted, lastKg } from '../lib/stats.js';
 import { icon } from '../lib/icons.js';
 import { navigate, goBack } from '../router.js';
 import { prefill } from './exercise-edit.js';
 import { MOBILITY, MOBILITY_OPTIONS } from '../data/mobility.js';
 import { planDays, altNewDays } from '../lib/plan.js';
-import { dayChipsHTML, busyText } from '../components/plan-parts.js';
+import { dayChipsHTML } from '../components/plan-parts.js';
 
 // Entwurf bleibt erhalten, waehrend man zwischendurch eine neue Uebung anlegt
 let draft = null;
@@ -71,30 +72,31 @@ export function render(root, params, { isBack } = {}) {
   }
   const D = draft;
   const t = D.t;
-  const folds = trial('fold');
-  const weighted = (it) => { const ex = db.exercise(it.exerciseId); return ex && isWeighted(ex); };
-  const startHint = (cls) => `<p class="field-hint ${cls}">${$t('Das Startgewicht gilt, solange du eine Übung noch nie gemacht hast. Danach zählt dein letztes Gewicht.')}</p>`;
-  /** Zugeklappt: Vorgabe, Startgewicht und Notiz in einer Zeile */
-  const sumHTML = (it, ex) => [targetText(it), ex && isWeighted(ex) && it.startKg != null ? $t`ab ${fmtKg(it.startKg)} ${wu()}` : '', (it.note || '').trim()].filter(Boolean).map(esc).join('\u2003');
+  /** Zugeklappt: Vorgabe, Gewicht (das letzte, sonst das Startgewicht) und Notiz in einer Zeile */
+  const kgText = (it, ex) => {
+    if (!ex || !isWeighted(ex)) return '';
+    const last = lastKg(ex.id);
+    if (last != null) return last > 0 ? `${fmtKg(last)} ${wu()}` : '';
+    return it.startKg != null ? $t`ab ${fmtKg(it.startKg)} ${wu()}` : '';
+  };
+  const sumHTML = (it, ex) => [targetText(it), kgText(it, ex), (it.note || '').trim()].filter(Boolean).map(esc).join('\u2003');
   // data-block = Index der Uebung (Kennung beim Umsortieren, lib/hold-sort.js)
   const itemHTML = (it, i, info) => {
     const ex = db.exercise(it.exerciseId);
     const g = info[i];
     const linked = info[i] && info[i + 1] && it.supersetGroup === t.items[i + 1].supersetGroup;
     const reps = !ex || REP_BASED.has(ex.tracking);
-    const open = !folds || it === D.open;
+    const open = it === D.open;
+    const last = open && ex && isWeighted(ex) ? lastKg(ex.id) : null, fresh = open && ex && isWeighted(ex) && last == null;
     const name = `${g ? `<span class="ss-badge">${g.letter}${g.pos}</span>` : ''}${esc(ex ? ex.name : $t('Unbekannte Übung'))}`;
     return `<div class="tpl-item ${open ? 'open' : ''} ${g ? 'in-ss' : ''} ${g && g.first ? 'ss-first' : ''} ${g && g.last ? 'ss-last' : ''}" data-idx="${i}" data-block="${i}">
       <div class="card tpl-card">
         <div class="tpl-top">
-          ${!folds ? `<div class="grow">
-            <div class="tpl-name">${name}</div>
-            ${ex && ex.archived ? '<div class="row-sub">' + $t('Archiviert') + '</div>' : ''}
-          </div>` : `<button class="tpl-main" type="button" data-fold="${i}" aria-expanded="${open}">
+          <button class="tpl-main" type="button" data-fold="${i}" data-press-card aria-expanded="${open}">
             <span class="grow"><span class="tpl-name">${name}</span>
               ${ex && ex.archived ? '<span class="row-sub">' + $t('Archiviert') + '</span>' : ''}${open ? '' : `<span class="tpl-sum">${sumHTML(it, ex)}</span>`}</span>
             ${icon('chevronDown', 'chev')}
-          </button>`}
+          </button>
           <button class="icon-btn plain sm" type="button" data-more="${i}" aria-label="${$t('Optionen')}">${icon('more')}</button>
           <span class="ex-grip" aria-hidden="true">${icon('grip')}</span>
         </div>
@@ -117,11 +119,12 @@ export function render(root, params, { isBack } = {}) {
             <span class="reps-range"><input class="input input-sm" data-km data-i="${i}" type="text" inputmode="decimal" value="${it.km != null ? numToInput(it.km) : ''}" placeholder="–" aria-label="${$t('Strecke in Kilometern')}"><span>km</span></span></label>
             <label class="tpl-field"><span class="field-label">${$t('Zielzeit')}</span>
             <span class="reps-range"><input class="input input-sm" data-min data-i="${i}" type="text" inputmode="decimal" value="${it.seconds > 0 ? numToInput(Math.round(it.seconds / 6) / 10) : ''}" placeholder="–" aria-label="${$t('Zielzeit in Minuten')}"><span>min</span></span></label>` : ''}
-          ${ex && isWeighted(ex) ? `<label class="tpl-field"><span class="field-label">${$t('Startgewicht')}</span>
+          ${last != null ? `<div class="tpl-field"><span class="field-label">${$t('Letztes Gewicht')}</span><span class="tpl-last">${fmtKg(last)} ${wu()}</span></div>` : ''}
+          ${fresh ? `<label class="tpl-field"><span class="field-label">${$t('Startgewicht')}</span>
             <span class="reps-range"><input class="input input-sm wide" data-start-kg data-i="${i}" type="text" inputmode="decimal" value="${it.startKg != null ? esc(wInput(it.startKg)) : ''}" placeholder="–" aria-label="${$t`Startgewicht in ${wu()}`}"><span>${wu()}</span></span></label>` : ''}
         </div>
-        <input class="input input-sm tpl-note" data-note="${i}" type="text" value="${esc(it.note)}" placeholder="${$t('Notiz (optional)')}" aria-label="${$t('Notiz')}" enterkeyhint="done">
-        ${folds && weighted(it) ? startHint('mt-8') : ''}`}
+        <input class="input input-sm tpl-note-in" data-note="${i}" type="text" value="${esc(it.note)}" placeholder="${$t('Notiz (optional)')}" aria-label="${$t('Notiz')}" enterkeyhint="done">
+        ${fresh ? `<p class="field-hint mt-8">${$t('Das Startgewicht gilt, solange du eine Übung noch nie gemacht hast. Danach zählt dein letztes Gewicht.')}</p>` : ''}`}
       </div>
       ${i < t.items.length - 1 ? `<div class="link-zone"><button type="button" class="ss-link ${linked ? 'on' : ''}" data-link="${i}">${icon(linked ? 'unlink' : 'link')}${linked ? $t('Supersatz lösen') : $t('Supersatz')}</button></div>` : ''}
     </div>`;
@@ -130,7 +133,6 @@ export function render(root, params, { isBack } = {}) {
   const draw = () => {
     const info = groupInfo(t.items);
     const nameErr = D.showErrors && !t.name.trim();
-    const itemsErr = D.showErrors && !t.items.length;
     root.innerHTML = `
       <header class="topbar">
         <button class="icon-btn" data-cancel aria-label="${$t('Abbrechen')}">${icon('chevronLeft')}</button>
@@ -145,12 +147,10 @@ export function render(root, params, { isBack } = {}) {
         <label class="field">
           <span class="field-label">${$t('Notiz (optional)')}</span>
           <textarea class="input" name="note" rows="2" maxlength="300" placeholder="${$t('z. B. Fokus: Beinpresse steigern')}">${esc(t.note || '')}</textarea>
-          <span class="field-hint">${$t('Steht auf der Karte des Workouts und oben im Training.')}</span>
         </label>
         <div class="field">
           <span class="field-label">${$t('Feste Wochentage (optional)')}</span>
           ${dayChipsHTML(t.days, 'tday')}
-          ${busyText(t.id) ? `<span class="field-hint">${esc(busyText(t.id))}</span>` : ''}
         </div>
         <label class="field">
           <span class="field-label">${$t('Aufwärmen (optional)')}</span>
@@ -163,10 +163,9 @@ export function render(root, params, { isBack } = {}) {
         </div>
       </div>
       <h2 class="section-title">${$t('Übungen')} <span class="count">${t.items.length || ''}</span></h2>
-      ${t.items.length ? `<div class="tpl-list" id="tpl-list">${t.items.map((it, i) => itemHTML(it, i, info)).join('')}</div>` : `<div class="card empty ${itemsErr ? 'invalid' : ''}"><strong>${$t('Noch keine Übungen')}</strong>${$t('Füge Übungen hinzu; gedrückt halten und ziehen sortiert sie.')}</div>`}
-      ${!folds && t.items.some(weighted) ? startHint('mt-12') : ''}
-      <button class="btn btn-card mt-12" data-add>${$t`${icon('plus')}Übung hinzufügen`}</button>
-      ${t.items.length > 1 ? `<p class="small muted center mt-12">${folds ? $t('Antippen zum Bearbeiten\u2003Halten und ziehen zum Sortieren\u2003„Supersatz“ verbindet zwei Übungen') : $t('Übung gedrückt halten und ziehen zum Sortieren\u2003„Supersatz“ verbindet zwei Übungen')}</p>` : ''}
+      ${t.items.length ? `<div class="tpl-list" id="tpl-list">${t.items.map((it, i) => itemHTML(it, i, info)).join('')}</div>` : ''}
+      <button class="btn btn-card ${t.items.length ? 'mt-12' : ''}" data-add>${$t`${icon('plus')}Übung hinzufügen`}</button>
+      ${t.items.length > 1 ? `<p class="small muted center mt-12">${$t('Antippen zum Bearbeiten\u2003Halten und ziehen zum Sortieren\u2003„Supersatz“ verbindet zwei Übungen')}</p>` : ''}
       ${existing ? `<button class="btn btn-text danger mt-12" data-delete>${$t`${icon('trash')}Workout löschen`}</button>` : ''}
       <div class="sticky-actions"><button class="btn" data-save>${$t`${icon('check')}Speichern`}</button></div>`;
   };
@@ -210,13 +209,27 @@ export function render(root, params, { isBack } = {}) {
     if (no) t.note = no.value;
     if (wu) t.warmup = wu.value;
   };
+  /**
+   * Eine Karte neu fuellen. Sie selbst bleibt stehen, damit Druecken und Farbkreis (components/press.js) zu Ende laufen;
+   * der Kreis waechst dabei auf die neue Groesse, sonst faerbte sich nur ein Teil.
+   */
+  const refill = (i, info) => {
+    const item = root.querySelectorAll('#tpl-list > .tpl-item')[i], next = el(itemHTML(t.items[i], i, info));
+    if (!item) return;
+    const card = item.querySelector('.tpl-card'), inks = card.querySelectorAll(':scope > .ink');
+    item.classList.toggle('open', next.classList.contains('open'));
+    card.replaceChildren(...next.querySelector('.tpl-card').childNodes, ...inks);
+    inks.forEach((k) => k.style.setProperty('--d', `${2 * Math.ceil(Math.hypot(card.offsetWidth, card.offsetHeight))}px`));
+  };
   /** Uebung auf- oder zuklappen; die angetippte bleibt dabei unter dem Finger, die anderen gleiten */
   const fold = (i, keys) => {
     readTop();
     const cards = () => [...root.querySelectorAll('#tpl-list > .tpl-item')];
     const tops = cards().map((c) => c.getBoundingClientRect().top);
-    D.open = D.open === t.items[i] ? null : t.items[i];
-    draw();
+    const was = t.items.indexOf(D.open), info = groupInfo(t.items);
+    D.open = was === i ? null : t.items[i];
+    if (was >= 0 && was !== i) refill(was, info);
+    refill(i, info);
     window.scrollBy(0, cards()[i].getBoundingClientRect().top - tops[i]);
     glide(new Map(cards().map((c, k) => [c, tops[k]])));
     if (keys) root.querySelector(`[data-fold="${i}"]`).focus({ preventScroll: true });
