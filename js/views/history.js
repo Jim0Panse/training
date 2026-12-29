@@ -1,5 +1,6 @@
 // Verlauf: Punkte-Kalender (3 Monate nebeneinander, wischen -> fruehere Monate; antippen -> ganzes
-// Jahr) und Liste aller Workouts (neueste oben). Tipp -> Workout-Detail, nach links wischen loescht.
+// Jahr) und Liste aller Workouts (neueste oben). Tipp -> Workout-Detail. Geloescht wird nur
+// dort: Hier wischt man zwischen den Hauptmenues, da soll nicht aus Versehen etwas verschwinden (Wunsch des Nutzers).
 // Das Plus oben traegt ein vergessenes Workout nach (components/late-start.js).
 
 import { $t } from '../lib/i18n.js';
@@ -14,7 +15,6 @@ import { startLate } from '../components/late-start.js';
 import { runningIcon, runningText } from '../lib/workout.js';
 import { fmtDuration, fmtVolume, fmtMonthShort, fmtMonthYear, fmtDateShort, fmtTimeOf, fmtClock, fromKey, addMonths, startOfMonth } from '../lib/format.js';
 import { on, esc } from '../lib/dom.js';
-import { swipeRows, delButton } from '../lib/swipe.js';
 import { undoBar } from '../components/undo.js';
 import { openEventSheet } from '../components/event-sheet.js';
 import { openPauseInfo } from '../components/pause-sheet.js';
@@ -49,16 +49,16 @@ function rowHTML(s, best = null) {
   const d = new Date(s.startedAt);
   const vol = sessionVolume(s);
   const sets = sessionWorkSets(s);
-  return `<div class="sw-row" data-id="${esc(s.id)}">${delButton()}<a class="row hist-row" href="#/verlauf/${esc(s.id)}">
+  return `<a class="row hist-row" href="#/verlauf/${esc(s.id)}">
     <span class="hist-date"><strong>${d.getDate()}</strong><small>${WEEKDAY[d.getDay()]}</small></span>
     <span class="grow"><span class="row-title">${esc(s.name)}</span>
       <span class="row-sub">${esc(fmtDuration(sessionDuration(s)))}</span></span>
     ${best ? `<span class="hist-pr" role="img" aria-label="${best === 1 ? $t('Hält 1 deiner Bestwerte') : $t`Hält ${best} deiner Bestwerte`}">${icon('trophy')}</span>` : ''}
     <span class="row-value"><strong>${vol > 0 ? esc(fmtVolume(vol)) : '–'}</strong><small>${sets} ${sets === 1 ? $t('Satz##Anzahl') : $t('Sätze##Anzahl')}</small></span>${icon('chevronRight', 'chev')}
-  </a></div>`;
+  </a>`;
 }
 
-/** Workout loeschen, mit „Rückgängig“ (hier und auf seiner Seite) */
+/** Workout loeschen, mit „Rückgängig“ (von seiner Seite aus) */
 export async function dropSession(id) {
   const old = db.session(id);
   if (!old) return;
@@ -142,13 +142,6 @@ export function render(root) {
   };
 
   draw();
-  // Workouts in der Liste nach links wegwischen. Das letzte eines Monats nimmt die Ueberschrift mit
-  const swiper = swipeRows(root, {
-    row: '.sw-row', main: '.hist-row',
-    onDelete: (row) => { const { id } = row.dataset; return db.session(id) ? () => dropSession(id) : null; },
-    fold: (row) => { const m = row.closest('.hist-month'); return m && m.querySelectorAll('.sw-row').length === 1 ? m : row; },
-  });
-
   // Wischen ueber den Kalender: nach rechts = fruehere Monate
   let sw = null;
   const onDown = (e) => { if (e.target.closest('#cal')) sw = { x: e.clientX, y: e.clientY, pid: e.pointerId }; };
@@ -178,7 +171,6 @@ export function render(root) {
     on(root, 'click', '[data-filter]', (e, b) => {
       const x = root.querySelector('.hist-chips').scrollLeft;
       filter = filter === b.dataset.filter ? '' : b.dataset.filter;
-      swiper.forget();
       root.querySelector('#hist-list').innerHTML = listHTML();
       root.querySelector('.hist-chips').scrollLeft = x;
     }),
@@ -195,10 +187,9 @@ export function render(root) {
       });
       if (id) navigate('#/verlauf/' + id);
     }),
-    db.subscribe(() => { swiper.forget(); draw(); }),
+    db.subscribe(draw),
   ];
   return () => {
-    swiper.destroy();
     offs.forEach((f) => f());
     clearInterval(clock);
     root.removeEventListener('pointerdown', onDown);
