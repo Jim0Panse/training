@@ -150,8 +150,8 @@ export function togglePlan(btn) {
 
 // ---------- Flamme mit der Zahl der Streak ----------
 // Sie ist orange, auch bei einer anderen Hauptfarbe: Eine Flamme ist nun mal orange, nur die Punkte ringsum folgen
-// der Wahl. In Erprobung (settings.flame, html[data-flame]) nimmt sie die Hauptfarbe an ('same') oder einen Ton, der zu ihr passt
-// ('match', flame() in js/tint.js). Alle Farben leiten sich in app.css aus --fire ab, so wandern sie mit der Tageszeit mit.
+// der Wahl. Mit dem Ton der Tageszeit oder in Erprobung mit settings.flame (html[data-flame]) nimmt sie die Hauptfarbe an. Ab einer
+// Woche (lit) bleibt sie dann auch abends hell (--flame, js/sky.js). Alle Farben leiten sich in app.css aus --fire ab, so wandern sie mit der Tageszeit mit.
 // Aussen der Verlauf (oben heller), innen ein heller Kern wie bei einer Kerze, der
 // nach oben ausblendet. Die Zahl steht im Bauch des Kerns, in einem tiefen Ton der Flamme. Je mehr Stellen,
 // desto breiter der Kern und desto kleiner die Schrift, damit auch 10, 52 oder 104 Wochen gut sitzen. Pausiert: grau.
@@ -166,7 +166,7 @@ export function flameHTML(count, { paused = false, size = 'md' } = {}) {
   const [w, fonts] = FLAME_SIZE[size];
   const n = Math.min(String(count).length, 3) - 1;
   const id = `fl-${size}`;
-  return `<span class="flame flame-${size} ${paused ? 'paused' : ''}" style="width:${w}px" aria-hidden="true">
+  return `<span class="flame flame-${size} ${paused ? 'paused' : count > 0 ? 'lit' : ''}" style="width:${w}px" aria-hidden="true">
     <svg viewBox="0 0 100 124"><defs>
       <linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop class="fl-hi" offset="0"/><stop class="fl-mid" offset=".55"/><stop class="fl-lo" offset="1"/></linearGradient>
       <linearGradient id="${id}-c" x1="0" y1="0" x2="0" y2="1"><stop class="fl-core" offset="0" stop-opacity="0"/><stop class="fl-core" offset=".42" stop-opacity=".96"/><stop class="fl-core" offset="1"/></linearGradient>

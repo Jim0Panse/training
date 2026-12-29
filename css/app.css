@@ -2935,6 +2935,7 @@ html:root .body-fig .m.hl { stroke: var(--text); stroke-opacity: 1; stroke-width
 .flame { --fire: #FF7A2E; position: relative; display: block; flex: none; } /* folgt der Hauptfarbe nur im Ton der Tageszeit oder in Erprobung (html[data-flame]) */
 html[data-theme="dark"] .flame { --fire: #FF853F; }
 html[data-flame] .flame { --fire: var(--gym); }
+html[data-flame] .flame.lit { --fire: var(--flame, var(--gym)); } /* laeuft die Streak, bleibt sie auch abends hell (js/sky.js) */
 html[data-theme] .flame.paused { --fire: #A89E95; }
 html[data-theme="dark"] .flame.paused { --fire: #686059; }
 .fl-hi { stop-color: color-mix(in srgb, var(--fire) 62%, #FFF); }

@@ -14,7 +14,8 @@
 // - Die Hauptfarbe geht mit (ACCENT): so, wie die Sonne gerade leuchtet, in der Daemmerung rosa, nachts violett. Die
 //   gewaehlte Hauptfarbe ruht so lange (lib/skin.js, accent()).
 // - Mit tone (Schalter „Hauptfarbe im Ton der Tageszeit“) bleibt es die gewaehlte Farbe, nur ihr Ton wandert (TONE): mittags heller und
-//   goldener, abends tiefer und roetlicher, nachts gedaempft. Die Flamme der Streak geht mit (lib/look.js).
+//   goldener, abends tiefer und roetlicher, nachts gedaempft. Die Flamme der Streak geht mit (lib/look.js), bleibt
+//   abends aber hell (flameAt), solange die Streak laeuft.
 //
 // Klassisches Skript nach boot.js, damit der Himmel schon beim ersten Zeichnen stimmt. An oder aus steht in der Kopie der
 // Einstellungen (training-look, lib/look.js). Hier entstehen nur CSS-Variablen; app.css setzt sie ein (html[data-sky]).
@@ -113,14 +114,29 @@
     try { var v = localStorage.getItem('training-accent'); if (/^#[0-9A-F]{6}$/i.test(v || '')) return v; } catch (e) { /* egal */ }
     return '#FF7A2E';
   }
+  /** Ton der Tageszeit: [Hoehe, Weg, heller oder dunkler, Buntheit] */
+  function toneAt(s) {
+    var part = function (keys) { var q = between(keys, s.alt); return mix(q.a, q.b, q.t); };
+    return mix(part(TONE.am), part(TONE.pm), noonOf(s));
+  }
   function accentAt(s, dark) {
     if (tone) {
-      var part = function (keys) { var q = between(keys, s.alt); return mix(q.a, q.b, q.t); }, v = mix(part(TONE.am), part(TONE.pm), noonOf(s));
+      var v = toneAt(s);
       return window.tint.toHex(window.tint.shade(rgb(chosen()), v[1], v[2], v[3]));
     }
     var one = function (keys) { var k = between(keys, s.alt); return mix(rgb(k.a[1]), rgb(k.b[1]), k.t); };
     var c = mix(one(ACCENT.am), one(ACCENT.pm), noonOf(s));
     return window.tint.toHex(dark ? c : mix(c, WARM_ACCENT[0], WARM_ACCENT[1] * warmth(s)));
+  }
+  /**
+   * Flamme der Streak, solange sie laeuft: tagsueber wie die Hauptfarbe. Abends und nachts wird sie nicht dunkler und matter
+   * wie diese, sonst saehe sie traurig aus, und wandert nur halb so weit ins Rote, das so hell blass waere
+   */
+  function flameAt(s, dark) {
+    var c = rgb(accent[dark ? 'dark' : 'light']), e = warmth(s), v = tone && toneAt(s);
+    if (v) c = window.tint.shade(rgb(chosen()), v[1] > 0 ? v[1] / 2 : v[1], Math.max(v[2], .02 * e), Math.max(v[3], 1));
+    else if (e) c = window.tint.shade(c, 0, .04 * e, 1.1);
+    return window.tint.toHex(dark ? mix(c, [255, 255, 255], .08) : c); // dunkel wie --gym in tint.js
   }
   function colours(keys, alt) {
     var k = between(keys, alt), a = k.a, b = k.b, t = k.t;
@@ -187,7 +203,8 @@
     root.style.setProperty('--sky-warm', Math.round(warmth(s) * 100) + '%');
     var st = document.getElementById('sky-accent');
     if (!st) { st = document.createElement('style'); st.id = 'sky-accent'; document.head.append(st); }
-    st.textContent = window.tint.css(accent.light, '[data-sky]', l.worst, d.worst, accent.dark);
+    st.textContent = window.tint.css(accent.light, '[data-sky]', l.worst, d.worst, accent.dark)
+      + ['light', 'dark'].map(function (m) { return '\nhtml:root[data-sky][data-theme="' + m + '"] { --flame: ' + flameAt(s, m === 'dark') + '; }'; }).join('');
     [['--sky-light', l.sky], ['--sky-light-bg', l.bg], ['--sky-light-top', l.top], ['--sky-dark', d.sky], ['--sky-dark-bg', d.bg], ['--sky-dark-top', d.top]].forEach(function (v) { root.style.setProperty(v[0], v[1]); });
   }
   function tick() {
