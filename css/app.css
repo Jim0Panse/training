@@ -2285,7 +2285,7 @@ button.sport-kind { width: 100%; text-align: left; }
 .set-seg > .row-title { width: 100%; }
 .set-seg > .seg { flex: 1; }
 .set-hint { margin: 8px 4px 0; }
-.set-hint.end { margin-bottom: 26px; } /* letzter Satz einer Seite: nicht unter dem Startknopf */
+.seg.end { margin-bottom: 26px; } /* letzter Umschalter einer Seite: nicht unter dem Startknopf */
 .rest-set { padding: 0; overflow: hidden; }
 /* Pausen-Stoppuhr: eine Zeile mit der Pausenzeit, alles Weitere klappt darunter auf */
 .rest-head { width: 100%; text-align: left; }

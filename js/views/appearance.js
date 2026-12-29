@@ -43,7 +43,7 @@ const skySlider = () => timeSliderHTML(window.sky.peeking() ?? nowMin(), { ...SK
 const skySub = () => (look().black && isDark() ? $t('Bei „Echtes Schwarz“ wechselt nur die Hauptfarbe') : look().tone ? $t('Folgt der Sonne') : $t('Auch die Hauptfarbe folgt der Sonne'));
 
 /** Umschalter: attr ist das data-Attribut der Knoepfe, list [[Wert, Name]] */
-const seg = (attr, label, list, cur) => `<div class="seg" role="tablist" aria-label="${label}">
+const seg = (attr, label, list, cur, cls = '') => `<div class="seg ${cls}" role="tablist" aria-label="${label}">
     ${list.map(([v, l]) => `<button type="button" ${attr}="${v}" class="${v === cur ? 'on' : ''}" role="tab" aria-selected="${v === cur}">${l}</button>`).join('')}
   </div>`;
 
@@ -86,8 +86,7 @@ export function render(root) {
       ${seg('data-unit', $t('Gewichtseinheit'), UNITS, weightUnit())}
 
       <h2 class="section-title" id="set-sex">${$t('Geschlecht')}</h2>
-      ${seg('data-sex', $t('Geschlecht'), SEXES, bodySex())}
-      <p class="field-hint set-hint end">${$t('Bestimmt, welcher Körper in den Muskelansichten erscheint.')}</p>`;
+      ${seg('data-sex', $t('Geschlecht'), SEXES, bodySex(), 'end')}`;
   };
 
   /** Umschalter und Schalter auf den neuen Stand bringen, ohne die Seite neu zu zeichnen: Der Farbmischer bliebe sonst nicht offen */
