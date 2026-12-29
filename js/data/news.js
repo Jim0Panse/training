@@ -7,6 +7,11 @@ import { $t } from '../lib/i18n.js';
 import { TEST } from '../channel.js';
 
 export const NEWS = [
+  { v: '1.82.0', items: [
+    { icon: 'dumbbell', title: $t('Gewicht gleich eingetragen'), text: $t('Beim Bearbeiten eines Workouts steht dein letztes Gewicht schon da. Änderst du es, gilt es fürs nächste Mal.') },
+    { icon: 'flame', title: $t('Aufwärmen und Mobility in einem'), text: $t('Beides stellst du jetzt an einer Stelle zusammen, mit Notizen wie „5 min“.') },
+    { icon: 'pencil', title: $t('Deine eigenen Namen'), text: $t('Du weißt nicht, wie eine Übung heißt? Nenn sie beim Aufwärmen und bei der Mobility einfach, wie du willst.') },
+  ] },
   { v: '1.81.1', items: [
     { icon: 'check', title: $t('Aufwärmen ruhiger'), text: $t('Ist die Kachel grün, steht der Haken ohne eigenes Viereck da.') },
     ...(TEST ? [{ icon: 'grid', title: $t('Wischen ohne Sprung'), text: $t('Kommst du beim Wischen bei „Übungen“ an, bleibt oben alles an seinem Platz.') }] : []),
