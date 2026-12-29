@@ -270,6 +270,8 @@ export function render(root) {
       <div class="list mt-12">
         <button class="row" type="button" data-goals id="set-goals"><span class="icon-disc sm">${icon('trophy')}</span>
           <span class="grow"><span class="row-title">${$t('Ziele')}</span><span class="row-sub">${esc(goalNames().join(', ') || $t('Was möchtest du erreichen?'))}</span></span>${icon('chevronRight', 'chev')}</button>
+      </div>
+      <div class="list mt-12">
         <a class="row" href="#/sport" data-zoom="sport" id="set-sport"><span class="icon-disc sport sm">${icon(sp ? sportIcon(sp) : 'sp_eigene')}</span>
           <span class="grow"><span class="row-title">${$t('Hauptsport')}</span>
             <span class="row-sub">${sp ? esc(sports().map((x) => x.name).join(', ')) : $t('Z. B. Badminton: Trainings mit einem Tipp festhalten')}</span></span>${icon('chevronRight', 'chev')}</a>
