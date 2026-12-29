@@ -181,7 +181,6 @@ export function render(root, params, { isBack } = {}) {
       <h2 class="section-title">${$t('Übungen')} <span class="count">${t.items.length || ''}</span></h2>
       ${t.items.length ? `<div class="tpl-list" id="tpl-list">${t.items.map((it, i) => itemHTML(it, i, info)).join('')}</div>` : ''}
       <button class="btn btn-card ${t.items.length ? 'mt-12' : ''}" data-add>${$t`${icon('plus')}Übung hinzufügen`}</button>
-      ${t.items.length > 1 ? `<p class="small muted center mt-12">${$t('Antippen zum Bearbeiten\u2003Halten und ziehen zum Sortieren\u2003„Supersatz“ verbindet zwei Übungen')}</p>` : ''}
       ${existing ? `<button class="btn btn-text danger mt-12" data-delete>${$t`${icon('trash')}Workout löschen`}</button>` : ''}
       <div class="sticky-actions"><button class="btn" data-save>${$t`${icon('check')}Speichern`}</button></div>`;
   };

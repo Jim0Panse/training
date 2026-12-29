@@ -141,7 +141,6 @@ export const EN = {
   'Anpassen': 'Change',
   'Ansehen': 'View',
   'Ansicht': 'View',
-  'Antippen zum Bearbeiten\u2003Halten und ziehen zum Sortieren\u2003„Supersatz“ verbindet zwei Übungen': 'Tap to edit\u2003Hold and drag to reorder\u2003“Superset” links two exercises',
   'Anzahl': 'Number',
   'Arbeit': 'Work',
   'Arbeit##Summe': 'work',
