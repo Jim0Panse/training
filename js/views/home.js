@@ -124,11 +124,11 @@ function firstDone(now = new Date()) {
   return true;
 }
 
-const hasToday = () => trial('today') || trial('next');
+const hasToday = () => trial('next');
 /**
- * In Erprobung. „today“: Heute dran, das Workout, das laut Wochenplan noch offen ist (ein Tipp zeigt es, der Knopf startet
- * es), und an Sporttagen darunter die Frage nach dem Hauptsport. „next“: Die Kachel steht immer da, holt Verpasstes nach
- * und zeigt sonst, was als Naechstes kommt. -> { html, asked: Sportarten, die hier stehen und keine eigene Karte brauchen }
+ * In Erprobung („next“): Oben steht immer der naechste Schritt: das Workout, das laut Wochenplan heute noch offen ist (ein Tipp
+ * zeigt es, der Knopf startet es), ein verpasstes zum Nachholen oder das naechste. An Sporttagen folgt darunter die Frage nach
+ * dem Hauptsport. -> { html, asked: Sportarten, die hier stehen und keine eigene Karte brauchen }
  */
 function todayTile(now = new Date()) {
   if (!hasToday() || !tileOn('today')) return { html: '', asked: [] };
@@ -149,7 +149,7 @@ function workoutPart(asks) {
   const part = (t, html, due) => ({ zoom: 'tpl-' + t.id, href: '#/workouts/' + t.id, label: $t`„${esc(t.name)}“ ansehen`, html, due });
   const t = todayPlan().open;
   if (t) return part(t, startHTML(t, $t('Heute dran')), true);
-  const n = trial('next') ? nextStep() : null;
+  const n = nextStep();
   if (!n) return null;
   if (n.kind === 'late') return part(n.slot.t, startHTML(n.slot.t, $t`Von ${WEEKDAYS[n.slot.day]} noch offen`, true), true);
   const day = n.next.inDays === 1 ? $t('morgen') : n.next.inDays < 7 ? WEEKDAYS[weekdayIdx(n.next.date)] : fmtDayMonthShort(n.next.date);

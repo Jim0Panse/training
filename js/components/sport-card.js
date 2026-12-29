@@ -26,7 +26,7 @@ const unitName = (o) => (o.slot && (o.slot.name || '').trim()) || '';
 const cap = (t) => t[0].toUpperCase() + t.slice(1);
 
 /**
- * In Erprobung (lib/trial.js „today“): der Hauptsport in der Kachel „Heute dran“ (views/home.js), je Sportart, die heute
+ * In Erprobung (lib/trial.js „next“): der Hauptsport in der Kachel „Heute dran“ (views/home.js), je Sportart, die heute
  * etwas fragt -> [{ sp, html }]. Antworten wie auf der eigenen Karte („Heute nicht“ | „Ich gehe hin“, Wunsch des Nutzers).
  * Name und Ort der Einheit stehen auf der Sportseite. done: auch zeigen, was fuer heute schon eingetragen ist.
  */
