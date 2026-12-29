@@ -14,7 +14,6 @@ import { exerciseSeries, exerciseRecords, exerciseTrend, setE1rm, setLoad, setLa
 import { fmtKg, fmtW, toW, wu, fmtNum, fmtInt, fmtDateShort, fmtDayMonthShort, fmtRelDay } from '../lib/format.js';
 import { on, esc, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
-import { MOBILITY } from '../data/mobility.js';
 import { canSeal, capsule, capsulesOf, targetText, goalText } from '../lib/capsules.js';
 import { goalState } from '../lib/ex-goal.js';
 import { editExerciseNote, addToTemplate, openSimilar, openGoalSheet, openRestSheet, restText } from '../components/exercise-actions.js';
@@ -23,9 +22,6 @@ import { swipeRows, delButton } from '../lib/swipe.js';
 import { undoBar } from '../components/undo.js';
 import { normalizeGroups } from '../lib/workout.js';
 import { openSealSheet, openCapsuleSheet, capsuleRows, capsuleMenu } from '../components/capsule.js';
-
-// So heissen die Uebungen in den Aufwaerm-Routinen; andere aka sind nur Suchbegriffe
-const WARMUP_NAMES = new Set(Object.values(MOBILITY).flatMap((r) => r.items.map((i) => i.name)));
 
 let chartMode = 'e1rm';
 // Zwei Ansichten, sobald die Uebung einmal trainiert ist: 'how' Ausfuehrung oder 'mine' eigene Werte; bleibt von Uebung zu Uebung stehen
@@ -171,7 +167,6 @@ export function render(root, { id, focus }, { isBack } = {}) {
 
       ${ex.effect ? `<section class="card ex-effect">
         <div class="field-label">${$t('Wirkung')}</div><p class="mt-2">${esc(ex.effect)}</p>
-        ${WARMUP_NAMES.has(ex.aka) ? `<div class="field-label mt-12">${$t('Im Aufwärmen')}</div><p class="mt-2">${esc(ex.aka)}</p>` : ''}
       </section>` : ''}
 
       <section class="card ex-muscles ${ex.effect ? 'mt-12' : ''}">

@@ -37,7 +37,7 @@ import { holdTimer } from '../components/hold-timer.js';
 import { stopwatchBar, unlockAudio } from '../components/stopwatch.js';
 import { feelHTML, bindFeel } from '../components/feel.js';
 import { lastPerformance, raiseHint, sessionRecords, sessionDuration, setLabel, isPlyo } from '../lib/stats.js';
-import { sessionItem, newSet, groupInfo, normalizeGroups, takeItem, presetWarmup, pauseWorkout, resumeWorkout, closeSession } from '../lib/workout.js';
+import { sessionItem, newSet, groupInfo, normalizeGroups, takeItem, presetWarmup, routineTitle, pauseWorkout, resumeWorkout, closeSession } from '../lib/workout.js';
 import { markFresh } from './summary.js';
 import { fmtClock, fmtKg, parseNum, numToInput, wu, wInput, parseW, stepKg, roundKg } from '../lib/format.js';
 import { remainingMinutes, totalMinutes } from '../lib/estimate.js';
@@ -536,10 +536,11 @@ export function render(root, params, { isBack = false } = {}) {
     const w = s.warmup;
     if (!w || !w.rows || !w.rows.length) return '';
     const all = wuDone(w);
-    const firstMob = w.rows.findIndex((r) => r.kind === 'mobility');
+    const firstEx = w.rows.findIndex((r) => r.kind === 'exercise'), firstMob = w.rows.findIndex((r) => r.kind === 'mobility');
     const rows = w.rows.map((r, i) => `
       ${i === 0 && r.kind === 'cardio' ? '<div class="wu-label">' + $t('Cardio') + '</div>' : ''}
-      ${i === firstMob ? `<div class="wu-label"><span>${esc(w.title || $t('Mobility'))}</span>${w.note ? `<span class="wu-tag">${esc(w.note)}</span>` : ''}</div>` : ''}
+      ${i === firstEx ? `<div class="wu-label">${$t('Übungen')}</div>` : ''}
+      ${i === firstMob ? `<div class="wu-label"><span>${esc(routineTitle(w.title))}</span>${w.note ? `<span class="wu-tag">${esc(w.note)}</span>` : ''}</div>` : ''}
       <button class="wu-row ${r.done ? 'done' : ''}" type="button" data-wu-row="${i}" aria-pressed="${r.done ? 'true' : 'false'}">
         <span class="wu-check">${icon('check')}</span>
         <span class="wu-name">${esc(r.name)}</span>

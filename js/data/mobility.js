@@ -1,51 +1,20 @@
-// Mobility-Routinen fuers Aufwaermen.
-// Vorlagen verweisen per Schluessel darauf (template.mobility); beim Workout-Start wird die Liste
-// in die Session kopiert und dort abgehakt (lib/workout.js -> sessionWarmup).
+// Mitgelieferte Mobility-Routinen fuers Aufwaermen, aufgebaut aus den Uebungen der Datenbank. Sie gelten, solange der Nutzer
+// an seinen Routinen nichts geaendert hat; danach steht seine ganze Liste in settings.routines (lib/routines.js).
+// Vorlagen verweisen per ID darauf (template.mobility). Namen und Notizen sind deutsch wie alle mitgelieferten Daten und
+// stehen fuer die Uebersetzung in SEED_TEXTS (i18n/en-exercises.js).
 
-import { $t } from '../lib/i18n.js';
+const ex = (exerciseId, more) => ({ exerciseId, ...more });
 
-export const MOBILITY = {
-  upper: {
-    name: $t('Upper-Mobility-Routine'),
-    note: '',
-    items: [
-      { name: $t('Schultermobilisation mit Band') },
-      { name: $t('Armkreisen') },
-      { name: $t('Armschwingen') },
-      { name: $t('Rumpfrotation') },
-      { name: $t('Hüftkreisen') },
-      { name: $t('Handgelenke dehnen und kreisen') },
-      { name: $t('Brust und Schulter an der Wand dehnen'), optional: true },
-    ],
-  },
-  lower: {
-    name: $t('Lower-Mobility-Routine'),
-    note: $t('ohne Schuhe'),
-    items: [
-      { name: $t('Rumpfrotation (kurz)') },
-      { name: $t('Wade an der Wand dehnen') },
-      { name: $t('Beinschwingen') },
-      { name: $t('Füße dehnen und kreisen') },
-      { name: $t('Oberschenkel vorne dehnen') },
-      { name: $t('Vorbeuge im Stand – Hände zu den Füßen') },
-      { name: $t('Hüfte öffnen im Schneidersitz') },
-      { name: $t('Hüftbeuger dehnen im Ausfallschritt') },
-      { name: $t('Gesäß dehnen') },
-    ],
-  },
-  full: {
-    name: $t('Ganzkörper-Mobility-Routine'),
-    note: '',
-    items: [
-      { name: $t('Armkreisen') },
-      { name: $t('Armschwingen') },
-      { name: $t('Rumpfrotation') },
-      { name: $t('Hüftkreisen') },
-      { name: $t('Beinschwingen') },
-      { name: $t('Hüftbeuger dehnen im Ausfallschritt') },
-    ],
-  },
-};
-
-/** Auswahl im Vorlagen-Editor: [Schluessel, Beschriftung] */
-export const MOBILITY_OPTIONS = [['', $t('Keine##Routine')], ['upper', $t('Upper')], ['lower', $t('Lower')], ['full', $t('Ganzkörper')]];
+export const ROUTINES = [
+  { id: 'upper', name: 'Oberkörper', note: '', items: [
+    ex('band-pass-through'), ex('arm-circles'), ex('arm-swings'), ex('torso-twist'), ex('hip-circles'), ex('wrist-stretch'),
+    ex('wall-chest-stretch', { optional: true }),
+  ] },
+  { id: 'lower', name: 'Unterkörper', note: 'ohne Schuhe', items: [
+    ex('torso-twist'), ex('wall-calf-stretch'), ex('leg-swings'), ex('ankle-circles'), ex('quad-stretch'), ex('forward-fold'),
+    ex('butterfly-stretch'), ex('hip-flexor-stretch'), ex('figure-four-stretch'),
+  ] },
+  { id: 'full', name: 'Ganzkörper', note: '', items: [
+    ex('arm-circles'), ex('arm-swings'), ex('torso-twist'), ex('hip-circles'), ex('leg-swings'), ex('hip-flexor-stretch'),
+  ] },
+];

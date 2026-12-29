@@ -15,10 +15,12 @@ import { holdSort, glide } from '../lib/hold-sort.js';
 import { el, on, esc, uid, toast, clamp } from '../lib/dom.js';
 import { parseNum, parseW, wInput, numToInput, wu, fmtKg } from '../lib/format.js';
 import { isWeighted, lastKg } from '../lib/stats.js';
+import { routines, routine, present } from '../lib/routines.js';
+import { warmListHTML, bindWarmList } from '../components/warm-list.js';
+import { routineDone } from './routine-edit.js';
 import { icon } from '../lib/icons.js';
 import { navigate, goBack } from '../router.js';
 import { prefill } from './exercise-edit.js';
-import { MOBILITY, MOBILITY_OPTIONS } from '../data/mobility.js';
 import { planDays, altNewDays } from '../lib/plan.js';
 import { dayChipsHTML } from '../components/plan-parts.js';
 
@@ -66,7 +68,8 @@ export function render(root, params, { isBack } = {}) {
     t.cardNote = '';
     t.days = planDays(t);
     t.warmup = t.warmup || '';
-    t.mobility = MOBILITY[t.mobility] ? t.mobility : '';
+    t.warmupItems = present(t.warmupItems).map(({ ex, ...it }) => it);
+    t.mobility = routine(t.mobility) ? t.mobility : '';
     t.items.forEach((it) => { it.note = it.note || ''; });
     draft = { key: params.id, t, original: JSON.stringify(t), showErrors: false, open: null };
   }
@@ -133,6 +136,7 @@ export function render(root, params, { isBack } = {}) {
   const draw = () => {
     const info = groupInfo(t.items);
     const nameErr = D.showErrors && !t.name.trim();
+    const rt = routine(t.mobility);
     root.innerHTML = `
       <header class="topbar">
         <button class="icon-btn" data-cancel aria-label="${$t('Abbrechen')}">${icon('chevronLeft')}</button>
@@ -152,14 +156,18 @@ export function render(root, params, { isBack } = {}) {
           <span class="field-label">${$t('Feste Wochentage (optional)')}</span>
           ${dayChipsHTML(t.days, 'tday')}
         </div>
-        <label class="field">
-          <span class="field-label">${$t('Aufwärmen (optional)')}</span>
-          <input class="input" name="warmup" type="text" autocomplete="off" enterkeyhint="done" maxlength="160" value="${esc(t.warmup)}" placeholder="${$t('z. B. 3–5 min Crosstrainer')}">
-        </label>
+        <div class="field">
+          <label class="field-label" for="tpl-warmup">${$t('Aufwärmen (optional)')}</label>
+          <input class="input" id="tpl-warmup" name="warmup" type="text" autocomplete="off" enterkeyhint="done" maxlength="160" value="${esc(t.warmup)}" placeholder="${$t('z. B. 3–5 min Crosstrainer')}">
+          ${warmListHTML(t.warmupItems, $t('Übung zum Aufwärmen'))}
+        </div>
         <div class="field">
           <span class="field-label">${$t('Mobility-Routine')}</span>
-          <div class="seg" role="group" aria-label="${$t('Mobility-Routine')}">${MOBILITY_OPTIONS.map(([k, l]) => `<button type="button" class="${t.mobility === k ? 'on' : ''}" data-mob="${k}">${l}</button>`).join('')}</div>
-          ${MOBILITY[t.mobility] ? `<span class="field-hint">${MOBILITY[t.mobility].items.map((m) => esc(m.name)).join('\u2003')}</span>` : ''}
+          <div class="chips" role="group" aria-label="${$t('Mobility-Routine')}">${[{ id: '', name: $t('Keine##Routine') }, ...routines()].map((r) => `<button type="button" class="chip ${(rt ? rt.id : '') === r.id ? 'on' : ''}" data-mob="${esc(r.id)}" aria-pressed="${(rt ? rt.id : '') === r.id}">${esc(r.name)}</button>`).join('')}<button type="button" class="chip tpl-new" data-mob-new>${icon('plus')}${$t('Neue Routine')}</button></div>
+          ${rt ? `<div class="card tpl-routine">
+            <p>${present(rt.items).map((m) => esc(m.ex.name)).join(', ') || $t('Noch keine Übungen')}</p>
+            <button class="link-btn" type="button" data-mob-edit>${icon('pencil')}${$t('Bearbeiten')}</button>
+          </div>` : ''}
         </div>
       </div>
       <h2 class="section-title">${$t('Übungen')} <span class="count">${t.items.length || ''}</span></h2>
@@ -303,6 +311,7 @@ export function render(root, params, { isBack } = {}) {
       if (it.repsMin != null && it.repsMax != null && it.repsMin > it.repsMax) [it.repsMin, it.repsMax] = [it.repsMax, it.repsMin];
     });
     normalizeGroups(t.items);
+    if (!routine(t.mobility)) t.mobility = ''; // zwischendurch geloescht
     t.name = t.name.trim().replace(/\s+/g, ' ');
     t.note = (t.note || '').trim();
     t.warmup = (t.warmup || '').trim().replace(/\s+/g, ' ');
@@ -323,15 +332,23 @@ export function render(root, params, { isBack } = {}) {
     goBack('#/workout-auswahl');
   }
 
+  let seen = db.state.settings.routines;
   draw();
   const offs = [
+    db.subscribe(() => { if (seen !== db.state.settings.routines) { seen = db.state.settings.routines; readTop(); draw(); } }), // geloeschte Routine kommt mit „Rückgängig“ wieder
     on(root, 'input', 'input[name="name"]', (e, n) => {
       t.name = n.value;
       if (D.showErrors && n.value.trim()) { n.classList.remove('invalid'); const p = n.parentElement.querySelector('.field-error'); if (p) p.remove(); }
     }),
     on(root, 'input', 'textarea[name="note"]', (e, n) => { t.note = n.value; }),
     on(root, 'input', 'input[name="warmup"]', (e, n) => { t.warmup = n.value; }),
+    bindWarmList(root, {
+      items: () => t.warmupItems, draw, before: readTop, first: ['stretching', 'cardio'], title: $t('Übungen zum Aufwärmen'),
+      bottom: () => { const a = root.querySelector('.sticky-actions'); return a ? a.getBoundingClientRect().top + 14 : window.innerHeight; },
+    }),
     on(root, 'click', '[data-mob]', (e, b) => { readTop(); t.mobility = b.dataset.mob; draw(); }),
+    on(root, 'click', '[data-mob-edit]', () => { readTop(); navigate(`#/routine/${t.mobility}`); }),
+    on(root, 'click', '[data-mob-new]', () => { readTop(); routineDone.onSaved = (id) => { t.mobility = id; }; navigate('#/routine/neu'); }),
     on(root, 'click', '[data-tday]', (e, b) => {
       const d = Number(b.dataset.tday);
       t.days = planDays({ days: t.days.includes(d) ? t.days.filter((x) => x !== d) : [...t.days, d] });

@@ -24,6 +24,7 @@ import * as settings from './views/settings.js';
 import * as appearance from './views/appearance.js';
 import * as workoutSelect from './views/workout-select.js';
 import * as templateEdit from './views/template-edit.js';
+import * as routineEdit from './views/routine-edit.js';
 import * as activeWorkout from './views/active-workout.js';
 import * as summary from './views/summary.js';
 import * as historyView from './views/history.js';
@@ -82,6 +83,7 @@ defineRoutes([
   { pattern: '/zyklus/einstellungen', view: { render: cycleView.renderSettings }, tab: 'start' },
   { pattern: '/einrichtung', view: onboarding, tabbar: false },
   { pattern: '/vorlage/:id', view: templateEdit, tabbar: false },
+  { pattern: '/routine/:id', view: routineEdit, tabbar: false },
   { pattern: '/workout', view: activeWorkout, tabbar: false },
   { pattern: '/zusammenfassung/:id', view: summary, tabbar: false },
   { pattern: '/muskeln', view: muscles },

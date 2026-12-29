@@ -1,7 +1,8 @@
 // Uebungsauswahl als Bottom-Sheet: Suche, alle Filter hinter dem Knopf oben rechts (components/exercise-filter.js),
 // Mehrfach- oder Einzelauswahl.
 // In Erprobung: „stretch“ zeigt Dehnuebungen erst, wenn man sie sucht oder nach einer Kategorie filtert.
-// pickExercises({ title, multi, confirmLabel }) -> Promise<{ ids: string[], create: string|null }>
+// first: Kategorien, die ohne Suche und Filter in einer eigenen Gruppe oben stehen (Aufwaermen, Mobility-Routine).
+// pickExercises({ title, multi, confirmLabel, first }) -> Promise<{ ids: string[], create: string|null }>
 
 import { $t } from '../lib/i18n.js';
 import { openSheet } from './sheet.js';
@@ -10,26 +11,31 @@ import { filterExercises, exerciseMeta } from '../lib/exercise-search.js';
 import { esc, on } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { trial } from '../lib/trial.js';
+import { CATEGORIES } from '../data/exercises.js';
 
-export function pickExercises({ title = $t('Übung hinzufügen'), multi = true, confirmLabel = $t('Hinzufügen') } = {}) {
+export function pickExercises({ title = $t('Übung hinzufügen'), multi = true, confirmLabel = $t('Hinzufügen'), first = null } = {}) {
   return new Promise((resolve) => {
     const ui = { q: '', ...noFilters() };
     const picked = [];
     let result = { ids: [], create: null };
 
     const rows = () => {
-      const list = filterExercises({ ...ui, noStretch: trial('stretch') && !ui.q.trim() && !ui.cats.length });
+      const list = filterExercises({ ...ui, noStretch: trial('stretch') && !first && !ui.q.trim() && !ui.cats.length });
       const create = `<button class="row pick-create" data-create>${icon('plus')}<span class="grow">${ui.q.trim() ? $t`„${esc(ui.q.trim())}“ als neue Übung anlegen` : $t('Neue Übung anlegen')}</span></button>`;
       const n = filterCount(ui);
       const active = n ? `<p class="list-count">${esc(filterSummary(ui))}<button class="link-btn inline" type="button" data-reset>${$t('Filter löschen')}</button></p>` : '';
       if (!list.length) return `${active}<div class="empty">${$t('Keine Übung gefunden.')}</div><div class="list">${create}</div>`;
-      return `${active}<div class="list">${list.map((ex) => {
+      const row = (ex) => {
         const n = picked.indexOf(ex.id);
         return `<button class="row pick-row ${n >= 0 ? 'sel' : ''}" data-pick="${esc(ex.id)}" aria-pressed="${n >= 0}">
           <span class="grow"><span class="row-title ellipsis">${esc(ex.name)}</span><span class="row-sub ellipsis">${esc(exerciseMeta(ex))}</span></span>
           ${multi ? `<span class="pick-check">${n >= 0 ? (picked.length > 1 ? n + 1 : icon('check')) : ''}</span>` : icon('chevronRight', 'chev')}
         </button>`;
-      }).join('')}</div><div class="list mt-12">${create}</div>`;
+      };
+      const group = (l) => `<div class="list">${l.map(row).join('')}</div>`;
+      const top = first && !ui.q.trim() && !n ? list.filter((ex) => first.includes(ex.category)) : [];
+      const lists = top.length ? `<h3 class="section-title">${first.map((c) => CATEGORIES[c]).join(', ')}</h3>${group(top)}<h3 class="section-title">${$t('Weitere Übungen')}</h3>${group(list.filter((ex) => !top.includes(ex)))}` : group(list);
+      return `${active}${lists}<div class="list mt-12">${create}</div>`;
     };
     const footer = () => `${icon('plus')}${esc(confirmLabel)}${picked.length ? ` (${picked.length})` : ''}`;
 

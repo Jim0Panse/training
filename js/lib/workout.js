@@ -4,7 +4,7 @@ import { $t } from './i18n.js';
 import * as db from '../db.js';
 import { uid, toast } from './dom.js';
 import { navigate } from '../router.js';
-import { MOBILITY } from '../data/mobility.js';
+import { routine, present } from './routines.js';
 import { fmtSec } from './stats.js';
 import { fmtNum } from './format.js';
 import { lightDay } from './cycle.js';
@@ -23,19 +23,25 @@ export const presetWarmup = (ex) => !!ex && ex.category === 'kraft'
   && !((ex.primary || []).length && ex.primary.every((m) => CORE.has(m)));
 
 /**
- * Aufwaermen zum Abhaken (Karte oben im Workout): Cardio-Hinweis der Vorlage + ihre Mobility-Routine.
+ * Aufwaermen zum Abhaken (Karte oben im Workout): Cardio-Hinweis der Vorlage, ihre Aufwaermuebungen (warmupItems) und ihre
+ * Mobility-Routine (lib/routines.js).
  * Wird beim Start in die Session kopiert, spaetere Aenderungen am Plan aendern laufende Workouts nicht.
- * -> { title, note, rows: [{ name, kind: 'cardio'|'mobility', optional, done }], open } oder null
+ * -> { title, note, rows: [{ name, kind: 'cardio'|'exercise'|'mobility', exerciseId, optional, done }], open } oder null
  */
 export function sessionWarmup(t) {
   if (!t) return null;
   const rows = [];
   const cardio = (t.warmup || '').trim();
   if (cardio) rows.push({ name: cardio, kind: 'cardio', optional: false, done: false });
-  const r = MOBILITY[t.mobility];
-  if (r) r.items.forEach((m) => rows.push({ name: m.name, kind: 'mobility', optional: !!m.optional, done: false }));
+  const add = (items, kind) => present(items).forEach((m) => rows.push({ name: m.ex.name, kind, exerciseId: m.exerciseId, optional: !!m.optional, done: false }));
+  add(t.warmupItems, 'exercise');
+  const r = routine(t.mobility);
+  if (r) add(r.items, 'mobility');
   return rows.length ? { title: r ? r.name : '', note: r ? r.note || '' : '', rows, open: true } : null;
 }
+
+/** Ueberschrift der Routine: „Mobility: Oberkörper“, ausser ihr Name sagt es schon (auch in Workouts bis 1.80) */
+export const routineTitle = (name) => (!name ? $t('Mobility') : /mobility/i.test(name) ? name : $t`Mobility: ${name}`);
 
 /**
  * Uebung in einer Session; t = Vorlagen-Eintrag (Saetze, Wdh.-Bereich oder Zielzeit in Sekunden und Strecke in km, Notiz, Startgewicht).
@@ -240,7 +246,7 @@ export function templateFromSession(s, name) {
   });
   return {
     id: uid(), name, builtIn: false, order: Math.max(-1, ...db.state.templates.map((x) => x.order ?? 0)) + 1,
-    note: '', cardNote: '', warmup: '', mobility: '', days: [], eventDays: [], items: normalizeGroups(items),
+    note: '', cardNote: '', warmup: '', warmupItems: [], mobility: '', days: [], eventDays: [], items: normalizeGroups(items),
   };
 }
 
