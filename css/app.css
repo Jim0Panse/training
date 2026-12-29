@@ -443,7 +443,7 @@ button.chip::after { content: ""; position: absolute; inset: -5px 0; }
   min-height: 54px; padding: 11px 16px;
   width: 100%; text-align: left;
 }
-.row + .row::before, .trial-look > .info-fold + .row::before, .trial-look .info-fold-in > .row::before {
+.row + .row::before, .sky-list .info-fold-in > .row::before {
   content: ""; position: absolute; top: 0; left: 16px; right: 0;
   height: 1px; background: var(--line); transform: scaleY(.6); transform-origin: top;
 }
@@ -2901,7 +2901,7 @@ html:root .body-fig .m.hl { stroke: var(--text); stroke-opacity: 1; stroke-width
 .dg-svg { display: block; width: 100%; height: auto; overflow: visible; }
 .dg-off { fill: var(--text); opacity: .2; }
 .dg-num { position: absolute; left: 0; right: 0; bottom: -2%; display: flex; flex-direction: column; align-items: center; }
-.flame { --fire: #FF7A2E; position: relative; display: block; flex: none; } /* folgt nur in Erprobung der Hauptfarbe (html[data-flame]) */
+.flame { --fire: #FF7A2E; position: relative; display: block; flex: none; } /* folgt der Hauptfarbe nur im Ton der Tageszeit oder in Erprobung (html[data-flame]) */
 html[data-theme="dark"] .flame { --fire: #FF853F; }
 html[data-flame] .flame { --fire: var(--gym); }
 html[data-theme] .flame.paused { --fire: #A89E95; }
@@ -3987,7 +3987,7 @@ html:root[data-sky]:is([data-theme="light"], :not([data-black])) .wk-view .ex-ca
 /* Der alte Grund verblasst ueber dem neuen */
 .sky-old { position: fixed; inset: 0; z-index: -1; pointer-events: none; animation: sky-out 1.4s ease both; }
 @keyframes sky-out { to { opacity: 0; } }
-.trial-look .info-fold-in > :first-child { margin-bottom: 0; }
+.sky-list .info-fold-in > :first-child { margin-bottom: 0; }
 .sky-try { padding: 4px 16px 14px; }
 .sky-try .field-hint { margin-top: 6px; }
 #flame-row[hidden] { display: none; }

@@ -1,8 +1,7 @@
 // Einstellungen, geordnet danach, wie oft man sie braucht: erst das Training (Pausen-Stoppuhr, Ziele, Hauptsport ->
 // eigene Seite, Koerpergewicht), dann was man einmal einstellt (Darstellung und Sprache -> eigene Seite,
 // views/appearance.js), dann Daten (Backup, alles loeschen), Hilfe (Rundgang, Einrichtung wiederholen)
-// und Info. Ganz unten, nur in der Testversion (channel.js), was vielleicht spaeter kommt: Icons ohne Kachel, Hintergrund
-// nach der Tageszeit (js/sky.js, mit Vorschau), Zyklus (-> eigene Seite),
+// und Info. Ganz unten, nur in der Testversion (channel.js), was vielleicht spaeter kommt: Icons ohne Kachel, Zyklus (-> eigene Seite),
 // vergessene Workouts beenden, Export als Tabelle, Import aus Strong und Hevy, dazu der Testbereich (views/sandbox.js),
 // mit ?dev=1 auch Testdaten.
 // Erklaertexte stehen hinter einem ⓘ rechts neben der Ueberschrift und klappen darunter auf.
@@ -19,7 +18,7 @@ import { exportBackup, readBackupFile, summaryText, REMIND } from '../lib/backup
 import { saveCopy, copyInfo, dropCopy, restoreCopy } from '../lib/safety-copy.js';
 import { exportWorkouts, exportWeights } from '../lib/csv.js';
 import { openImport } from '../components/import-sheet.js';
-import { fmtDateNum, fmtRelDay, fmtTime } from '../lib/format.js';
+import { fmtDateNum, fmtRelDay } from '../lib/format.js';
 import { on, esc, toast, debounce, clamp } from '../lib/dom.js';
 import { undoBar } from '../components/undo.js';
 import { icon } from '../lib/icons.js';
@@ -84,9 +83,6 @@ function typedConfirm() {
 // Offen bleibt, was man aufgeklappt hat, solange die App laeuft (die Seite zeichnet sich bei jeder Aenderung neu)
 const openInfo = new Set();
 let restOpen = false; // ebenso die Pausen-Stoppuhr
-/** Regler „Vorschau“ fuer den Hintergrund: zeigt den Himmel zu einer anderen Uhrzeit (Minuten seit Mitternacht) */
-const SKY = { id: 'sky', name: $t('Vorschau##Tageszeit'), min: 0, max: 1425, step: 15, bar: 30, unit: '', cls: 'line', num: (v) => fmtTime(new Date(2026, 0, 1, 0, v)), label: (v) => fmtTime(new Date(2026, 0, 1, 0, v)) };
-const nowMin = () => { const d = new Date(); return Math.min(SKY.max, Math.round((d.getHours() * 60 + d.getMinutes()) / 15) * 15); };
 /** Ueberschrift mit ⓘ rechts; key verbindet sie mit infoHTML() */
 const infoTitle = (title, key) => `<h2 class="section-title" id="set-${key}">${title}<button class="info-btn ${openInfo.has(key) ? 'on' : ''}" type="button" data-info="${key}"
     aria-expanded="${openInfo.has(key)}" aria-controls="info-${key}" aria-label="${$t`Erklärung zu ${title}`}">${icon('info')}</button></h2>`;
@@ -97,6 +93,8 @@ const infoHTML = (key, html) => `<div class="info-fold ${openInfo.has(key) ? 'op
 /** Was man in den Einstellungen findet; at: Abschnitt (id „set-…“), words: weitere Suchwoerter */
 export const SETTINGS_INDEX = [
   { at: 'look', title: $t('Darstellung und Sprache'), words: $t('Erscheinungsbild Aussehen hell dunkel schwarz Farbe Design Hauptfarbe Farbschein Schriftgröße') },
+  { at: 'sky', title: $t('Hintergrund nach Tageszeit'), words: $t('Aussehen Himmel Sonne Nacht Design') },
+  { at: 'sky', title: $t('Hauptfarbe im Ton der Tageszeit'), words: $t('Aussehen Himmel Sonne Nacht Design') },
   { at: 'lang', title: $t('Sprache'), words: 'Deutsch Englisch English German' },
   { at: 'unit', title: $t('Einheit'), words: $t('Kilogramm kg Pfund lbs Gewicht') },
   { at: 'sex', title: $t('Geschlecht'), words: $t('männlich weiblich Körper Figur') },
@@ -107,7 +105,6 @@ export const SETTINGS_INDEX = [
   ...(TEST ? [
     { at: 'trial', title: $t('Neue Bedienung'), words: $t('Schalter Ideen ausprobieren'), href: '#/erprobung' },
     { at: 'trial', title: $t('Icons ohne Kachel'), words: $t('Aussehen Symbole Design') },
-    { at: 'trial', title: $t('Hintergrund nach Tageszeit'), words: $t('Aussehen Himmel Sonne Nacht Design') },
     { at: 'trial', title: $t('Zyklus und Training'), words: $t('Periode'), href: '#/zyklus' },
     { at: 'trial', title: $t('Vergessene Workouts beenden'), words: $t('automatisches Ende Stunden') },
     { at: 'trial', title: $t('Als Tabelle exportieren'), words: 'CSV Excel Numbers' },
@@ -124,7 +121,7 @@ export const SETTINGS_INDEX = [
   { title: $t('Wochenplan'), words: $t('Trainingstage Tage'), href: '#/wochenplan' },
   { title: $t('Intervalltimer'), words: 'Timer EMOM AMRAP', href: '#/timer' },
 ];
-const ON_LOOK = ['look', 'lang', 'unit', 'sex']; // stehen auf der Seite „Darstellung und Sprache“
+const ON_LOOK = ['look', 'sky', 'lang', 'unit', 'sex']; // stehen auf der Seite „Darstellung und Sprache“
 let jumpTo = null;
 /** Einstellungen oeffnen und zu einem Abschnitt scrollen */
 export function openSettingsAt(at) {
@@ -317,18 +314,10 @@ export function render(root) {
       ${TEST ? `<h2 class="section-title" id="set-trial">${$t('In Erprobung')}</h2>
       <div class="list mb-12"><a class="row" href="#/erprobung"><span class="icon-disc sm">${icon('sliders')}</span>
         <span class="grow"><span class="row-title">${$t('Neue Bedienung')}</span><span class="row-sub">${trialCount() ? $t`${trialCount()} von ${TRIALS.length} eingeschaltet` : $t('Größere Änderungen einzeln ausprobieren')}</span></span>${icon('chevronRight', 'chev')}</a></div>
-      <div class="list trial-look">
+      <div class="list">
         <div class="row"><span class="icon-disc sm">${icon('star')}</span><label class="grow" for="try-bare"><span class="row-title">${$t('Icons ohne Kachel')}</span><span class="row-sub">${$t('Größer und frei auf dem Grund')}</span></label>
           <label class="switch"><input type="checkbox" id="try-bare" ${look().bareIcons ? 'checked' : ''}><span></span></label></div>
-        <div class="row"><span class="icon-disc sm">${icon('sun')}</span><label class="grow" for="try-sky"><span class="row-title">${$t('Hintergrund nach Tageszeit')}</span><span class="row-sub">${look().black && isDark() ? $t('Bei „Echtes Schwarz“ wechselt nur die Hauptfarbe') : $t('Auch die Hauptfarbe folgt der Sonne')}</span></label>
-          <label class="switch"><input type="checkbox" id="try-sky" ${look().sky ? 'checked' : ''}><span></span></label></div>
-        <div class="info-fold ${look().sky ? 'open' : ''}" id="sky-fold" ${look().sky ? '' : 'inert'}><div class="info-fold-in">
-          <div class="row"><span class="icon-disc sm">${icon('drop')}</span><label class="grow" for="try-tone"><span class="row-title">${$t('Hauptfarbe im Ton der Tageszeit')}</span><span class="row-sub">${$t('Deine Farbe bleibt, nur ihr Ton wandert. Die Flamme geht mit.')}</span></label>
-            <label class="switch"><input type="checkbox" id="try-tone" ${look().tone ? 'checked' : ''}><span></span></label></div>
-          <div class="sky-try">
-          ${timeSliderHTML(window.sky.peeking() ?? nowMin(), { ...SKY, mark: [nowMin(), $t('Jetzt')] })}
-          <p class="field-hint">${$t('Zum Ansehen, auch auf den anderen Seiten. Nach zwei Minuten gilt wieder die echte Uhrzeit.')}</p></div></div></div>
-        <div class="row" id="flame-row" ${look().sky && look().tone ? 'hidden' : ''}><span class="icon-disc sm">${icon('flame')}</span><label class="grow" for="try-flame"><span class="row-title">${$t('Flamme in der Hauptfarbe')}</span><span class="row-sub">${$t('Die Flamme deiner Streak hat genau dieselbe Farbe')}</span></label>
+        <div class="row" id="flame-row" ${/* wandert nur der Ton, hat die Flamme immer die Hauptfarbe */ look().sky && look().tone ? 'hidden' : ''}><span class="icon-disc sm">${icon('flame')}</span><label class="grow" for="try-flame"><span class="row-title">${$t('Flamme in der Hauptfarbe')}</span><span class="row-sub">${$t('Die Flamme deiner Streak hat genau dieselbe Farbe')}</span></label>
           <label class="switch"><input type="checkbox" id="try-flame" ${look().flame ? 'checked' : ''}><span></span></label></div>
       </div>
       <div class="list mt-12">
@@ -417,7 +406,6 @@ export function render(root) {
     undoBar($t('Alle Daten gelöscht'), () => db.replaceAll(before), { ms: 12000 });
   }
 
-  const flameRow = () => { root.querySelector('#flame-row').hidden = look().sky && look().tone; };
 
   draw();
   loadCopy();
@@ -437,27 +425,8 @@ export function render(root) {
     }),
     bindTimeSlider(root, (v) => { restSec = v; drawRestSub(); saveRest(); }, REST),
     bindTimeSlider(root, (v) => { vol = v; saveVol(); }, VOLUME),
-    bindTimeSlider(root, (v) => { const now = v === nowMin(); window.sky.peek(now ? null : v); root.querySelector('[data-ts-mark="sky"]').classList.toggle('on', now); }, SKY),
-    // Jetzt: Die Marke wandert mit der Uhrzeit, darum hier statt ueber mark im Regler
-    on(root, 'click', '[data-ts-mark="sky"]', () => { window.sky.peek(null, true); draw(); }),
     on(root, 'change', '#try-bare', async (e, inp) => { quiet = true; await saveLook({ bareIcons: inp.checked }); quiet = false; }),
     on(root, 'change', '#try-flame', async (e, inp) => { quiet = true; await saveLook({ flame: inp.checked ? 'same' : '' }); quiet = false; }),
-    // Wandert nur der Ton, hat die Flamme immer die Hauptfarbe; ihr Schalter waere dann ohne Wirkung
-    on(root, 'change', '#try-tone', async (e, inp) => {
-      quiet = true;
-      await saveLook({ tone: inp.checked, ...(look().flame ? {} : { flame: '' }) });
-      quiet = false;
-      flameRow();
-    }),
-    on(root, 'change', '#try-sky', async (e, inp) => {
-      const fold = root.querySelector('#sky-fold');
-      fold.classList.toggle('open', inp.checked);
-      fold.inert = !inp.checked;
-      quiet = true;
-      await saveLook({ sky: inp.checked });
-      quiet = false;
-      flameRow();
-    }),
     on(root, 'pointerup', '.ts-bars[data-ts="volume"]', () => { unlockAudio(); beep(volNow()); }),
     // Ohne Neuzeichnen, sonst waere der Schalter ausgetauscht, bevor sein Knopf drueben ist
     on(root, 'change', '#sw-auto', async (e, inp) => { quiet = true; await db.saveSettings({ stopwatchAutoStart: inp.checked }); quiet = false; drawRestSub(); }),

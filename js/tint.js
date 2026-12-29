@@ -38,13 +38,13 @@
   }
   /**
    * Dieselbe Farbe in einem anderen Ton (js/sky.js, Hauptfarbe im Ton der Tageszeit): way von -1 (Mittag, zum Gold) bis 1 (Abend, zum
-   * Rot), dL = heller oder dunkler, k = Anteil der Buntheit. Der Farbton rueckt hoechstens 12 Grad (Rot und Pink mittags 5): Orange bleibt Orange. Kalte
+   * Rot), dL = heller oder dunkler, k = Anteil der Buntheit. Der Farbton rueckt hoechstens 18 Grad (Rot und Pink mittags 8): Orange bleibt Orange. Kalte
    * Farben gehen abends stattdessen ein wenig Richtung Violett und mittags gar nicht, sonst wuerde Tuerkis gruen.
    */
   function shade(c, way, dL, k) {
     var x = toLCH(c), h = x[2], cold = h > 130 && h < 300;
     var to = function (goal, part, max) { var d = ((goal - h + 540) % 360) - 180; return Math.max(-max, Math.min(max, d * part)); };
-    var turn = way < 0 ? (cold ? 0 : -way * to(85, .3, h < 35 || h > 300 ? 5 : 10)) : way * (cold ? 7 : to(25, .5, 12));
+    var turn = way < 0 ? (cold ? 0 : -way * to(85, .45, h < 35 || h > 300 ? 8 : 16)) : way * (cold ? 12 : to(25, .75, 18));
     return fromLCH(x[0] + dL, x[1] * k, h + turn);
   }
 

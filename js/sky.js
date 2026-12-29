@@ -1,4 +1,4 @@
-// Hintergrund nach der Tageszeit (Einstellungen › In Erprobung): der Himmel hinter den Kacheln, wie er gerade draussen ist.
+// Hintergrund nach der Tageszeit (Einstellungen › Darstellung und Sprache): der Himmel hinter den Kacheln, wie er gerade draussen ist.
 //
 // Damit er natuerlich wirkt, haengen die Farben nicht an festen Uhrzeiten, sondern an der Hoehe der Sonne: Im Winter ist
 // es um 17 Uhr dunkel, im Juni steht die Sonne da noch hoch. Datum und Uhrzeit kennt das Geraet; den Ort schaetzt PLACES
@@ -84,8 +84,8 @@
   };
   // Ton der gewaehlten Hauptfarbe je Sonnenhoehe: [Hoehe, Weg (-1 zum Gold, 1 zum Rot), heller oder dunkler, Buntheit], shade() in tint.js
   var TONE = {
-    am: [[-16, .4, -.075, .84], [-9, .5, -.06, .88], [-4, .65, -.035, .95], [1, .6, -.01, 1], [8, .1, .005, 1], [20, -.6, .02, 1], [45, -1, .035, 1]],
-    pm: [[-16, .4, -.075, .84], [-9, .7, -.06, .92], [-4, 1, -.04, 1], [1, 1, -.025, 1], [8, .4, 0, 1], [20, -.5, .015, 1], [45, -1, .035, 1]],
+    am: [[-16, .4, -.11, .8], [-9, .55, -.095, .82], [-4, .7, -.055, .93], [1, .65, -.015, 1], [8, .05, .01, 1], [20, -.75, .035, 1], [45, -1, .055, 1]],
+    pm: [[-16, .4, -.11, .8], [-9, .75, -.095, .88], [-4, 1, -.065, .98], [1, 1, -.04, 1], [8, .45, 0, 1], [20, -.65, .03, 1], [45, -1, .055, 1]],
   };
   var rgb = window.tint.toRGB, mix = window.tint.mix;
   // Hell: so viel von diesem Cremeton kommt in Himmel und Schein, [am Tag, abends und nachts]. Die Kacheln waermt app.css

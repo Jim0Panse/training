@@ -1,5 +1,6 @@
 // Einstellungen › Darstellung und Sprache (#/erscheinungsbild): Hell, Dunkel oder wie das iPhone, echtes Schwarz, Hauptfarbe,
-// Farbschein im Hintergrund, Schriftgroesse, Sprache, Einheit kg/lbs und Geschlecht (= Koerperfigur). Gespeichert und angewendet wird ueber lib/look.js.
+// Farbschein im Hintergrund, Hintergrund nach der Tageszeit (js/sky.js, mit Vorschau), Schriftgroesse, Sprache, Einheit kg/lbs und Geschlecht
+// (= Koerperfigur). Gespeichert und angewendet wird ueber lib/look.js.
 
 import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
@@ -11,7 +12,7 @@ import { on, esc, debounce } from '../lib/dom.js';
 import { timeSliderHTML, bindTimeSlider, GLOW } from '../components/time-slider.js';
 import { icon } from '../lib/icons.js';
 import { langPref, setLangPref } from '../lib/i18n.js';
-import { weightUnit } from '../lib/format.js';
+import { weightUnit, fmtTime } from '../lib/format.js';
 import { bodySex } from '../components/body-map.js';
 import { navigate } from '../router.js';
 
@@ -34,6 +35,13 @@ const blackMatters = () => db.state.settings.theme !== 'light';
 /** Auf echtem Schwarz gibt es keinen Farbschein, also auch keinen Regler */
 const glowShows = () => !(look().black && isDark());
 
+/** Regler „Vorschau“ fuer den Hintergrund: zeigt den Himmel zu einer anderen Uhrzeit (Minuten seit Mitternacht) */
+const clockOf = (v) => fmtTime(new Date(2026, 0, 1, 0, v));
+const SKY = { id: 'sky', name: $t('Vorschau##Tageszeit'), min: 0, max: 1425, step: 15, bar: 30, unit: '', cls: 'line', num: clockOf, label: clockOf };
+const nowMin = () => { const d = new Date(); return Math.min(SKY.max, Math.round((d.getHours() * 60 + d.getMinutes()) / 15) * 15); };
+const skySlider = () => timeSliderHTML(window.sky.peeking() ?? nowMin(), { ...SKY, mark: [nowMin(), $t('Jetzt')] });
+const skySub = () => (look().black && isDark() ? $t('Bei „Echtes Schwarz“ wechselt nur die Hauptfarbe') : $t('Auch die Hauptfarbe folgt der Sonne'));
+
 /** Umschalter: attr ist das data-Attribut der Knoepfe, list [[Wert, Name]] */
 const seg = (attr, label, list, cur) => `<div class="seg" role="tablist" aria-label="${label}">
     ${list.map(([v, l]) => `<button type="button" ${attr}="${v}" class="${v === cur ? 'on' : ''}" role="tab" aria-selected="${v === cur}">${l}</button>`).join('')}
@@ -55,7 +63,18 @@ export function render(root) {
           <label class="switch"><input type="checkbox" id="look-black" ${l.black ? 'checked' : ''}><span></span></label></div>
       </div></div></div>
 
-      ${accentHTML(l.glow)}
+      <h2 class="section-title" id="set-sky">${$t('Tageszeit')}</h2>
+      <div class="list sky-list">
+        <div class="row"><label class="grow" for="look-sky"><span class="row-title">${$t('Hintergrund nach Tageszeit')}</span><span class="row-sub" id="sky-sub">${skySub()}</span></label>
+          <label class="switch"><input type="checkbox" id="look-sky" ${l.sky ? 'checked' : ''}><span></span></label></div>
+        <div class="info-fold ${l.sky ? 'open' : ''}" id="sky-fold" ${l.sky ? '' : 'inert'}><div class="info-fold-in">
+          <div class="row"><label class="grow" for="look-tone"><span class="row-title">${$t('Hauptfarbe im Ton der Tageszeit')}</span><span class="row-sub">${$t('Deine Farbe bleibt, nur ihr Ton wandert. Die Flamme geht mit.')}</span></label>
+            <label class="switch"><input type="checkbox" id="look-tone" ${l.tone ? 'checked' : ''}><span></span></label></div>
+          <div class="sky-try"><div id="sky-slider">${skySlider()}</div>
+          <p class="field-hint">${$t('Zum Ansehen, auch auf den anderen Seiten. Nach zwei Minuten gilt wieder die echte Uhrzeit.')}</p></div></div></div>
+      </div>
+
+      <div id="accent-box">${accentHTML(l.glow)}</div>
 
       <h2 class="section-title">${$t('Schriftgröße')}</h2>
       ${seg('data-text-set', $t('Schriftgröße'), TEXT_SIZES, l.textSize)}
@@ -77,6 +96,16 @@ export function render(root) {
     const segs = [['data-theme-set', db.state.settings.theme], ['data-text-set', l.textSize], ['data-lang', langPref()], ['data-unit', weightUnit()], ['data-sex', bodySex()]];
     segs.forEach(([attr, cur]) => root.querySelectorAll(`[${attr}]`).forEach((b) => { const is = b.getAttribute(attr) === String(cur); b.classList.toggle('on', is); b.setAttribute('aria-selected', is); }));
     root.querySelector('#look-black').checked = l.black;
+    root.querySelector('#look-sky').checked = l.sky;
+    root.querySelector('#look-tone').checked = l.tone;
+    root.querySelector('#sky-sub').textContent = skySub();
+    const sky = root.querySelector('#sky-fold');
+    sky.classList.toggle('open', l.sky);
+    sky.inert = !l.sky;
+    // Gibt die Sonne die Hauptfarbe vor, ist sie nicht zu waehlen: Die Karte zeigt dann nur einen Satz
+    const box = root.querySelector('#accent-box');
+    if (!!box.querySelector('.accent-row') === window.sky.leads()) box.innerHTML = accentHTML(l.glow);
+    else markAccent(root);
     const fold = root.querySelector('#black-fold');
     fold.classList.toggle('open', blackMatters());
     fold.inert = !blackMatters();
@@ -102,6 +131,11 @@ export function render(root) {
       await db.saveSettings({ theme: v });
     }),
     on(root, 'change', '#look-black', (e, inp) => saveLook({ black: inp.checked })),
+    on(root, 'change', '#look-sky', (e, inp) => saveLook({ sky: inp.checked })),
+    on(root, 'change', '#look-tone', (e, inp) => saveLook({ tone: inp.checked })),
+    bindTimeSlider(root, (v) => { const now = v === nowMin(); window.sky.peek(now ? null : v); root.querySelector('[data-ts-mark="sky"]').classList.toggle('on', now); }, SKY),
+    // Jetzt: Die Marke wandert mit der Uhrzeit, darum hier statt ueber mark im Regler
+    on(root, 'click', '[data-ts-mark="sky"]', () => { window.sky.peek(null, true); root.querySelector('#sky-slider').innerHTML = skySlider(); }),
     bindTimeSlider(root, (v) => { showGlow(v); keepGlow(v); }, GLOW),
     on(root, 'click', '[data-text-set]', (e, b) => saveLook({ textSize: Number(b.dataset.textSet) })),
     // Viele Texte stehen in Konstanten, darum laedt die App fuer die neue Sprache neu; die Seite bleibt dieselbe

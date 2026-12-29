@@ -1,6 +1,6 @@
 // Aussehen aus den Einstellungen anwenden: Hell/Dunkel, Hauptfarbe, echtes Schwarz, Farbschein und Schriftgroesse.
 //
-// Alles liegt in settings (theme, accent, black, glow, textSize, dazu in Erprobung bareIcons, sky, tone und flame) und faehrt so im Backup mit. localStorage haelt nur eine
+// Alles liegt in settings (theme, accent, black, glow, textSize, sky, tone, dazu in Erprobung bareIcons und flame) und faehrt so im Backup mit. localStorage haelt nur eine
 // Kopie, damit boot.js das Aussehen schon vor dem ersten Zeichnen setzen kann.
 // null heisst „nie gewaehlt“. Dann gilt die Vorgabe, im Testbereich das, was auf dem Geraet gerade eingestellt ist: Er
 // soll aussehen wie die echte App. Die Hauptfarbe stand bis 1.77 nur in localStorage; syncLook() uebernimmt sie einmal.
@@ -29,7 +29,7 @@ export function look() {
   const l = Object.fromEntries(Object.keys(DEFAULTS).map((k) => [k, st[k] ?? stored[k] ?? DEFAULTS[k]]));
   l.glow = OLD_GLOW[l.glow] ?? (Number(l.glow) || 0);
   if (l.flame === 'match') { l.flame = ''; l.tone = st.tone ?? stored.tone ?? true; } // bis 1.79.7: „Flamme passend zur Hauptfarbe“, dafuer kam tone
-  if (!TEST) { l.bareIcons = l.sky = l.tone = false; l.flame = ''; } // wird noch erprobt
+  if (!TEST) { l.bareIcons = false; l.flame = ''; } // wird noch erprobt
   return l;
 }
 

@@ -1783,6 +1783,7 @@ export const EN = {
   'Tag##Anzahl': 'day',
   'Tag##Zyklus': 'Day',
   'Tage': 'days',
+  'Tageszeit': 'Time of day',
   'Tage im Kalender zeigen': 'Show days in the calendar',
   'Tage mit starken Schmerzen in den letzten zwölf Monaten': 'Days with severe pain in the last twelve months',
   'Tage##Anzahl': 'days',
