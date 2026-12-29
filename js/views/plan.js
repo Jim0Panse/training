@@ -18,7 +18,6 @@ import { dateKey, fromKey, startOfWeek, addDays, dayDiff, fmtDateShort, fmtDayMo
 import { pager } from '../lib/pager.js';
 import { on, esc, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
-import { areaHead } from '../lib/plan-area.js';
 import { navigate } from '../router.js';
 
 const MAX_WEEKS = 52; // so weit voraus laesst sich blaettern
@@ -89,8 +88,8 @@ function freshHTML(wk, rated) {
 }
 
 // ---------- Seite ----------
-export function render(root, params, { isBack, area } = {}) {
-  if (!area) root.classList.add('has-topbar');
+export function render(root, params, { isBack } = {}) {
+  root.classList.add('has-topbar');
   let res = null;
   let dayKey = dateKey(new Date());
   const thisWeek = () => startOfWeek(new Date());
@@ -110,7 +109,7 @@ export function render(root, params, { isBack, area } = {}) {
       ? (res.enough || wp.slots.length || wk.tired.length ? `<h2 class="section-title">${$t('Erholung bis zum Termin')}</h2>${freshHTML(wk, res.enough)}` : '')
       : (res.enough ? `<h2 class="section-title">${$t('Muskelbalance deines Plans')}</h2>${ratingHTML(res)}` : '');
     root.innerHTML = `
-      ${area ? areaHead() : topbar({ title: $t('Wochenplan'), back: '#/start' })}
+      ${topbar({ title: $t('Wochenplan'), back: '#/start' })}
       <div class="week-nav">
         <button class="icon-btn" data-week="-1" ${canGo(-1) ? '' : 'disabled'} aria-label="${$t('Vorherige Woche')}">${icon('chevronLeft')}</button>
         <div class="label"><strong>${inWeeks(week)}</strong><span>${fmtDayMonthShort(week)} – ${fmtDayMonthShort(addDays(week, 6))}</span></div>
@@ -120,7 +119,7 @@ export function render(root, params, { isBack, area } = {}) {
       <div class="list plan-week">${weekHTML(wp, now)}</div>
 
       ${hasPlan() ? '' : '<p class="field-hint set-hint">' + $t('Tippe auf einen Tag und wähle, was du dann trainierst. Der Plan gilt jede Woche.') + '</p>'}
-      ${area ? '' : libraryHTML()}
+      ${libraryHTML()}
       ${sport() ? `<h2 class="section-title">${esc(eventWords().title)}</h2>${eventsListHTML(now)}` : ''}
       ${rating}`;
   };

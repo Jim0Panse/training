@@ -907,13 +907,8 @@ html[data-theme="light"] {
 /* Beim Wischen liegt die Seite noch daneben und ist ihr eigener Rollbereich (router.js, layAside). Dort zaehlt fuer
    sticky der Innenabstand oben noch einmal mit: Knoepfe, Titel und Suche saessen tiefer und spraengen beim Ankommen hoch */
 [data-peek] :is(.xd-acts, .xd-head) { position: relative; top: auto; }
-.view.xd-view.in-plan { --xd-way: 112px; } /* Titel und Umschalter rollen zusammen hinaus */
-.in-plan .plan-seg { margin: 9px 0 0; pointer-events: auto; }
-.in-plan .xd-title { padding-top: 2px; }
 .tr-row :is(label:not(.switch), .row-title, .row-sub) { display: block; }
 .tr-row .link-btn { margin-bottom: -8px; }
-.plan-head { padding-bottom: 0; min-height: 62px; }
-.plan-head + .plan-seg { margin: 0 0 14px; }
 .xd-title { height: var(--xd-way); padding-top: 3px; opacity: calc(1 - 1.5 * var(--xd-p, 0)); }
 .xd-head .search { pointer-events: auto; transition: margin-right 420ms var(--spring); }
 .narrow .xd-head .search { margin-right: 108px; } /* zwei Knoepfe und ihre Abstaende */

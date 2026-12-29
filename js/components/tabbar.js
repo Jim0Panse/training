@@ -24,8 +24,6 @@ import { navigate, zoomNext, finishMove } from '../router.js';
 import { todayPlan } from '../lib/plan.js';
 import { startWorkout } from '../lib/workout.js';
 import { toast } from '../lib/dom.js';
-import { trial } from '../lib/trial.js';
-import { setPlanPart } from '../lib/plan-area.js';
 
 export const TABS = [
   { id: 'start', label: $t('Start##Tab'), href: '#/start', icon: 'grid' },
@@ -156,10 +154,7 @@ const searchField = () => document.querySelector('#view .xd-head .search input')
 /** Uebungssuche oeffnen, auch wenn ihre Seite noch gar nicht gezeichnet ist. iOS zeigt die Tastatur nur, wenn der Fokus
  *  im Tipp selbst gesetzt wird: Fehlt das Feld noch, nimmt ein unsichtbares ihn an und gibt ihn weiter. */
 function openExerciseSearch() {
-  const area = trial('plan');
-  if (area) setPlanPart('uebungen');
-  const at = area ? '#/plan' : '#/uebungen';
-  if (location.hash !== at || !searchField()) navigate(at, { still: true });
+  if (location.hash !== '#/uebungen') navigate('#/uebungen', { still: true });
   finishMove();
   const go = (inp) => { window.scrollTo(0, 0); inp.focus({ preventScroll: true }); inp.select(); };
   if (searchField()) { go(searchField()); return; }
@@ -219,7 +214,6 @@ export function renderTabbar(nav) {
   // blendet ihn sonst aus). Er liegt neben der Leiste, nicht in ihr: Sonst schnitte die Maske der Aussparung ihn
   // mit ab. Er fuehrt zur Auswahl, in der das heutige Workout oben steht; laeuft schon eines, direkt dorthin.
   nav.insertAdjacentHTML('afterend', `<a class="tab-play" href="#/workout-auswahl" data-zoom="workout-auswahl" aria-label="${$t('Workout starten')}">${icon('play')}<svg class="tp-ring" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="34" pathLength="1"/></svg></a>`);
-  applyTabs();
   bindPlay(nav.nextElementSibling);
   nav.nextElementSibling.addEventListener('click', (e) => {
     if (!db.activeSession()) return;
@@ -337,16 +331,6 @@ export function lensAt(k) {
   const i = Math.min(track.at.length - 2, Math.floor(k)), over = Math.round(k);
   bar.style.setProperty('--lens-x', `${(track.at[i] + (track.at[i + 1] - track.at[i]) * (k - i)).toFixed(1)}px`);
   track.tabs.forEach((t, j) => t.classList.toggle('over', j === over));
-}
-
-/** Vierter Tab: „Uebungen“ oder, in Erprobung, der Bereich „Plan“ */
-export function applyTabs() {
-  const a = document.querySelector('.tab[data-tab="uebungen"]'), area = trial('plan');
-  if (a.getAttribute('href') === (area ? '#/plan' : '#/uebungen') && a.querySelector('span')) return;
-  const name = area ? $t('Plan##Bereich') : $t('Übungen');
-  a.setAttribute('href', area ? '#/plan' : '#/uebungen');
-  a.setAttribute('aria-label', name);
-  a.innerHTML = `${icon(area ? 'list' : 'dumbbell')}<span>${name}</span>`;
 }
 
 export function setActiveTab(id) {

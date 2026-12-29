@@ -12,7 +12,6 @@ import { filterExercises, firstLetter } from '../lib/exercise-search.js';
 import { on, esc } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
-import { partSeg } from '../lib/plan-area.js';
 import { prefill } from './exercise-edit.js';
 
 // Bleibt beim Zurueckkehren aus dem Detail erhalten
@@ -44,17 +43,16 @@ function listHTML() {
   return count + [...groups].map(([l, items]) => `<div class="letter">${l}</div><div class="list">${items.map(rowHTML).join('')}</div>`).join('');
 }
 
-export function render(root, params, { area } = {}) {
+export function render(root) {
   if (!db.state.exercises.some((e) => e.archived)) ui.archived = false;
   if (!hasFav()) ui.fav = false;
   if (!hasDone()) ui.done = false;
   root.classList.add('xd-view');
-  root.classList.toggle('in-plan', !!area);
   root.innerHTML = `
     <div class="xd-acts"><span class="contents" id="ex-filter">${filterBtnHTML(ui)}</span><a class="icon-btn" href="#/neue-uebung" aria-label="${$t('Neue Übung')}">${icon('plus')}</a></div>
     <header class="xd-head">
       <div class="xd-glass" aria-hidden="true"></div>
-      ${area ? `<div class="xd-title"><h1 class="title-xl">${$t('Plan##Bereich')}</h1>${partSeg()}</div>` : `<h1 class="title-xl xd-title">${$t('Übungen')}</h1>`}
+      <h1 class="title-xl xd-title">${$t('Übungen')}</h1>
       <label class="search">${icon('search')}
         <input class="input" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${$t('Übung suchen')}" value="${esc(ui.q)}" aria-label="${$t('Übung suchen')}">
         <button class="search-clear ${ui.q ? '' : 'hidden'}" type="button" aria-label="${$t('Suche leeren')}">${icon('close')}</button>

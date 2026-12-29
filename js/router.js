@@ -216,8 +216,7 @@ function transit(css, opts) {
 }
 
 /** tab einer Route: Name oder Funktion, die ihn liefert (app.js, Bereich „Plan“) */
-const tabName = (r) => (typeof r.tab === 'function' ? r.tab() : r.tab);
-const tabOf = (path) => { const m = match(path); return m && m.route.tab ? TAB_ORDER.indexOf(tabName(m.route)) : -1; };
+const tabOf = (path) => { const m = match(path); return m && m.route.tab ? TAB_ORDER.indexOf(m.route.tab) : -1; };
 
 /**
  * Fuer Ansichten, die selbst navigieren: Die naechste Seite soll aus dem Element mit data-zoom="key"
@@ -313,10 +312,12 @@ function save() {
 }
 
 function restore() {
+  // Eine Seite, die es nicht mehr gibt (z. B. nach einem Update): von vorn auf Start
+  if (!match(pathOf(currentHash()))) history.replaceState(null, '', '#/start');
   const hash = currentHash();
   let saved = null;
   try { saved = JSON.parse(sessionStorage.getItem(STORE)); } catch (e) { /* egal */ }
-  const ok = Array.isArray(saved) && saved.length && saved.every((e) => e && typeof e.hash === 'string')
+  const ok = Array.isArray(saved) && saved.length && saved.every((e) => e && typeof e.hash === 'string' && match(pathOf(e.hash)))
     && saved[saved.length - 1].hash === hash;
   stack = ok ? saved.map((e) => ({ hash: e.hash, scroll: +e.scroll || 0, snap: null, zoom: typeof e.zoom === 'string' ? e.zoom : undefined })) : [entry(hash)];
 }
@@ -407,7 +408,7 @@ async function draw({ keepScroll = false, isBack = false } = {}) {
   viewEl.className = 'view';
   viewEl.replaceChildren();
   document.body.classList.toggle('no-tabbar', m.route.tabbar === false);
-  if (m.route.tab) setActiveTab(tabName(m.route));
+  if (m.route.tab) setActiveTab(m.route.tab);
 
   visit = { id: ++visits, back: !!isBack };
   let cleanup = null;
@@ -589,7 +590,7 @@ let touchedAt = 0;       // letzte Beruehrung oder letztes Scrollen
 
 const tabsOn = () => stack.length === 1 && !!current && isRoot(current.hash);
 const tabHrefs = () => [...document.querySelectorAll('#tabbar .tab')].map((a) => a.getAttribute('href'));
-const tabAt = () => TAB_ORDER.indexOf(tabName(current.route));
+const tabAt = () => TAB_ORDER.indexOf(current.route.tab);
 const covered = () => !!document.querySelector('.sheet-wrap, .lifted, .guide, .sorting, .splash');
 
 /** Ein Hauptmenue neben dem Bild zeichnen */
@@ -718,7 +719,7 @@ function tabsEnd(g, cancel) {
   const steep = Math.max(1.2, Math.min(4, speed * ms / left));
   busy = true;
   g.free = true; // ab hier gleitet die Linse selbst
-  if (done) setActiveTab(tabName(p.route));
+  if (done) setActiveTab(p.route.tab);
   lensAt(null);
   const goal = done ? p.el : viewEl;
   [viewEl, ...Object.values(g.near).filter(Boolean).map((x) => x.el)].forEach((n) => { n.style.transition = `transform ${ms}ms cubic-bezier(.22,${(0.22 * steep).toFixed(3)},.3,1)`; });
