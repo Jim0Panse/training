@@ -73,16 +73,15 @@ export const trainedIds = () => new Set(db.state.sessions.flatMap((s) => s.items
 
 /**
  * Gefilterte, alphabetisch sortierte Uebungen. groups, cats und equip sind Listen: Innerhalb einer Liste reicht ein
- * Treffer, zwischen den Listen muss alles passen. done: schon gemacht, noStretch: ohne Dehnen. Findet die Suche nichts, verzeiht sie einen Tippfehler je Wort.
+ * Treffer, zwischen den Listen muss alles passen. done: schon gemacht. Findet die Suche nichts, verzeiht sie einen Tippfehler je Wort.
  */
-export function filterExercises({ q = '', groups = [], cats = [], equip = [], fav = false, done = false, noStretch = false, archived = false, typos = true } = {}) {
+export function filterExercises({ q = '', groups = [], cats = [], equip = [], fav = false, done = false, archived = false, typos = true } = {}) {
   const words = normalize(q).trim().split(/\s+/).filter(squash);
   const muscles = new Set(MUSCLE_GROUPS.filter((g) => groups.includes(g.id)).flatMap((g) => g.muscles));
   const trained = done ? trainedIds() : null;
   const pool = db.state.exercises.filter((ex) => (!ex.archived || archived)
     && (!fav || ex.fav)
     && (!done || trained.has(ex.id))
-    && (!noStretch || ex.category !== 'stretching')
     && (!cats.length || cats.includes(ex.category))
     && (!equip.length || equip.includes(ex.equipment))
     && (!muscles.size || ex.primary.some((m) => muscles.has(m)))).sort(byName);

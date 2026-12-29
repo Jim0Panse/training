@@ -1,6 +1,5 @@
 // Uebungsauswahl als Bottom-Sheet: Suche, alle Filter hinter dem Knopf oben rechts (components/exercise-filter.js),
 // Mehrfach- oder Einzelauswahl.
-// In Erprobung: „stretch“ zeigt Dehnuebungen erst, wenn man sie sucht oder nach einer Kategorie filtert.
 // first: Kategorien, die ohne Suche und Filter in einer eigenen Gruppe oben stehen (Aufwaermen, Mobility-Routine).
 // free: Der gesuchte Text laesst sich auch als eigener Name nehmen, ohne eine Uebung anzulegen (own).
 // pickExercises({ title, multi, confirmLabel, first, free }) -> Promise<{ ids: string[], create: string|null, own?: string }>
@@ -11,7 +10,6 @@ import { noFilters, filterCount, filterSummary, filterBtnHTML, openFilters } fro
 import { filterExercises, exerciseMeta } from '../lib/exercise-search.js';
 import { esc, on } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
-import { trial } from '../lib/trial.js';
 import { CATEGORIES } from '../data/exercises.js';
 
 export function pickExercises({ title = $t('Übung hinzufügen'), multi = true, confirmLabel = $t('Hinzufügen'), first = null, free = false } = {}) {
@@ -21,7 +19,7 @@ export function pickExercises({ title = $t('Übung hinzufügen'), multi = true, 
     let result = { ids: [], create: null };
 
     const rows = () => {
-      const list = filterExercises({ ...ui, noStretch: trial('stretch') && !first && !ui.q.trim() && !ui.cats.length });
+      const list = filterExercises(ui);
       const own = free && ui.q.trim() ? `<button class="row pick-create" data-own>${icon('pencil')}<span class="grow">${$t`„${esc(ui.q.trim())}“ als eigenen Namen nehmen`}</span></button>` : '';
       const create = `${own}<button class="row pick-create" data-create>${icon('plus')}<span class="grow">${ui.q.trim() ? $t`„${esc(ui.q.trim())}“ als neue Übung anlegen` : $t('Neue Übung anlegen')}</span></button>`;
       const n = filterCount(ui);

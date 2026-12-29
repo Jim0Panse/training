@@ -19,7 +19,6 @@ export const TRIALS = [
   { id: 'short', group: $t('Im Workout'), name: $t('Weniger Zeit heute?'), text: $t('Dauer wählen, die App kürzt das Workout und zeigt vorher, was wegfällt'), href: '#/workout-auswahl' },
   { id: 'summary', group: $t('Nach dem Workout'), name: $t('Kürzere Zusammenfassung'), text: $t('Ein großer Rekord, Stand der Woche und was du beim nächsten Mal steigerst'), href: () => (lastDone() ? `#/zusammenfassung/${lastDone().id}` : null) },
   { id: 'onerec', group: $t('Nach dem Workout'), name: $t('Ein Rekord je Übung'), text: $t('In einem alten Workout steht nur der wichtigste statt bis zu vier'), href: () => (lastDone() ? `#/verlauf/${lastDone().id}` : null) },
-  { id: 'stretch', group: $t('Übungen'), name: $t('Auswahl ohne Dehnübungen'), text: $t('Beim Hinzufügen erst da, wenn du sie suchst oder nach „Stretching“ filterst'), href: firstTemplate },
   { id: 'muscles', group: $t('Übungen'), name: $t('Haupt- oder Nebenmuskel umschalten'), text: $t('Statt ein-, zwei- oder dreimal zu tippen'), href: '#/neue-uebung' },
   { id: 'take', group: $t('Muskeln'), name: $t('Vorschläge mit einem Tipp'), text: $t('Das Plus in der Balance trägt den Vorschlag gleich ins Workout ein'), href: '#/muskelbalance' },
   { id: 'few', group: $t('Muskeln'), name: $t('Kürzere Muskelliste'), text: $t('Die Balance zeigt erst sechs Muskeln, den Rest mit einem Tipp'), href: '#/muskelbalance' },
