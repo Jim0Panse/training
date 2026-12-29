@@ -155,8 +155,8 @@ export function render(root, { id }) {
         <label class="field-label" for="sd-name">${$t('Name')}</label>
         <input class="input" id="sd-name" value="${esc(d.name)}" maxlength="60" autocomplete="off">
       </div>
-      ${isNew ? `<div class="mt-12">${whenHTML()}</div>${d.items.length ? `<p class="field-hint mt-12">${$t('Vorausgefüllt mit deinen letzten Werten. Ändere, was anders war, und lösche, was du nicht gemacht hast.')}</p>` : ''}` : ''}
-      <p class="field-hint mt-8">${$t('Satznummer antippen wechselt zwischen Arbeits- und Aufwärmsatz („A“).')}</p>
+      ${isNew ? `<div class="mt-12">${whenHTML()}</div>${d.items.length ? `<p class="field-hint mt-12">${$t('Vorausgefüllt mit deinen letzten Werten. Ändere, was anders war.')}</p>` : ''}` : ''}
+      <p class="field-hint mt-8">${$t('Satznummer antippen wechselt zwischen Arbeits- und Aufwärmsatz.')}</p>
       <div class="stack mt-12">
         ${d.items.map((it, ii) => {
           const ex = exOf(it);
