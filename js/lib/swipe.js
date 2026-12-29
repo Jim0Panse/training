@@ -15,7 +15,6 @@
 import { $t } from './i18n.js';
 import { clamp } from './dom.js';
 import { icon } from './icons.js';
-import { tabsEdge } from '../router.js';
 
 const SLOP = 8;       // ab so vielen px zur Seite ist es ein Wischen
 const SOFT = 0.55;    // so viel vom Fingerweg kommt jenseits der offenen Stellung noch an
@@ -214,7 +213,7 @@ export function swipeRows(root, { row: rowSel, main: mainSel, open = 104, gap = 
       tapClose = !!r && (r === openRow || !e.target.closest('input, textarea'));
       if (r !== openRow) close();
     }
-    if (!r || !root.contains(r) || r.classList.contains('sw-gone') || tabsEdge(e.clientX)) return;
+    if (!r || !root.contains(r) || r.classList.contains('sw-gone')) return;
     drag = { s: stateOf(r), x: e.clientX, y: e.clientY, pid: e.pointerId, on: false, base: 0, v: 0, lx: 0, t: 0 };
   };
   const onMove = (e) => {

@@ -13,7 +13,8 @@
 // app.css), so addiert sie sich zu den Antipp-Animationen, die `transform` nutzen. Die Beine des
 // sitzenden haengen an einer zweiten, weicheren Feder; sie drehen sich ueber --sl-legs um die Knie.
 // Die rAF-Schleife laeuft nur, solange gescrollt wird, etwas nachschwingt oder ein Klimmzug laeuft;
-// „Bewegung reduzieren“ schaltet alles ab. Das schlafende Faultier bleibt liegen;
+// „Bewegung reduzieren“ schaltet alles ab. Beim Wischen zwischen den Hauptmenues (router.js, swaySloths) schwingen das
+// haengende und das sitzende zur Seite mit und wackeln nach, wenn das Menue steht. Das schlafende Faultier bleibt liegen;
 // es schnarcht dauerhaft, allein ueber app.css.
 // Das stemmende drueckt die Hantel vom Bauch nach oben (pressSloth): in der Zusammenfassung und am Ende eines
 // Timers beim Erscheinen, ueberall beim Antippen. Oben angekommen spritzen die Sterne weg und funkeln weiter.
@@ -23,15 +24,16 @@
 import { pullupPose, liftPose } from './sloth.js';
 
 // gain: Grad je 1000 px/s, max: Zielwinkel, dem sich schnelles Scrollen weich naehert (beim
-// Nachschwingen etwas mehr), k: Federhaerte, c: Daempfung.
+// Nachschwingen etwas mehr), k: Federhaerte, c: Daempfung. side/sideMax: dasselbe fuer Bewegung zur Seite. Der Koerper
+// bleibt hinter der Seite zurueck: Wer haengt, schleift unten nach, wer sitzt, oben.
 // Ergibt beim Pendel etwa 4 Grad bei langsamem Ziehen und bis 12 Grad bei kraeftigem Wischen.
 // legs: Die Unterschenkel streben zum Winkel follow × Koerperwinkel (gegenlaeufig, sie bleiben
 // also eher haengen) und schwingen mit eigener Feder nach.
 // rep: Klimmzug, Dauer einer Wiederholung in ms
 const MOTION = {
-  hang: { gain: -8, max: 8, k: 38, c: 2.2 }, // Pendel: gemaechlich, schwingt ein paar Mal nach
-  sit: { gain: 14, max: 15, k: 70, c: 6, legs: { follow: -1.4, k: 46, c: 3.2 } }, // lehnt sich deutlich mit, Beine baumeln nach
-  lift: { gain: 4, max: 5, k: 70, c: 6 },    // wankt mit der Hantel
+  hang: { gain: -8, max: 8, side: 15, sideMax: 17, k: 38, c: 2.2 }, // Pendel: gemaechlich, schwingt ein paar Mal nach
+  sit: { gain: 14, max: 15, side: -13, sideMax: 15, k: 70, c: 6, legs: { follow: -1.4, k: 46, c: 3.2 } }, // lehnt sich deutlich mit, Beine baumeln nach
+  lift: { gain: 4, max: 5, side: -6, sideMax: 7, k: 70, c: 6 },    // wankt mit der Hantel
   pullup: { rep: 1500 },
 };
 const SELECTOR = Object.keys(MOTION).map((p) => `.sloth-${p}`).join(', ');
@@ -50,7 +52,7 @@ function inView(r) {
   return r.top > -r.height / 3 && r.bottom < window.innerHeight - 90;
 }
 
-// Element -> { y: letzte Lage, v: Tempo in px/s, a: Winkel, w: dessen Tempo, l/lw: Beine;
+// Element -> { y, x: letzte Lage, v, h: Tempo in px/s (hoch/runter, zur Seite), a: Winkel, w: dessen Tempo, l/lw: Beine;
 //              Klimmzug: act (scrollt gerade), last (letzte Bewegung), moved (px in diesem Wischer),
 //              did (in diesem Wischer schon geturnt), rep (Start der laufenden Wiederholung) }
 const state = new WeakMap();
@@ -111,7 +113,7 @@ function sparkle(el) {
   setTimeout(() => el.classList.remove('sl-burst'), 1300);
 }
 
-const blank = (y) => ({ y, v: 0, a: 0, w: 0, l: 0, lw: 0, act: false, last: 0, moved: 0, did: false, rep: 0 });
+const blank = (y, x = 0) => ({ y, x, v: 0, h: 0, a: 0, w: 0, l: 0, lw: 0, act: false, last: 0, moved: 0, did: false, rep: 0 });
 
 function step(t) {
   const dt = lastT ? Math.min(0.05, Math.max(0.004, (t - lastT) / 1000)) : 1 / 60;
@@ -120,12 +122,14 @@ function step(t) {
   let moving = now - lastScroll < 120; // solange Scroll-Ereignisse kommen
   // Erst alle Lagen lesen, dann bewegen (kein Hin und Her zwischen Layout und Stil)
   const els = [...document.querySelectorAll(SELECTOR)].filter((el) => el.parentElement);
-  const ys = els.map((el) => el.parentElement.getBoundingClientRect().top);
+  const boxes = els.map((el) => el.parentElement.getBoundingClientRect()), ys = boxes.map((b) => b.top);
   const rects = els.map((el) => (paramsOf(el).rep ? el.getBoundingClientRect() : null));
   els.forEach((el, i) => {
     const p = paramsOf(el);
     let s = state.get(el);
-    if (!s) state.set(el, (s = blank(ys[i])));
+    if (!s) state.set(el, (s = blank(ys[i], boxes[i].left)));
+    const dx = boxes[i].left - s.x;
+    s.x = boxes[i].left;
     const dy = s.y - ys[i]; // nach unten scrollen: Inhalt wandert hoch, dy > 0
     s.y = ys[i];
     if (p.rep) {
@@ -151,11 +155,12 @@ function step(t) {
       return;
     }
     s.v += ((Math.abs(dy) > 300 ? 0 : dy) / dt - s.v) * Math.min(1, dt * 14); // Spruenge zaehlen nicht
-    if (Math.abs(s.v) > 350) firework(el);
-    const target = p.max * Math.tanh((s.v / 1000) * p.gain / p.max);
+    s.h += ((Math.abs(dx) > 300 ? 0 : dx) / dt - s.h) * Math.min(1, dt * 14);
+    if (Math.abs(s.v) > 350 || Math.abs(s.h) > 350) firework(el);
+    const target = p.max * Math.tanh((s.v / 1000) * p.gain / p.max) + p.sideMax * Math.tanh((s.h / 1000) * p.side / p.sideMax);
     s.w += (p.k * (target - s.a) - p.c * s.w) * dt;
     s.a += s.w * dt;
-    if (Math.abs(s.v) > 8 || Math.abs(target - s.a) > 0.08 || Math.abs(s.w) > 0.8) moving = true;
+    if (Math.abs(s.v) > 8 || Math.abs(s.h) > 8 || Math.abs(target - s.a) > 0.08 || Math.abs(s.w) > 0.8) moving = true;
     el.style.rotate = `${s.a.toFixed(2)}deg`;
     if (p.legs) {
       s.lw += (p.legs.k * (p.legs.follow * s.a - s.l) - p.legs.c * s.lw) * dt;
@@ -180,6 +185,12 @@ const run = () => { if (!raf) raf = requestAnimationFrame(step); };
 
 function onScroll() {
   lastScroll = performance.now();
+  if (!reduced.matches) run();
+}
+
+/** Die Seite bewegt sich zur Seite, noch mindestens ms lang (router.js): Die Faultiere schwingen mit */
+export function swaySloths(ms = 0) {
+  lastScroll = performance.now() + ms;
   if (!reduced.matches) run();
 }
 

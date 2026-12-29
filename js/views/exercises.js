@@ -85,6 +85,7 @@ export function render(root, params, { area } = {}) {
   onScroll();
   window.addEventListener('scroll', onScroll, { passive: true });
   // Erst nach dem Zeichnen bewegen: Beim Zurueckkehren steht die Leiste gleich fertig da
+  root.addEventListener('shown', onScroll); // jetzt die gezeigte Seite (router.js)
   const ready = setTimeout(() => {
     onScroll();
     root.getBoundingClientRect(); // Zustand erst ohne Bewegung uebernehmen
@@ -128,6 +129,7 @@ export function render(root, params, { area } = {}) {
     root.removeEventListener('touchstart', onStart);
     root.removeEventListener('touchmove', onMove);
     clearTimeout(ready);
+    root.removeEventListener('shown', onScroll);
     window.removeEventListener('scroll', onScroll);
     root.style.removeProperty('--xd-p');
   };

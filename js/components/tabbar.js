@@ -152,7 +152,7 @@ function bindPlay(btn) {
   btn.addEventListener('dragstart', (e) => e.preventDefault());
 }
 
-const searchField = () => document.querySelector('.xd-head .search input');
+const searchField = () => document.querySelector('#view .xd-head .search input');
 /** Uebungssuche oeffnen, auch wenn ihre Seite noch gar nicht gezeichnet ist. iOS zeigt die Tastatur nur, wenn der Fokus
  *  im Tipp selbst gesetzt wird: Fehlt das Feld noch, nimmt ein unsichtbares ihn an und gibt ihn weiter. */
 function openExerciseSearch() {

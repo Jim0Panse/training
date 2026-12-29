@@ -2738,6 +2738,11 @@ html:root[data-theme="dark"] :is(.card, .list, .banner-soft, .btn-card) {
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
 }
+/* Solange man zwischen den Hauptmenues wischt (router.js), zeichnet sich das Glas ohne Unschaerfe: Vor dem weichen Grund sieht es
+   gleich aus, sie fuer jede Kachel und jedes Bild neu zu rechnen braechte die Bewegung aber zum Ruckeln. */
+html:root[data-theme] body.tabs-moving .view :is(.card, .list, .banner-soft, .btn-card):not(:where(.card *)) { -webkit-backdrop-filter: saturate(160%); backdrop-filter: saturate(160%); }
+html:root[data-theme="dark"] body.tabs-moving .view :is(.card, .list, .banner-soft, .btn-card) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+html:root[data-sky][data-theme="light"] body.tabs-moving .view :is(.card, .list, .banner-soft, .btn-card):not(:where(.card *)) { -webkit-backdrop-filter: saturate(115%); backdrop-filter: saturate(115%); }
 /* Im Blatt und in Kacheln kein zweites Glas */
 html:root :is(.sheet, .card) :is(.card, .list, .btn-card) { -webkit-backdrop-filter: none; backdrop-filter: none; }
 

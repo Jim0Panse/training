@@ -112,6 +112,7 @@ function weekDone(now = new Date()) {
 }
 const DONE_KEY = db.localKey('training-week-done');
 let playUntil = 0; // solange laeuft die Bewegung: Ein Neuzeichnen darf sie nicht abbrechen
+let aside = false; // die Seite liegt noch neben dem Bild (router.js, data-peek): Was es nur einmal gibt, wartet
 /** true nur beim ersten Mal in dieser Woche */
 function firstDone(now = new Date()) {
   const week = dateKey(startOfWeek(now));
@@ -204,7 +205,7 @@ function weekHTML() {
     .map((x) => `<div class="tile-line"><i class="pt sport"></i><span>${esc(x)}</span></div>`).join('');
 
   const done = weekDone();
-  const play = done && firstDone();
+  const play = done && !aside && firstDone();
   const mark = play ? `<span class="week-mark">${icon('calendar')}${icon('check')}</span>` : icon(done ? 'check' : 'calendar');
 
   // Das Faultier liegt neben dem Link (Antippen = Spruch, nicht Statistik); ab 10 Workouts braucht die Zahl den Platz.
@@ -326,9 +327,10 @@ export function render(root) {
       if (t.half) b.el.dataset.half = '';
       fill(b.el);
     }
-    if (id === 'goal') playStreak(b.el);
+    if (id === 'goal' && !aside) playStreak(b.el);
   };
   const drawTiles = () => {
+    aside = 'peek' in root.dataset;
     const today = todayTile(), c = sportCard(new Date(), today.asked);
 
     drawTile('today', () => today.html);
@@ -400,8 +402,11 @@ export function render(root) {
 
   // Am Tag eines Spiels oder Turniers wuenscht das Faultier viel Erfolg, sobald Start ruhig dasteht
   let gone = false;
-  const wish = () => setTimeout(() => { if (!gone && !setupState()) wishForEvent(); }, 900);
+  const wish = () => setTimeout(() => { if (!gone && !('peek' in root.dataset) && !setupState()) wishForEvent(); }, 900);
   window.splashDone.then(wish);
+  // Zwischen den Menues hergewischt (router.js): Jetzt erst ist die Seite zu sehen
+  const onShown = () => { drawTiles(); if (boxes.goal) playStreak(boxes.goal.el); wish(); };
+  root.addEventListener('shown', onShown);
 
   // Laufende Dauer im Banner. Begruessung und Datum ziehen mit, wenn die Seite lange offen war
   // oder die App aus dem Hintergrund zurueckkommt (iOS laedt sie dann nicht neu).
@@ -516,6 +521,7 @@ export function render(root) {
     offs.forEach((f) => f());
     clearInterval(clock);
     gone = true;
+    root.removeEventListener('shown', onShown);
     root.removeEventListener('pointerdown', onDown);
     root.removeEventListener('pointermove', onMove);
     root.removeEventListener('pointerup', onUp);
