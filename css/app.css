@@ -1176,17 +1176,33 @@ html[data-theme="dark"] .m-chip.sec { --mt: #fff; }
 .tpl-main::before { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 .tpl-item.open .tpl-main::before { bottom: auto; height: 54px; }
 .tpl-top [data-more] { position: relative; }
-/* Aufwaermuebungen und Mobility-Routine (components/warm-list.js) */
+/* Aufwaermen und Mobility (components/warm-list.js), im Workout beides in einer Karte */
+.warm-box { display: grid; gap: 6px; }
 .warm-list { display: grid; gap: 6px; }
-.warm-item { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 2px 6px 2px 16px; transition: transform 300ms var(--ease), box-shadow 150ms; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.warm-item { padding: 2px 6px 2px 16px; transition: transform 300ms var(--ease), box-shadow 150ms; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .warm-name { flex: 1; min-width: 0; font-weight: 600; font-size: calc(16px * var(--fs)); line-height: 1.25; overflow-wrap: anywhere; }
+.warm-top { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+/* Name und Notiz: Das Feld liegt ueber einer unsichtbaren Kopie seines Textes und waechst so mit */
+.warm-grow { display: grid; }
+.warm-grow::after { content: attr(data-v) " "; visibility: hidden; white-space: pre-wrap; }
+.warm-grow > textarea, .warm-grow::after { grid-area: 1 / 1; min-width: 0; padding: var(--pad-t, 6px 0); font: inherit; font-size: max(16px, calc(16px * var(--fs))); line-height: 1.25; overflow-wrap: anywhere; }
+.warm-grow > textarea { width: 100%; height: 100%; border: 0; background: none; color: inherit; resize: none; overflow: hidden; outline: none; -webkit-user-select: text; user-select: text; }
+.warm-grow > textarea::placeholder { color: var(--text-2); opacity: .75; }
+.warm-note { margin: 0 10px 10px 0; border-radius: 8px; background: var(--fill); --pad-t: 10px 12px; }
+.warm-note:focus-within { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.warm-routine { width: 100%; text-align: left; }
+.warm-sub { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: -4px 10px 10px 0; font-size: calc(14px * var(--fs)); line-height: 1.35; color: var(--text-2); }
+.warm-card { display: grid; gap: 8px; --pad-c: 12px; padding: 12px; }
+.warm-card h3 { padding-left: 4px; font-size: calc(16px * var(--fs)); font-weight: 700; }
+.warm-card .warm-box + h3 { margin-top: 10px; }
+.warm-card :is(.warm-item, .warm-add) { border-radius: var(--r-in); background: var(--card-2); box-shadow: none; }
+.warm-card .warm-item { padding-left: 12px; }
+.warm-card .link-btn { justify-self: center; }
+.warm-card .link-btn svg { width: 18px; height: 18px; --ic-w: 2.5; }
+.warm-add { min-height: 46px; padding: 0 8px; font-size: calc(15px * var(--fs)); }
 .warm-item.hold-pending { transform: scale(.985); }
 .warm-item.lifted { z-index: 5; scale: 1.025; box-shadow: var(--float-shadow), inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 55%, transparent); transition: scale 150ms var(--ease), box-shadow 150ms; }
-.warm-list + .warm-add { margin-top: 6px; }
-.field > .warm-list + .warm-add { margin-top: 0; }
-.tpl-new { color: var(--accent); font-weight: 650; }
-.tpl-routine { padding: 12px 16px 2px; font-size: calc(14px * var(--fs)); line-height: 1.4; color: var(--text-2); }
-.tpl-routine .link-btn svg { width: 16px; height: 16px; --ic-w: 2.7; }
+
 .link-zone { position: relative; display: flex; justify-content: center; padding: 5px 0; }
 .ss-link { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 999px; font-size: calc(13px * var(--fs)); font-weight: 650; color: var(--text-2); }
 .ss-link::after { content: ""; position: absolute; inset: -7px -12px; }
@@ -1322,6 +1338,7 @@ html[data-theme="dark"] .m-chip.sec { --mt: #fff; }
 .wu-row.done .wu-check { background: var(--good); color: #fff; box-shadow: none; }
 .wu-name { flex: 1; min-width: 0; transition: color 150ms; }
 .wu-row.done .wu-name { color: var(--text-2); }
+.wu-note { display: block; margin-top: 1px; font-size: calc(13px * var(--fs)); font-weight: 500; color: var(--text-2); overflow-wrap: anywhere; }
 .wu-tag { flex: none; display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; background: var(--card-2); font-size: max(11px, calc(11.5px * var(--fs))); font-weight: 650; letter-spacing: 0; text-transform: none; color: var(--text-2); }
 .wu-label .wu-tag { background: var(--accent-soft); color: var(--accent-ink); }
 

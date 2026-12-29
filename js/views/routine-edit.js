@@ -1,12 +1,12 @@
-// Mobility-Routine anlegen (#/routine/neu) oder bearbeiten (#/routine/:id): Name, Notiz und die Uebungen aus der Datenbank
-// (components/warm-list.js). Der Weg hierher fuehrt ueber „Workout bearbeiten“; eine neue Routine ist dort danach gewaehlt.
+// Mobility-Routine anlegen (#/routine/neu) oder bearbeiten (#/routine/:id): Name, Notiz und die Uebungen, aus der Datenbank oder
+// mit eigenem Namen (components/warm-list.js). Der Weg hierher fuehrt ueber „Workout bearbeiten“; eine neue Routine ist dort danach gewaehlt.
 
 import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { confirmSheet } from '../components/sheet.js';
 import { undoBar } from '../components/undo.js';
 import { warmListHTML, bindWarmList } from '../components/warm-list.js';
-import { routine, saveRoutine, removeRoutine, present } from '../lib/routines.js';
+import { routine, saveRoutine, removeRoutine, editable, tidy } from '../lib/routines.js';
 import { on, esc, uid, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { goBack } from '../router.js';
@@ -27,13 +27,13 @@ export function render(root, params, { isBack } = {}) {
     return;
   }
   if (!(isBack && draft && draft.key === params.id)) {
-    const r = existing ? { ...existing, items: present(existing.items).map(({ ex, ...it }) => it) } : { id: uid(), name: '', note: '', items: [] };
+    const r = existing ? { ...existing, items: tidy(editable(existing.items)) } : { id: uid(), name: '', note: '', items: [] };
     draft = { key: params.id, r, original: JSON.stringify(r), showErrors: false, onSaved: routineDone.onSaved };
   }
   routineDone.onSaved = null;
   const D = draft, r = D.r;
   const read = () => { ['name', 'note'].forEach((k) => { const n = root.querySelector(`input[name="${k}"]`); if (n) r[k] = n.value; }); };
-  const isDirty = () => { read(); return JSON.stringify(r) !== D.original; };
+  const isDirty = () => { read(); return JSON.stringify({ ...r, items: tidy(r.items) }) !== D.original; };
 
   const draw = () => {
     const nameErr = D.showErrors && !r.name.trim();
@@ -54,14 +54,14 @@ export function render(root, params, { isBack } = {}) {
         </label>
       </div>
       <h2 class="section-title">${$t('Übungen')} <span class="count">${r.items.length || ''}</span></h2>
-      ${warmListHTML(r.items, $t('Übung hinzufügen'))}
+      ${warmListHTML('routine', r.items)}
       ${existing ? `<button class="btn btn-text danger mt-12" type="button" data-delete>${icon('trash')}${$t('Routine löschen')}</button>` : ''}
       <div class="sticky-actions"><button class="btn" type="button" data-save>${$t`${icon('check')}Speichern`}</button></div>`;
   };
 
   async function save() {
     read();
-    if (!r.name.trim() || !r.items.length) {
+    if (!r.name.trim() || !tidy(r.items).length) {
       D.showErrors = true;
       draw();
       if (!r.name.trim()) root.querySelector('input[name="name"]').focus();
@@ -70,6 +70,7 @@ export function render(root, params, { isBack } = {}) {
     }
     r.name = r.name.trim().replace(/\s+/g, ' ');
     r.note = (r.note || '').trim();
+    r.items = tidy(r.items);
     await saveRoutine(r);
     if (D.onSaved) D.onSaved(r.id);
     draft = null;
@@ -91,7 +92,7 @@ export function render(root, params, { isBack } = {}) {
 
   draw();
   const offs = [
-    bindWarmList(root, {
+    bindWarmList(root, 'routine', {
       items: () => r.items, draw, before: read, first: ['stretching'], title: $t('Übungen hinzufügen'),
       bottom: () => { const a = root.querySelector('.sticky-actions'); return a ? a.getBoundingClientRect().top + 14 : window.innerHeight; },
     }),

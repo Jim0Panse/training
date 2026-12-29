@@ -23,25 +23,25 @@ export const presetWarmup = (ex) => !!ex && ex.category === 'kraft'
   && !((ex.primary || []).length && ex.primary.every((m) => CORE.has(m)));
 
 /**
- * Aufwaermen zum Abhaken (Karte oben im Workout): Cardio-Hinweis der Vorlage, ihre Aufwaermuebungen (warmupItems) und ihre
- * Mobility-Routine (lib/routines.js).
+ * Aufwaermen zum Abhaken (Karte oben im Workout), nur in zwei Gruppen: Aufwaermen (warmupItems, dazu der freie Text warmup aus
+ * Vorlagen, die seit 1.81 nicht bearbeitet wurden, und aus den Startplaenen) und Mobility (Routine, dann mobilityItems).
  * Wird beim Start in die Session kopiert, spaetere Aenderungen am Plan aendern laufende Workouts nicht.
- * -> { title, note, rows: [{ name, kind: 'cardio'|'exercise'|'mobility', exerciseId, optional, done }], open } oder null
+ * -> { note (der Routine), rows: [{ name, note, kind: 'warmup'|'mobility', exerciseId, optional, done }], open } oder null;
+ * in Workouts bis 1.81 gibt es statt 'warmup' noch 'cardio' und 'exercise'
  */
 export function sessionWarmup(t) {
   if (!t) return null;
   const rows = [];
-  const cardio = (t.warmup || '').trim();
-  if (cardio) rows.push({ name: cardio, kind: 'cardio', optional: false, done: false });
-  const add = (items, kind) => present(items).forEach((m) => rows.push({ name: m.ex.name, kind, exerciseId: m.exerciseId, optional: !!m.optional, done: false }));
-  add(t.warmupItems, 'exercise');
+  const add = (items, kind) => present(items).forEach((m) => rows.push({ name: m.label, note: m.note || '', kind, ...(m.ex ? { exerciseId: m.exerciseId } : {}), optional: !!m.optional, done: false }));
+  add([{ name: t.warmup || '' }], 'warmup');
+  add(t.warmupItems, 'warmup');
   const r = routine(t.mobility);
   if (r) add(r.items, 'mobility');
-  return rows.length ? { title: r ? r.name : '', note: r ? r.note || '' : '', rows, open: true } : null;
+  add(t.mobilityItems, 'mobility');
+  return rows.length ? { note: r ? r.note || '' : '', rows, open: true } : null;
 }
-
-/** Ueberschrift der Routine: „Mobility: Oberkörper“, ausser ihr Name sagt es schon (auch in Workouts bis 1.80) */
-export const routineTitle = (name) => (!name ? $t('Mobility') : /mobility/i.test(name) ? name : $t`Mobility: ${name}`);
+/** Zeilen je Gruppe -> { warm, mobility } */
+export const warmGroups = (w) => ({ warm: w.rows.filter((r) => r.kind !== 'mobility'), mobility: w.rows.filter((r) => r.kind === 'mobility') });
 
 /**
  * Uebung in einer Session; t = Vorlagen-Eintrag (Saetze, Wdh.-Bereich oder Zielzeit in Sekunden und Strecke in km, Notiz, Gewicht mit startAt, siehe plannedKg in stats.js).
@@ -246,7 +246,7 @@ export function templateFromSession(s, name) {
   });
   return {
     id: uid(), name, builtIn: false, order: Math.max(-1, ...db.state.templates.map((x) => x.order ?? 0)) + 1,
-    note: '', cardNote: '', warmup: '', warmupItems: [], mobility: '', days: [], eventDays: [], items: normalizeGroups(items),
+    note: '', cardNote: '', warmup: '', warmupItems: [], mobility: '', mobilityItems: [], days: [], eventDays: [], items: normalizeGroups(items),
   };
 }
 

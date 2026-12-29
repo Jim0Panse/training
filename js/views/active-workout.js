@@ -37,7 +37,7 @@ import { holdTimer } from '../components/hold-timer.js';
 import { stopwatchBar, unlockAudio } from '../components/stopwatch.js';
 import { feelHTML, bindFeel } from '../components/feel.js';
 import { lastPerformance, plannedKg, raiseHint, sessionRecords, sessionDuration, setLabel, isPlyo } from '../lib/stats.js';
-import { sessionItem, newSet, groupInfo, normalizeGroups, takeItem, presetWarmup, routineTitle, pauseWorkout, resumeWorkout, closeSession } from '../lib/workout.js';
+import { sessionItem, newSet, groupInfo, normalizeGroups, takeItem, presetWarmup, pauseWorkout, resumeWorkout, closeSession } from '../lib/workout.js';
 import { markFresh } from './summary.js';
 import { fmtClock, fmtKg, parseNum, numToInput, wu, wInput, parseW, stepKg, roundKg } from '../lib/format.js';
 import { remainingMinutes, totalMinutes } from '../lib/estimate.js';
@@ -524,7 +524,8 @@ export function render(root, params, { isBack = false } = {}) {
   }
 
   // ---------- Aufwaermen ----------
-  // Cardio-Hinweis + Mobility-Routine aus der Vorlage zum Abhaken; klappt zu, sobald alles erledigt ist
+  // Aufwaermen und Mobility aus der Vorlage zum Abhaken; klappt zu, sobald alles erledigt ist. Der Titel der Karte steht zugleich
+  // fuer ihre erste Gruppe, darunter wird nur noch „Mobility“ abgesetzt
   const wuReq = (w) => w.rows.filter((r) => !r.optional);
   const wuDone = (w) => wuReq(w).every((r) => r.done);
   const wuSub = (w) => (wuDone(w) ? $t('Erledigt') : $t`${wuReq(w).filter((r) => r.done).length} von ${wuReq(w).length}`);
@@ -539,20 +540,18 @@ export function render(root, params, { isBack = false } = {}) {
     const w = s.warmup;
     if (!w || !w.rows || !w.rows.length) return '';
     const all = wuDone(w);
-    const firstEx = w.rows.findIndex((r) => r.kind === 'exercise'), firstMob = w.rows.findIndex((r) => r.kind === 'mobility');
+    const firstMob = w.rows.findIndex((r) => r.kind === 'mobility');
     const rows = w.rows.map((r, i) => `
-      ${i === 0 && r.kind === 'cardio' ? '<div class="wu-label">' + $t('Cardio') + '</div>' : ''}
-      ${i === firstEx ? `<div class="wu-label">${$t('Übungen')}</div>` : ''}
-      ${i === firstMob ? `<div class="wu-label"><span>${esc(routineTitle(w.title))}</span>${w.note ? `<span class="wu-tag">${esc(w.note)}</span>` : ''}</div>` : ''}
+      ${i === firstMob && (i > 0 || w.note) ? `<div class="wu-label"><span>${$t('Mobility')}</span>${w.note ? `<span class="wu-tag">${esc(w.note)}</span>` : ''}</div>` : ''}
       <button class="wu-row ${r.done ? 'done' : ''}" type="button" data-wu-row="${i}" aria-pressed="${r.done ? 'true' : 'false'}">
         <span class="wu-check">${icon('check')}</span>
-        <span class="wu-name">${esc(r.name)}</span>
+        <span class="wu-name">${esc(r.name)}${r.note ? `<span class="wu-note">${esc(r.note)}</span>` : ''}</span>
         ${r.optional ? '<span class="wu-tag">' + $t('optional') + '</span>' : ''}
       </button>`).join('');
     return `<section class="card wu-card ${w.open ? 'open' : ''} ${all ? 'complete' : ''}">
       <button class="wu-head" type="button" data-wu-toggle aria-expanded="${w.open ? 'true' : 'false'}">
         <span class="icon-disc sm wu-disc">${icon(all ? 'check' : 'flame')}</span>
-        <span class="wu-text grow"><span class="wu-title">${$t('Aufwärmen')}</span><span class="wu-sub">${wuSub(w)}</span></span>
+        <span class="wu-text grow"><span class="wu-title">${firstMob === 0 ? $t('Mobility') : $t('Aufwärmen')}</span><span class="wu-sub">${wuSub(w)}</span></span>
         <span class="wu-chev">${icon('chevronDown')}</span>
       </button>
       <button class="wu-all" type="button" data-wu-all>${$t('Alle abhaken')}</button>

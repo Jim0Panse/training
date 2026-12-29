@@ -28,6 +28,9 @@ const exName = (id, name, to) => {
 /** Fester Text in die Sprache `to`; Notizen zeilenweise, weil dort mehrere Hinweise untereinander stehen koennen */
 const text = (s, to) => (typeof s === 'string' && s ? s.split('\n').map((l) => texts[to].get(l) ?? l).join('\n') : s);
 
+/** Listen zum Aufwaermen (lib/routines.js): eigene Namen und Notizen */
+const warm = (items, to) => items.map((it) => ({ ...it, ...(it.name ? { name: text(it.name, to) } : {}), ...(it.note ? { note: text(it.note, to) } : {}) }));
+
 const MAP = {
   exercises(ex, to) {
     const out = { ...ex, note: text(ex.note, to) };
@@ -44,6 +47,7 @@ const MAP = {
   },
   templates: (t, to) => ({
     ...t, ...(isStarter(t.id) ? { name: text(t.name, to) } : {}), note: text(t.note, to), warmup: text(t.warmup, to),
+    ...(t.warmupItems ? { warmupItems: warm(t.warmupItems, to) } : {}), ...(t.mobilityItems ? { mobilityItems: warm(t.mobilityItems, to) } : {}),
     items: (t.items || []).map((it) => ({ ...it, note: text(it.note, to) })),
   }),
   sessions(s, to) {
@@ -52,7 +56,7 @@ const MAP = {
       // Nur Namen von uns: „Freies Workout“ und die Startplaene. Ein eigenes Workout „Beine“ bleibt „Beine“
       ...s, ...(!s.templateId || isStarter(s.templateId) ? { name: text(s.name, to) } : {}),
       ...('templateNote' in s ? { templateNote: text(s.templateNote, to) } : {}),
-      warmup: w && w.rows ? { ...w, title: text(w.title, to), note: text(w.note, to), rows: w.rows.map((r) => ({ ...r, name: r.exerciseId ? exName(r.exerciseId, r.name, to) : text(r.name, to) })) } : w,
+      warmup: w && w.rows ? { ...w, title: text(w.title, to), note: text(w.note, to), rows: w.rows.map((r) => ({ ...r, name: r.exerciseId ? exName(r.exerciseId, r.name, to) : text(r.name, to), ...(r.note ? { note: text(r.note, to) } : {}) })) } : w,
       items: (s.items || []).map((it) => ('note' in it ? { ...it, note: text(it.note, to) } : it)),
     };
   },
@@ -60,7 +64,7 @@ const MAP = {
     const own = (sp) => (sp && !sp.customId && sports[to].has(sp.name) ? { ...sp, name: sports[to].get(sp.name) } : sp);
     return {
       ...st, ...(st.sport ? { sport: own(st.sport) } : {}), ...(Array.isArray(st.sportMore) ? { sportMore: st.sportMore.map(own) } : {}),
-      ...(Array.isArray(st.routines) ? { routines: st.routines.map((r) => ({ ...r, name: text(r.name, to), note: text(r.note, to) })) } : {}),
+      ...(Array.isArray(st.routines) ? { routines: st.routines.map((r) => ({ ...r, name: text(r.name, to), note: text(r.note, to), items: warm(r.items || [], to) })) } : {}),
     };
   },
 };

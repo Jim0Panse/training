@@ -1,5 +1,5 @@
-// Workout-Vorlage anlegen / bearbeiten: Name, Notiz, feste Wochentage (Wochenplan), Aufwaermen (Text und Uebungen,
-// components/warm-list.js), Mobility-Routine (lib/routines.js, bearbeitet in views/routine-edit.js), Uebungen (Karte gedrueckt
+// Workout-Vorlage anlegen / bearbeiten: Name, Notiz, feste Wochentage (Wochenplan), eine Karte fuers Aufwaermen und die Mobility
+// (components/warm-list.js; dazu auf Wunsch eine fertige Routine, lib/routines.js, bearbeitet in views/routine-edit.js), Uebungen (Karte gedrueckt
 // halten und ziehen zum Sortieren, wie im laufenden Workout: lib/hold-sort.js).
 // Pro Uebung Saetze, Wdh. von–bis (bei Zeituebungen die Zielzeit, bei Cardio Strecke und Zeit), Gewicht, Notiz; Supersatz zwischen zwei
 // Uebungen verbinden/loesen. Die Uebungen sind schmale Zeilen; ein Tipp klappt eine zum Bearbeiten auf (D.open), die vorige zu.
@@ -16,7 +16,7 @@ import { holdSort, glide } from '../lib/hold-sort.js';
 import { el, on, esc, uid, toast, clamp } from '../lib/dom.js';
 import { parseNum, parseW, wInput, numToInput, wu, fmtKg } from '../lib/format.js';
 import { isWeighted, lastKg, plannedKg } from '../lib/stats.js';
-import { routines, routine, present } from '../lib/routines.js';
+import { routines, routine, present, editable, tidy } from '../lib/routines.js';
 import { warmListHTML, bindWarmList } from '../components/warm-list.js';
 import { routineDone } from './routine-edit.js';
 import { icon } from '../lib/icons.js';
@@ -52,6 +52,8 @@ async function notesToExercises(t, original) {
   }
 }
 
+const clean = (t) => ({ ...t, warmupItems: tidy(t.warmupItems), mobilityItems: tidy(t.mobilityItems) });
+
 export function render(root, params, { isBack } = {}) {
   root.classList.add('has-topbar');
   const isNew = params.id === 'neu';
@@ -68,11 +70,13 @@ export function render(root, params, { isBack } = {}) {
     t.note = noteOf(t);
     t.cardNote = '';
     t.days = planDays(t);
-    t.warmup = t.warmup || '';
-    t.warmupItems = present(t.warmupItems).map(({ ex, ...it }) => it);
+    // Der freie Text von frueher (und aus den Startplaenen) wird ein Eintrag mit eigenem Namen
+    t.warmupItems = editable([{ name: t.warmup || '' }, ...(t.warmupItems || [])]);
+    t.warmup = '';
+    t.mobilityItems = editable(t.mobilityItems);
     t.mobility = routine(t.mobility) ? t.mobility : '';
     t.items.forEach((it) => { it.note = it.note || ''; });
-    draft = { key: params.id, t, original: JSON.stringify(t), showErrors: false, open: null };
+    draft = { key: params.id, t, original: JSON.stringify(clean(t)), showErrors: false, open: null };
   }
   const D = draft;
   const t = D.t;
@@ -134,6 +138,12 @@ export function render(root, params, { isBack } = {}) {
     </div>`;
   };
 
+  /** Gewaehlte Routine als feste Zeile ueber den eigenen Mobility-Eintraegen */
+  const routineHTML = (r) => `<button class="card warm-item warm-routine" type="button" data-mob-menu>
+      <span class="warm-top"><span class="warm-name">${esc(r.name)}</span><span class="wu-tag">${$t('Routine')}</span><span class="icon-btn plain sm" aria-hidden="true">${icon('more')}</span></span>
+      <span class="warm-sub">${present(r.items).map((m) => esc(m.label)).join(', ') || $t('Noch keine Übungen')}</span>
+    </button>`;
+
   const draw = () => {
     const info = groupInfo(t.items);
     const nameErr = D.showErrors && !t.name.trim();
@@ -158,17 +168,14 @@ export function render(root, params, { isBack } = {}) {
           ${dayChipsHTML(t.days, 'tday')}
         </div>
         <div class="field">
-          <label class="field-label" for="tpl-warmup">${$t('Aufwärmen (optional)')}</label>
-          <input class="input" id="tpl-warmup" name="warmup" type="text" autocomplete="off" enterkeyhint="done" maxlength="160" value="${esc(t.warmup)}" placeholder="${$t('z. B. 3–5 min Crosstrainer')}">
-          ${warmListHTML(t.warmupItems, $t('Übung zum Aufwärmen'))}
-        </div>
-        <div class="field">
-          <span class="field-label">${$t('Mobility-Routine')}</span>
-          <div class="chips" role="group" aria-label="${$t('Mobility-Routine')}">${[{ id: '', name: $t('Keine##Routine') }, ...routines()].map((r) => `<button type="button" class="chip ${(rt ? rt.id : '') === r.id ? 'on' : ''}" data-mob="${esc(r.id)}" aria-pressed="${(rt ? rt.id : '') === r.id}">${esc(r.name)}</button>`).join('')}<button type="button" class="chip tpl-new" data-mob-new>${icon('plus')}${$t('Neue Routine')}</button></div>
-          ${rt ? `<div class="card tpl-routine">
-            <p>${present(rt.items).map((m) => esc(m.ex.name)).join(', ') || $t('Noch keine Übungen')}</p>
-            <button class="link-btn" type="button" data-mob-edit>${icon('pencil')}${$t('Bearbeiten')}</button>
-          </div>` : ''}
+          <span class="field-label">${$t('Aufwärm- und Mobility-Routine (optional)')}</span>
+          <div class="card warm-card">
+            <h3>${$t('Aufwärmen')}</h3>
+            ${warmListHTML('warmup', t.warmupItems, { notes: true })}
+            <h3>${$t('Mobility')}</h3>
+            ${warmListHTML('mobility', t.mobilityItems, { top: rt ? routineHTML(rt) : '' })}
+            ${rt ? '' : `<button class="link-btn" type="button" data-mob-pick>${icon('list')}${$t('Fertige Routine wählen')}</button>`}
+          </div>
         </div>
       </div>
       <h2 class="section-title">${$t('Übungen')} <span class="count">${t.items.length || ''}</span></h2>
@@ -213,10 +220,8 @@ export function render(root, params, { isBack } = {}) {
   const readTop = () => {
     const n = root.querySelector('input[name="name"]');
     const no = root.querySelector('textarea[name="note"]');
-    const wu = root.querySelector('input[name="warmup"]');
     if (n) t.name = n.value;
     if (no) t.note = no.value;
-    if (wu) t.warmup = wu.value;
   };
   /**
    * Eine Karte neu fuellen. Sie selbst bleibt stehen, damit Druecken und Farbkreis (components/press.js) zu Ende laufen;
@@ -246,7 +251,35 @@ export function render(root, params, { isBack } = {}) {
     const c = cards()[i].firstElementChild.getBoundingClientRect(), save = root.querySelector('.sticky-actions .btn').getBoundingClientRect().top;
     if (D.open && c.bottom > save - 12) window.scrollBy({ top: Math.min(c.bottom - save + 12, c.top - 120), behavior: 'smooth' });
   };
-  const isDirty = () => { readTop(); return JSON.stringify(t) !== D.original; };
+  const isDirty = () => { readTop(); return JSON.stringify(clean(t)) !== D.original; };
+
+  async function pickRoutine() {
+    readTop();
+    const v = await actionSheet({
+      title: $t('Fertige Routine'),
+      actions: [...routines().map((r) => ({ label: r.name, value: r.id })), { label: $t('Neue Routine'), value: 'neu', icon: 'plus' }],
+    });
+    if (v === 'neu') { routineDone.onSaved = (id) => { t.mobility = id; }; navigate('#/routine/neu'); } else if (v) { t.mobility = v; draw(); }
+  }
+  async function routineMenu() {
+    readTop();
+    const r = routine(t.mobility);
+    const v = await actionSheet({
+      title: r.name,
+      actions: [
+        { label: $t('Routine bearbeiten'), value: 'edit', icon: 'pencil' },
+        { label: $t('Andere Routine wählen'), value: 'pick', icon: 'swap' },
+        { label: $t('Entfernen'), value: 'remove', icon: 'trash', danger: true },
+      ],
+    });
+    if (v === 'edit') navigate(`#/routine/${r.id}`);
+    if (v === 'pick') pickRoutine();
+    if (v === 'remove') {
+      t.mobility = '';
+      draw();
+      undo = undoBar($t`${r.name} entfernt`, () => { readTop(); t.mobility = r.id; draw(); });
+    }
+  }
 
   async function addExercises() {
     readTop();
@@ -315,10 +348,9 @@ export function render(root, params, { isBack } = {}) {
     if (!routine(t.mobility)) t.mobility = ''; // zwischendurch geloescht
     t.name = t.name.trim().replace(/\s+/g, ' ');
     t.note = (t.note || '').trim();
-    t.warmup = (t.warmup || '').trim().replace(/\s+/g, ' ');
     const before = db.template(t.id);
     await altNewDays(t.id, planDays(before), planDays(t));
-    await db.putTemplate(t);
+    await db.putTemplate(clean(t));
     await notesToExercises(t, JSON.parse(D.original));
     // Umbenannt: bisherige Workouts aus dieser Vorlage zeigen im Verlauf den neuen Namen
     // (nur die, deren Name nicht von Hand geaendert wurde)
@@ -334,6 +366,7 @@ export function render(root, params, { isBack } = {}) {
   }
 
   let seen = db.state.settings.routines;
+  const bottom = () => { const a = root.querySelector('.sticky-actions'); return a ? a.getBoundingClientRect().top + 14 : window.innerHeight; };
   draw();
   const offs = [
     db.subscribe(() => { if (seen !== db.state.settings.routines) { seen = db.state.settings.routines; readTop(); draw(); } }), // geloeschte Routine kommt mit „Rückgängig“ wieder
@@ -342,14 +375,10 @@ export function render(root, params, { isBack } = {}) {
       if (D.showErrors && n.value.trim()) { n.classList.remove('invalid'); const p = n.parentElement.querySelector('.field-error'); if (p) p.remove(); }
     }),
     on(root, 'input', 'textarea[name="note"]', (e, n) => { t.note = n.value; }),
-    on(root, 'input', 'input[name="warmup"]', (e, n) => { t.warmup = n.value; }),
-    bindWarmList(root, {
-      items: () => t.warmupItems, draw, before: readTop, first: ['stretching', 'cardio'], title: $t('Übungen zum Aufwärmen'),
-      bottom: () => { const a = root.querySelector('.sticky-actions'); return a ? a.getBoundingClientRect().top + 14 : window.innerHeight; },
-    }),
-    on(root, 'click', '[data-mob]', (e, b) => { readTop(); t.mobility = b.dataset.mob; draw(); }),
-    on(root, 'click', '[data-mob-edit]', () => { readTop(); navigate(`#/routine/${t.mobility}`); }),
-    on(root, 'click', '[data-mob-new]', () => { readTop(); routineDone.onSaved = (id) => { t.mobility = id; }; navigate('#/routine/neu'); }),
+    bindWarmList(root, 'warmup', { items: () => t.warmupItems, draw, before: readTop, first: ['cardio'], title: $t('Aufwärmen'), bottom }),
+    bindWarmList(root, 'mobility', { items: () => t.mobilityItems, draw, before: readTop, first: ['stretching'], title: $t('Mobility'), bottom }),
+    on(root, 'click', '[data-mob-pick]', pickRoutine),
+    on(root, 'click', '[data-mob-menu]', routineMenu),
     on(root, 'click', '[data-tday]', (e, b) => {
       const d = Number(b.dataset.tday);
       t.days = planDays({ days: t.days.includes(d) ? t.days.filter((x) => x !== d) : [...t.days, d] });

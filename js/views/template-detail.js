@@ -9,7 +9,7 @@ import { topbar } from '../components/header.js';
 import { actionSheet, confirmSheet } from '../components/sheet.js';
 import { openDaysSheet } from '../components/plan-parts.js';
 import { undoBar } from '../components/undo.js';
-import { startWorkout, groupInfo, sessionWarmup, routineTitle, targetText, noteOf } from '../lib/workout.js';
+import { startWorkout, groupInfo, sessionWarmup, warmGroups, targetText, noteOf } from '../lib/workout.js';
 import { lastPerformance, plannedKg, isWeighted, setLabel } from '../lib/stats.js';
 import { fmtKg, wu } from '../lib/format.js';
 import { planDays } from '../lib/plan.js';
@@ -32,16 +32,14 @@ function lastBest(ex) {
 /** Selbst eingetragenes Gewicht fuer das naechste Mal */
 const planText = (it, ex) => { const kg = isWeighted(ex) ? plannedKg(ex.id, it) : null; return kg > 0 ? $t`mit ${fmtKg(kg)} ${wu()}` : ''; };
 
-/** Aufwaermen kompakt unter den Uebungen: Cardio als Zeile, die Aufwaermuebungen und die Mobility-Routine als Aufzaehlung */
+/** Aufwaermen kompakt unter den Uebungen: je eine Zeile, die Mobility als Aufzaehlung */
 function warmHTML(w) {
-  const cardio = w.rows.filter((r) => r.kind === 'cardio');
-  const names = (kind) => w.rows.filter((r) => r.kind === kind).map((r) => esc(r.name) + (r.optional ? ` (${$t('optional')})` : '')).join(', ');
-  const own = names('exercise'), mob = names('mobility');
-  return `<h2 class="section-title">${$t('Aufwärmen')}</h2>
+  const { warm, mobility } = warmGroups(w);
+  const line = (r) => { const more = [r.note, r.optional ? $t('optional') : ''].filter(Boolean).join(', '); return esc(r.name) + (more ? ` (${esc(more)})` : ''); };
+  return `<h2 class="section-title">${warm.length ? $t('Aufwärmen') : $t('Mobility')}</h2>
     <div class="card tpl-warm">
-      ${cardio.map((r) => `<p>${esc(r.name)}</p>`).join('')}
-      ${own ? `<p>${own}</p>` : ''}
-      ${mob ? `<p><strong>${esc(routineTitle(w.title))}</strong><br>${mob}</p>` : ''}
+      ${warm.map((r) => `<p>${line(r)}</p>`).join('')}
+      ${mobility.length ? `<p>${warm.length ? `<strong>${$t('Mobility')}</strong><br>` : ''}${mobility.map(line).join(', ')}</p>` : ''}
     </div>`;
 }
 

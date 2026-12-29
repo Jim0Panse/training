@@ -2,7 +2,8 @@
 // Mehrfach- oder Einzelauswahl.
 // In Erprobung: „stretch“ zeigt Dehnuebungen erst, wenn man sie sucht oder nach einer Kategorie filtert.
 // first: Kategorien, die ohne Suche und Filter in einer eigenen Gruppe oben stehen (Aufwaermen, Mobility-Routine).
-// pickExercises({ title, multi, confirmLabel, first }) -> Promise<{ ids: string[], create: string|null }>
+// free: Der gesuchte Text laesst sich auch als eigener Name nehmen, ohne eine Uebung anzulegen (own).
+// pickExercises({ title, multi, confirmLabel, first, free }) -> Promise<{ ids: string[], create: string|null, own?: string }>
 
 import { $t } from '../lib/i18n.js';
 import { openSheet } from './sheet.js';
@@ -13,7 +14,7 @@ import { icon } from '../lib/icons.js';
 import { trial } from '../lib/trial.js';
 import { CATEGORIES } from '../data/exercises.js';
 
-export function pickExercises({ title = $t('Übung hinzufügen'), multi = true, confirmLabel = $t('Hinzufügen'), first = null } = {}) {
+export function pickExercises({ title = $t('Übung hinzufügen'), multi = true, confirmLabel = $t('Hinzufügen'), first = null, free = false } = {}) {
   return new Promise((resolve) => {
     const ui = { q: '', ...noFilters() };
     const picked = [];
@@ -21,7 +22,8 @@ export function pickExercises({ title = $t('Übung hinzufügen'), multi = true, 
 
     const rows = () => {
       const list = filterExercises({ ...ui, noStretch: trial('stretch') && !first && !ui.q.trim() && !ui.cats.length });
-      const create = `<button class="row pick-create" data-create>${icon('plus')}<span class="grow">${ui.q.trim() ? $t`„${esc(ui.q.trim())}“ als neue Übung anlegen` : $t('Neue Übung anlegen')}</span></button>`;
+      const own = free && ui.q.trim() ? `<button class="row pick-create" data-own>${icon('pencil')}<span class="grow">${$t`„${esc(ui.q.trim())}“ als eigenen Namen nehmen`}</span></button>` : '';
+      const create = `${own}<button class="row pick-create" data-create>${icon('plus')}<span class="grow">${ui.q.trim() ? $t`„${esc(ui.q.trim())}“ als neue Übung anlegen` : $t('Neue Übung anlegen')}</span></button>`;
       const n = filterCount(ui);
       const active = n ? `<p class="list-count">${esc(filterSummary(ui))}<button class="link-btn inline" type="button" data-reset>${$t('Filter löschen')}</button></p>` : '';
       if (!list.length) return `${active}<div class="empty">${$t('Keine Übung gefunden.')}</div><div class="list">${create}</div>`;
@@ -77,6 +79,7 @@ export function pickExercises({ title = $t('Übung hinzufügen'), multi = true, 
       refresh();
     });
     on(body, 'click', '[data-done]', () => { result = { ids: [...picked], create: null }; s.close(); });
+    on(body, 'click', '[data-own]', () => { result = { ids: [...picked], create: null, own: ui.q.trim() }; s.close(); });
     on(body, 'click', '[data-create]', () => { result = { ids: [...picked], create: ui.q.trim() }; s.close(); });
   });
 }
