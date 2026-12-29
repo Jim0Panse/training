@@ -3,7 +3,7 @@
 // Steigerungshinweis, Aufwaermsaetze (bei Kraftuebungen mit Gewicht voreingestellt: Gewicht vom letzten
 // Aufwaermen, sonst halbes Arbeitsgewicht; Wdh. wie das Ziel; Hinweis zum Anpassen nach einer Steigerung),
 // gesteigertes Gewicht mit mehr als 6 Wdh. gilt fuer alle Arbeitssaetze, Supersaetze (abwechselnd),
-// Notizen, Pausen-Stoppuhr, Wake Lock.
+// Einschaetzung am Ende (components/feel.js), Pausen-Stoppuhr, Wake Lock.
 // Satznummer antippen: Satzart wechseln oder Satz loeschen (alternativ nach links wischen).
 // Uebungskarte irgendwo gedrueckt halten: Karten werden etwas kompakter, die angehobene laesst sich direkt verschieben.
 // Nach einer fertigen Uebung rueckt die naechste offene sanft nach oben (bringNextUp).
@@ -35,6 +35,7 @@ import { pickSwap } from '../components/swap-sheet.js';
 import { openExercise } from '../components/exercise-sheet.js';
 import { holdTimer } from '../components/hold-timer.js';
 import { stopwatchBar, unlockAudio } from '../components/stopwatch.js';
+import { feelHTML, bindFeel } from '../components/feel.js';
 import { lastPerformance, progressionHint, sessionRecords, sessionDuration, setLabel, isPlyo } from '../lib/stats.js';
 import { sessionItem, newSet, groupInfo, normalizeGroups, takeItem, presetWarmup, pauseWorkout, resumeWorkout, closeSession } from '../lib/workout.js';
 import { markFresh } from './summary.js';
@@ -654,10 +655,7 @@ export function render(root, params, { isBack = false } = {}) {
         : '<div class="card empty"><strong>' + $t('Freies Workout') + '</strong>' + $t('Füge deine erste Übung hinzu.') + '</div>'}
       <button class="btn btn-card mt-12" type="button" data-add-ex>${$t`${icon('plus')}Übung hinzufügen`}</button>
       <a class="btn btn-text mt-4" href="#/timer">${$t`${icon('timer')}Intervalltimer`}</a>
-      <label class="field mt-16">
-        <span class="field-label">${$t('Notiz zum Workout')}</span>
-        <textarea class="input" data-session-note rows="2" placeholder="${$t('Wie lief’s? (optional)')}">${esc(s.note || '')}</textarea>
-      </label>
+      ${feelHTML(s.feel)}
       </div></div>
       <div class="sw-dock" id="sw-dock">
         <div class="sw-host" id="sw-host"></div>
@@ -1345,7 +1343,7 @@ export function render(root, params, { isBack = false } = {}) {
     on(root, 'click', '[data-add-ex]', () => addExercises()),
     on(root, 'click', '[data-finish]', () => finish()),
     on(root, 'click', '[data-pause]', () => togglePause()),
-    on(root, 'input', '[data-session-note]', (e, ta) => { s.note = ta.value; save(); }),
+    bindFeel(root, () => s, save),
   ];
 
   return () => {

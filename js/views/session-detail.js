@@ -1,6 +1,6 @@
-// Workout-Detail (aus dem Verlauf): alle Uebungen und Saetze, Notiz, Rekorde.
+// Workout-Detail (aus dem Verlauf): alle Uebungen und Saetze, Einschaetzung, Notiz, Rekorde.
 // Bearbeiten: Werte korrigieren, Saetze hinzufuegen/loeschen, Satzart wechseln, Uebungen
-// hinzufuegen/entfernen, Name und Notiz. Loeschen mit Bestaetigung. Beide Knoepfe stehen in der Kopfleiste,
+// hinzufuegen/entfernen, Name, Einschaetzung und Notiz. Loeschen mit Bestaetigung. Beide Knoepfe stehen in der Kopfleiste,
 // davor „Teilen“ (Bild des Workouts, components/share-sheet.js). Ein freies Workout laesst sich als Vorlage speichern.
 // Ohne ID (Route #/nachtragen) legt dieselbe Seite ein Workout nach: gleich im Bearbeiten, mit Datum, Beginn und Dauer
 // (lib/late-workout.js).
@@ -13,6 +13,7 @@ import { confirmSheet, actionSheet } from '../components/sheet.js';
 import { pickExercises } from '../components/exercise-picker.js';
 import { openShareSheet } from '../components/share-sheet.js';
 import { saveTemplateHTML, openSaveTemplate } from '../components/save-template.js';
+import { feelHTML, feelNoteHTML, bindFeel } from '../components/feel.js';
 import { sessionVolume, sessionWorkSets, sessionDuration, sessionRecords, setLabel, isPlyo } from '../lib/stats.js';
 import { groupInfo, newSet, sessionItem, normalizeGroups, takeItem } from '../lib/workout.js';
 import { takeLate, setTimes } from '../lib/late-workout.js';
@@ -122,6 +123,7 @@ export function render(root, { id }) {
             : `<div class="row sd-row">${inner}</div>`;
         }).join('')}
       </div>
+      ${feelNoteHTML(s.feel)}
       ${s.note ? `<h2 class="section-title">${$t('Notiz')}</h2><div class="card sd-note">${esc(s.note)}</div>` : ''}`;
   }
 
@@ -172,6 +174,7 @@ export function render(root, { id }) {
         }).join('')}
       </div>
       <button class="btn btn-card mt-12" type="button" data-add-ex>${$t`${icon('plus')}Übung hinzufügen`}</button>
+      ${feelHTML(d.feel)}
       <div class="field mt-16">
         <label class="field-label" for="sd-note">${$t('Notiz')}</label>
         <textarea class="input" id="sd-note" rows="3" placeholder="${$t('z. B. wie es lief')}">${esc(d.note || '')}</textarea>
@@ -302,6 +305,7 @@ export function render(root, { id }) {
     on(root, 'input', '#sd-name', (e, inp) => { if (draft) draft.name = inp.value; }),
     on(root, 'input', '[data-when]', (e, inp) => { when[inp.dataset.when] = inp.value; }),
     on(root, 'input', '#sd-note', (e, inp) => { if (draft) draft.note = inp.value; }),
+    bindFeel(root, () => draft),
     on(root, 'input', '.set-in', (e, inp) => {
       const { set } = locate(inp);
       if (!set) return;

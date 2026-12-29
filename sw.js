@@ -99,6 +99,7 @@ const FILES = [
   'js/components/cycle-ring.js',
   'js/components/cycle-calendar.js',
   'js/components/cycle-sheet.js',
+  'js/components/feel.js',
   'js/components/body-map.js',
   'js/components/body-card.js',
   'js/components/chart.js',

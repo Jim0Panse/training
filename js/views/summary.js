@@ -35,6 +35,7 @@ import { dueIn, openedIn, capsule, goalText } from '../lib/capsules.js';
 import { goalsReachedIn } from '../lib/ex-goal.js';
 import { playCapsule, playCapsules } from '../components/capsule.js';
 import { saveTemplateHTML, openSaveTemplate } from '../components/save-template.js';
+import { feelNoteHTML } from '../components/feel.js';
 
 /** Rekordwert lesbar: „82,5 kg“, „10 Wdh. bei 80 kg“, „1:30 min“ … */
 export function recordValue(r, ex) {
@@ -158,6 +159,7 @@ export function render(root, { id }, { isBack } = {}) {
         <span class="row-sub sets-line">${done.map((x) => `${x.type === 'warmup' ? $t('A: ##Aufwärmsatz') : ''}${esc(ex ? setLabel(x, ex) : '')}`).join('\u2003')}</span></span>
         <span class="row-value">${work} ${work === 1 ? $t('Satz##Anzahl') : $t('Sätze##Anzahl')}</span>${ex ? icon('chevronRight', 'chev') : ''}</${tag}>`;
     }).join('')}</div></div></div>
+    ${feelNoteHTML(s.feel)}
     ${s.note ? `<div class="info-note mt-12">${icon('note')}<span>${esc(s.note)}</span></div>` : ''}
     <div data-tpl class="sum-in" style="--i:4">${saveTemplateHTML(s)}</div>
     <div class="sticky-actions btn-row">
