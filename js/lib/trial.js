@@ -26,7 +26,6 @@ export const TRIALS = [
   { id: 'few', group: $t('Muskeln'), name: $t('Kürzere Muskelliste'), text: $t('Die Balance zeigt erst sechs Muskeln, den Rest mit einem Tipp'), href: '#/muskelbalance' },
   { id: 'history', group: $t('Nachschlagen'), name: $t('Verlauf filtern'), text: $t('Nach Workout oder nur die mit einem deiner Bestwerte, dazu Pokale in der Liste'), href: '#/verlauf' },
   { id: 'sport', group: $t('Aufbau'), name: $t('Hauptsport neu sortiert'), text: $t('Zeiten und Einträge zuerst, Muskeln und Belastung zugeklappt'), href: '#/sport' },
-  { id: 'swipe', group: $t('Aufbau'), name: $t('Zwischen den Menüs wischen'), text: $t('Start, Verlauf, Statistik und Übungen zur Seite wischen, das nächste Menü kommt gleich mit herein'), href: '#/start' },
   { id: 'plan', group: $t('Aufbau'), name: $t('Bereich „Plan“'), text: $t('Woche, Workouts und Übungen an einem Ort, statt „Übungen“ in der Leiste'), href: '#/plan' },
 ];
 

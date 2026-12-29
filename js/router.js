@@ -15,7 +15,6 @@
 import { $t } from './lib/i18n.js';
 import { setActiveTab, growTabbar, lensAt } from './components/tabbar.js';
 import { swaySloths } from './components/sloth-motion.js';
-import { trial } from './lib/trial.js';
 import * as db from './db.js';
 
 const routes = [];
@@ -568,7 +567,7 @@ function resetSwipe(g) {
   ['transform', 'transition', 'position', 'zIndex', 'background', 'minHeight', 'boxShadow', 'willChange'].forEach((k) => { viewEl.style[k] = ''; });
 }
 
-// ---------- Zwischen den Hauptmenues wischen (in Erprobung, lib/trial.js „swipe“) ----------
+// ---------- Zwischen den Hauptmenues wischen ----------
 // Auf einem Hauptmenue schiebt der Finger die Seite zur Seite, und daneben kommt gleich das Nachbarmenue mit herein, in der
 // Reihenfolge der Tableiste. Es ist kein Abzug, sondern schon die echte Seite, und beim Loslassen wird sie zur gezeigten
 // (adopt). Die Linse der Leiste geht mit, und die Faultiere schwingen (sloth-motion.js).
@@ -588,7 +587,7 @@ let settling = null;     // Ausgleiten nach dem Loslassen: { at(): Lage der Ziel
 let prepTimer = null;
 let touchedAt = 0;       // letzte Beruehrung oder letztes Scrollen
 
-const tabsOn = () => trial('swipe') && stack.length === 1 && !!current && isRoot(current.hash);
+const tabsOn = () => stack.length === 1 && !!current && isRoot(current.hash);
 const tabHrefs = () => [...document.querySelectorAll('#tabbar .tab')].map((a) => a.getAttribute('href'));
 const tabAt = () => TAB_ORDER.indexOf(tabName(current.route));
 const covered = () => !!document.querySelector('.sheet-wrap, .lifted, .guide, .sorting, .splash');

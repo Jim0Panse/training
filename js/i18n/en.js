@@ -1409,7 +1409,6 @@ export const EN = {
   'Stand vor dem Import': 'Data before the import',
   'Standard ({0})': 'Default ({0})',
   'Stärkster Monat': 'Strongest month',
-  'Start, Verlauf, Statistik und Übungen zur Seite wischen, das nächste Menü kommt gleich mit herein': 'Swipe sideways between Home, History, Stats and Exercises, the next page slides in with your finger',
   'Start, wie du es willst': 'Home, your way',
   'Starten': 'Start',
   'Startet per Tipp': 'Starts with a tap',
