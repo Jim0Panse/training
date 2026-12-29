@@ -96,11 +96,14 @@ function drawIn(host, onGo = null) {
     setTimeout(() => { host.classList.remove('chart-in'); delete host.dataset.once; }, 1500);
   };
   if (typeof IntersectionObserver === 'undefined') { requestAnimationFrame(go); return; }
+  // Unten verdeckt die Tableiste das Bild: Was dahinter liegt, sieht noch keiner. Im Blatt gibt es sie nicht
+  const bar = document.getElementById('tabbar');
+  const under = bar && !host.closest('.sheet-wrap') && !document.body.classList.contains('no-tabbar') ? Math.max(0, Math.round(window.innerHeight - bar.getBoundingClientRect().top)) : 0;
   const io = new IntersectionObserver((list) => {
     if (!list.some((e) => e.isIntersecting)) return;
     io.disconnect();
     go();
-  }, { threshold: 0.4 });
+  }, { threshold: under ? 0.6 : 0.4, rootMargin: `0px 0px -${under}px 0px` });
   io.observe(host);
 }
 /** Anteil 0–1 als Verzoegerung beim Einzeichnen (Punkte folgen der Linie, Balken wachsen nacheinander) */

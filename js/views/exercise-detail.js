@@ -18,6 +18,7 @@ import { MOBILITY } from '../data/mobility.js';
 import { canSeal, capsule, capsulesOf, targetText, goalText } from '../lib/capsules.js';
 import { goalState } from '../lib/ex-goal.js';
 import { editExerciseNote, addToTemplate, openSimilar, openGoalSheet, openRestSheet, restText } from '../components/exercise-actions.js';
+import { rollSwap } from '../lib/roll.js';
 import { swipeRows, delButton } from '../lib/swipe.js';
 import { undoBar } from '../components/undo.js';
 import { normalizeGroups } from '../lib/workout.js';
@@ -139,7 +140,7 @@ export function render(root, { id, focus }, { isBack } = {}) {
   if (focus === 'chart' && !isBack) side = 'mine';
   const figure = exerciseFigure(id, { muscles: false }); // 3D-Muster, bleibt beim Neuzeichnen dasselbe Element
 
-  const draw = () => {
+  const draw = (again) => { // again: Das Diagramm zeichnet sich noch einmal (andere Kurve)
     if (chart) { chart.destroy(); chart = null; }
     const ex = db.exercise(id);
     if (!ex) {
@@ -201,7 +202,7 @@ export function render(root, { id, focus }, { isBack } = {}) {
             </div>` : ''}
           <div class="chart-head ${spec.mode ? 'mt-12' : ''}">
             <div class="card-sub">${esc(spec.label)}</div>
-            <div class="big-md mt-4">${lastPt ? esc(spec.fmt(lastPt.y)) : '–'}${spec.unit ? `<span class="unit">${esc(spec.unit)}</span>` : ''}</div>
+            <div class="big-md mt-4"><span data-roll="ex-now">${lastPt ? esc(spec.fmt(lastPt.y)) : '–'}</span>${spec.unit ? `<span class="unit">${esc(spec.unit)}</span>` : ''}</div>
             <div class="chart-meta">${lastPt ? $t`Letzte Einheit\u2003${esc(dateLabel(lastPt.x))}` : ''}
               ${trend != null ? `<span class="trend ${trend.value >= 0 ? 'up' : 'down'}">${$t`${icon(trend.value >= 0 ? 'arrowUp' : 'arrowDown')}${esc(trend.text)} in 4 Wochen`}</span>` : ''}</div>
           </div>
@@ -234,6 +235,7 @@ export function render(root, { id, focus }, { isBack } = {}) {
         goal: ex.goal && canSeal(ex) && chartY(ex, spec, ex.goal.kg, ex.goal.reps, new Date().toISOString()) != null ? { y: chartY(ex, spec, ex.goal.kg, ex.goal.reps, new Date().toISOString()) } : null,
         marks: sealMarks(ex, spec), pickMark: (cid) => { const c = capsule(cid); if (c) openCapsuleSheet(c); },
         label: $t`${spec.label} über die Zeit`,
+        animate: again === true ? true : undefined,
       });
     }
   };
@@ -265,7 +267,7 @@ export function render(root, { id, focus }, { isBack } = {}) {
     on(root, 'click', '[data-to-tpl]', () => addToTemplate(db.exercise(id))),
     on(root, 'click', '[data-rest]', () => openRestSheet(db.exercise(id))),
     on(root, 'click', '[data-goal]', () => openGoalSheet(db.exercise(id))),
-    on(root, 'click', '[data-mode]', (e, b) => { if (b.disabled) return; chartMode = b.dataset.mode; draw(); }),
+    on(root, 'click', '[data-mode]', (e, b) => { if (b.disabled) return; chartMode = b.dataset.mode; rollSwap(root, () => draw(true)); }),
     on(root, 'click', '[data-seal-new]', () => openSealSheet(db.exercise(id))),
     on(root, 'click', '[data-capsule]', (e, b) => { const c = capsule(b.dataset.capsule); if (c) openCapsuleSheet(c); }),
     on(root, 'click', '[data-capsule-more]', (e, b) => { const c = capsule(b.dataset.capsuleMore); if (c) capsuleMenu(c); }),
