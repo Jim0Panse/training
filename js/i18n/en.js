@@ -2341,7 +2341,7 @@ export const EN = {
   '„{0}“ ist jetzt bei deinen Workouts': '“{0}” is now in your workouts',
   '„{0}“ ist noch nicht beendet. Setze es fort oder beende es zuerst.': '“{0}” isn’t finished yet. Resume it or finish it first.',
   '„{0}“ löschen?': 'Delete “{0}”?',
-  '„{0}“ vom {1} wird gelöscht. Statistiken und Rekorde werden neu berechnet.': '“{0}” from {1} will be deleted. Stats and records will be recalculated.',
+  '„{0}“ vom {1} wird gelöscht. Statistiken werden neu berechnet.': '“{0}” from {1} will be deleted. Stats will be recalculated.',
   'Workout geschafft': 'Workout done',
   '≈ {0} {1} pro Woche': '≈ {0} {1} per week',
 };

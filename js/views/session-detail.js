@@ -287,7 +287,7 @@ export function render(root, { id }) {
     if (!s) return;
     const ok = await confirmSheet({
       title: $t('Workout löschen?'),
-      message: $t`„${s.name}“ vom ${fmtDateFull(new Date(s.startedAt))} wird gelöscht. Statistiken und Rekorde werden neu berechnet.`,
+      message: $t`„${s.name}“ vom ${fmtDateFull(new Date(s.startedAt))} wird gelöscht. Statistiken werden neu berechnet.`,
       confirm: $t('Löschen'),
       danger: true,
     });
