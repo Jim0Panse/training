@@ -44,7 +44,7 @@ export function sessionWarmup(t) {
 export const routineTitle = (name) => (!name ? $t('Mobility') : /mobility/i.test(name) ? name : $t`Mobility: ${name}`);
 
 /**
- * Uebung in einer Session; t = Vorlagen-Eintrag (Saetze, Wdh.-Bereich oder Zielzeit in Sekunden und Strecke in km, Notiz, Startgewicht).
+ * Uebung in einer Session; t = Vorlagen-Eintrag (Saetze, Wdh.-Bereich oder Zielzeit in Sekunden und Strecke in km, Notiz, Gewicht mit startAt, siehe plannedKg in stats.js).
  * warmup: true -> bei Kraftuebungen mit Gewicht steht ein Aufwaermsatz vor den Arbeitssaetzen.
  */
 export function sessionItem(exerciseId, t = {}, setCount = null, { warmup = false } = {}) {
@@ -55,7 +55,7 @@ export function sessionItem(exerciseId, t = {}, setCount = null, { warmup = fals
     exerciseId,
     supersetGroup: t.supersetGroup ?? null,
     note: t.note || '',
-    target: { sets: t.sets ?? null, repsMin: t.repsMin ?? null, repsMax: t.repsMax ?? null, seconds: t.seconds ?? null, km: t.km ?? null, startKg: t.startKg ?? null },
+    target: { sets: t.sets ?? null, repsMin: t.repsMin ?? null, repsMax: t.repsMax ?? null, seconds: t.seconds ?? null, km: t.km ?? null, startKg: t.startKg ?? null, ...(t.startAt ? { startAt: t.startAt } : {}) },
     sets: [...(warm ? [newSet('warmup')] : []), ...Array.from({ length: n }, () => newSet())],
   };
 }

@@ -10,7 +10,8 @@ import { actionSheet, confirmSheet } from '../components/sheet.js';
 import { openDaysSheet } from '../components/plan-parts.js';
 import { undoBar } from '../components/undo.js';
 import { startWorkout, groupInfo, sessionWarmup, routineTitle, targetText, noteOf } from '../lib/workout.js';
-import { lastPerformance, setLabel } from '../lib/stats.js';
+import { lastPerformance, plannedKg, isWeighted, setLabel } from '../lib/stats.js';
+import { fmtKg, wu } from '../lib/format.js';
 import { planDays } from '../lib/plan.js';
 import { on, esc, uid, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
@@ -27,6 +28,9 @@ function lastBest(ex) {
   const top = lp.work.reduce((a, b) => ((b.kg ?? -1) > (a.kg ?? -1) ? b : a));
   return $t`zuletzt ${setLabel(top, ex)}##Satz`;
 }
+
+/** Selbst eingetragenes Gewicht fuer das naechste Mal */
+const planText = (it, ex) => { const kg = isWeighted(ex) ? plannedKg(ex.id, it) : null; return kg > 0 ? $t`mit ${fmtKg(kg)} ${wu()}` : ''; };
 
 /** Aufwaermen kompakt unter den Uebungen: Cardio als Zeile, die Aufwaermuebungen und die Mobility-Routine als Aufzaehlung */
 function warmHTML(w) {
@@ -53,7 +57,7 @@ function viewHTML(t) {
     ${noteOf(t) ? `<div class="info-note mb-12">${icon('note')}<span>${esc(noteOf(t))}</span></div>` : ''}
     <h2 class="section-title">${$t('Übungen')} <span class="count">${items.length}</span></h2>
     ${items.length ? `<div class="list">${items.map(({ it, ex, g }) => {
-      const sub = [targetText(it), lastBest(ex)].filter(Boolean).map((x) => `<span class="nowrap">${esc(x)}</span>`).join('\u2003');
+      const sub = [targetText(it), planText(it, ex), lastBest(ex)].filter(Boolean).map((x) => `<span class="nowrap">${esc(x)}</span>`).join('\u2003');
       return `<a class="row sd-row" href="#/uebung/${esc(ex.id)}"><span class="grow">
           <span class="row-title">${g ? `<span class="ss-badge">${g.letter}${g.pos}</span>` : ''}${esc(ex.name)}</span>
           <span class="row-sub">${sub}</span>

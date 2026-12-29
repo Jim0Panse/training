@@ -1172,7 +1172,6 @@ html[data-theme="dark"] .m-chip.sec { --mt: #fff; }
 .reps-range span { color: var(--text-2); font-weight: 600; }
 .reps-range .input { width: 58px; text-align: center; padding: 0 6px; }
 .tpl-note-in { margin-top: 10px; }
-.tpl-last { display: flex; align-items: center; min-height: 28px; font-weight: 650; font-size: calc(17px * var(--fs)); font-variant-numeric: tabular-nums; }
 /* Der ganze Kopf der Karte klappt sie auf, zugeklappt also die ganze Karte */
 .tpl-main::before { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 .tpl-item.open .tpl-main::before { bottom: auto; height: 54px; }

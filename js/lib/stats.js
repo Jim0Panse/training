@@ -103,6 +103,15 @@ export function lastKg(exId) {
   return last && last.work.length ? Math.max(...last.work.map((x) => x.kg ?? 0)) : null;
 }
 
+/**
+ * Gewicht, das im Editor fuer das naechste Mal eingetragen wurde (it.startKg, geschrieben am it.startAt). Es gilt, bis die
+ * Uebung danach wieder gemacht wurde, von da an zaehlt wieder das letzte Gewicht. -> kg oder null
+ */
+export function plannedKg(exId, it, last = lastPerformance(exId)) {
+  if (!it || it.startKg == null) return null;
+  return !last || !last.work.length || (it.startAt && it.startAt > last.session.startedAt) ? it.startKg : null;
+}
+
 /** Kurzform eines Satzes: „80 × 8“, „12 Wdh.“, „+10 × 8“, „1:30 min“, „5 km  25:00“ (Geviert-Leerzeichen) */
 export function setLabel(set, ex) {
   if (isPlyo(ex) && isWeighted(ex)) {
@@ -261,14 +270,15 @@ export function bestMarks() {
  * einer Spanne (6–8) die obere Zahl. Um wie viel, sagt die App nicht: Die Stufen sind an jedem Geraet anders (Wunsch des Nutzers).
  * Aktuell ist das hoechste Gewicht, das heute eingetragen oder geschafft ist, sonst das vom letzten Mal.
  * goal: Zielwiederholungen, today: Saetze im laufenden Workout, not: dessen ID. -> { kg: geschafftes Gewicht } oder null
- * Nie, wenn die Empfehlung fuer die Uebung ausgeschaltet ist (ex.noHint).
+ * Nie, wenn die Empfehlung fuer die Uebung ausgeschaltet ist (ex.noHint). plan: Fuer heute steht schon ein eigenes Gewicht in
+ * der Vorlage (plannedKg); dann erst nach dem, was heute eingetragen oder geschafft ist.
  */
-export function raiseHint(exId, goal, { today = [], not = null } = {}) {
+export function raiseHint(exId, goal, { today = [], not = null, plan = null } = {}) {
   const ex = db.exercise(exId);
   if (!ex || ex.noHint || !goal || !isWeighted(ex)) return null;
   const last = lastPerformance(exId, not), kgOf = (x) => x.kg ?? 0;
   const work = today.filter((x) => x.type !== 'warmup'), before = last ? last.work : [];
-  const used = work.filter((x) => x.done || x.kg != null), ref = used.length ? used : before;
+  const used = work.filter((x) => x.done || x.kg != null), ref = used.length ? used : plan != null ? [] : before;
   if (!ref.length) return null;
   const kg = Math.max(...ref.map(kgOf));
   // Plyometrie wird immer ueber das Gewicht gesteigert, auch von 0 kg aus

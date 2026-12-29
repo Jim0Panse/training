@@ -3,7 +3,8 @@
 // halten und ziehen zum Sortieren, wie im laufenden Workout: lib/hold-sort.js).
 // Pro Uebung Saetze, Wdh. von–bis (bei Zeituebungen die Zielzeit, bei Cardio Strecke und Zeit), Gewicht, Notiz; Supersatz zwischen zwei
 // Uebungen verbinden/loesen. Die Uebungen sind schmale Zeilen; ein Tipp klappt eine zum Bearbeiten auf (D.open), die vorige zu.
-// Ein Startgewicht traegt man nur ein, solange man die Uebung noch nie gemacht hat; danach steht dort das letzte Gewicht.
+// Als Gewicht steht dort das vom letzten Mal; wer es aendert, bekommt es beim naechsten Mal vorgeschlagen (startKg mit startAt,
+// plannedKg in lib/stats.js). Vor dem ersten Mal ist es das Startgewicht.
 
 import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
@@ -14,7 +15,7 @@ import { undoBar } from '../components/undo.js';
 import { holdSort, glide } from '../lib/hold-sort.js';
 import { el, on, esc, uid, toast, clamp } from '../lib/dom.js';
 import { parseNum, parseW, wInput, numToInput, wu, fmtKg } from '../lib/format.js';
-import { isWeighted, lastKg } from '../lib/stats.js';
+import { isWeighted, lastKg, plannedKg } from '../lib/stats.js';
 import { routines, routine, present } from '../lib/routines.js';
 import { warmListHTML, bindWarmList } from '../components/warm-list.js';
 import { routineDone } from './routine-edit.js';
@@ -75,12 +76,12 @@ export function render(root, params, { isBack } = {}) {
   }
   const D = draft;
   const t = D.t;
-  /** Zugeklappt: Vorgabe, Gewicht (das letzte, sonst das Startgewicht) und Notiz in einer Zeile */
+  /** Zugeklappt: Vorgabe, Gewicht (das eingetragene, sonst das letzte) und Notiz in einer Zeile */
   const kgText = (it, ex) => {
     if (!ex || !isWeighted(ex)) return '';
-    const last = lastKg(ex.id);
-    if (last != null) return last > 0 ? `${fmtKg(last)} ${wu()}` : '';
-    return it.startKg != null ? $t`ab ${fmtKg(it.startKg)} ${wu()}` : '';
+    const last = lastKg(ex.id), kg = plannedKg(ex.id, it) ?? last;
+    if (last != null) return kg > 0 ? `${fmtKg(kg)} ${wu()}` : '';
+    return kg != null ? $t`ab ${fmtKg(kg)} ${wu()}` : '';
   };
   const sumHTML = (it, ex) => [targetText(it), kgText(it, ex), (it.note || '').trim()].filter(Boolean).map(esc).join('\u2003');
   // data-block = Index der Uebung (Kennung beim Umsortieren, lib/hold-sort.js)
@@ -90,7 +91,8 @@ export function render(root, params, { isBack } = {}) {
     const linked = info[i] && info[i + 1] && it.supersetGroup === t.items[i + 1].supersetGroup;
     const reps = !ex || REP_BASED.has(ex.tracking);
     const open = it === D.open;
-    const last = open && ex && isWeighted(ex) ? lastKg(ex.id) : null, fresh = open && ex && isWeighted(ex) && last == null;
+    const weighted = open && ex && isWeighted(ex), last = weighted ? lastKg(ex.id) : null, fresh = weighted && last == null;
+    const kg = weighted ? plannedKg(ex.id, it) ?? last : null;
     const name = `${g ? `<span class="ss-badge">${g.letter}${g.pos}</span>` : ''}${esc(ex ? ex.name : $t('Unbekannte Übung'))}`;
     return `<div class="tpl-item ${open ? 'open' : ''} ${g ? 'in-ss' : ''} ${g && g.first ? 'ss-first' : ''} ${g && g.last ? 'ss-last' : ''}" data-idx="${i}" data-block="${i}">
       <div class="card tpl-card">
@@ -122,9 +124,8 @@ export function render(root, params, { isBack } = {}) {
             <span class="reps-range"><input class="input input-sm" data-km data-i="${i}" type="text" inputmode="decimal" value="${it.km != null ? numToInput(it.km) : ''}" placeholder="–" aria-label="${$t('Strecke in Kilometern')}"><span>km</span></span></label>
             <label class="tpl-field"><span class="field-label">${$t('Zielzeit')}</span>
             <span class="reps-range"><input class="input input-sm" data-min data-i="${i}" type="text" inputmode="decimal" value="${it.seconds > 0 ? numToInput(Math.round(it.seconds / 6) / 10) : ''}" placeholder="–" aria-label="${$t('Zielzeit in Minuten')}"><span>min</span></span></label>` : ''}
-          ${last != null ? `<div class="tpl-field"><span class="field-label">${$t('Letztes Gewicht')}</span><span class="tpl-last">${fmtKg(last)} ${wu()}</span></div>` : ''}
-          ${fresh ? `<label class="tpl-field"><span class="field-label">${$t('Startgewicht')}</span>
-            <span class="reps-range"><input class="input input-sm wide" data-start-kg data-i="${i}" type="text" inputmode="decimal" value="${it.startKg != null ? esc(wInput(it.startKg)) : ''}" placeholder="–" aria-label="${$t`Startgewicht in ${wu()}`}"><span>${wu()}</span></span></label>` : ''}
+          ${weighted ? `<label class="tpl-field"><span class="field-label">${fresh ? $t('Startgewicht') : $t('Gewicht')}</span>
+            <span class="reps-range"><input class="input input-sm wide" data-start-kg data-i="${i}" type="text" inputmode="decimal" value="${kg != null ? esc(wInput(kg)) : ''}" placeholder="–" aria-label="${fresh ? $t`Startgewicht in ${wu()}` : $t`Gewicht in ${wu()}`}"><span>${wu()}</span></span></label>` : ''}
         </div>
         <input class="input input-sm tpl-note-in" data-note="${i}" type="text" value="${esc(it.note)}" placeholder="${$t('Notiz (optional)')}" aria-label="${$t('Notiz')}" enterkeyhint="done">
         ${fresh ? `<p class="field-hint mt-8">${$t('Das Startgewicht gilt, solange du eine Übung noch nie gemacht hast. Danach zählt dein letztes Gewicht.')}</p>` : ''}`}
@@ -376,7 +377,17 @@ export function render(root, params, { isBack } = {}) {
     }),
     on(root, 'input', '[data-km]', (e, inp) => { const v = parseNum(inp.value); t.items[Number(inp.dataset.i)].km = v > 0 && v < 1000 ? v : null; }),
     on(root, 'input', '[data-min]', (e, inp) => { const v = parseNum(inp.value); t.items[Number(inp.dataset.i)].seconds = v > 0 && v < 1440 ? Math.round(v * 60) : null; }),
-    on(root, 'input', '[data-start-kg]', (e, inp) => { const v = parseW(inp.value); t.items[Number(inp.dataset.i)].startKg = v != null && v >= 0 && v <= 1000 ? v : null; }),
+    on(root, 'input', '[data-start-kg]', (e, inp) => {
+      const it = t.items[Number(inp.dataset.i)], v = parseW(inp.value), last = lastKg(it.exerciseId);
+      // Leer oder wie beim letzten Mal: nichts Eigenes, es zaehlt weiter das letzte Gewicht
+      const own = v != null && v >= 0 && v <= 1000 && !(last != null && v === parseW(wInput(last)));
+      it.startKg = own ? v : null;
+      if (own) it.startAt = new Date().toISOString(); else delete it.startAt;
+    }),
+    on(root, 'change', '[data-start-kg]', (e, inp) => {
+      const it = t.items[Number(inp.dataset.i)], last = lastKg(it.exerciseId);
+      if (it.startKg == null && last != null) inp.value = wInput(last);
+    }),
     on(root, 'input', '[data-note]', (e, inp) => { t.items[Number(inp.dataset.note)].note = inp.value; }),
     on(root, 'keydown', 'input', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } }),
     on(root, 'click', '[data-step]', (e, b) => {

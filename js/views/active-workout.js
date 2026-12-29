@@ -36,7 +36,7 @@ import { openExercise } from '../components/exercise-sheet.js';
 import { holdTimer } from '../components/hold-timer.js';
 import { stopwatchBar, unlockAudio } from '../components/stopwatch.js';
 import { feelHTML, bindFeel } from '../components/feel.js';
-import { lastPerformance, raiseHint, sessionRecords, sessionDuration, setLabel, isPlyo } from '../lib/stats.js';
+import { lastPerformance, plannedKg, raiseHint, sessionRecords, sessionDuration, setLabel, isPlyo } from '../lib/stats.js';
 import { sessionItem, newSet, groupInfo, normalizeGroups, takeItem, presetWarmup, routineTitle, pauseWorkout, resumeWorkout, closeSession } from '../lib/workout.js';
 import { markFresh } from './summary.js';
 import { fmtClock, fmtKg, parseNum, numToInput, wu, wInput, parseW, stepKg, roundKg } from '../lib/format.js';
@@ -93,7 +93,7 @@ function earnedKg(sets) {
   return kg;
 }
 
-/** Vorwert: letztes Mal (gleicher Index derselben Satzart) -> vorheriger Satz heute -> letzter Satz letztes Mal -> Plan */
+/** Vorwert: letztes Mal (gleicher Index derselben Satzart) -> vorheriger Satz heute -> letzter Satz letztes Mal. Ein Gewicht, das seitdem in der Vorlage eingetragen wurde, geht vor */
 function previousValues(item, idx, last) {
   const warm = isWarm(item.sets[idx]);
   const k = item.sets.slice(0, idx).filter((x) => isWarm(x) === warm).length;
@@ -106,13 +106,16 @@ function previousValues(item, idx, last) {
     }
   }
   if (!v && !warm && last && last.work.length) v = last.work[last.work.length - 1];
-  if (!v && !warm) v = { kg: item.target?.startKg ?? null, reps: null, seconds: null, km: null };
-  if (warm || !v) return v;
+  if (warm) return v;
+  const plan = plannedKg(item.exerciseId, item.target, last);
+  // Mit eigenem Gewicht zaehlt nicht mehr das letzte Mal, sondern der vorige Satz von heute, sonst eben dieses Gewicht
+  const today = plan == null ? null : item.sets.slice(0, idx).filter((x) => !isWarm(x) && x.kg != null).pop();
+  v = { reps: null, seconds: null, km: null, ...v, kg: (today ? today.kg : plan) ?? v?.kg ?? null };
   // Mit mehr Gewicht mehr als 6 Wdh. geschafft (letztes Mal oder heute): gilt fuer alle Arbeitssaetze
   const ex = db.exercise(item.exerciseId);
   if (!ex || !WEIGHTED.includes(ex.tracking)) return v;
   const done = item.sets.filter((x, j) => j !== idx && x.done);
-  const up = Math.max(earnedKg(last ? last.work : []) ?? -Infinity, earnedKg(done) ?? -Infinity);
+  const up = Math.max(earnedKg(last && plan == null ? last.work : []) ?? -Infinity, earnedKg(done) ?? -Infinity);
   return Number.isFinite(up) && (v.kg == null || up > v.kg) ? { ...v, kg: up } : v;
 }
 
@@ -367,7 +370,7 @@ export function render(root, params, { isBack = false } = {}) {
   // Empfehlungen unter dem Kopf: mehr Gewicht, sobald die Zielwiederholungen geschafft sind (lib/stats.js), und …
   const hintsHTML = (item) => raiseHTML(item) + warmHintHTML(item);
   function raiseHTML(item) {
-    if (!item.sets.some((x) => !isWarm(x) && !x.done) || !raiseHint(item.exerciseId, targetReps(item), { today: item.sets, not: s.id })) return '';
+    if (!item.sets.some((x) => !isWarm(x) && !x.done) || !raiseHint(item.exerciseId, targetReps(item), { today: item.sets, not: s.id, plan: plannedKg(item.exerciseId, item.target, ctx.last.get(item.id)) })) return '';
     return `<p class="chip chip-accent prog-chip">${icon('arrowUp')}${$t('Ziel erreicht: Nimm mehr Gewicht')}</p>`;
   }
   /** … das Aufwaermgewicht ans gestiegene Arbeitsgewicht anpassen */
