@@ -383,12 +383,10 @@ export function render(root, params, { isBack = false } = {}) {
     if (slot.innerHTML !== html) slot.innerHTML = html;
   }
 
-  // Unter jeder Uebung: Aufwaermsatz (wird vor den Arbeitssaetzen eingefuegt) und Arbeitssatz
+  // Unter jeder Uebung nur ein Knopf. Zum Aufwaermsatz wird ein Satz per Wischen nach rechts oder ueber seine Nummer
   function addRowHTML(items) {
     const ids = items.map((it) => it.id).join(',');
-    const warm = items.some((it) => WARM_CATS.includes(exOf(it).category));
     return `<div class="add-row">
-      ${warm ? `<button class="add-set add-warm" type="button" data-add-warm="${ids}">${$t`${icon('plus')}Aufwärmsatz`}</button>` : ''}
       <button class="add-set" type="button" data-add-set="${ids}">${icon('plus')}${items.length > 1 ? $t('Satz für alle') : $t('Satz##Spalte')}</button>
     </div>`;
   }
@@ -1293,22 +1291,6 @@ export function render(root, params, { isBack = false } = {}) {
       save();
       draw();
       growSets(added);
-    }),
-    on(root, 'click', '[data-add-warm]', (e, b) => {
-      const added = [];
-      b.dataset.addWarm.split(',').forEach((id) => {
-        const it = itemById(id);
-        if (!it) return;
-        const k = it.sets.findIndex((x) => !isWarm(x)); // vor den ersten Arbeitssatz
-        const x = newSet('warmup');
-        it.sets.splice(k < 0 ? it.sets.length : k, 0, x);
-        added.push([it, x]);
-      });
-      swiper.forget();
-      save();
-      draw();
-      growSets(added);
-      toast($t('Aufwärmsatz – zählt nicht für die Statistik'));
     }),
     on(root, 'click', '[data-prog]', (e, b) => {
       const item = itemById(b.closest('[data-item]').dataset.item);

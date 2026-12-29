@@ -1403,12 +1403,11 @@ html[data-theme="light"] .set-row.next .set-main { background: color-mix(in srgb
 .pr-badge { position: absolute; top: 0; right: 0; width: 20px; height: 20px; border-radius: 50%; display: none; place-items: center; background: var(--warn); color: var(--on-warn); box-shadow: 0 0 0 2px var(--card); }
 .pr-badge svg { width: 12px; height: 12px; --ic-w: 3.4; }
 .set-row.pr .pr-badge { display: grid; }
-/* „Satz“ / „Aufwärmsatz“: graue Knoepfe ueber die ganze Breite */
+/* „Satz“: grauer Knopf ueber die ganze Breite */
 .add-set { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; border-radius: var(--radius-sm); background: var(--card-2); color: var(--text); font-weight: 600; font-size: calc(15px * var(--fs)); }
 .add-set svg { width: 18px; height: 18px; --ic-w: 2.5; }
 .add-row:not(.row) { display: flex; gap: 8px; margin-top: 10px; } /* nur die Satz-Knoepfe im Workout, nicht die Listenzeilen „… hinzufuegen“ */
 .add-row .add-set { flex: 1; min-width: 0; }
-.add-set.add-warm svg { color: var(--warn-ink); }
 .ss-title { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; font-size: calc(15px * var(--fs)); font-weight: 600; color: var(--text-2); }
 .ss-title svg { width: 14px; height: 14px; --ic-w: 3; }
 .ss-sep { height: 1px; margin: 12px 0; background: var(--line); }

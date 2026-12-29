@@ -2244,7 +2244,6 @@ export const EN = {
   '{0}: {1} {2}, etwa {3} {4} pro Woche': '{0}: {1} {2}, about {3} {4} per week',
   '{0}: {1}, genau eingeben': '{0}: {1}, enter exact value',
   '{0}Alle Daten löschen': '{0}Delete all data',
-  '{0}Aufwärmsatz': '{0}Warm-up set',
   '{0}Backup exportieren': '{0}Export backup',
   '{0}Backup importieren': '{0}Import backup',
   '{0}Bearbeiten': '{0}Edit',
