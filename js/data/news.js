@@ -7,6 +7,12 @@ import { $t } from '../lib/i18n.js';
 import { TEST } from '../channel.js';
 
 export const NEWS = [
+  { v: '1.80.0', items: [
+    { icon: 'sun', title: $t('Farben im Lauf des Tages'), text: $t('Unter „Darstellung und Sprache“ folgt der Hintergrund der Tageszeit, auf Wunsch auch der Ton deiner Hauptfarbe.') },
+    { icon: 'chart', title: $t('Graphen zeichnen sich'), text: $t('Der Verlauf einer Übung zeichnet sich vor deinen Augen, und beim Umschalten rollen die Zahlen.') },
+    { icon: 'plus', title: $t('Nur noch „+ Satz“'), text: $t('Wische einen Satz im Workout nach rechts, um ihn zum Aufwärmsatz zu machen.') },
+    ...(TEST ? [{ icon: 'grid', title: $t('Zwischen den Menüs wischen'), text: $t('Schalte es unter „In Erprobung“ ein. Das nächste Menü kommt gleich mit herein.') }] : []),
+  ] },
   { v: '1.79.8', items: [
     { icon: 'timer', title: $t('Pausenende sehen'), text: $t('Mit dem Signal leuchtet der Rand des Bildschirms einmal sanft auf.') },
     { icon: 'clock', title: $t('Restzeit genauer'), text: $t('Ein Arbeitssatz im Supersatz zählt jetzt 2 statt 3 Minuten.') },
