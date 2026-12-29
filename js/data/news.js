@@ -7,6 +7,10 @@ import { $t } from '../lib/i18n.js';
 import { TEST } from '../channel.js';
 
 export const NEWS = [
+  { v: '1.83.1', items: [
+    { icon: 'info', title: $t('Weniger Text'), text: $t('Beim Nachtragen, bei der Pausenzeit und beim Geschlecht stehen nur noch die nötigen Hinweise.') },
+    ...(TEST ? [{ icon: 'sliders', title: $t('Weniger in Erprobung'), text: $t('Fünf Versuche sind weg. An diesen Stellen ist die App wieder wie gewohnt.') }] : []),
+  ] },
   { v: '1.83.0', items: [
     { icon: 'grid', title: $t('Zwischen den Menüs wischen'), text: $t('Wische auf Start, Verlauf, Statistik und Übungen zur Seite, das nächste Menü kommt gleich mit herein.') },
     { icon: 'flame', title: $t('Flamme auch abends hell'), text: $t('Solange deine Streak läuft, leuchtet sie zu jeder Tageszeit.') },
@@ -58,7 +62,6 @@ export const NEWS = [
   ] },
   ...(TEST ? [{ v: '1.79.6', items: [
     { icon: 'sun', title: $t('Farben im Lauf des Tages'), text: $t('Mit „Hintergrund nach Tageszeit“ ändert sich auch die Hauptfarbe. Das helle Design ist dabei etwas wärmer.') },
-    { icon: 'body', title: $t('Vorne und hinten auf einen Blick'), text: $t('In der großen Muskelansicht stehen beide Seiten nebeneinander, wenn der Umschalter für Haupt- und Nebenmuskel an ist.') },
     { icon: 'star', title: $t('Icons ohne Kachel'), text: $t('Sie werfen kaum noch Schatten.') },
   ] }] : []),
   { v: '1.79.5', items: [
@@ -69,13 +72,11 @@ export const NEWS = [
   ] },
   { v: '1.79.3', items: [
     { icon: 'sliders', title: $t('Alle Filter beim Hinzufügen'), text: $t('Fügst du im Workout eine Übung hinzu, öffnest du oben rechts dieselben Filter wie bei den Übungen.') },
-    ...(TEST ? [{ icon: 'body', title: $t('Haupt- oder Nebenmuskel'), text: $t('Der Umschalter ist kleiner und steht neben „Vorne/Hinten“.') }] : []),
   ] },
   { v: '1.79.2', items: [
     { icon: 'dumbbell', title: $t('Zusammenfassung auf einen Blick'), text: $t('Kleinere Kacheln, und die Übungen klappst du bei Bedarf unten auf.') },
     { icon: 'check', title: $t('Woche geschafft'), text: $t('„Diese Woche“ wird im Schriftzug grün und bekommt einen Haken. Die Kachel bleibt ruhig.') },
     ...(TEST ? [
-      { icon: 'calendar', title: $t('„Heute dran“ klarer'), text: $t('Nur noch der Name des Workouts, und beim Hauptsport antwortest du mit „Ich gehe hin“ oder „Heute nicht“.') },
       { icon: 'star', title: $t('Icons ohne Kachel'), text: $t('Kleiner und fast ohne Schatten.') },
     ] : []),
   ] },
