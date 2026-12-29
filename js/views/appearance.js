@@ -40,7 +40,7 @@ const clockOf = (v) => fmtTime(new Date(2026, 0, 1, 0, v));
 const SKY = { id: 'sky', name: $t('Vorschau##Tageszeit'), min: 0, max: 1425, step: 15, bar: 30, unit: '', cls: 'line', num: clockOf, label: clockOf };
 const nowMin = () => { const d = new Date(); return Math.min(SKY.max, Math.round((d.getHours() * 60 + d.getMinutes()) / 15) * 15); };
 const skySlider = () => timeSliderHTML(window.sky.peeking() ?? nowMin(), { ...SKY, mark: [nowMin(), $t('Jetzt')] });
-const skySub = () => (look().black && isDark() ? $t('Bei „Echtes Schwarz“ wechselt nur die Hauptfarbe') : $t('Auch die Hauptfarbe folgt der Sonne'));
+const skySub = () => (look().black && isDark() ? $t('Bei „Echtes Schwarz“ wechselt nur die Hauptfarbe') : look().tone ? $t('Folgt der Sonne') : $t('Auch die Hauptfarbe folgt der Sonne'));
 
 /** Umschalter: attr ist das data-Attribut der Knoepfe, list [[Wert, Name]] */
 const seg = (attr, label, list, cur) => `<div class="seg" role="tablist" aria-label="${label}">
