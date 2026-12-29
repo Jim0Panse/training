@@ -2780,6 +2780,11 @@ html:root[data-theme="dark"] .tabbar::before { box-shadow: inset 0 1px 0 rgba(25
 html:root .tabbar.pressing::before { transform: translateX(calc(var(--tab-i, 0) * 100% + var(--tab-past, 0) * var(--tab-gap))) scale(1.1); }
 /* Ziehen (tabbar.js): Die Linse folgt dem Finger; ohne diese Regel hielte die Glut-Position sie am aktiven Tab fest */
 html:root .tabbar.dragging::before { transform: translateX(var(--lens-x, 0px)) scale(1.1); transition: opacity 200ms; }
+/* Wischen zwischen den Hauptmenues (lensAt): dasselbe ohne Wachsen */
+html:root .tabbar.swiping::before { transform: translateX(var(--lens-x, 0px)); transition: opacity 200ms; }
+html:root .tabbar.swiping .tab { transition: opacity 200ms; }
+html:root .tabbar.swiping .tab.on:not(.over) { opacity: .72; }
+html:root .tabbar.swiping .tab.over { opacity: 1; }
 
 /* ---------- Tab-Leiste mit Play-Knopf (components/tabbar.js) ----------
    Die Glas-Pille hat oben in der Mitte eine runde Aussparung (Maske); darin liegt der schwarze Knopf halb ueber

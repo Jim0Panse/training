@@ -13,7 +13,8 @@
 // - Interne Links <a href="#/…"> faengt der Router ab. Nie location.hash setzen.
 
 import { $t } from './lib/i18n.js';
-import { setActiveTab, growTabbar } from './components/tabbar.js';
+import { setActiveTab, growTabbar, lensAt } from './components/tabbar.js';
+import { trial } from './lib/trial.js';
 
 const routes = [];
 let stack = [];                 // [{ hash, scroll, snap }] – unten das Hauptmenue, oben die gezeigte Seite
@@ -280,7 +281,9 @@ export const pageVisit = () => visit;
 export function rerender() { render({ keepScroll: true }); }
 
 function go(hash, mode, back = false) {
-  if (gesture && gesture.on) { resetSwipe(gesture); gesture = null; }
+  if (settling) settling();
+  if (gesture && gesture.on) { if (gesture.tabs) dropPages(gesture); else resetSwipe(gesture); }
+  gesture = null;
   const t = top();
   if (t && t.hash === hash && hash === currentHash()) return render(); // dieselbe Seite: neu zeichnen
   if (t) t.scroll = window.scrollY;
@@ -458,14 +461,16 @@ function snapshot() {
 
 const canSwipe = () => stack.length > 1 && !busy && !document.querySelector('.sheet-wrap, .lifted, .guide');
 
-function swipeStart(x, y, kind) {
-  if (gesture || x > EDGE || !canSwipe()) return;
-  gesture = { kind, x0: x, y0: y, x, t: performance.now(), v: 0, on: false };
+function swipeStart(x, y, kind, target) {
+  if (gesture) return;
+  if (x <= EDGE && canSwipe()) gesture = { kind, x0: x, y0: y, x, t: performance.now(), v: 0, on: false };
+  else gesture = tabsStart(x, y, kind, target);
 }
 
 function swipeMove(x, y, e) {
   const g = gesture;
   if (!g) return;
+  if (g.tabs) { tabsMove(g, x, y, e); return; }
   const dx = x - g.x0, dy = y - g.y0;
   if (!g.on) {
     if (dx < -10 || (Math.abs(dy) > 10 && Math.abs(dy) > dx)) { gesture = null; return; } // Scrollen
@@ -485,6 +490,7 @@ function swipeEnd(cancel = false) {
   gesture = null;
   if (!g || !g.on) return;
   if (g.kind === 'mouse') { swallowClick = true; setTimeout(() => { swallowClick = false; }, 0); }
+  if (g.tabs) { tabsEnd(g, cancel); return; }
   const dx = g.x - g.x0;
   finish(g, !cancel && (g.v > 0.35 || (dx > g.w * 0.4 && g.v > -0.2)));
 }
@@ -552,11 +558,140 @@ function resetSwipe(g) {
   ['transform', 'transition', 'position', 'zIndex', 'background', 'minHeight', 'boxShadow', 'willChange'].forEach((k) => { viewEl.style[k] = ''; });
 }
 
+// ---------- Zwischen den Hauptmenues wischen (in Erprobung, lib/trial.js „swipe“) ----------
+// Auf einem Hauptmenue schiebt der Finger die Seite zur Seite, und daneben kommt gleich das Nachbarmenue mit herein, in der
+// Reihenfolge der Tableiste. Es ist kein Abzug, sondern schon die echte Seite: Sie wird gezeichnet, sobald die Geste greift, liegt
+// fest neben der gezeigten und wird beim Loslassen zur gezeigten (adopt). Sonst verschwindet sie wieder. Die Linse der Leiste geht mit.
+// Was selbst zur Seite gewischt wird, geht vor (KEEP, may): Umschalter, Regler, Diagramme, der Kalender, solange es dort noch Monate gibt,
+// und in Listen das Loeschen nach links. Vom rechten Rand aus (EDGE_R) geht es auch dort zum naechsten Menue.
+const EDGE_R = 28;
+const KEEP = '.seg, .ts-bars, .chips-scroll, .chart, .plan-week, .sorting, #backup-banner, input, textarea, select, canvas';
+let settling = null; // Ausgleiten nach dem Loslassen: Aufruf bringt es sofort zu Ende
+
+const tabsOn = () => trial('swipe') && stack.length === 1 && !!current && isRoot(current.hash);
+/** Gehoert ein Finger an dieser Stelle dem Wischen zwischen den Menues, auch auf einer Zeile zum Loeschen? (lib/swipe.js) */
+export const tabsEdge = (x) => x > window.innerWidth - EDGE_R && tabsOn();
+
+function tabsStart(x, y, kind, target) {
+  if (busy || !tabsOn() || !(target instanceof Element) || !viewEl.contains(target) || target.closest(KEEP)) return null;
+  if (document.querySelector('.sheet-wrap, .lifted, .guide, .sorting, .sw-on') || (document.activeElement && document.activeElement.matches('input, textarea'))) return null;
+  const hrefs = [...document.querySelectorAll('#tabbar .tab')].map((a) => a.getAttribute('href'));
+  const i = TAB_ORDER.indexOf(tabName(match(pathOf(current.hash)).route));
+  if (i < 0) return null;
+  // Schluessel wie die Richtung: 1 = naechstes Menue (Finger nach links), -1 = voriges
+  const may = { 1: !target.closest('.sw-row') || x > window.innerWidth - EDGE_R, '-1': true };
+  const cal = target.closest('#cal');
+  if (cal) [1, -1].forEach((d) => { if (cal.querySelector(`[data-cal="${-d}"]:not([disabled])`)) may[d] = false; });
+  return { tabs: true, kind, x0: x, y0: y, x, t: performance.now(), v: 0, on: false, i, hrefs, may, pages: {} };
+}
+
+/** Nachbarmenue in Richtung d zeichnen und neben die gezeigte Seite legen; null = dort ist keines */
+function pageAt(g, d) {
+  if (d in g.pages) return g.pages[d];
+  const hash = g.hrefs[g.i + d], m = hash && g.may[d] ? match(pathOf(hash)) : null;
+  if (!m) return (g.pages[d] = null);
+  const el = document.createElement('main');
+  el.className = 'view';
+  el.dataset.peek = ''; // liegt noch daneben, ihr Scrollstand ist 0 (views/exercises.js)
+  el.inert = true;
+  Object.assign(el.style, { position: 'fixed', inset: '0', overflow: 'hidden', willChange: 'transform', transform: `translate3d(${d * g.w}px,0,0)` });
+  viewEl.after(el);
+  const p = { el, hash, route: m.route, visit: { id: ++token, back: false }, off: null, gone: false };
+  const was = visit;
+  visit = p.visit; // Diagramme zeichnen sich je Seitenaufruf einmal
+  try {
+    Promise.resolve(m.route.view.render(el, m.params, { isBack: false })).then((off) => { if (typeof off === 'function') { if (p.gone) off(); else p.off = off; } }, console.error);
+  } catch (e) { console.error(e); }
+  visit = was;
+  return (g.pages[d] = p);
+}
+function dropPage(p) {
+  if (!p || p.gone) return;
+  p.gone = true;
+  if (p.off) p.off();
+  p.el.remove();
+}
+/** Alles zurueck auf Anfang, die gezeigte Seite bleibt */
+function dropPages(g) {
+  Object.values(g.pages).forEach(dropPage);
+  ['transform', 'transition', 'willChange'].forEach((k) => { viewEl.style[k] = ''; });
+  lensAt(null);
+}
+
+function tabsMove(g, x, y, e) {
+  const dx = x - g.x0, dy = y - g.y0;
+  if (!g.on) {
+    if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { gesture = null; return; } // Scrollen
+    if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+    if (!g.may[dx < 0 ? 1 : -1] || busy || !tabsOn() || document.querySelector('.sheet-wrap, .lifted, .guide, .sorting')) { gesture = null; return; }
+    g.on = true;
+    g.w = window.innerWidth;
+    g.x0 = g.x = x; // von hier an ohne Sprung
+    g.first = dx < 0 ? 1 : -1;
+    viewEl.style.willChange = 'transform';
+    pageAt(g, g.first);
+  }
+  if (e.cancelable) e.preventDefault();
+  const now = performance.now(), dt = now - g.t;
+  if (dt > 0) g.v = 0.6 * ((x - g.x) / dt) + 0.4 * g.v;
+  g.x = x; g.t = now;
+  const way = x - g.x0, d = way === 0 ? g.first : way < 0 ? 1 : -1;
+  tabsPaint(g, pageAt(g, d) ? Math.max(-g.w, Math.min(g.w, way)) : 46 * Math.tanh(way / 150)); // am Ende nur gebremst
+}
+function tabsPaint(g, dx) {
+  viewEl.style.transform = `translate3d(${dx}px,0,0)`;
+  [1, -1].forEach((d) => { if (g.pages[d]) g.pages[d].el.style.transform = `translate3d(${dx + d * g.w}px,0,0)`; });
+  g.dx = dx;
+  if (!g.free) lensAt(Math.max(0, Math.min(g.hrefs.length - 1, g.i - dx / g.w)));
+}
+function tabsEnd(g, cancel) {
+  const d = g.dx < 0 ? 1 : -1, p = g.pages[d], v = performance.now() - g.t > 80 ? 0 : -g.v * d; // v > 0: noch auf dem Weg dorthin
+  const done = !cancel && !!p && (v > 0.35 || (Math.abs(g.dx) > g.w * 0.33 && v > -0.2));
+  const left = done ? g.w - Math.abs(g.dx) : Math.abs(g.dx);
+  // Je schneller der Finger und je kuerzer der Rest, desto eher liegt die Seite
+  const ms = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : Math.round(Math.max(180, Math.min(340, left / Math.max(1.1, v))));
+  busy = true;
+  g.free = true; // ab hier gleitet die Linse selbst
+  if (done) setActiveTab(tabName(p.route));
+  lensAt(null);
+  [viewEl, ...Object.values(g.pages).filter(Boolean).map((x) => x.el)].forEach((n) => { n.style.transition = `transform ${ms}ms cubic-bezier(.2,.8,.3,1)`; });
+  tabsPaint(g, done ? -d * g.w : 0);
+  const end = () => {
+    if (settling !== end) return;
+    settling = null;
+    clearTimeout(timer);
+    busy = false;
+    if (done) adopt(g, p); else dropPages(g);
+  };
+  settling = end;
+  const timer = setTimeout(end, ms + 20);
+}
+/** Das Nachbarmenue ist jetzt die gezeigte Seite, wie nach einem Tipp auf seinen Tab */
+function adopt(g, p) {
+  try { if (current && current.cleanup) current.cleanup(); } catch (e) { console.error(e); }
+  Object.values(g.pages).forEach((x) => { if (x !== p) dropPage(x); });
+  const old = viewEl;
+  viewEl = p.el;
+  viewEl.id = old.id;
+  delete viewEl.dataset.peek;
+  viewEl.inert = false;
+  ['position', 'inset', 'overflow', 'willChange', 'transform', 'transition'].forEach((k) => { viewEl.style[k] = ''; });
+  old.remove();
+  visit = p.visit;
+  current = { hash: p.hash, get cleanup() { return p.off; } };
+  stack = [entry(p.hash)];
+  lastPath = pathOf(p.hash);
+  history.replaceState(null, '', p.hash);
+  save();
+  window.scrollTo(0, 0);
+  growTabbar();
+}
+
 function initSwipe() {
   // Touch: touchmove nicht passiv, sonst kann iOS das Scrollen nicht stoppen
   document.addEventListener('touchstart', (e) => {
     if (e.touches.length !== 1) { if (gesture) swipeEnd(true); return; }
-    swipeStart(e.touches[0].clientX, e.touches[0].clientY, 'touch');
+    swipeStart(e.touches[0].clientX, e.touches[0].clientY, 'touch', e.target);
   }, { passive: true });
   document.addEventListener('touchmove', (e) => {
     if (gesture && gesture.kind === 'touch') swipeMove(e.touches[0].clientX, e.touches[0].clientY, e);
@@ -564,7 +699,7 @@ function initSwipe() {
   document.addEventListener('touchend', () => { if (gesture && gesture.kind === 'touch') swipeEnd(); });
   document.addEventListener('touchcancel', () => { if (gesture && gesture.kind === 'touch') swipeEnd(true); });
   // Maus (Computer)
-  document.addEventListener('mousedown', (e) => { if (e.button === 0) swipeStart(e.clientX, e.clientY, 'mouse'); });
+  document.addEventListener('mousedown', (e) => { if (e.button === 0) swipeStart(e.clientX, e.clientY, 'mouse', e.target); });
   document.addEventListener('mousemove', (e) => { if (gesture && gesture.kind === 'mouse') swipeMove(e.clientX, e.clientY, e); });
   document.addEventListener('mouseup', () => { if (gesture && gesture.kind === 'mouse') swipeEnd(); });
   // Nach einem Wischen mit der Maus keinen Klick ausloesen

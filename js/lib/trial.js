@@ -28,6 +28,7 @@ export const TRIALS = [
   { id: 'history', group: $t('Nachschlagen'), name: $t('Verlauf filtern'), text: $t('Nach Workout oder nur die mit einem deiner Bestwerte, dazu Pokale in der Liste'), href: '#/verlauf' },
   { id: 'stats', group: $t('Nachschlagen'), name: $t('Statistik in Worten'), text: $t('Das Wichtigste als Sätze, die Zahlen in einer Karte, nie eine leere Woche'), href: '#/statistik' },
   { id: 'sport', group: $t('Aufbau'), name: $t('Hauptsport neu sortiert'), text: $t('Zeiten und Einträge zuerst, Muskeln und Belastung zugeklappt'), href: '#/sport' },
+  { id: 'swipe', group: $t('Aufbau'), name: $t('Zwischen den Menüs wischen'), text: $t('Start, Verlauf, Statistik und Übungen zur Seite wischen, das nächste Menü kommt gleich mit herein'), href: '#/start' },
   { id: 'plan', group: $t('Aufbau'), name: $t('Bereich „Plan“'), text: $t('Woche, Workouts und Übungen an einem Ort, statt „Übungen“ in der Leiste'), href: '#/plan' },
 ];
 

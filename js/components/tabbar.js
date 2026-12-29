@@ -317,6 +317,28 @@ export function renderTabbar(nav) {
   document.addEventListener('touchmove', (e) => { if (drag && drag.on) e.preventDefault(); }, { passive: false });
 }
 
+/** Wischen zwischen den Hauptmenues (router.js): Die Linse steht bei k (1,5 = zwischen dem zweiten und dritten Tab); null = losgelassen,
+ *  dann gleitet sie unter den aktiven Tab */
+let track = null; // { tabs, at: Lage je Tab }
+export function lensAt(k) {
+  const bar = document.getElementById('tabbar');
+  if (k == null) {
+    if (!track) return;
+    track.tabs.forEach((t) => t.classList.remove('over'));
+    bar.classList.remove('swiping');
+    track = null;
+    return;
+  }
+  if (!track) {
+    const gap = parseFloat(getComputedStyle(bar).getPropertyValue('--tab-gap')) || 0, w = (bar.clientWidth - 10 - gap) / TABS.length;
+    track = { tabs: [...bar.querySelectorAll('.tab')], at: TABS.map((t, i) => i * w + (i >= TABS.length / 2 ? gap : 0)) };
+    bar.classList.add('swiping');
+  }
+  const i = Math.min(track.at.length - 2, Math.floor(k)), over = Math.round(k);
+  bar.style.setProperty('--lens-x', `${(track.at[i] + (track.at[i + 1] - track.at[i]) * (k - i)).toFixed(1)}px`);
+  track.tabs.forEach((t, j) => t.classList.toggle('over', j === over));
+}
+
 /** Vierter Tab: „Uebungen“ oder, in Erprobung, der Bereich „Plan“ */
 export function applyTabs() {
   const a = document.querySelector('.tab[data-tab="uebungen"]'), area = trial('plan');
@@ -341,7 +363,7 @@ export function setActiveTab(id) {
   // Wechselt der Tab, dehnt sich die Linse unterwegs wie ein Tropfen (app.css, lens-stretch).
   // Nicht nach dem Ziehen: Dort hat der Finger die Linse schon bewegt.
   const prev = bar.style.getPropertyValue('--tab-i');
-  if (i >= 0 && prev !== '' && +prev !== i && bar.classList.contains('ready') && !bar.classList.contains('dragging')) {
+  if (i >= 0 && prev !== '' && +prev !== i && bar.classList.contains('ready') && !bar.classList.contains('dragging') && !track) {
     bar.classList.remove('moving');
     void bar.offsetWidth; // Animation neu starten
     bar.classList.add('moving');

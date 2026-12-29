@@ -73,7 +73,7 @@ export function render(root, params, { area } = {}) {
   const way = parseFloat(getComputedStyle(root).getPropertyValue('--xd-way')) || 58;
   let narrow = false;
   const onScroll = () => {
-    const y = window.scrollY;
+    const y = 'peek' in root.dataset ? 0 : window.scrollY; // beim Wischen zwischen den Menues liegt die Seite noch daneben, ganz oben
     const p = Math.max(0, Math.min(1, y / way));
     narrow = y > (narrow ? 3 : 8); // etwas Spiel, damit sie auf der Kante nicht hin und her springt
     root.style.setProperty('--xd-p', p.toFixed(3));
