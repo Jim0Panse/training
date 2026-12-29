@@ -7,6 +7,10 @@ import { $t } from '../lib/i18n.js';
 import { TEST } from '../channel.js';
 
 export const NEWS = [
+  { v: '1.81.1', items: [
+    { icon: 'check', title: $t('Aufwärmen ruhiger'), text: $t('Ist die Kachel grün, steht der Haken ohne eigenes Viereck da.') },
+    ...(TEST ? [{ icon: 'grid', title: $t('Wischen ohne Sprung'), text: $t('Kommst du beim Wischen bei „Übungen“ an, bleibt oben alles an seinem Platz.') }] : []),
+  ] },
   { v: '1.81.0', items: [
     { icon: 'flame', title: $t('Aufwärmen nach deiner Wahl'), text: $t('Wähle beim Bearbeiten eines Workouts Übungen aus der Datenbank zum Aufwärmen.') },
     { icon: 'list', title: $t('Eigene Mobility-Routinen'), text: $t('Stell deine Routine selbst zusammen und nutze sie in mehreren Workouts.') },
