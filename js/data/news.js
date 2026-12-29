@@ -7,6 +7,10 @@ import { $t } from '../lib/i18n.js';
 import { TEST } from '../channel.js';
 
 export const NEWS = [
+  { v: '1.83.0', items: [
+    { icon: 'grid', title: $t('Zwischen den Menüs wischen'), text: $t('Wische auf Start, Verlauf, Statistik und Übungen zur Seite, das nächste Menü kommt gleich mit herein.') },
+    { icon: 'flame', title: $t('Flamme auch abends hell'), text: $t('Solange deine Streak läuft, leuchtet sie zu jeder Tageszeit.') },
+  ] },
   { v: '1.82.0', items: [
     { icon: 'dumbbell', title: $t('Gewicht gleich eingetragen'), text: $t('Beim Bearbeiten eines Workouts steht dein letztes Gewicht schon da. Änderst du es, gilt es fürs nächste Mal.') },
     { icon: 'flame', title: $t('Aufwärmen und Mobility in einem'), text: $t('Beides stellst du jetzt an einer Stelle zusammen, mit Notizen wie „5 min“.') },
