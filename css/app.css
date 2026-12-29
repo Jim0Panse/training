@@ -904,6 +904,9 @@ html[data-theme="light"] {
   padding-bottom: 8px; margin-bottom: -8px;
   pointer-events: none; /* neben der Suche tippt man die Liste darunter */
 }
+/* Beim Wischen liegt die Seite noch daneben und ist ihr eigener Rollbereich (router.js, layAside). Dort zaehlt fuer
+   sticky der Innenabstand oben noch einmal mit: Knoepfe, Titel und Suche saessen tiefer und spraengen beim Ankommen hoch */
+[data-peek] :is(.xd-acts, .xd-head) { position: relative; top: auto; }
 .view.xd-view.in-plan { --xd-way: 112px; } /* Titel und Umschalter rollen zusammen hinaus */
 .in-plan .plan-seg { margin: 9px 0 0; pointer-events: auto; }
 .in-plan .xd-title { padding-top: 2px; }
