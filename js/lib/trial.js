@@ -22,7 +22,6 @@ export const TRIALS = [
   { id: 'take', group: $t('Muskeln'), name: $t('Vorschläge mit einem Tipp'), text: $t('Das Plus in der Balance trägt den Vorschlag gleich ins Workout ein'), href: '#/muskelbalance' },
   { id: 'few', group: $t('Muskeln'), name: $t('Kürzere Muskelliste'), text: $t('Die Balance zeigt erst sechs Muskeln, den Rest mit einem Tipp'), href: '#/muskelbalance' },
   { id: 'history', group: $t('Nachschlagen'), name: $t('Verlauf filtern'), text: $t('Nach Workout oder nur die mit einem deiner Bestwerte, dazu Pokale in der Liste'), href: '#/verlauf' },
-  { id: 'sport', group: $t('Aufbau'), name: $t('Hauptsport neu sortiert'), text: $t('Zeiten und Einträge zuerst, Muskeln und Belastung zugeklappt'), href: '#/sport' },
 ];
 
 function flags() {
