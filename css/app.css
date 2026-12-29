@@ -2306,7 +2306,6 @@ button.sport-kind { width: 100%; text-align: left; }
 .rest-head[aria-expanded="true"] .chev { rotate: 180deg; }
 .rest-set { --pad-c: 14px; }
 .rest-set .info-fold-in > .rest-in { margin: 0; padding: 4px 14px 14px; }
-.rest-why { margin: 0 0 12px; }
 .bs-top { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
 .bs-top :is(.row-title, .row-sub) { display: block; }
 .bs-facts { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 58px; padding: 9px 12px 10px 16px; text-align: left; box-shadow: inset 0 1px 0 var(--line); font-weight: 600; }

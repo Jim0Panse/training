@@ -241,7 +241,6 @@ export function render(root) {
     const devS = db.state.sessions.filter((s) => s.dev).length;
     const devB = db.state.bodyweight.filter((b) => b.dev).length;
     const sp = sport();
-    const restWhy = $t('Die Stoppuhr zählt die Pause hoch. Nach der gewählten Zeit ist der Rahmen um den Knopf voll und ein kurzes Startsignal ertönt. Pausierst du länger, beginnt er von vorn.');
     root.innerHTML = `
       ${topbar({ title: $t('Einstellungen'), back: '#/start' })}
 
@@ -250,10 +249,9 @@ export function render(root) {
         <button class="bs-top rest-head" type="button" data-rest-fold aria-expanded="${restOpen}" aria-controls="rest-fold"><span class="icon-disc sm">${icon('timer')}</span>
           <span class="grow"><span class="row-title">${$t('Pausenzeit')}</span><span class="row-sub" data-rest-sub>${restSub()}</span></span>${icon('chevronDown', 'chev')}</button>
         <div class="info-fold ${restOpen ? 'open' : ''}" id="rest-fold" ${restOpen ? '' : 'inert'}><div class="info-fold-in"><div class="rest-in">
-          <p class="field-hint rest-why">${restWhy}</p>
           ${timeSliderHTML(restNow(), REST)}
           <div class="set-line">
-            <label class="grow" for="sw-auto"><span class="row-title">${$t('Automatisch starten')}</span><span class="row-sub">${$t('beim Abhaken eines Satzes, im Supersatz nach der ganzen Runde')}</span></label>
+            <label class="grow" for="sw-auto"><span class="row-title">${$t('Automatisch starten')}</span></label>
             <label class="switch"><input type="checkbox" id="sw-auto" ${st.stopwatchAutoStart ? 'checked' : ''}><span></span></label>
           </div>
           <div class="set-line">
