@@ -1273,7 +1273,9 @@ html[data-theme="dark"] .m-chip.sec { --mt: #fff; }
 .wk-name { font-size: 34px; font-weight: 700; line-height: 1.12; letter-spacing: -.005em; overflow-wrap: anywhere; }
 
 /* Aufwaermen: Cardio + Mobility-Routine zum Abhaken, klappt nach dem Erledigen zu */
-.wu-card { padding: 0; margin-bottom: var(--gap); }
+.wu-card { padding: 0; margin-bottom: var(--gap); transition: background-color 280ms var(--ease), box-shadow 280ms var(--ease); }
+/* Alles abgehakt und zugeklappt: die ganze Karte gruen wie eine fertige Uebung (.ex-card.folded) */
+.wu-card.complete:not(.open) { background: color-mix(in srgb, var(--good) 14%, var(--card)); }
 .wu-head { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; text-align: left; border-radius: var(--radius); }
 /* „Alle abhaken“: liegt im Kopf links neben dem Pfeil, nur solange die Karte offen und etwas offen ist */
 .wu-all {
@@ -3976,7 +3978,7 @@ html:root[data-sky]:is([data-theme="light"], :not([data-black])) .wk-view :is(.s
 html:root[data-sky]:is([data-theme="light"], :not([data-black])) .wk-view .set-row .set-in { background-clip: padding-box; }
 html:root[data-sky]:is([data-theme="light"], :not([data-black])) .wk-view .wu-row:not(.done) .wu-check { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--text) 32%, transparent); }
 /* Fertige Uebungen: gruenes Glas, an der Naht keine Kante */
-html:root[data-sky]:is([data-theme="light"], :not([data-black])) .wk-view .ex-card.folded { background-color: color-mix(in srgb, var(--good) 15%, var(--card)); }
+html:root[data-sky]:is([data-theme="light"], :not([data-black])) .wk-view :is(.ex-card.folded, .wu-card.complete:not(.open)) { background-color: color-mix(in srgb, var(--good) 15%, var(--card)); }
 html:root[data-sky]:is([data-theme="light"], :not([data-black])) .wk-view:not(.reordering) .stack > .ex-card.folded + .ex-card.folded { box-shadow: var(--depth); }
 html:root[data-sky]:is([data-theme="light"], :not([data-black])) .wk-view:not(.reordering) .stack > .ex-card.folded + .ex-card.folded::before { clip-path: inset(1.25px 0 0); }
 html:root[data-sky]:is([data-theme="light"], :not([data-black])) .wk-view:not(.reordering) .stack > .ex-card.folded:has(+ .ex-card.folded)::before { clip-path: inset(0 0 1.25px); }
