@@ -7,6 +7,13 @@ import { $t } from '../lib/i18n.js';
 import { TEST } from '../channel.js';
 
 export const NEWS = [
+  { v: '1.80.1', items: [
+    { icon: 'arrowUp', title: $t('Zeit für mehr Gewicht'), text: $t('Schaffst du die Zielwiederholungen, bei 6–8 also 8, rät dir die App zu mehr Gewicht. Wie viel, entscheidest du.') },
+    { icon: 'star', title: $t('Wie war dein Workout?'), text: $t('Statt eine Notiz zu schreiben, tippst du unten im Workout an, wie es war.') },
+    { icon: 'check', title: $t('Aufwärmen wird grün'), text: $t('Ist alles abgehakt, färbt sich die ganze Kachel wie bei einer fertigen Übung.') },
+    { icon: 'calendar', title: $t('Verlauf ohne Wischen'), text: $t('Ein Workout löschst du nur noch auf seiner Seite, damit es nicht aus Versehen passiert.') },
+    ...(TEST ? [{ icon: 'grid', title: $t('Flüssiger zwischen den Menüs'), text: $t('Die Seiten laufen weicher mit, und die Faultiere schwingen dabei.') }] : []),
+  ] },
   { v: '1.80.0', items: [
     { icon: 'sun', title: $t('Farben im Lauf des Tages'), text: $t('Unter „Darstellung und Sprache“ folgt der Hintergrund der Tageszeit, auf Wunsch auch der Ton deiner Hauptfarbe.') },
     { icon: 'chart', title: $t('Graphen zeichnen sich'), text: $t('Der Verlauf einer Übung zeichnet sich vor deinen Augen, und beim Umschalten rollen die Zahlen.') },
