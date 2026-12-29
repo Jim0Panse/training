@@ -7,6 +7,11 @@ import { $t } from '../lib/i18n.js';
 import { TEST } from '../channel.js';
 
 export const NEWS = [
+  { v: '1.81.0', items: [
+    { icon: 'flame', title: $t('Aufwärmen nach deiner Wahl'), text: $t('Wähle beim Bearbeiten eines Workouts Übungen aus der Datenbank zum Aufwärmen.') },
+    { icon: 'list', title: $t('Eigene Mobility-Routinen'), text: $t('Stell deine Routine selbst zusammen und nutze sie in mehreren Workouts.') },
+    { icon: 'pencil', title: $t('Workouts leichter bearbeiten'), text: $t('Jede Übung ist eine kurze Zeile, ein Tipp klappt sie auf. Dein letztes Gewicht steht schon da.') },
+  ] },
   { v: '1.80.1', items: [
     { icon: 'arrowUp', title: $t('Zeit für mehr Gewicht'), text: $t('Schaffst du die Zielwiederholungen, bei 6–8 also 8, rät dir die App zu mehr Gewicht. Wie viel, entscheidest du.') },
     { icon: 'star', title: $t('Wie war dein Workout?'), text: $t('Statt eine Notiz zu schreiben, tippst du unten im Workout an, wie es war.') },
