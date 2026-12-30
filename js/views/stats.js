@@ -23,6 +23,8 @@ import { icon } from '../lib/icons.js';
 import { balanceOn } from '../lib/trial.js';
 
 const PERIODS = [['woche', $t('Woche')], ['monat', $t('Monat')], ['jahr', $t('Jahr')], ['alle', $t('Alle##Zeitraum')]];
+// Worauf sich die Mini-Linien der Uebungen beziehen; steht unter ihrer Ueberschrift
+const PERIOD_NAME = { woche: $t('Diese Woche'), monat: $t('Dieser Monat'), jahr: $t('Dieses Jahr'), alle: $t('Gesamt##Zeitraum') };
 const WD_SHORT = [$t('So.'), $t('Mo.'), $t('Di.'), $t('Mi.'), $t('Do.'), $t('Fr.'), $t('Sa.')];
 const WEEK_MS = 7 * 864e5;
 const EX_LIMIT = 8;
@@ -298,7 +300,7 @@ function exercisesHTML(r) {
   // „Alle anzeigen“ erst, wenn sich das Aufklappen lohnt (mehr als 2 versteckte Uebungen)
   const unit = db.state.settings.trendUnit === 'kg' ? 'kg' : 'pct';
   const shown = showAllEx || rows.length <= EX_LIMIT + 2 ? rows : rows.slice(0, EX_LIMIT);
-  return `<div class="st-ex-head">${head}
+  return `<div class="st-ex-head"><div>${head}<p class="st-ex-sub">${PERIOD_NAME[period]}</p></div>
       <div class="seg sm" role="tablist" aria-label="${$t('Steigerung der Kraftübungen anzeigen in')}">
         ${[['pct', '%', $t('Prozent')], ['kg', wu(), wu()]].map(([k, l, name]) => `<button type="button" data-trend-unit="${k}" class="${k === unit ? 'on' : ''}" role="tab" aria-selected="${k === unit}" aria-label="${name}">${l}</button>`).join('')}
       </div></div>

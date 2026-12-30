@@ -2279,6 +2279,8 @@ button.sport-kind { width: 100%; text-align: left; }
 .st-ex-r .trend { min-width: 62px; justify-content: flex-end; font-size: calc(13px * var(--fs)); }
 .st-more { justify-content: center; min-height: 48px; color: var(--accent); font-size: calc(15px * var(--fs)); font-weight: 650; text-align: center; }
 .st-ex-head { margin-top: 20px; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.st-ex-head .section-title { margin-bottom: 0; }
+.st-ex-sub { margin: 1px 2px 10px; font-size: calc(13px * var(--fs)); color: var(--text-2); }
 .st-ex-head .seg { flex: none; width: 116px; margin-bottom: 8px; }
 .st-foot { margin: 8px 4px 0; font-size: max(11px, calc(12px * var(--fs))); line-height: 1.4; color: var(--text-2); }
 
