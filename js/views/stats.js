@@ -6,7 +6,7 @@
 
 import * as db from '../db.js';
 import { pageHead } from '../components/header.js';
-import { barChart, sparkline } from '../components/chart.js';
+import { barChart, sparkline, sparkDraw } from '../components/chart.js';
 import { sloth } from '../components/sloth.js';
 import { doneWorkSets } from '../lib/muscle-load.js';
 import { sessionVolume, sessionWorkSets, sessionDuration, exerciseSeries, progressKey, progressText, isWeighted } from '../lib/stats.js';
@@ -284,7 +284,7 @@ function exRow({ ex, sets, sessions }, from) {
   return `<a class="row st-ex" href="#/uebung/${esc(ex.id)}">
     <span class="grow"><span class="row-title">${esc(ex.name)}</span>
       <span class="row-sub">${sets}&nbsp;${sets === 1 ? $t('Satz##Anzahl') : $t('Sätze##Anzahl')}\u2003${sessions}&nbsp;${sessions === 1 ? $t('Einheit##Anzahl') : $t('Einheiten##Anzahl')}</span></span>
-    <span class="st-ex-r">${sparkline(values)}${trend}</span>${icon('chevronRight', 'chev')}
+    <span class="st-ex-r">${sparkline(values, { key: ex.id })}${trend}</span>${icon('chevronRight', 'chev')}
   </a>`;
 }
 
@@ -311,6 +311,7 @@ function exercisesHTML(r) {
 export function render(root, params = {}, { isBack } = {}) {
   if (!isBack && params.period && PERIODS.some(([k]) => k === params.period)) period = params.period;
   let chart = null;
+  const sparks = sparkDraw({ off: isBack });
 
   // grow: beim Wechsel des Zeitraums wachsen die Balken neu, so wie die Zahlen rollen
   const draw = (grow = false) => {
@@ -349,6 +350,7 @@ export function render(root, params = {}, { isBack } = {}) {
       label: cd.title,
       ...(grow === true ? { animate: true } : {}),
     });
+    sparks.watch(root, grow === true);
   };
 
   draw();
@@ -362,6 +364,7 @@ export function render(root, params = {}, { isBack } = {}) {
     on(root, 'click', '[data-more-ex]', () => {
       showAllEx = true;
       root.querySelector('#st-ex').innerHTML = exercisesHTML(rangeOf(period, new Date()));
+      sparks.watch(root);
     }),
     // Gilt auch fuer den 4-Wochen-Trend auf den Seiten der Uebungen und Muskeln; subscribe zeichnet neu
     on(root, 'click', '[data-trend-unit]', (e, b) => {
@@ -372,5 +375,6 @@ export function render(root, params = {}, { isBack } = {}) {
   return () => {
     offs.forEach((f) => f());
     if (chart) chart.destroy();
+    sparks.destroy();
   };
 }
