@@ -105,7 +105,7 @@ defineRoutes([
   { pattern: '/uebung/:id', view: exerciseDetail, tab: 'uebungen' },
   { pattern: '/uebung/:id/diagramm', view: { render: (root, params, o) => exerciseDetail.render(root, { ...params, focus: 'chart' }, o) }, tab: 'uebungen' },
   { pattern: '/uebung/:id/bearbeiten', view: exerciseEdit, tabbar: false },
-].filter((r) => TEST || !/^\/(testbereich|zyklus|erprobung)/.test(r.pattern)));
+].filter((r) => TEST || !/^\/(testbereich|zyklus|erprobung|bewegung|sport|muskelbalance|wochenplan\/turnier)/.test(r.pattern)));
 
 /** Was fest in index.html steht, in der Sprache der App */
 function translatePage() {

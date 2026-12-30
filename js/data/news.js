@@ -17,7 +17,7 @@ export const NEWS = [
     ...(TEST ? [{ icon: 'sliders', title: $t('Muskelbalance und Hauptsport'), text: $t('Beides wird überarbeitet und ist vorerst aus. Unter „In Erprobung“ schaltest du es wieder ein, deine Einträge bleiben.') }] : []),
   ] },
   { v: '1.83.1', items: [
-    { icon: 'biceps', title: $t('Hauptsport aufgeräumt'), text: $t('Muskeln und Belastung klappst du auf, wenn du sie brauchst. Der Intervalltimer öffnet sich gleich mit den Intervallen.') },
+    ...(TEST ? [{ icon: 'biceps', title: $t('Hauptsport aufgeräumt'), text: $t('Muskeln und Belastung klappst du auf, wenn du sie brauchst. Der Intervalltimer öffnet sich gleich mit den Intervallen.') }] : []),
     { icon: 'info', title: $t('Weniger Text'), text: $t('Beim Nachtragen, beim Hauptsport und in den Einstellungen stehen nur noch die nötigen Hinweise.') },
     ...(TEST ? [{ icon: 'sliders', title: $t('Weniger in Erprobung'), text: $t('Fünf Versuche sind weg. An diesen Stellen ist die App wieder wie gewohnt.') }] : []),
   ] },

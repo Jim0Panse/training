@@ -28,10 +28,8 @@ function flags() {
   if (db.inSandbox && !db.state.settings.trial) try { stored = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* egal */ }
   return db.state.settings.trial || stored || {};
 }
-// Nur im Zweig vorschau: Diese drei sind noch nicht zum Uebernehmen gewaehlt und bleiben in der freigegebenen Version wie bisher an.
-const KEPT = ['areaBalance', 'areaSport', 'move'];
 /** Ist die Aenderung eingeschaltet? */
-export const trial = (id) => (TEST ? flags()[id] === true : KEPT.includes(id));
+export const trial = (id) => TEST && flags()[id] === true;
 
 // Zwei ganze Bereiche, die der Nutzer noch einmal ueberarbeiten will: Muskelbalance und Hauptsport. Ihre Schalter stehen in den
 // Einstellungen unter „In Erprobung“ beim Zyklus. Ausgeschaltet fehlen sie ueberall, gespeichert bleibt alles.
