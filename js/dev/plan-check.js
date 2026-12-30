@@ -11,22 +11,28 @@ import { templateMinutes } from '../lib/estimate.js';
 const PLAN_MINUTES = [20, 30, 45, 60, 75, 90, 120, 200]; // Stichproben aus PLAN_RANGE
 // Ziele: jedes allein, dazu die Paare, die etwas anderes ergeben als ihr erstes Ziel
 const GOAL_SETS = [['muskeln'], ['kraft'], ['abnehmen'], ['fit'], ['sport'], ['muskeln', 'abnehmen'], ['muskeln', 'kraft'], ['kraft', 'abnehmen'], ['fit', 'muskeln'], ['muskeln', 'sport']];
-const GEAR_SETS = [['studio'], ['kurzhanteln'], ['kurzhanteln', 'bank'], ['kurzhanteln', 'bank', 'stange'], ['park'], ['koerper'], ['koerper', 'stange']];
+const BODIES = [['m', 'alle'], ['w', 'alle'], ['m', 'ober'], ['w', 'po']]; // Koerper und Schwerpunkt
+// Ausstattung, danach die Extras. Mehreres zugleich steht als Liste, in der Kennung mit &: "studio&kurzhanteln"
+const GEAR_SETS = [['studio'], ['kurzhanteln'], ['kurzhanteln', 'bank'], ['kurzhanteln', 'bank', 'stange'], ['park'], ['koerper'], ['koerper', 'stange'],
+  [['studio', 'kurzhanteln']], [['studio', 'kurzhanteln'], 'bank'], [['studio', 'park']], [['studio', 'koerper']], [['kurzhanteln', 'park']], [['kurzhanteln', 'koerper']], [['park', 'koerper']],
+  [['studio', 'kurzhanteln', 'park']], [['studio', 'kurzhanteln', 'park', 'koerper'], 'bank', 'stange']];
+const kitName = (gear, extras) => [[].concat(gear).join('&'), ...extras].join('+');
 
 /**
  * -> je Plan eine Zeile: Minuten je Workout, zu kurze Muskeln, ueberlastete, Verhaeltnisse, Erholung, Fehler.
- * only: nur Plaene, deren Kennung ("muskeln+abnehmen w neu kurzhanteln+bank 4 ou 60") passt. Alle zusammen sind es ueber 40000,
- * das dauert mehrere Minuten; besser in Teilen, z. B. checkPlans(/ studio /)
+ * only: nur Plaene, deren Kennung ("muskeln+abnehmen w po neu kurzhanteln+bank 4 ou 60") passt. Alle zusammen sind es weit ueber
+ * 100000, das dauert viele Minuten; besser in Teilen, z. B. checkPlans(/ studio /), oder als Stichprobe: every 7 nimmt jeden siebten
  */
-export function checkPlans(only = /./) {
+export function checkPlans(only = /./, every = 1) {
+  let hit = 0;
   const { templates, settings } = db.state;
   const rows = [];
   try {
-    for (const goals of GOAL_SETS) for (const sex of ['m', 'w']) for (const level of LEVELS) for (const [gear, ...extras] of GEAR_SETS) for (const n of [1, 2, 3, 4, 5, 6]) {
-      const answers = { goals, sex, level: level.id, gear, extras, days: suggestDays(n) };
+    for (const goals of GOAL_SETS) for (const [sex, focus] of BODIES) for (const level of LEVELS) for (const [gear, ...extras] of GEAR_SETS) for (const n of [1, 2, 3, 4, 5, 6]) {
+      const answers = { goals, sex, focus, level: level.id, gear, extras, days: suggestDays(n) };
       for (const split of splitsOf(answers)) for (const minutes of PLAN_MINUTES) {
-        const plan = [goals.join('+'), sex, level.id, [gear, ...extras].join('+'), n, split.id, minutes].join(' ');
-        if (!only.test(plan)) continue;
+        const plan = [goals.join('+'), sex, focus, level.id, kitName(gear, extras), n, split.id, minutes].join(' ');
+        if (!only.test(plan) || hit++ % every) continue;
         const list = starterPlan({ ...answers, split: split.id, minutes });
         db.state.templates = list;
         db.state.settings = { ...settings, sport: null, sportMore: [], sportEvents: [], plan: {} };
@@ -62,7 +68,7 @@ export function checkPlans(only = /./) {
  * verteilt (muss leer sein), texts: die Hinweise der Umfrage dazu, picks: empfohlene Aufteilungen je Tage }. Dauert etwa eine
  * Minute; zwischendurch steht der Stand in window.__days
  */
-export async function checkDays(only = GEAR_SETS) {
+export async function checkDays(only = GEAR_SETS.filter(([gear]) => !Array.isArray(gear))) {
   const out = (window.__days = { n: 0, tired: {}, wrong: [], texts: {}, picks: {}, done: false });
   const add = (box, key) => { box[key] = (box[key] || 0) + 1; };
   for (let bits = 1; bits < 127; bits++) {
@@ -70,7 +76,7 @@ export async function checkDays(only = GEAR_SETS) {
     for (const [gear, ...extras] of only) for (const goals of [['muskeln'], ['kraft'], ['abnehmen'], ['sport'], ['muskeln', 'abnehmen']]) {
       for (const [sex, level] of [['m', 'neu'], ['w', 'geuebt'], ['m', 'profi']]) for (const minutes of [45, 60, 90]) {
         const answers = { goals, sex, level, gear, extras, days, minutes };
-        const list = starterPlan(answers), kit = [gear, ...extras].join('+');
+        const list = starterPlan(answers), kit = kitName(gear, extras);
         out.n++;
         if (list.flatMap((t) => t.days).sort().join() !== days.join()) out.wrong.push([kit, days.join(''), ...list.map((t) => `${t.name} ${t.days}`)].join(' '));
         add(out.picks[`${kit} ${days.join('')}`] ||= {}, planBasis(answers).split);

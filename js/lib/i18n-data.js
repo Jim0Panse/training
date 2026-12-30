@@ -8,7 +8,7 @@
 
 import { isEn, $t } from './i18n.js';
 import { EXERCISES } from '../data/exercises.js';
-import { isStarter } from '../data/plans.js';
+import { isStarter, splitPlace } from '../data/plans.js';
 import { EX_NAMES, EX_EFFECTS, SEED_TEXTS } from '../i18n/en-exercises.js';
 
 const SEED = new Map(EXERCISES.map((e) => [e.id, e]));
@@ -28,6 +28,9 @@ const exName = (id, name, to) => {
 /** Fester Text in die Sprache `to`; Notizen zeilenweise, weil dort mehrere Hinweise untereinander stehen koennen */
 const text = (s, to) => (typeof s === 'string' && s ? s.split('\n').map((l) => texts[to].get(l) ?? l).join('\n') : s);
 
+/** Name eines Startplans, auch mit Zusatz: „Oberkörper A (Studio)“ */
+const planName = (s, to) => (typeof s === 'string' ? splitPlace(s).filter(Boolean).map((x) => text(x, to)).join(' ') : s);
+
 /** Listen zum Aufwaermen (lib/routines.js): eigene Namen und Notizen */
 const warm = (items, to) => items.map((it) => ({ ...it, ...(it.name ? { name: text(it.name, to) } : {}), ...(it.note ? { note: text(it.note, to) } : {}) }));
 
@@ -46,7 +49,7 @@ const MAP = {
     return out;
   },
   templates: (t, to) => ({
-    ...t, ...(isStarter(t.id) ? { name: text(t.name, to) } : {}), note: text(t.note, to), warmup: text(t.warmup, to),
+    ...t, ...(isStarter(t.id) ? { name: planName(t.name, to) } : {}), note: text(t.note, to), warmup: text(t.warmup, to),
     ...(t.warmupItems ? { warmupItems: warm(t.warmupItems, to) } : {}), ...(t.mobilityItems ? { mobilityItems: warm(t.mobilityItems, to) } : {}),
     items: (t.items || []).map((it) => ({ ...it, note: text(it.note, to) })),
   }),
@@ -54,7 +57,7 @@ const MAP = {
     const w = s.warmup;
     return {
       // Nur Namen von uns: „Freies Workout“ und die Startplaene. Ein eigenes Workout „Beine“ bleibt „Beine“
-      ...s, ...(!s.templateId || isStarter(s.templateId) ? { name: text(s.name, to) } : {}),
+      ...s, ...(!s.templateId || isStarter(s.templateId) ? { name: planName(s.name, to) } : {}),
       ...('templateNote' in s ? { templateNote: text(s.templateNote, to) } : {}),
       warmup: w && w.rows ? { ...w, title: text(w.title, to), note: text(w.note, to), rows: w.rows.map((r) => ({ ...r, name: r.exerciseId ? exName(r.exerciseId, r.name, to) : text(r.name, to), ...(r.note ? { note: text(r.note, to) } : {}) })) } : w,
       items: (s.items || []).map((it) => ('note' in it ? { ...it, note: text(it.note, to) } : it)),

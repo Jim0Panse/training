@@ -24,7 +24,7 @@ import { askHealth } from '../components/health-note.js';
 import { startTour } from '../components/tour.js';
 import { timeSliderHTML, bindTimeSlider } from '../components/time-slider.js';
 import { ringHTML, setRing } from '../components/timer-ring.js';
-import { GOALS, LEVELS, GEAR, EXTRAS, FOCUS, WHYS, OWN_WHY, whyOf, MAX_DAYS, setupState, suggestDays, suggestInterval, savePlanDays, splitsOf, planBasis, planReasons, starterPlan, applyStarter, dropStarter, addStarter, tracksWeight, restProblem } from '../lib/setup.js';
+import { GOALS, LEVELS, GEAR, EXTRAS, FOCUS, WHYS, OWN_WHY, whyOf, MAX_DAYS, setupState, suggestDays, suggestInterval, savePlanDays, splitsOf, planBasis, planReasons, starterPlan, applyStarter, dropStarter, addStarter, tracksWeight, restProblem, placeProblem } from '../lib/setup.js';
 import { EXTRA_IDS } from '../data/plans.js';
 import { targetText, groupInfo } from '../lib/workout.js';
 import { templateMinutes, fmtEstimate } from '../lib/estimate.js';
@@ -57,11 +57,11 @@ export function render(root) {
   const a = {
     goals: fresh ? [] : [...(st.goals || [])],
     level: fresh ? '' : st.level || '',
-    gear: fresh ? '' : st.gear || '',
+    gear: fresh ? [] : [].concat(st.gear || []),
     extras: fresh ? [] : [...(st.gearMore || [])],
     why: { id: '', text: '', date: '', ...(fresh ? {} : st.why || {}) },
     plan: '',  // 'yes' oder 'no'
-    focus: fresh ? '' : st.focus || '', // Schwerpunkt; leer: der zum Koerper
+    focus: 'alle', // Schwerpunkt des Plans; vorausgewaehlt ist immer „Ausgewogen“ (Wunsch des Nutzers)
     sex: fresh ? '' : bodySex(),
     cycle: isPending(),
     days: fresh ? suggestDays(3) : oldDays,
@@ -86,13 +86,11 @@ export function render(root) {
   /** Antworten fuer den Startplan. Beim ersten Start zaehlen nur beantwortete Fragen, sonst auch die gespeicherten */
   const planAnswers = () => {
     const picked = (id, v, none) => (!fresh || touched.has(id) ? v : none);
-    return { goals: picked('goals', a.goals, []), level: picked('level', a.level, ''), gear: picked('gear', a.gear, ''), extras: picked('gear', a.extras, []), sex: picked('sex', a.sex, ''), focus: a.focus, minutes: picked('time', a.minutes, 0), split: a.split, days: a.fixed ? a.days : [], count: a.count };
+    return { goals: picked('goals', a.goals, []), level: picked('level', a.level, ''), gear: picked('gear', a.gear, []), extras: picked('gear', a.extras, []), sex: picked('sex', a.sex, ''), focus: a.focus, minutes: picked('time', a.minutes, 0), split: a.split, days: a.fixed ? a.days : [], count: a.count };
   };
-  /** Hinweis, wenn die gewaehlten Tage zu dicht liegen */
-  const restNote = (answers) => {
-    const text = restProblem(answers);
-    return text ? `<div class="info-note mt-12">${icon('info')}<span>${esc(text)}</span></div>` : '';
-  };
+  /** Hinweise: Es sind zu wenige Tage fuer alles, womit man trainiert, oder sie liegen zu dicht */
+  const planNotes = (answers) => [placeProblem(answers), restProblem(answers)].filter(Boolean)
+    .map((text) => `<div class="info-note mt-12">${icon('info')}<span>${esc(text)}</span></div>`).join('');
   /** Die Aufteilungen zur Wahl, oben die empfohlene, darunter der Schwerpunkt */
   const choiceHTML = () => {
     const answers = planAnswers();
@@ -101,7 +99,7 @@ export function render(root) {
     return `<h2 class="section-title">${$t('Welcher Split?')}</h2>
       <div class="list" role="radiogroup" aria-label="${$t('Aufteilung')}">${opt('split', '', now.split === best.id, '', $t('Empfehlung übernehmen'), `${best.name}. ${best.sub}`)}${more.map((s) => opt('split', s.id, s.id === now.split, '', s.name, s.sub)).join('')}</div>
       ${more.length ? '' : `<p class="field-hint set-hint">${$t('Zu deinen Tagen und deiner Ausstattung passt nur dieser Split gut.')}</p>`}
-      ${restNote(answers)}
+      ${planNotes(answers)}
       <h2 class="section-title">${$t('Schwerpunkt')}</h2>
       <div class="seg" role="tablist" aria-label="${$t('Schwerpunkt')}">${FOCUS.map((f) => `<button type="button" data-focus="${f.id}" class="${now.focus === f.id ? 'on' : ''}" role="tab" aria-selected="${now.focus === f.id}">${f.name}</button>`).join('')}</div>`;
   };
@@ -112,7 +110,7 @@ export function render(root) {
     const short = answers.minutes && Math.max(...list.map(templateMinutes)) < answers.minutes - 10;
     return `<div class="stack-sm">
       ${workoutsHTML(list)}
-      ${restNote(answers)}
+      ${planNotes(answers)}
       <p class="field-hint set-hint">${$t('Gewichte gibt der Plan nicht vor. Fang leicht genug an, dass am Ende jedes Satzes noch etwa zwei Wiederholungen gehen würden.')}</p>
       ${short ? `<div class="info-note">${icon('info')}<span>${$t`Die Workouts sind kürzer als ${answers.minutes} Minuten: Noch mehr Sätze würden dir kaum etwas bringen.`}</span></div>` : ''}
       <h2 class="section-title">${$t('Warum er so aussieht')}</h2>
@@ -126,7 +124,7 @@ export function render(root) {
         <p>${$t('Maschinen und freie Gewichte bauen gleich gut Muskeln auf. Für den Anfang stehen vor allem Maschinen im Plan, weil die Bewegungen dort leichter zu lernen sind.')}</p>
         <p>${$t('Mach zwischen schweren Sätzen etwa zwei Minuten Pause, bei kleinen Muskeln reicht eine gute Minute.')}</p>
         <p>${$t('Beim Abnehmen kommt kaum Muskel dazu, schwere Sätze erhalten aber, was du hast. Mehr Ausdauer hilft beim Fettverlust, deutlich ab etwa 150 Minuten pro Woche.')}</p>
-        <p>${$t('Frauen und Männer bauen im Verhältnis gleich gut Muskeln auf, darum sind Umfang und Wiederholungen gleich. Der Körper bestimmt nur den vorausgewählten Schwerpunkt und einige Varianten im Oberkörper, denn dort ist der Kraftunterschied am größten.')}</p>
+        <p>${$t('Frauen und Männer bauen im Verhältnis gleich gut Muskeln auf, darum sind Umfang und Wiederholungen gleich. Der Körper bestimmt nur einige Varianten im Oberkörper, denn dort ist der Kraftunterschied am größten.')}</p>
         <p class="bal-src">${$t('Quellen: ACSM 2026 (Med Sci Sports Exerc)\u2003Pelland et al. 2024 (SportRxiv)\u2003Remmert et al. 2025 (SportRxiv)\u2003Ramos-Campo et al. 2024 (J Strength Cond Res)\u2003Haugen et al. 2023 (BMC Sports Sci Med Rehabil)\u2003Singer et al. 2024 (Front Sports Act Living)\u2003Iversen et al. 2021 (Sports Med)\u2003Murphy & Koehler 2022 (Scand J Med Sci Sports)\u2003Roth et al. 2022 (Eur J Appl Physiol)\u2003Lafontant et al. 2025 (J Int Soc Sports Nutr)\u2003Jayedi et al. 2024 (JAMA Netw Open)\u2003Refalo et al. 2025 (PeerJ)\u2003Nuzzo 2023 (J Strength Cond Res)')}</p></div>
     </details>`;
   /** Je Workout ein Klappfeld; das erste ist offen */
@@ -139,6 +137,9 @@ export function render(root) {
       <ul>${t.items.map((it, k) => `<li><span class="grow">${groups[k] ? `<span class="ss-badge">${groups[k].letter}${groups[k].pos}</span>` : ''}${esc(db.exercise(it.exerciseId).name)}</span><span class="nowrap">${esc(targetText(it))}</span></li>`).join('')}</ul>
     </details>`;
   }).join('');
+
+  /** Was man zu seiner Ausstattung noch haben kann, jedes einmal */
+  const extrasFor = () => [...new Set(a.gear.flatMap((g) => EXTRA_IDS[g] || []))];
 
   // ---------- Fragen ----------
   // ok: darf man weiter? (Ueberspringen geht immer)  save: Antwort am Ende speichern  sum: Zeile in der Uebersicht
@@ -172,7 +173,7 @@ export function render(root) {
       },
     },
     {
-      id: 'sex', title: $t('Welcher Körper passt zu dir?'), sub: $t('Danach richten sich der Schwerpunkt und einige Übungen. Beides kannst du später ändern.'),
+      id: 'sex', title: $t('Welcher Körper passt zu dir?'), sub: $t('Danach richten sich einige Übungen und die Figur in der App.'),
       html: () => `<div class="ob-sex" role="radiogroup" aria-label="${$t('Geschlecht')}">${[['m', $t('Männlich')], ['w', $t('Weiblich')]].map(([v, l]) =>
         `<button class="card ob-body ${a.sex === v ? 'on' : ''}" type="button" data-sex="${v}" role="radio" aria-checked="${a.sex === v}">${figureSVG('front', {}, { sex: v })}<span>${l}</span></button>`).join('')}</div>
         ${TEST && a.sex === 'w' && !cycleOn() ? `<div class="list mt-12"><button class="row ob-opt ${a.cycle ? 'on' : ''}" type="button" data-cycle aria-pressed="${a.cycle}"><span class="icon-disc sm">${icon('drop')}</span>
@@ -189,11 +190,11 @@ export function render(root) {
       sum: null,
     },
     {
-      id: 'gear', title: $t('Womit trainierst du?'), sub: $t('Du bekommst nur Übungen, die du dort auch machen kannst.'),
-      html: () => `<div class="list" role="radiogroup" aria-label="${$t('Ausstattung')}">${GEAR.map((x) => opt('gear', x.id, a.gear === x.id, x.icon, x.name, x.sub)).join('')}</div>
-        ${EXTRA_IDS[a.gear] ? `<h2 class="section-title">${$t('Hast du auch …')}</h2><div class="list">${EXTRA_IDS[a.gear].map((x) => opt('extra', x, a.extras.includes(x), EXTRAS[x].icon, EXTRAS[x].name, '', true)).join('')}</div>` : ''}`,
-      ok: () => !!a.gear,
-      save: () => db.saveSettings({ gear: a.gear, gearMore: a.extras.filter((x) => (EXTRA_IDS[a.gear] || []).includes(x)) }),
+      id: 'gear', title: $t('Womit trainierst du?'), sub: $t('Du kannst mehreres wählen. Dann bekommst du für jedes davon eigene Workouts.'),
+      html: () => `<div class="list" role="group" aria-label="${$t('Ausstattung')}">${GEAR.map((x) => opt('gear', x.id, a.gear.includes(x.id), x.icon, x.name, x.sub, true)).join('')}</div>
+        ${extrasFor().length ? `<h2 class="section-title">${$t('Hast du auch …')}</h2><div class="list">${extrasFor().map((x) => opt('extra', x, a.extras.includes(x), EXTRAS[x].icon, EXTRAS[x].name, '', true)).join('')}</div>` : ''}`,
+      ok: () => a.gear.length > 0,
+      save: () => db.saveSettings({ gear: a.gear, gearMore: a.extras.filter((x) => extrasFor().includes(x)) }),
       sum: null,
     },
     {
@@ -500,7 +501,7 @@ export function render(root) {
       redraw();
     }),
     on(root, 'click', '[data-level]', (e, b) => { a.level = b.dataset.level; redraw(); }),
-    on(root, 'click', '[data-gear]', (e, b) => { a.gear = b.dataset.gear; redraw(); }),
+    on(root, 'click', '[data-gear]', (e, b) => { const g = b.dataset.gear; a.gear = a.gear.includes(g) ? a.gear.filter((x) => x !== g) : [...a.gear, g]; redraw(); }),
     on(root, 'click', '[data-extra]', (e, b) => { const x = b.dataset.extra; a.extras = a.extras.includes(x) ? a.extras.filter((y) => y !== x) : [...a.extras, x]; redraw(); }),
     on(root, 'click', '[data-why]', (e, b) => {
       const id = b.dataset.why;

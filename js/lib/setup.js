@@ -3,7 +3,7 @@
 // settings.onboarding: 'survey' (Umfrage steht an), 'tour' (Umfrage fertig, Rundgang laeuft) oder null (fertig).
 // Nur eine neue Datenbank beginnt mit 'survey' (db.js, seed); bestehende Installationen haben das Feld nicht.
 // Dazu settings.goals (Ziele, Schluessel aus GOALS, das erste ist das Hauptziel), settings.level und settings.gear
-// (Erfahrung und Ausstattung), settings.gearMore (dazu Bank oder Klimmzugstange), settings.focus (Schwerpunkt des Plans),
+// (Erfahrung und Ausstattung; gear ist seit 1.88 eine Liste, vorher ein einzelner Text), settings.gearMore (dazu Bank oder Klimmzugstange), settings.focus (Schwerpunkt des Plans),
 // settings.why (worauf man hinarbeitet: { id, text, date }, zum Motivieren, ohne Einfluss auf den Plan),
 // settings.minutes (gewuenschte Dauer eines Workouts), settings.weekGoal (Workouts pro
 // Woche; zaehlt fuer die Streak, solange kein Workout feste Tage hat, lib/streak.js) und settings.trackWeight (Kachel
@@ -24,7 +24,7 @@ import { planRecovery, nameList } from './plan.js';
 import { WEEKDAYS } from './sport.js';
 import { toLang } from './i18n-data.js';
 import { fmtNum } from './format.js';
-import { buildPlan, splitsFor, cleanAnswers, profile, isStarter, DEFAULT_ANSWERS } from '../data/plans.js';
+import { buildPlan, splitsFor, cleanAnswers, profile, isStarter, splitPlace, DEFAULT_ANSWERS } from '../data/plans.js';
 
 export const GOALS = [
   { id: 'muskeln', name: $t('Muskeln aufbauen'), icon: 'dumbbell' },
@@ -41,9 +41,9 @@ export const LEVELS = [
 ];
 export const GEAR = [
   { id: 'studio', name: $t('Fitnessstudio'), sub: $t('Maschinen, Kabelzüge und freie Gewichte'), icon: 'gym' },
-  { id: 'kurzhanteln', name: $t('Nur Kurzhanteln'), sub: $t('Zum Beispiel zu Hause, auch ohne Bank'), icon: 'dumbbell' },
+  { id: 'kurzhanteln', name: $t('Kurzhanteln'), sub: $t('Zum Beispiel zu Hause, auch ohne Bank'), icon: 'dumbbell' },
   { id: 'park', name: $t('Calisthenics-Park'), sub: $t('Klimmzugstangen, Barren und eine niedrige Stange'), icon: 'sun' },
-  { id: 'koerper', name: $t('Nur mein Körper'), sub: $t('Zu Hause, ohne Geräte'), icon: 'body' },
+  { id: 'koerper', name: $t('Ohne Geräte'), sub: $t('Zu Hause, nur mit deinem Körper'), icon: 'body' },
 ];
 /** Was man zu Hause noch haben kann (EXTRA_IDS in data/plans.js) */
 export const EXTRAS = {
@@ -128,7 +128,7 @@ export function distribute(days, seq = alternating()) {
 }
 
 // ---------- Startplaene ----------
-// answers: { goals, sex, level, gear, extras, focus, minutes, split, days: [wochentage], count: Workouts pro Woche, wenn die Tage noch offen sind }
+// answers: { goals, sex, level, gear: [ids], extras, focus, minutes, split, days: [wochentage], count: Workouts pro Woche, wenn die Tage noch offen sind }
 const forPlan = ({ days = [], count = 0, ...rest }) => ({ ...rest, days: Math.min(days.length || count, MAX_DAYS) || DEFAULT_ANSWERS.days });
 /** Moegliche Aufteilungen, die zur Zahl der Tage beste zuerst -> [id] */
 const splitIds = (answers) => splitsFor(cleanAnswers(forPlan(answers))).map((s) => s.id);
@@ -140,7 +140,7 @@ const inRow = (days) => days.length === 3 && days.some((d) => days.includes((d +
 /** Alle Reihenfolgen einer Liste, die urspruengliche zuerst; A bleibt immer vor B */
 function orders(list) {
   if (list.length < 2) return [list];
-  const kind = (t) => t.name.replace(/ [A-D]$/, '');
+  const kind = (t) => splitPlace(t.name)[0].replace(/ [A-D]$/, '');
   return list.flatMap((t, i) => (list.slice(0, i).some((x) => kind(x) === kind(t)) ? [] : orders([...list.slice(0, i), ...list.slice(i + 1)]).map((rest) => [t, ...rest])));
 }
 const putOn = (days, list, from = 0) => {
@@ -224,13 +224,19 @@ export function restProblem(answers) {
     : $t`An deinen Tagen bleibt wenig Zeit zum Erholen (${names}). Fühlst du dich müde, lass einen Tag aus.`;
 }
 
+/** Hat bei so wenigen Workouts nicht alles einen Platz, womit man trainiert? -> null oder ein Satz dazu */
+export function placeProblem(answers) {
+  const { left } = planBasis(answers);
+  return left.length ? $t`Für alles, womit du trainierst, sind es zu wenige Workouts pro Woche. Nicht im Plan: ${nameList(GEAR.filter((g) => left.includes(g.id)).map((g) => g.name))}.` : null;
+}
+
 /** Warum der Plan so aussieht -> [{ icon, title, text }]; list: die fertigen Vorlagen */
 export function planReasons(answers, list) {
   const a = planBasis(answers), P = profile(a);
-  const studio = a.gear === 'studio', fresh = a.level === 'neu';
+  const studio = a.gear.includes('studio'), bare = a.gear.every((g) => ['park', 'koerper'].includes(g)), fresh = a.level === 'neu';
   const goal = GOALS.find((g) => g.id === a.goals[0]);
   const GOAL_TEXT = {
-    muskeln: ['park', 'koerper'].includes(a.gear) ? $t('Viele wirksame Sätze für jeden Muskel. Ohne Gewichte heißt das: so viele Wiederholungen, dass am Ende höchstens noch zwei gehen würden.') : $t('Viele wirksame Sätze für jeden Muskel, meist mit 6 bis 12 Wiederholungen.'),
+    muskeln: bare ? $t('Viele wirksame Sätze für jeden Muskel. Ohne Gewichte heißt das: so viele Wiederholungen, dass am Ende höchstens noch zwei gehen würden.') : $t('Viele wirksame Sätze für jeden Muskel, meist mit 6 bis 12 Wiederholungen.'),
     kraft: !studio ? $t('Schwere Varianten mit wenigen Wiederholungen, so weit es ohne Langhantel geht.')
       : fresh ? $t('Erst sitzt die Technik mit 6 bis 10 Wiederholungen, danach wird es schwerer.') : $t('Die großen Übungen schwer, mit 4 bis 6 Wiederholungen.'),
     abnehmen: $t('Genug schwere Sätze, damit du Fett verlierst und keine Muskeln. Supersätze sparen Zeit.'),
@@ -241,11 +247,13 @@ export function planReasons(answers, list) {
   const out = [{ icon: goal.icon, title: P.id === 'rekomp' ? $t('Muskeln aufbauen und abnehmen') : goal.name, text: GOAL_TEXT[P.id] + (P.top ? ` ${$t('Die erste Übung ist schwerer, damit auch deine Kraft wächst.')}` : '') }];
 
   const easy = a.sex === 'w' && a.level !== 'profi';
-  const gear = GEAR.find((g) => g.id === a.gear);
-  out.push({ icon: gear.icon, title: gear.name, text: a.gear === 'koerper' && !a.extras.includes('stange')
+  const gear = GEAR.filter((g) => a.gear.includes(g.id)), one = a.gear.length === 1 && a.gear[0];
+  out.push({ icon: gear[0].icon, title: nameList(gear.map((g) => g.name)), text: !one
+    ? $t('Jedes Workout ist für eins davon gebaut, für welches, steht im Namen. Zusammen bekommt jeder Muskel in der Woche, was er braucht.')
+    : one === 'koerper' && !a.extras.includes('stange')
     ? $t('Für den Rücken brauchst du einen stabilen Tisch. Mit einer Klimmzugstange ginge noch mehr.')
     : fresh ? (studio ? $t('Vor allem Maschinen und Kabelzüge, dort lernst du die Bewegungen am schnellsten.') : $t('Einfache Varianten, die du nach und nach schwerer machst.'))
-      : easy && a.gear !== 'kurzhanteln' ? $t('Übungen für Geübte. Klimmzüge und Dips beginnen mit Varianten, bei denen du auf saubere Wiederholungen kommst.')
+      : easy && one !== 'kurzhanteln' ? $t('Übungen für Geübte. Klimmzüge und Dips beginnen mit Varianten, bei denen du auf saubere Wiederholungen kommst.')
         : $t('Übungen für Geübte, mit mehr Sätzen als am Anfang.') });
 
   if (a.focus !== 'alle') {

@@ -8,6 +8,9 @@
 // Die Plaene erreichen nur neue Installationen und wer sie in der Einrichtung ausdruecklich dazulegt.
 // Vorhandene Vorlagen fasst hier nichts an. Startgewichte gibt es nie, die kennt nur der Nutzer selbst.
 //
+// Man kann mehreres zum Trainieren haben, z. B. Studio und Kurzhanteln: Dann gehoert jedes Workout zu genau einem davon
+// (assign), und sein Name sagt, zu welchem (PLACE). Die Saetze der Woche zaehlt fill() trotzdem ueber alle zusammen.
+//
 // Fertige Listen fuer jede Kombination waeren nicht zu pflegen (es sind ueber 1000). Darum steht hier je Workout,
 // was darin vorkommen kann, in der Reihenfolge des Trainings. fill() nimmt zuerst die Hauptuebungen und dann immer das,
 // was den Muskeln mit dem groessten Bedarf in der Woche am meisten bringt, bis die Zeit voll ist oder kein Muskel mehr
@@ -34,7 +37,8 @@
 //   grossen Uebungen mit voller Pause, Supersaetze nur bei den kleinen, wenig Ausdauer. Sie bremst den Aufbau nicht (Schumann et al. 2022).
 // Was der Koerper aendert: Frauen und Maenner bauen, an ihrem Anfang gemessen, gleich viel Muskel auf (Refalo et al. 2025). Umfang und
 // Wiederholungen sind darum gleich. Der Kraftunterschied ist im Oberkoerper am groessten, und Frauen trainieren lieber den
-// Unterkoerper, Maenner lieber den Oberkoerper (Nuzzo 2023): Daraus kommen EASY und der vorausgewaehlte Schwerpunkt. Er ist waehlbar.
+// Unterkoerper, Maenner lieber den Oberkoerper (Nuzzo 2023): Daraus kommt EASY. Den Schwerpunkt waehlt man selbst, ohne Wahl ist
+// der Plan ausgewogen (Wunsch des Nutzers).
 // Liegestuetze bauen bei gleicher Last so viel auf wie Bankdruecken (Kikuchi & Nakazato 2017): Ohne Geraete geht es also auch.
 //
 // Nach jeder Aenderung im Browser pruefen: (await import('/js/dev/plan-check.js')).checkPlans()
@@ -49,17 +53,20 @@ export const START_PREFIX = 'start-';
 export const isStarter = (id) => typeof id === 'string' && id.startsWith(START_PREFIX);
 
 export const LEVEL_IDS = ['neu', 'geuebt', 'profi'];
+/** Womit man trainiert, das mit den meisten Moeglichkeiten zuerst */
 export const GEAR_IDS = ['studio', 'kurzhanteln', 'park', 'koerper'];
+/** Zusatz im Namen eines Workouts, wenn man mehreres gewaehlt hat (Uebersetzung: SEED_TEXTS). Er bricht nie in der Mitte um */
+const PLACE = { studio: '(Studio)', kurzhanteln: '(Hanteln)', park: '(Park)', koerper: '(ohne\u00a0Geräte)' };
+/** Name -> [Name ohne Zusatz, Zusatz oder ''] */
+export const splitPlace = (name) => { const m = /^(.+) (\([^()]+\))$/.exec(name); return m ? [m[1], m[2]] : [name, '']; };
 /** Was man zusaetzlich haben kann, je Ausstattung */
 export const EXTRA_IDS = { kurzhanteln: ['bank', 'stange'], koerper: ['stange'] };
-export const FOCUS_IDS = ['alle', 'ober', 'po'];
-/** Vorausgewaehlter Schwerpunkt zum Koerper */
-export const focusFor = (sex) => ({ m: 'ober', w: 'po' })[sex] || 'alle';
+export const FOCUS_IDS = ['alle', 'ober', 'po']; // der erste ist vorausgewaehlt
 export const PLAN_RANGE = [20, 200];
 /** Unter so vielen Minuten waermt man nur kurz auf, ohne Mobility */
 const SHORT = 40;
 /** Wer nichts beantwortet: einfacher Ganzkoerperplan fuers Fitnessstudio */
-export const DEFAULT_ANSWERS = { goals: ['fit'], sex: '', level: 'neu', gear: 'studio', days: 3, minutes: 60 };
+export const DEFAULT_ANSWERS = { goals: ['fit'], sex: '', level: 'neu', gear: ['studio'], days: 3, minutes: 60 };
 
 const EX = new Map(EXERCISES.map((e) => [e.id, e]));
 
@@ -112,6 +119,7 @@ const BARE = ['park', 'koerper'];
 const ANY = [...HOME, 'park']; // mit Geraet, Hanteln oder Stange
 const HARD = ['geuebt', 'profi'];
 // Tage pro Woche -> Aufteilungen, die beste zuerst. list: Workouts in der Reihenfolge der Tage; level: nur fuer Geuebte;
+// gear: dafuer geeignet; hat man mehreres, reicht bei HOME und ANY eins davon, sonst muss jedes passen (splitsFor);
 // top: so viel mehr Oberkoerper als Beine ist hier normal;
 // focus: nur bei diesem Schwerpunkt; noJump: nicht mit Spruengen.
 // session: weniger Saetze je Muskel und Einheit, wenn er schon nach ein oder zwei Tagen wieder drankommt.
@@ -379,8 +387,8 @@ const hasWarmup = (id) => {
 const tier = (m) => MUSCLE[m].tier;
 
 /** Uebungen, die zu Ausstattung, Erfahrung und Koerper passen -> pick(bewegung, variante, schon benutzt) */
-function picker({ level, sex, gear, extras, focus }, heavy) {
-  const pool = Object.assign({}, POOL[gear], ...extras.map((x) => EXTRA[gear][x]));
+function picker({ level, sex, extras, focus }, gear, heavy) {
+  const pool = Object.assign({}, POOL[gear], ...extras.map((x) => (EXTRA[gear] || {})[x]));
   const easy = sex === 'w' && level !== 'profi' ? EASY[gear] || EASY.sonst : {};
   const lists = {};
   for (const move in pool) {
@@ -396,6 +404,50 @@ function picker({ level, sex, gear, extras, focus }, heavy) {
     }
     return null; // alles schon im Workout: der Platz entfaellt
   };
+}
+
+/** Plaetze eines Workouts (W) */
+const slotsOf = (code) => W[code].split(' ').map((s, pos) => { const [kind, move, n] = s.split('.'); return { kind, move, n: Number(n), pos: kind === 'r' ? pos + 100 : pos }; });
+
+const BOTH = 0.3, TURNS = 0.05; // was es wert ist, wenn Workouts fuer dieselbe Koerperhaelfte verschiedene Orte haben und sich die Orte abwechseln
+/**
+ * Welches Workout wo? -> je Workout ein Eintrag aus a.gear, jeder gleich oft (was uebrig bleibt, bekommen die ersten). Jeder Ort bekommt
+ * die Workouts, fuer die es dort genug Uebungen gibt, und Ober- wie Unterkoerper moeglichst auch einmal die bessere Ausstattung.
+ */
+function assign(list, a, heavy) {
+  const { gear } = a, n = list.length;
+  if (gear.length === 1) return list.map(() => gear[0]);
+  const VALUE = { h: 3, n: 2, i: 1, r: 0 };
+  const fit = gear.map((g) => {
+    const pick = picker(a, g, heavy);
+    return list.map(([code]) => {
+      const used = new Set();
+      let got = 0, all = 0;
+      for (const { kind, move, n: v } of slotsOf(code)) {
+        if (move === 'po' && a.focus !== 'po') continue;
+        const id = pick(move, v, used);
+        all += VALUE[kind];
+        if (id) { got += VALUE[kind]; used.add(id); }
+      }
+      return got / all;
+    });
+  });
+  const left = gear.map((_, i) => Math.floor(n / gear.length) + (i < n % gear.length ? 1 : 0));
+  const now = [];
+  let best = null;
+  const next = (score) => {
+    const k = now.length;
+    if (k === n) { if (!best || score > best.score + 1e-9) best = { score, way: [...now] }; return; }
+    gear.forEach((_, i) => {
+      if (!left[i]) return;
+      const same = list.reduce((sum, [, [, part]], j) => sum + (j < k && part === list[k][1][1] && now[j] !== i ? BOTH : 0), 0);
+      left[i]--; now.push(i);
+      next(score + fit[i][k] + same + (k && now[k - 1] !== i ? TURNS : 0));
+      left[i]++; now.pop();
+    });
+  };
+  next(0);
+  return best.way.map((i) => gear[i]);
 }
 
 /** Uebungen eines Workouts in der Reihenfolge des Trainings; warm: mit Aufwaermsatz (erste schwere Uebung je Muskel) */
@@ -424,12 +476,12 @@ function jumps(codes, max) {
   });
 }
 
-/** Fuellt alle Workouts der Woche zusammen, damit sich die Saetze je Muskel ausgleichen -> je Workout die Uebungen */
-function fill({ list, session, top = 1.8 }, a, P, minutes, work) {
+/** Fuellt alle Workouts der Woche zusammen, damit sich die Saetze je Muskel ausgleichen -> je Workout die Uebungen. where: assign() */
+function fill({ list, session, top = 1.8 }, where, a, P, minutes, work) {
   const { level, days, focus } = a;
   const codes = list.map(([code]) => code);
   const L = { ...LEVEL[level], session: Math.min(session || 99, LEVEL[level].session) };
-  const pick = picker(a, P.heavy);
+  const picks = Object.fromEntries(a.gear.map((g) => [g, picker(a, g, P.heavy)]));
   const jump = jumps(codes, P.jumps);
   const inFocus = new Set(FOCUS[focus]);
   const goalOf = {}, limitOf = {};
@@ -442,12 +494,12 @@ function fill({ list, session, top = 1.8 }, a, P, minutes, work) {
   const weight = (m) => (WEIGHT[m] ?? 1) * (inFocus.has(m) ? PREFER : 1);
   const vol = {}; // effektive Saetze pro Woche
   const plan = codes.map((code, d) => ({
-    slots: W[code].split(' ').map((s, pos) => { const [kind, move, n] = s.split('.'); return { kind, move, n: Number(n), pos: kind === 'r' ? pos + 100 : pos }; }),
+    slots: slotsOf(code), gear: where[d], pick: picks[where[d]],
     items: [], used: new Set(), load: {},
     freq: d < days - codes.length ? 2 : 1, // mehr Tage als Workouts: Die ersten kommen zweimal dran
   }));
   const parts = (id) => { const e = EX.get(id); return isPlyo(id) ? [] : [...e.primary.map((m) => [m, 1]), ...e.secondary.filter((m) => !e.primary.includes(m)).map((m) => [m, 0.5])]; };
-  const fits = (w, id, n) => parts(id).every(([m, c]) => (vol[m] || 0) + c * n * w.freq <= limitOf[m] && (w.load[m] || 0) + c * n <= L.session);
+  const fits = (w, id, n, more = 0) => parts(id).every(([m, c]) => (vol[m] || 0) + c * n * w.freq <= (tier(m) === 'small' ? Math.max(limitOf[m], more) : limitOf[m]) && (w.load[m] || 0) + c * n <= L.session);
   // Verhaeltnisse der Woche, gezaehlt wie in lib/balance.js: Druck gegen Zug, vordere gegen hintere Schulter, oben gegen unten
   const sum = { push: 0, pull: 0, upper: 0, lower: 0 };
   const share = (id) => {
@@ -484,12 +536,12 @@ function fill({ list, session, top = 1.8 }, a, P, minutes, work) {
   // 1. Sprung und Hauptuebungen
   const base = level !== 'neu' && minutes > 45 ? 3 : 2;
   plan.forEach((w, d) => {
-    const s = jump[d] && pick(jump[d][0], jump[d][1], w.used);
+    const s = jump[d] && w.pick(jump[d][0], jump[d][1], w.used);
     if (s) add(w, { kind: 's', move: 'sprung', pos: -1 }, s, 3);
   });
   for (let k = 0; k < 3; k++) for (const w of plan) { // reihum, damit kein Workout den anderen die Saetze wegnimmt
     const slot = w.slots.filter((x) => x.kind === 'h')[k];
-    const id = slot && pick(slot.move, slot.n, w.used);
+    const id = slot && w.pick(slot.move, slot.n, w.used);
     if (!id) continue;
     const n = [base, 2].find((x) => fits(w, id, x) && time(w, { ...slot, id, sets: x }) <= minutes + SLACK);
     if (n) add(w, slot, id, n);
@@ -506,28 +558,34 @@ function fill({ list, session, top = 1.8 }, a, P, minutes, work) {
     for (const w of plan) {
       if (w.items.length < L.ex) for (const slot of w.slots) {
         if (w.items.some((it) => it.pos === slot.pos)) continue;
-        const id = pick(slot.move, slot.n, w.used);
+        const id = w.pick(slot.move, slot.n, w.used);
         if (id) test(w, id, 2, { ...slot, id, sets: 2 }, () => add(w, slot, id, 2));
       }
       for (const it of w.items) {
         const heavy = P.heavy && it.kind === 'h' && HEAVY.test(it.move);
-        const max = heavy || (a.gear === 'koerper' && it.move === 'rudern') ? 5 : L.max[it.kind]; // zu Hause gibt es fuers Ziehen sonst nichts
+        const max = heavy || (w.gear === 'koerper' && it.move === 'rudern') ? 5 : L.max[it.kind]; // zu Hause gibt es fuers Ziehen sonst nichts
         if (it.kind !== 's' && it.sets < Math.min(max, MOST[it.id] || 9)) test(w, it.id, 1, null, () => { it.sets++; book(w, it.id, 1); });
       }
     }
     if (!best) break;
     best.run();
   }
+  // 3. Zwei Uebungen sind noch kein Workout: dazu, was sonst hineinpasst, meist der Bauch (kleine Muskeln duerfen dafuer auch bei Anfaengern bis 10)
+  if (minutes > SHORT) for (const w of plan) for (const slot of w.slots) {
+    if (w.items.length > 2) break;
+    const id = !w.items.some((it) => it.pos === slot.pos) && w.pick(slot.move, slot.n, w.used);
+    if (id && fits(w, id, 2, 10) && time(w, { ...slot, id, sets: 2 }) <= minutes + SLACK) add(w, slot, id, 2);
+  }
   return plan.map((w) => ordered(w.items));
 }
 
-/** Vorgabe einer Uebung: Wiederholungen oder Sekunden. first: erste Uebung des Workouts */
-function targetFor({ id, kind, move }, a, P, first) {
-  if (HOLD[id]) return { repsMin: null, repsMax: null, seconds: HOLD[id][a.level] };
-  const [repsMin, repsMax] = repsFor({ id, kind, move }, a, P, first);
+/** Vorgabe einer Uebung: Wiederholungen oder Sekunden. gear: womit man dieses Workout macht, first: erste Uebung des Workouts */
+function targetFor({ id, kind, move }, gear, level, P, first) {
+  if (HOLD[id]) return { repsMin: null, repsMax: null, seconds: HOLD[id][level] };
+  const [repsMin, repsMax] = repsFor({ id, kind, move }, gear, level, P, first);
   return { repsMin, repsMax };
 }
-function repsFor({ id, kind, move }, { gear, level }, P, first) {
+function repsFor({ id, kind, move }, gear, level, P, first) {
   if (kind === 's') return id === 'pogo-jumps' ? [8, 12] : GOAL.sport.s;
   if (REPS[id]) return REPS[id];
   if (move === 'waden') return WADEN;
@@ -564,19 +622,27 @@ function cardioDays(codes, max) {
   return new Set(order.slice(0, max));
 }
 
+/** Hanteln oder Studio an einem Teil der Tage bringen genug Abwechslung fuer HOME und ANY */
+const suits = (need, gear) => !need || (need === HOME || need === ANY ? gear.some((g) => need.includes(g)) : gear.every((g) => need.includes(g)));
 /** Aufteilungen, die zu den Antworten passen, die empfohlene zuerst -> [{ id, list }] */
-export const splitsFor = (a) => SPLITS[a.days].filter((s) => (!s.gear || s.gear.includes(a.gear)) && (!s.level || s.level.includes(a.level))
+export const splitsFor = (a) => SPLITS[a.days].filter((s) => suits(s.gear, a.gear) && (!s.level || s.level.includes(a.level))
   && (!s.focus || s.focus === a.focus) && !(s.noJump && a.goals.includes('sport')));
 
-/** Antworten mit den Vorgaben auffuellen; Unbekanntes faellt weg */
+/**
+ * Antworten mit den Vorgaben auffuellen; Unbekanntes faellt weg. gear: eins (Text) oder mehrere (Liste), danach immer eine Liste.
+ * left: was davon keinen Platz hat, weil es weniger Workouts pro Woche sind
+ */
 export function cleanAnswers(answers = {}) {
-  const known = { sex: ['m', 'w'], level: LEVEL_IDS, gear: GEAR_IDS, days: [1, 2, 3, 4, 5, 6] };
+  const known = { sex: ['m', 'w'], level: LEVEL_IDS, days: [1, 2, 3, 4, 5, 6] };
   const a = { ...DEFAULT_ANSWERS };
   for (const k in known) if (known[k].includes(answers[k])) a[k] = answers[k];
   const goals = (answers.goals || []).filter((g) => GOAL_IDS.includes(g));
   if (goals.length) a.goals = goals;
-  a.extras = (answers.extras || []).filter((x) => (EXTRA_IDS[a.gear] || []).includes(x));
-  a.focus = FOCUS_IDS.includes(answers.focus) ? answers.focus : focusFor(a.sex);
+  const gear = GEAR_IDS.filter((g) => [].concat(answers.gear || []).includes(g));
+  if (gear.length) a.gear = gear.slice(0, a.days);
+  a.left = gear.slice(a.days);
+  a.extras = (answers.extras || []).filter((x) => a.gear.some((g) => (EXTRA_IDS[g] || []).includes(x)));
+  a.focus = FOCUS_IDS.includes(answers.focus) ? answers.focus : FOCUS_IDS[0];
   if (answers.minutes > 0) a.minutes = Math.min(PLAN_RANGE[1], Math.max(PLAN_RANGE[0], Math.round(answers.minutes)));
   const splits = splitsFor(a);
   a.split = (splits.find((s) => s.id === answers.split) || splits[0]).id;
@@ -592,13 +658,14 @@ export function buildPlan(answers = {}, tag = '') {
   const a = cleanAnswers(answers), P = profile(a);
   const split = splitsFor(a).find((s) => s.id === a.split);
   const codes = split.list.map(([code]) => code);
+  const where = assign(split.list, a, P.heavy);
   const short = a.minutes < SHORT;
   const run = P.cardio ? cardioDays(codes, P.cardio.days) : new Set();
   const least = P.cardio ? (P.id === 'abnehmen' && a.minutes >= 60 ? 15 : P.cardio.min) : 0;
-  const compose = (list) => {
+  const compose = (list, d) => {
     const first = list.findIndex((it) => it.kind === 'h');
     const items = list.map((it, i) => ({
-      exerciseId: it.id, sets: it.sets, ...targetFor(it, a, P, i === first), supersetGroup: null, note: hintFor(it.id, a.gear), startKg: null,
+      exerciseId: it.id, sets: it.sets, ...targetFor(it, where[d], a.level, P, i === first), supersetGroup: null, note: hintFor(it.id, where[d]), startKg: null,
       ...(hasWarmup(it.id) && !it.warm ? { warmup: false } : {}), // lib/workout.js, sessionItem
     }));
     if (P.kombi) pairUp(items, list.map((it) => it.kind), P.kombi);
@@ -607,19 +674,19 @@ export function buildPlan(answers = {}, tag = '') {
   // Supersaetze sparen Zeit, aber wie viele zusammenfinden, zeigt sich erst am fertigen Workout. Darum erst mit der kuerzeren Zeit fuellen
   let all;
   for (const work of P.kombi === 'alle' ? [2.4, 2.6, 2.8, MINUTES.work] : [MINUTES.work]) {
-    all = fill(split, a, P, a.minutes - least, work).map(compose);
+    all = fill(split, where, a, P, a.minutes - least, work).map(compose);
     if (all.every((items) => length(items, short) <= a.minutes - least + SLACK)) break;
   }
   return split.list.map(([code, [name, mobility], letter], order) => {
-    const items = all[order];
+    const items = all[order], gear = where[order];
     if (run.has(order)) {
       const left = Math.floor((a.minutes - length(items, short)) / 5) * 5;
-      const ways = (CARDIO[a.gear] || CARDIO.sonst)[a.level === 'neu' ? 'neu' : 'geuebt'];
+      const ways = (CARDIO[gear] || CARDIO.sonst)[a.level === 'neu' ? 'neu' : 'geuebt'];
       items.push({ exerciseId: ways[order % ways.length], sets: 1, repsMin: null, repsMax: null, seconds: 60 * Math.max(least, Math.min(P.cardio.max, left)), supersetGroup: null, note: PACE, startKg: null });
     }
     return {
-      id: `${START_PREFIX}${code}${tag}`, name: letter ? `${name} ${letter}` : name, builtIn: true, order,
-      note: '', warmup: a.gear === 'studio' ? WARMUP.studio : WARMUP.home, mobility: short ? '' : mobility, items,
+      id: `${START_PREFIX}${code}${tag}`, name: [name, letter, a.gear.length > 1 ? PLACE[gear] : ''].filter(Boolean).join(' '), builtIn: true, order,
+      note: '', warmup: gear === 'studio' ? WARMUP.studio : WARMUP.home, mobility: short ? '' : mobility, items,
     };
   });
 }
