@@ -144,7 +144,7 @@ components:
 
 **Creative North Star: „Das Übliche“**
 
-Training sieht aus wie eine App, die Apple selbst mitliefern könnte: gruppierte iOS-Flächen, die bekannten Bausteine, nichts Eigenwilliges. Der Name stammt aus der Richtungsrunde, in der der Nutzer bewusst den Kategorie-Standard gewählt hat. Als Maßstab hat er Apple Fitness & Health und Hevy genannt. Gemeint sind also die Konventionen, die ein Trainierender schon kennt, sauber und vollständig ausgeführt, ohne Ironie und ohne versteckte Eigenheiten.
+Training sieht aus wie eine App, die Apple selbst mitliefern könnte: gruppierte iOS-Flächen, die bekannten Bausteine, nichts Eigenwilliges. Der Name stammt aus der Richtungsrunde, in der der Nutzer bewusst den Kategorie-Standard gewählt hat. Gemeint sind die Konventionen, die ein Trainierender schon kennt, sauber und vollständig ausgeführt, ohne Ironie und ohne versteckte Eigenheiten.
 
 Im Studio zählt der Blick zwischen zwei Sätzen: Die Satztabelle zeigt in jeder Zeile das letzte Mal („Vorher“), die Vorschläge für heute als Platzhalter und einen Haken, der den Satz erledigt. Zu Hause lesen sich Verlauf und Statistik wie die Zusammenfassungen in Apple Health. Zwei Dinge bleiben ausdrücklich: das Faultier als Maskottchen und die grünen Haken.
 
