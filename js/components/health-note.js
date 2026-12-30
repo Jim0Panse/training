@@ -19,11 +19,11 @@ const POINTS = [
 
 export const healthSeen = () => !!db.state.settings.healthOk;
 
-/** Hinweis zeigen -> true, wenn man „Verstanden“ getippt hat, false beim Wegwischen */
-export function openHealth() {
+/** Hinweis zeigen -> true, wenn man „Verstanden“ getippt hat, false beim Wegwischen. first: mit der Ueberschrift vom ersten Start */
+export function openHealth({ first = !healthSeen() } = {}) {
   return new Promise((resolve) => {
     const s = openSheet({
-      title: healthSeen() ? $t('Gesundheit und Sicherheit') : $t('Bevor du loslegst'),
+      title: first ? $t('Bevor du loslegst') : $t('Gesundheit und Sicherheit'),
       body: `<div class="list">${POINTS.map((p) => `<div class="row news-row"><span class="icon-disc sm">${icon(p.icon)}</span><span class="grow"><span class="row-title">${p.title}</span><span class="row-sub">${p.text}</span></span></div>`).join('')}</div>
         <button class="btn mt-16" type="button" data-ok>${$t('Verstanden')}</button>`,
       onClose: (ok) => resolve(ok === true),

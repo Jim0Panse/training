@@ -328,6 +328,9 @@ export function render(root) {
       ${TEST ? `<h2 class="section-title" id="set-trial">${$t('In Erprobung')}</h2>
       <div class="list mb-12"><a class="row" href="#/erprobung"><span class="icon-disc sm">${icon('sliders')}</span>
         <span class="grow"><span class="row-title">${$t('Neue Bedienung')}</span><span class="row-sub">${trialCount() ? $t`${trialCount()} von ${trials().length} eingeschaltet` : $t('Größere Änderungen einzeln ausprobieren')}</span></span>${icon('chevronRight', 'chev')}</a></div>
+      ${/* Erinnerung fuer den Nutzer: der Hinweis ist fest eingebaut, soll aber noch durchgesehen werden. Danach faellt die Zeile weg */''}
+      <div class="list mb-12"><button class="row" type="button" data-health="first"><span class="icon-disc sm">${icon('heart')}</span>
+        <span class="grow"><span class="row-title">${$t('Gesundheitshinweis')}</span><span class="row-sub">${$t('Noch prüfen: So sehen ihn neue Nutzer beim ersten Start')}</span></span>${icon('chevronRight', 'chev')}</button></div>
       <div class="list">
         <div class="row"><span class="icon-disc sm">${icon('star')}</span><label class="grow" for="try-bare"><span class="row-title">${$t('Icons ohne Kachel')}</span><span class="row-sub">${$t('Größer und frei auf dem Grund')}</span></label>
           <label class="switch"><input type="checkbox" id="try-bare" ${look().bareIcons ? 'checked' : ''}><span></span></label></div>
@@ -484,7 +487,7 @@ export function render(root) {
       quiet = false;
     }),
     on(root, 'click', '[data-news]', () => openNews()),
-    on(root, 'click', '[data-health]', () => openHealth()),
+    on(root, 'click', '[data-health]', (e, b) => openHealth({ first: b.dataset.health === 'first' })),
     on(root, 'click', '[data-tour]', () => startTour()),
     on(root, 'click', '[data-info]', (e, b) => {
       const key = b.dataset.info;
