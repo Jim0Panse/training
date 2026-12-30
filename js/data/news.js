@@ -7,8 +7,13 @@ import { $t } from '../lib/i18n.js';
 import { TEST } from '../channel.js';
 
 export const NEWS = [
+  { v: '1.84.0', items: [
+    { icon: 'chart', title: $t('Linien zeichnen sich'), text: $t('In der Statistik zeichnet sich der Verlauf jeder Übung, sobald du zu ihr scrollst.') },
+    { icon: 'flame', title: $t('Wischen in deiner Farbe'), text: $t('Machst du im Workout einen Satz zum Aufwärmsatz, bleibt der Hinweis in der Hauptfarbe.') },
+    ...(TEST ? [{ icon: 'sliders', title: $t('Muskelbalance und Hauptsport'), text: $t('Beides wird überarbeitet und ist vorerst aus. Unter „In Erprobung“ schaltest du es wieder ein, deine Einträge bleiben.') }] : []),
+  ] },
   { v: '1.83.1', items: [
-    { icon: 'biceps', title: $t('Hauptsport aufgeräumt'), text: $t('Muskeln und Belastung klappst du auf, wenn du sie brauchst. Der Intervalltimer öffnet sich gleich mit den Intervallen.') },
+    ...(TEST ? [{ icon: 'biceps', title: $t('Hauptsport aufgeräumt'), text: $t('Muskeln und Belastung klappst du auf, wenn du sie brauchst. Der Intervalltimer öffnet sich gleich mit den Intervallen.') }] : []),
     { icon: 'info', title: $t('Weniger Text'), text: $t('Beim Nachtragen, beim Hauptsport und in den Einstellungen stehen nur noch die nötigen Hinweise.') },
     ...(TEST ? [{ icon: 'sliders', title: $t('Weniger in Erprobung'), text: $t('Fünf Versuche sind weg. An diesen Stellen ist die App wieder wie gewohnt.') }] : []),
   ] },
