@@ -7,6 +7,12 @@ import { $t } from '../lib/i18n.js';
 import { TEST } from '../channel.js';
 
 export const NEWS = [
+  { v: '1.85.0', items: [
+    { icon: 'dumbbell', title: $t('Ein Plan, der zu dir passt'), text: $t('Ziele, Erfahrung, Ausstattung, Zeit und Körper bestimmen jetzt Übungen, Sätze und Wiederholungen.') },
+    { icon: 'sun', title: $t('Training ohne Studio'), text: $t('Es gibt Pläne für den Calisthenics-Park und für zu Hause, mit oder ohne Bank und Klimmzugstange.') },
+    { icon: 'heart', title: $t('Worauf arbeitest du hin?'), text: $t('Ein Wiedersehen, eine Hochzeit oder der Sommer: Halte deinen Grund fest, auf Wunsch mit Datum.') },
+    { icon: 'list', title: $t('Neue Einrichtung'), text: $t('Du findest sie in den Einstellungen unter „Hilfe“. Deine Workouts bleiben erhalten.') },
+  ] },
   { v: '1.84.1', items: [
     { icon: 'chart', title: $t('Linien etwas schneller'), text: $t('Der Verlauf deiner Übungen in der Statistik zeichnet sich jetzt zügiger.') },
     { icon: 'calendar', title: $t('Zeitraum auf einen Blick'), text: $t('Unter „Übungen“ in der Statistik steht jetzt, für welchen Zeitraum die Linien gelten.') },
