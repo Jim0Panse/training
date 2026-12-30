@@ -463,9 +463,10 @@ button.chip::after { content: ""; position: absolute; inset: -5px 0; }
   border-radius: 19px; background: var(--bad-fill); color: #fff; visibility: hidden;
 }
 .sw-row.sw-on > .sw-del:not(.sw-alt), .sw-row.sw-right > .sw-alt { visibility: visible; }
-/* Nach rechts: Pille links, sagt, was aus der Zeile wird. Gefuellt heisst, Loslassen wechselt um */
+/* Nach rechts: Pille links, sagt, was aus der Zeile wird. Gefuellt heisst, Loslassen wechselt um; immer in der Hauptfarbe,
+   nie in der Farbe der Knoepfe (im Hellen schwarz; Wunsch des Nutzers) */
 .sw-row > .sw-alt { left: 8px; right: auto; background: var(--accent-soft); color: var(--accent-ink); transition: background-color .15s, color .15s; }
-.sw-row > .sw-alt.armed { background: var(--accent-fill); color: var(--on-accent); }
+.sw-row > .sw-alt.armed { background: var(--accent-ink); color: var(--on-accent); }
 .sw-row.sw-right > :not(.sw-del) { will-change: transform; }
 .list > .sw-row > .sw-del { right: 6px; top: 6px; bottom: 6px; border-radius: calc(var(--radius) - 6px); }
 .sw-card > .sw-del { top: 0; right: 0; bottom: 0; border-radius: var(--radius); }
