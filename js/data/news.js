@@ -7,6 +7,9 @@ import { $t } from '../lib/i18n.js';
 import { TEST } from '../channel.js';
 
 export const NEWS = [
+  { v: '1.87.0', items: [
+    { icon: 'heart', title: $t('Gesundheit und Sicherheit'), text: $t('Was du vor dem Training wissen solltest, steht jetzt auch in den Einstellungen unter „Hilfe und Info“.') },
+  ] },
   ...(TEST ? [{ v: '1.86.0', items: [
     { icon: 'flag', title: $t('Jahresvorsätze'), text: $t('Nimm dir Workouts, ein Gewicht oder etwas Eigenes vor und sieh auf Start, wie weit du bist. Einschalten unter „In Erprobung“.') },
     { icon: 'star', title: $t('Jahresrückblick'), text: $t('Er ist vorerst aus. Unter „In Erprobung“ schaltest du ihn wieder ein.') },
