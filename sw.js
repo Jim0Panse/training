@@ -119,6 +119,7 @@ const FILES = [
   'js/components/volume-card.js',
   'js/components/year-climb.js',
   'js/components/dot-gauge.js',
+  'js/components/health-note.js',
   'js/components/import-sheet.js',
   'js/components/late-start.js',
   'js/components/news.js',

@@ -1,6 +1,6 @@
 // Einstellungen, geordnet danach, wie oft man sie braucht: erst das Training (Pausen-Stoppuhr, Ziele, Hauptsport ->
 // eigene Seite, Koerpergewicht), dann was man einmal einstellt (Darstellung und Sprache -> eigene Seite,
-// views/appearance.js), dann Daten (Backup, alles loeschen), Hilfe (Rundgang, Einrichtung wiederholen)
+// views/appearance.js), dann Daten (Backup, alles loeschen), Hilfe (Rundgang, Einrichtung wiederholen, Gesundheitshinweis)
 // und Info. Ganz unten, nur in der Testversion (channel.js), was vielleicht spaeter kommt: Icons ohne Kachel, Zyklus (-> eigene Seite),
 // vergessene Workouts beenden, Muskelbalance, Hauptsport, Jahresrueckblick, Jahresvorsaetze, Export als Tabelle, Import aus Strong und Hevy, dazu der Testbereich (views/sandbox.js),
 // mit ?dev=1 auch Testdaten.
@@ -33,6 +33,7 @@ import { AUTO_END } from '../lib/workout.js';
 import { openLookAt } from './appearance.js';
 import { startTour } from '../components/tour.js';
 import { openNews } from '../components/news.js';
+import { openHealth } from '../components/health-note.js';
 import { tracksWeight, GOALS } from '../lib/setup.js';
 import { timeSliderHTML, bindTimeSlider, REST, VOLUME } from '../components/time-slider.js';
 import { isOn as cycleOn, cycleDay } from '../lib/cycle.js';
@@ -118,6 +119,7 @@ export const SETTINGS_INDEX = [
   ] : []),
   { at: 'help', title: $t('Rundgang'), words: $t('Hilfe') },
   { at: 'help', title: $t('Einrichtung wiederholen'), words: $t('Hilfe'), href: '#/einrichtung' },
+  { at: 'help', title: $t('Gesundheit und Sicherheit'), words: $t('Hinweis Arzt Schmerzen Verletzung Warnung') },
   { at: 'data', title: $t('Backup exportieren'), words: $t('Sicherung sichern Daten iCloud') },
   { at: 'data', title: $t('Backup importieren'), words: $t('Sicherung wiederherstellen Daten') },
   { at: 'data', title: $t('An Sicherung erinnern'), words: $t('Backup Erinnerung Abstand') },
@@ -316,6 +318,7 @@ export function render(root) {
           <span class="grow"><span class="row-title">${$t('Rundgang')}</span><span class="row-sub">${$t('Das Faultier zeigt dir die App')}</span></span>${icon('chevronRight', 'chev')}</button>
         <a class="row" href="#/einrichtung"><span class="icon-disc sm">${icon('list')}</span>
           <span class="grow"><span class="row-title">${$t('Einrichtung wiederholen')}</span><span class="row-sub">${$t('Ziele, Trainingstage und mehr neu festlegen')}</span></span>${icon('chevronRight', 'chev')}</a>
+        <button class="row" type="button" data-health><span class="icon-disc sm">${icon('heart')}</span><span class="grow row-title">${$t('Gesundheit und Sicherheit')}</span>${icon('chevronRight', 'chev')}</button>
         <button class="row" type="button" data-news><span class="icon-disc sm">${icon('bolt')}</span><span class="grow row-title">${$t('Was ist neu')}</span>${icon('chevronRight', 'chev')}</button>
         <div class="row" id="set-info"><img class="sloth app-logo" src="icons/icon-${isDark() ? '' : 'hell-'}180.png" alt="" width="44" height="44"
             role="button" tabindex="0" aria-label="${$t('Faultier – antippen für einen Spruch')}" data-sloth="logo" data-quotes="motivate">
@@ -387,9 +390,10 @@ export function render(root) {
     }
     try {
       await db.flushAll();
+      const healthOk = db.state.settings.healthOk; // aeltere Backups kennen den Hinweis nicht, dann gilt das „Verstanden“ von hier
       const other = await db.replaceAll(res.data);
       // Der Datenstand entspricht genau diesem Backup
-      await db.saveSettings({ lastBackupAt: (res.summary.exportedAt || new Date()).toISOString(), backupSnoozeUntil: null });
+      await db.saveSettings({ lastBackupAt: (res.summary.exportedAt || new Date()).toISOString(), backupSnoozeUntil: null, healthOk: db.state.settings.healthOk || healthOk });
       await syncLook();
       if (other) { location.reload(); return; }
       await loadCopy();
@@ -410,7 +414,7 @@ export function render(root) {
     if (!ok || !(await typedConfirm())) return;
     const st = db.state.settings;
     // onboarding: hier nicht noch einmal mit der Umfrage beginnen (sie steht unter „Hilfe“)
-    const keep = { onboarding: null, lang: st.lang, theme: st.theme, accent: st.accent, black: st.black, glow: st.glow, textSize: st.textSize, bareIcons: st.bareIcons, sky: st.sky, tone: st.tone, flame: st.flame, unit: st.unit, sex: st.sex, stopwatchIntervalSec: st.stopwatchIntervalSec, stopwatchAutoStart: st.stopwatchAutoStart, restTone: st.restTone, restVolume: st.restVolume, restRepeat: st.restRepeat, autoFinishMin: st.autoFinishMin, backupEvery: st.backupEvery };
+    const keep = { onboarding: null, healthOk: st.healthOk, lang: st.lang, theme: st.theme, accent: st.accent, black: st.black, glow: st.glow, textSize: st.textSize, bareIcons: st.bareIcons, sky: st.sky, tone: st.tone, flame: st.flame, unit: st.unit, sex: st.sex, stopwatchIntervalSec: st.stopwatchIntervalSec, stopwatchAutoStart: st.stopwatchAutoStart, restTone: st.restTone, restVolume: st.restVolume, restRepeat: st.restRepeat, autoFinishMin: st.autoFinishMin, backupEvery: st.backupEvery };
     await db.flushAll();
     const before = db.exportData();
     await db.wipeAll();
@@ -480,6 +484,7 @@ export function render(root) {
       quiet = false;
     }),
     on(root, 'click', '[data-news]', () => openNews()),
+    on(root, 'click', '[data-health]', () => openHealth()),
     on(root, 'click', '[data-tour]', () => startTour()),
     on(root, 'click', '[data-info]', (e, b) => {
       const key = b.dataset.info;

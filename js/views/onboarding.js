@@ -4,6 +4,7 @@
 //
 // Antworten sammelt `a`; gespeichert wird erst am Ende (apply), und nur, was man beantwortet hat (touched).
 // Uebersprungene Fragen lassen alles, wie es ist. Sofort gilt nur die Einheit. Auf der ersten Seite laesst sich statt der Umfrage ein Backup einspielen.
+// Von dort geht es, mit oder ohne Fragen, nur ueber den Gesundheitshinweis weiter (components/health-note.js).
 // Die Wochentage duerfen offen bleiben (a.fixed): Dann zaehlt fuer die Streak nur, wie oft man trainieren will
 // (settings.weekGoal), und der Startplan bekommt keine festen Tage.
 //
@@ -19,6 +20,7 @@ import * as db from '../db.js';
 import { sloth } from '../components/sloth.js';
 import { figureSVG, bodySex } from '../components/body-map.js';
 import { confirmSheet } from '../components/sheet.js';
+import { askHealth } from '../components/health-note.js';
 import { startTour } from '../components/tour.js';
 import { timeSliderHTML, bindTimeSlider } from '../components/time-slider.js';
 import { ringHTML, setRing } from '../components/timer-ring.js';
@@ -450,6 +452,7 @@ export function render(root) {
       navigate('#/start');
       if (other) { location.reload(); return; }
       toast($t('Backup importiert'));
+      askHealth(); // aeltere Backups kennen den Hinweis noch nicht
     } catch (err) {
       await confirmSheet({ title: $t('Import nicht möglich'), message: err.message, confirm: 'OK', cancel: null });
     }
@@ -465,7 +468,8 @@ export function render(root) {
 
   draw();
   const offs = [
-    on(root, 'click', '[data-next]', () => {
+    on(root, 'click', '[data-next]', async () => {
+      if (step === 0 && !(await askHealth())) return;
       const q = QUESTIONS[step - 1];
       const err = q && q.check ? q.check() : '';
       if (err) {
@@ -485,7 +489,7 @@ export function render(root) {
     }),
     on(root, 'click', '[data-skip]', () => { touched.delete(QUESTIONS[step - 1].id); go(1); }),
     on(root, 'click', '[data-prev]', () => go(-1)),
-    on(root, 'click', '[data-leave]', () => { if (fresh) finish(false); else goBack('#/einstellungen'); }),
+    on(root, 'click', '[data-leave]', async () => { if (!fresh) goBack('#/einstellungen'); else if (await askHealth()) finish(false); }),
     on(root, 'click', '[data-finish]', (e, b) => finish(b.dataset.finish === 'tour')),
     on(root, 'change', '#ob-import', (e, inp) => importFile(inp)),
 

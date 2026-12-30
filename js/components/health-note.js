@@ -1,0 +1,45 @@
+// Gesundheitshinweis „Bevor du loslegst“: steht vor dem ersten Training, danach in den Einstellungen unter „Hilfe und Info“.
+//
+// Wer neu anfaengt, sieht ihn auf der ersten Seite der Einrichtung und kommt nur mit „Verstanden“ weiter, auch ohne Fragen
+// (views/onboarding.js). Wer die App schon hat, sieht ihn beim naechsten Start (app.js). Wann man zugestimmt hat, steht in
+// settings.healthOk und faehrt im Backup mit; ohne „Verstanden“ kommt er wieder.
+// Der Text nennt Gefahren und schliesst keine Haftung aus: Das waere bei Verletzungen unwirksam.
+
+import { $t } from '../lib/i18n.js';
+import * as db from '../db.js';
+import { openSheet } from './sheet.js';
+import { icon } from '../lib/icons.js';
+
+const POINTS = [
+  { icon: 'heart', title: $t('Im Zweifel erst ärztlich abklären'), text: $t('Zum Beispiel bei Herz- oder Kreislaufproblemen, nach einer Verletzung oder Operation, in der Schwangerschaft oder nach langer Zeit ohne Sport.') },
+  { icon: 'warn', title: $t('Bei Beschwerden aufhören'), text: $t('Brich ab, wenn du Schmerzen hast oder dir schwindlig wird. Bei Druck in der Brust oder starker Atemnot ruf sofort den Notruf.') },
+  { icon: 'dumbbell', title: $t('Leicht anfangen'), text: $t('Übe neue Bewegungen mit wenig Gewicht. Lass dir schwierige Übungen vor Ort zeigen, zum Beispiel im Studio.') },
+  { icon: 'info', title: $t('Nur Empfehlungen'), text: $t('Pläne, Animationen und Werte zur Erholung kennen deine Gesundheit nicht und ersetzen keinen ärztlichen Rat.') },
+];
+
+export const healthSeen = () => !!db.state.settings.healthOk;
+
+/** Hinweis zeigen -> true, wenn man „Verstanden“ getippt hat, false beim Wegwischen */
+export function openHealth() {
+  return new Promise((resolve) => {
+    const s = openSheet({
+      title: healthSeen() ? $t('Gesundheit und Sicherheit') : $t('Bevor du loslegst'),
+      body: `<div class="list">${POINTS.map((p) => `<div class="row news-row"><span class="icon-disc sm">${icon(p.icon)}</span><span class="grow"><span class="row-title">${p.title}</span><span class="row-sub">${p.text}</span></span></div>`).join('')}</div>
+        <button class="btn mt-16" type="button" data-ok>${$t('Verstanden')}</button>`,
+      onClose: (ok) => resolve(ok === true),
+    });
+    s.body.querySelector('[data-ok]').addEventListener('click', async () => {
+      if (!healthSeen()) await db.saveSettings({ healthOk: new Date().toISOString() });
+      s.close(true);
+    });
+  });
+}
+
+// Schnelles Doppeltippen oeffnet nur ein Blatt
+let asking = null;
+/** Nur zeigen, wenn „Verstanden“ noch fehlt -> true, wenn es weitergehen darf */
+export async function askHealth() {
+  if (healthSeen()) return true;
+  asking = asking || openHealth().finally(() => { asking = null; });
+  return asking;
+}

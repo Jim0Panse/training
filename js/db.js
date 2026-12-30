@@ -72,6 +72,7 @@ export const DEFAULT_SETTINGS = {
   timerSound: 'tone',
   // Einrichtung (lib/setup.js): Stand der Umfrage und des Rundgangs, Ziele, Kachel Koerpergewicht auf Start
   onboarding: null, // 'survey' | 'tour' | null (fertig). Nur seed() beginnt mit 'survey', bestehende Daten nie
+  healthOk: null, // wann man dem Gesundheitshinweis zugestimmt hat (components/health-note.js)
   goals: [], // das erste ist das Hauptziel, danach richten sich Startplan und Pausenton
   level: null, // Erfahrung: 'neu' | 'geuebt' (data/plans.js)
   gear: null, // Ausstattung: 'studio' | 'kurzhanteln' | 'koerper'
