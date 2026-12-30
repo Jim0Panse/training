@@ -15,7 +15,11 @@ const BODIES = [['m', 'alle'], ['w', 'alle'], ['m', 'ober'], ['w', 'po']]; // Ko
 // Ausstattung, danach die Extras. Mehreres zugleich steht als Liste, in der Kennung mit &: "studio&kurzhanteln"
 const GEAR_SETS = [['studio'], ['kurzhanteln'], ['kurzhanteln', 'bank'], ['kurzhanteln', 'bank', 'stange'], ['park'], ['koerper'], ['koerper', 'stange'],
   [['studio', 'kurzhanteln']], [['studio', 'kurzhanteln'], 'bank'], [['studio', 'park']], [['studio', 'koerper']], [['kurzhanteln', 'park']], [['kurzhanteln', 'koerper']], [['park', 'koerper']],
-  [['studio', 'kurzhanteln', 'park']], [['studio', 'kurzhanteln', 'park', 'koerper'], 'bank', 'stange']];
+  [['studio', 'kurzhanteln', 'park']], [['studio', 'kurzhanteln', 'park', 'koerper'], 'bank', 'stange'],
+  // Homegym: von einem einzelnen Geraet bis zum vollen Raum
+  ...['kh', 'lh', 'kb', 'stange', 'barren', 'kabel', 'laufband', 'kh bank', 'kh stange', 'lh rack', 'lh rack bank', 'lh rack bank stange', 'kh lh bank rack', 'kh bank stange barren rad', 'kabel beine bank', 'kh kb roller rudergeraet',
+    'kh lh sz bank rack stange barren kabel beine roller laufband'].map((kit) => ['homegym', ...kit.split(' ')]),
+  [['studio', 'homegym'], 'kh', 'bank'], [['homegym', 'park'], 'lh', 'rack', 'bank']];
 const kitName = (gear, extras) => [[].concat(gear).join('&'), ...extras].join('+');
 
 /**

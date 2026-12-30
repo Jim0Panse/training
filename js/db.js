@@ -75,7 +75,7 @@ export const DEFAULT_SETTINGS = {
   healthOk: null, // wann man dem Gesundheitshinweis zugestimmt hat (components/health-note.js)
   goals: [], // das erste ist das Hauptziel, danach richten sich Startplan und Pausenton
   level: null, // Erfahrung: 'neu' | 'geuebt' (data/plans.js)
-  gear: null, // Ausstattung: Liste aus 'studio', 'kurzhanteln', 'park', 'koerper'; bis 1.87 ein einzelner Text
+  gear: null, // Ausstattung: Liste aus 'studio', 'homegym', 'kurzhanteln', 'park', 'koerper'; bis 1.87 ein einzelner Text
   minutes: null, // gewuenschte Dauer eines Workouts: 45 | 60 | 75 | 90 | 120
   trackWeight: true,
   // Zyklus (lib/cycle.js): null = nie eingerichtet; dazu die Perioden und je Tag ein Eintrag zur Tagesform

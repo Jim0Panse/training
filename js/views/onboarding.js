@@ -24,7 +24,7 @@ import { askHealth } from '../components/health-note.js';
 import { startTour } from '../components/tour.js';
 import { timeSliderHTML, bindTimeSlider } from '../components/time-slider.js';
 import { ringHTML, setRing } from '../components/timer-ring.js';
-import { GOALS, LEVELS, GEAR, EXTRAS, FOCUS, WHYS, OWN_WHY, whyOf, MAX_DAYS, setupState, suggestDays, suggestInterval, savePlanDays, splitsOf, planBasis, planReasons, starterPlan, applyStarter, dropStarter, addStarter, tracksWeight, restProblem, placeProblem } from '../lib/setup.js';
+import { GOALS, LEVELS, GEAR, EXTRAS, HOME_KIT, FOCUS, WHYS, OWN_WHY, whyOf, MAX_DAYS, setupState, suggestDays, suggestInterval, savePlanDays, splitsOf, planBasis, planReasons, starterPlan, applyStarter, dropStarter, addStarter, tracksWeight, restProblem, placeProblem } from '../lib/setup.js';
 import { EXTRA_IDS } from '../data/plans.js';
 import { targetText, groupInfo } from '../lib/workout.js';
 import { templateMinutes, fmtEstimate } from '../lib/estimate.js';
@@ -140,6 +140,9 @@ export function render(root) {
 
   /** Was man zu seiner Ausstattung noch haben kann, jedes einmal */
   const extrasFor = () => [...new Set(a.gear.flatMap((g) => EXTRA_IDS[g] || []))];
+  const hasHome = () => a.gear.includes('homegym');
+  /** Davon das, was nicht schon beim Homegym steht */
+  const more = () => extrasFor().filter((x) => !hasHome() || !EXTRA_IDS.homegym.includes(x));
 
   // ---------- Fragen ----------
   // ok: darf man weiter? (Ueberspringen geht immer)  save: Antwort am Ende speichern  sum: Zeile in der Uebersicht
@@ -192,8 +195,10 @@ export function render(root) {
     {
       id: 'gear', title: $t('Womit trainierst du?'), sub: $t('Du kannst mehreres wählen. Dann bekommst du für jedes davon eigene Workouts.'),
       html: () => `<div class="list" role="group" aria-label="${$t('Ausstattung')}">${GEAR.map((x) => opt('gear', x.id, a.gear.includes(x.id), x.icon, x.name, x.sub, true)).join('')}</div>
-        ${extrasFor().length ? `<h2 class="section-title">${$t('Hast du auch …')}</h2><div class="list">${extrasFor().map((x) => opt('extra', x, a.extras.includes(x), EXTRAS[x].icon, EXTRAS[x].name, '', true)).join('')}</div>` : ''}`,
-      ok: () => a.gear.length > 0,
+        ${hasHome() ? `<h2 class="section-title">${$t('Was steht in deinem Homegym?')}</h2><div class="card ob-kit">${HOME_KIT.map((g) => `<div role="group" aria-label="${g.name}"><h3>${g.name}</h3>
+          <div class="chips">${g.ids.map((x) => `<button class="chip ${a.extras.includes(x) ? 'on' : ''}" type="button" data-extra="${x}" aria-pressed="${a.extras.includes(x)}">${esc(EXTRAS[x].name)}</button>`).join('')}</div></div>`).join('')}</div>` : ''}
+        ${more().length ? `<h2 class="section-title">${$t('Hast du auch …')}</h2><div class="list">${more().map((x) => opt('extra', x, a.extras.includes(x), EXTRAS[x].icon, EXTRAS[x].name, '', true)).join('')}</div>` : ''}`,
+      ok: () => a.gear.length > 0 && (!hasHome() || a.extras.some((x) => EXTRA_IDS.homegym.includes(x))),
       save: () => db.saveSettings({ gear: a.gear, gearMore: a.extras.filter((x) => extrasFor().includes(x)) }),
       sum: null,
     },
@@ -501,7 +506,13 @@ export function render(root) {
       redraw();
     }),
     on(root, 'click', '[data-level]', (e, b) => { a.level = b.dataset.level; redraw(); }),
-    on(root, 'click', '[data-gear]', (e, b) => { const g = b.dataset.gear; a.gear = a.gear.includes(g) ? a.gear.filter((x) => x !== g) : [...a.gear, g]; redraw(); }),
+    on(root, 'click', '[data-gear]', (e, b) => {
+      const g = b.dataset.gear;
+      a.gear = a.gear.includes(g) ? a.gear.filter((x) => x !== g) : [...a.gear, g];
+      redraw();
+      // Ohne Geraete geht es nicht weiter: die Frage danach steht unter der Liste, auf kleinen iPhones ausserhalb des Bildes
+      if (g === 'homegym' && hasHome()) root.querySelector('.ob-kit').scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }),
     on(root, 'click', '[data-extra]', (e, b) => { const x = b.dataset.extra; a.extras = a.extras.includes(x) ? a.extras.filter((y) => y !== x) : [...a.extras, x]; redraw(); }),
     on(root, 'click', '[data-why]', (e, b) => {
       const id = b.dataset.why;

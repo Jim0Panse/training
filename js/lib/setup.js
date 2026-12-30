@@ -3,7 +3,7 @@
 // settings.onboarding: 'survey' (Umfrage steht an), 'tour' (Umfrage fertig, Rundgang laeuft) oder null (fertig).
 // Nur eine neue Datenbank beginnt mit 'survey' (db.js, seed); bestehende Installationen haben das Feld nicht.
 // Dazu settings.goals (Ziele, Schluessel aus GOALS, das erste ist das Hauptziel), settings.level und settings.gear
-// (Erfahrung und Ausstattung; gear ist seit 1.88 eine Liste, vorher ein einzelner Text), settings.gearMore (dazu Bank oder Klimmzugstange), settings.focus (Schwerpunkt des Plans),
+// (Erfahrung und Ausstattung; gear ist seit 1.88 eine Liste, vorher ein einzelner Text), settings.gearMore (was man dazu oder im Homegym hat, EXTRAS), settings.focus (Schwerpunkt des Plans),
 // settings.why (worauf man hinarbeitet: { id, text, date }, zum Motivieren, ohne Einfluss auf den Plan),
 // settings.minutes (gewuenschte Dauer eines Workouts), settings.weekGoal (Workouts pro
 // Woche; zaehlt fuer die Streak, solange kein Workout feste Tage hat, lib/streak.js) und settings.trackWeight (Kachel
@@ -24,7 +24,7 @@ import { planRecovery, nameList } from './plan.js';
 import { WEEKDAYS } from './sport.js';
 import { toLang } from './i18n-data.js';
 import { fmtNum } from './format.js';
-import { buildPlan, splitsFor, cleanAnswers, profile, isStarter, splitPlace, DEFAULT_ANSWERS } from '../data/plans.js';
+import { buildPlan, gearKind, EXTRA_IDS, splitsFor, cleanAnswers, profile, isStarter, splitPlace, DEFAULT_ANSWERS } from '../data/plans.js';
 
 export const GOALS = [
   { id: 'muskeln', name: $t('Muskeln aufbauen'), icon: 'dumbbell' },
@@ -41,6 +41,7 @@ export const LEVELS = [
 ];
 export const GEAR = [
   { id: 'studio', name: $t('Fitnessstudio'), sub: $t('Maschinen, Kabelzüge und freie Gewichte'), icon: 'gym' },
+  { id: 'homegym', name: $t('Homegym'), sub: $t('Dein eigener Raum mit Geräten'), icon: 'home' },
   { id: 'kurzhanteln', name: $t('Kurzhanteln'), sub: $t('Zum Beispiel zu Hause, auch ohne Bank'), icon: 'dumbbell' },
   { id: 'park', name: $t('Calisthenics-Park'), sub: $t('Klimmzugstangen, Barren und eine niedrige Stange'), icon: 'sun' },
   { id: 'koerper', name: $t('Ohne Geräte'), sub: $t('Zu Hause, nur mit deinem Körper'), icon: 'body' },
@@ -49,7 +50,26 @@ export const GEAR = [
 export const EXTRAS = {
   bank: { name: $t('Hantelbank'), icon: 'gym' },
   stange: { name: $t('Klimmzugstange'), icon: 'minus' },
+  kh: { name: $t('Kurzhanteln') },
+  lh: { name: $t('Langhantel') },
+  sz: { name: $t('SZ-Stange') },
+  kb: { name: $t('Kettlebell') },
+  rack: { name: $t('Rack') },
+  barren: { name: $t('Dip-Barren') },
+  kabel: { name: $t('Kabelzug mit Latzug') },
+  beine: { name: $t('Beinstrecker und Beinbeuger') },
+  roller: { name: $t('Bauchroller') },
+  laufband: { name: $t('Laufband') },
+  rad: { name: $t('Fahrradergometer') },
+  crosstrainer: { name: $t('Crosstrainer') },
+  rudergeraet: { name: $t('Rudergerät') },
 };
+/** Die Geraete des Homegyms fuer die Frage danach, in Gruppen */
+export const HOME_KIT = [
+  { name: $t('Gewichte'), ids: ['kh', 'lh', 'sz', 'kb'] },
+  { name: $t('Kraftgeräte'), ids: ['bank', 'rack', 'stange', 'barren', 'kabel', 'beine', 'roller'] },
+  { name: $t('Ausdauergeräte'), ids: ['laufband', 'rad', 'crosstrainer', 'rudergeraet'] },
+];
 export const FOCUS = [
   { id: 'alle', name: $t('Ausgewogen') },
   { id: 'ober', name: $t('Oberkörper') },
@@ -233,11 +253,11 @@ export function placeProblem(answers) {
 /** Warum der Plan so aussieht -> [{ icon, title, text }]; list: die fertigen Vorlagen */
 export function planReasons(answers, list) {
   const a = planBasis(answers), P = profile(a);
-  const studio = a.gear.includes('studio'), bare = a.gear.every((g) => ['park', 'koerper'].includes(g)), fresh = a.level === 'neu';
+  const studio = a.gear.includes('studio'), bare = a.gear.every((g) => ['park', 'koerper'].includes(gearKind(g, a.extras))), fresh = a.level === 'neu';
   const goal = GOALS.find((g) => g.id === a.goals[0]);
   const GOAL_TEXT = {
     muskeln: bare ? $t('Viele wirksame Sätze für jeden Muskel. Ohne Gewichte heißt das: so viele Wiederholungen, dass am Ende höchstens noch zwei gehen würden.') : $t('Viele wirksame Sätze für jeden Muskel, meist mit 6 bis 12 Wiederholungen.'),
-    kraft: !studio ? $t('Schwere Varianten mit wenigen Wiederholungen, so weit es ohne Langhantel geht.')
+    kraft: !studio && !(a.gear.includes('homegym') && a.extras.includes('lh')) ? $t('Schwere Varianten mit wenigen Wiederholungen, so weit es ohne Langhantel geht.')
       : fresh ? $t('Erst sitzt die Technik mit 6 bis 10 Wiederholungen, danach wird es schwerer.') : $t('Die großen Übungen schwer, mit 4 bis 6 Wiederholungen.'),
     abnehmen: $t('Genug schwere Sätze, damit du Fett verlierst und keine Muskeln. Supersätze sparen Zeit.'),
     rekomp: $t('Die großen Übungen in Ruhe, die kleinen als Supersatz. Am besten klappt beides zugleich am Anfang oder nach einer Pause. Iss dabei genug Eiweiß.'),
@@ -250,6 +270,7 @@ export function planReasons(answers, list) {
   const gear = GEAR.filter((g) => a.gear.includes(g.id)), one = a.gear.length === 1 && a.gear[0];
   out.push({ icon: gear[0].icon, title: nameList(gear.map((g) => g.name)), text: !one
     ? $t('Jedes Workout ist für eins davon gebaut, für welches, steht im Namen. Zusammen bekommt jeder Muskel in der Woche, was er braucht.')
+    : one === 'homegym' ? $t`Nur Übungen, für die deine Geräte reichen: ${nameList(EXTRA_IDS.homegym.filter((x) => a.extras.includes(x)).map((x) => EXTRAS[x].name))}.`
     : one === 'koerper' && !a.extras.includes('stange')
     ? $t('Für den Rücken brauchst du einen stabilen Tisch. Mit einer Klimmzugstange ginge noch mehr.')
     : fresh ? (studio ? $t('Vor allem Maschinen und Kabelzüge, dort lernst du die Bewegungen am schnellsten.') : $t('Einfache Varianten, die du nach und nach schwerer machst.'))

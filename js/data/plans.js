@@ -11,6 +11,8 @@
 // Man kann mehreres zum Trainieren haben, z. B. Studio und Kurzhanteln: Dann gehoert jedes Workout zu genau einem davon
 // (assign), und sein Name sagt, zu welchem (PLACE). Die Saetze der Woche zaehlt fill() trotzdem ueber alle zusammen.
 //
+// Im Homegym haengt alles davon ab, was dort steht: HOMEGYM nennt je Bewegung alles, was infrage kommt, NEEDS die Geraete dafuer.
+//
 // Fertige Listen fuer jede Kombination waeren nicht zu pflegen (es sind ueber 1000). Darum steht hier je Workout,
 // was darin vorkommen kann, in der Reihenfolge des Trainings. fill() nimmt zuerst die Hauptuebungen und dann immer das,
 // was den Muskeln mit dem groessten Bedarf in der Woche am meisten bringt, bis die Zeit voll ist oder kein Muskel mehr
@@ -54,13 +56,27 @@ export const isStarter = (id) => typeof id === 'string' && id.startsWith(START_P
 
 export const LEVEL_IDS = ['neu', 'geuebt', 'profi'];
 /** Womit man trainiert, das mit den meisten Moeglichkeiten zuerst */
-export const GEAR_IDS = ['studio', 'kurzhanteln', 'park', 'koerper'];
+export const GEAR_IDS = ['studio', 'homegym', 'kurzhanteln', 'park', 'koerper'];
 /** Zusatz im Namen eines Workouts, wenn man mehreres gewaehlt hat (Uebersetzung: SEED_TEXTS). Er bricht nie in der Mitte um */
-const PLACE = { studio: '(Studio)', kurzhanteln: '(Hanteln)', park: '(Park)', koerper: '(ohne\u00a0Geräte)' };
+const PLACE = { studio: '(Studio)', homegym: '(Homegym)', kurzhanteln: '(Hanteln)', park: '(Park)', koerper: '(ohne\u00a0Geräte)' };
 /** Name -> [Name ohne Zusatz, Zusatz oder ''] */
 export const splitPlace = (name) => { const m = /^(.+) (\([^()]+\))$/.exec(name); return m ? [m[1], m[2]] : [name, '']; };
-/** Was man zusaetzlich haben kann, je Ausstattung */
-export const EXTRA_IDS = { kurzhanteln: ['bank', 'stange'], koerper: ['stange'] };
+/** Was man zusaetzlich haben kann, je Ausstattung. Beim Homegym ist es alles, was dort steht (Namen: EXTRAS in lib/setup.js) */
+export const EXTRA_IDS = {
+  homegym: ['kh', 'lh', 'sz', 'kb', 'bank', 'rack', 'stange', 'barren', 'kabel', 'beine', 'roller', 'laufband', 'rad', 'crosstrainer', 'rudergeraet'],
+  kurzhanteln: ['bank', 'stange'], koerper: ['stange'],
+};
+/**
+ * Mit welcher Ausstattung laesst sich etwas vergleichen? Nur beim Homegym etwas anderes als es selbst: Danach richtet sich, welche
+ * Aufteilungen passen, denn ein voller Raum kann fast alles, eine Klimmzugstange allein nicht mehr als der Park.
+ */
+export function gearKind(gear, extras) {
+  if (gear !== 'homegym') return gear;
+  const has = (...ids) => ids.every((x) => extras.includes(x));
+  const bench = has('lh', 'rack', 'bank');
+  if (has('kh', 'bank', 'kabel')) return 'studio';
+  return has('kh') || has('kabel') || bench ? 'kurzhanteln' : has('stange') || has('lh') ? 'park' : 'koerper'; // koerper: nichts zum Ziehen
+}
 export const FOCUS_IDS = ['alle', 'ober', 'po']; // der erste ist vorausgewaehlt
 export const PLAN_RANGE = [20, 200];
 /** Unter so vielen Minuten waermt man nur kurz auf, ohne Mobility */
@@ -253,6 +269,54 @@ const POOL = {
     sprungW: { alle: ['pogo-jumps'] },
   },
 };
+// Homegym: je Bewegung alles, was infrage kommt, das Beste zuerst. Uebrig bleibt, wofuer die Geraete da sind (NEEDS); was dort nicht
+// steht, geht immer. Darum endet jede wichtige Liste mit einer Uebung ohne Geraet.
+const HOMEGYM = {
+  knie: { neu: ['goblet-squat', 'kniebeuge', 'ausfallschritte', 'step-ups', 'kniebeuge-ohne-gewicht'], geuebt: ['kniebeuge', 'bulgarian-split-squats', 'frontkniebeuge', 'goblet-squat', 'step-ups', 'pistol-squat'], kraft: ['kniebeuge', 'frontkniebeuge', 'bulgarian-split-squats', 'goblet-squat', 'step-ups', 'pistol-squat'] },
+  einbein: { neu: ['step-ups', 'ausfallschritte-rueckwaerts'], geuebt: ['bulgarian-split-squats', 'ausfallschritte-gehend', 'ausfallschritte-rueckwaerts', 'step-ups', 'pistol-squat'] },
+  huefte: { neu: ['rdl-kh', 'hip-thrust', 'rdl', 'beckenheben', 'beckenheben-einbeinig'], geuebt: ['rdl', 'hip-thrust', 'rdl-kh', 'rdl-einbeinig', 'beckenheben-einbeinig', 'nordic-curls'], kraft: ['kreuzheben', 'rdl', 'hip-thrust', 'rdl-kh', 'rdl-einbeinig', 'beckenheben-einbeinig', 'nordic-curls'] },
+  beinbeuger: { neu: ['leg-curl-liegend', 'beckenheben', 'rdl-kh', 'beckenheben-einbeinig'], geuebt: ['leg-curl-liegend', 'rdl-einbeinig', 'nordic-curls'] },
+  strecker: { alle: ['leg-extension'] },
+  po: { neu: ['kickback-kabel', 'beckenheben', 'beckenheben-einbeinig'], geuebt: ['kickback-kabel', 'beckenheben-einbeinig'] },
+  adduktoren: { alle: ['ausfallschritte-seitlich'] },
+  waden: { alle: ['wadenheben-einbeinig'] },
+  druck: { neu: ['kh-bankdruecken', 'schraegbank-kh', 'bankdruecken-lh', 'bodendruecken-kh', 'liegestuetze-haende-erhoeht', 'liegestuetze-knie'], geuebt: ['bankdruecken-lh', 'schraegbank-kh', 'dips', 'kh-bankdruecken', 'schraegbank-lh', 'bodendruecken-kh', 'liegestuetze', 'liegestuetze-fuesse-erhoeht'],
+    kraft: ['bankdruecken-lh', 'schraegbank-lh', 'kh-bankdruecken', 'schraegbank-kh', 'dips', 'bodendruecken-kh', 'liegestuetze-fuesse-erhoeht', 'liegestuetze'] },
+  brust: { neu: ['fliegende-kh', 'fliegende-schraeg-kh'], geuebt: ['fliegende-kh', 'fliegende-schraeg-kh', 'liegestuetze-eng'] },
+  schulter: { neu: ['schulterdruecken-kh', 'schulterdruecken-lh', 'arnold-press', 'liegestuetze-pike'], geuebt: ['schulterdruecken-kh', 'schulterdruecken-lh', 'arnold-press', 'liegestuetze-pike'], kraft: ['schulterdruecken-lh', 'schulterdruecken-kh', 'arnold-press', 'liegestuetze-pike'] },
+  seite: { neu: ['seitheben', 'seitheben-kabel'], geuebt: ['seitheben-kabel', 'seitheben'] },
+  hinten: { alle: ['seitheben-vorgebeugt', 'face-pulls'] },
+  rudern: { neu: ['kh-rudern-einarmig', 'rudern-eng', 'rudern-brustgestuetzt', 'langhantelrudern', 'rudern-umgekehrt'], geuebt: ['langhantelrudern', 'kh-rudern-einarmig', 'rudern-eng', 'rudern-brustgestuetzt', 'rudern-umgekehrt', 'klimmzuege-untergriff'] },
+  zug: { neu: ['latzug', 'latzug-eng', 'klimmzuege-negativ', 'rudern-brustgestuetzt', 'kh-rudern-einarmig', 'rudern-umgekehrt'], geuebt: ['klimmzuege', 'latzug', 'klimmzuege-untergriff', 'latzug-eng', 'klimmzuege-neutral', 'rudern-brustgestuetzt', 'kh-rudern-einarmig', 'rudern-umgekehrt'] },
+  bizeps: { neu: ['bizepscurls', 'sz-curls', 'bizepscurls-kabel', 'hammercurls', 'langhantel-curls'], geuebt: ['schraegbank-curls', 'hammercurls', 'sz-curls', 'bizepscurls-kabel', 'bizepscurls', 'langhantel-curls', 'klimmzuege-untergriff'] },
+  trizeps: { neu: ['trizeps-pressdown-seil', 'overhead-trizeps-kh', 'sz-stirndruecken', 'trizeps-kickback', 'bank-dips'], geuebt: ['overhead-trizeps', 'sz-stirndruecken', 'overhead-trizeps-kh', 'trizeps-pressdown-seil', 'bankdruecken-eng', 'trizeps-kickback', 'dips-trizeps', 'liegestuetze-eng', 'bank-dips'] },
+  bauch: { neu: ['crunches', 'dead-bug'], geuebt: ['crunches-kabel', 'bauchroller', 'knieheben-haengend', 'beinheben-liegend', 'reverse-crunches'], profi: ['crunches-kabel', 'bauchroller', 'beinheben-haengend', 'beinheben-liegend', 'hollow-hold'] },
+  seitlich: { neu: ['pallof-press', 'seitstuetz', 'fahrrad-crunches'], geuebt: ['pallof-press', 'kabelrotation', 'russian-twists', 'seitstuetz'] },
+  ruecken: { neu: ['bird-dog'], geuebt: ['superman'] },
+  sprungU: { neu: ['strecksprung', 'skatersprung'], geuebt: ['squat-jumps-kh', 'skatersprung', 'squat-jumps'] },
+  sprungO: { neu: ['push-press-kh'], geuebt: ['push-press-kh', 'explosive-liegestuetze'] },
+  sprungW: { alle: ['pogo-jumps'] },
+};
+// Geraete (EXTRA_IDS.homegym) -> Uebungen, die alle davon brauchen; „a|b“: eins von beiden reicht. Bankdruecken nur mit Ablage
+const NEEDS = Object.fromEntries(Object.entries({
+  kh: ['ausfallschritte', 'bulgarian-split-squats', 'ausfallschritte-rueckwaerts', 'ausfallschritte-gehend', 'ausfallschritte-seitlich', 'rdl-kh', 'rdl-einbeinig', 'bodendruecken-kh', 'schulterdruecken-kh', 'arnold-press', 'seitheben', 'seitheben-vorgebeugt',
+    'kh-rudern-einarmig', 'bizepscurls', 'hammercurls', 'overhead-trizeps-kh', 'trizeps-kickback', 'squat-jumps-kh', 'push-press-kh'],
+  'kh|kb': ['goblet-squat'],
+  'kh bank': ['kh-bankdruecken', 'schraegbank-kh', 'fliegende-kh', 'fliegende-schraeg-kh', 'rudern-brustgestuetzt', 'schraegbank-curls'],
+  lh: ['rdl', 'kreuzheben', 'langhantelrudern', 'langhantel-curls'],
+  'lh rack': ['kniebeuge', 'frontkniebeuge', 'schulterdruecken-lh'],
+  'lh bank': ['hip-thrust'],
+  'lh rack bank': ['bankdruecken-lh', 'schraegbank-lh', 'bankdruecken-eng'],
+  sz: ['sz-curls'],
+  'sz bank': ['sz-stirndruecken'],
+  stange: ['klimmzuege', 'klimmzuege-untergriff', 'klimmzuege-neutral', 'klimmzuege-negativ', 'knieheben-haengend', 'beinheben-haengend'],
+  barren: ['dips', 'dips-trizeps'],
+  kabel: ['kickback-kabel', 'seitheben-kabel', 'face-pulls', 'rudern-eng', 'latzug', 'latzug-eng', 'bizepscurls-kabel', 'trizeps-pressdown-seil', 'overhead-trizeps', 'crunches-kabel', 'pallof-press', 'kabelrotation'],
+  beine: ['leg-extension', 'leg-curl-liegend'],
+  roller: ['bauchroller'],
+}).flatMap(([need, ids]) => ids.map((id) => [id, need.split(' ')])));
+const canDo = (id, extras) => (NEEDS[id] || []).every((x) => x.split('|').some((y) => extras.includes(y)));
+
 // Wer eine Bank oder eine Klimmzugstange hat: Diese Bewegungen ersetzen die aus POOL
 const EXTRA = {
   kurzhanteln: {
@@ -291,6 +355,13 @@ const CARDIO = {
   studio: { neu: ['laufband-berg', 'crosstrainer', 'fahrradergometer'], geuebt: ['laufband-berg', 'rudergeraet', 'fahrradergometer'] },
   sonst: { neu: ['gehen'], geuebt: ['gehen', 'laufen'] },
 };
+const MACHINES = { laufband: 'laufband-berg', rad: 'fahrradergometer', crosstrainer: 'crosstrainer', rudergeraet: 'rudergeraet' }; // im Homegym
+/** Ausdauergeraete im Homegym; leer an jedem anderen Ort */
+const machinesOf = (gear, extras) => (gear === 'homegym' ? Object.keys(MACHINES).filter((x) => extras.includes(x)).map((x) => MACHINES[x]) : []);
+const cardioOf = (gear, { extras, level }) => {
+  const own = machinesOf(gear, extras);
+  return own.length ? own : (CARDIO[gear] || CARDIO.sonst)[level === 'neu' ? 'neu' : 'geuebt'];
+};
 
 // ---------- Ziele ----------
 // Je Art der Bereich der Wiederholungen. kombi: Supersaetze, sprung: schnelle Bewegungen zu Beginn.
@@ -328,7 +399,7 @@ const REPS = {
   'klimmzuege-negativ': [3, 5], klimmzuege: [4, 8], 'klimmzuege-untergriff': [4, 8], 'klimmzuege-neutral': [4, 8],
   'klimmzuege-unterstuetzt': [6, 10], 'dips-unterstuetzt': [6, 10], dips: [6, 10], 'dips-trizeps': [6, 10], 'nordic-curls': [3, 6], 'pistol-squat': [3, 6],
   'liegestuetze-pike': [5, 10], 'liegestuetze-handstand': [3, 6], 'liegestuetze-knie': [6, 12], 'liegestuetze-haende-erhoeht': [6, 12],
-  'rudern-umgekehrt': [6, 12], 'kniebeuge-ohne-gewicht': [15, 25], beckenheben: [12, 20], 'beinheben-haengend': [6, 12],
+  'rudern-umgekehrt': [6, 12], 'kniebeuge-ohne-gewicht': [15, 25], beckenheben: [12, 20], 'beinheben-haengend': [6, 12], bauchroller: [6, 12],
 };
 // Gehaltene Uebungen: Sekunden je Satz
 const HOLD = { plank: { neu: 30, geuebt: 45, profi: 60 }, seitstuetz: { neu: 20, geuebt: 30, profi: 45 }, 'hollow-hold': { neu: 15, geuebt: 25, profi: 40 } };
@@ -387,13 +458,19 @@ const hasWarmup = (id) => {
 const tier = (m) => MUSCLE[m].tier;
 
 /** Uebungen, die zu Ausstattung, Erfahrung und Koerper passen -> pick(bewegung, variante, schon benutzt) */
-function picker({ level, sex, extras, focus }, gear, heavy) {
-  const pool = Object.assign({}, POOL[gear], ...extras.map((x) => (EXTRA[gear] || {})[x]));
+function picker({ level, sex, extras, focus, gear: places }, gear, heavy) {
+  const home = gear === 'homegym';
+  if (!home && places.includes('homegym')) extras = []; // Bank und Klimmzugstange stehen dann im Homegym, nicht am anderen Ort
+  const bare = home && gearKind(gear, extras) === 'koerper';
+  const listOf = (p = {}) => (heavy && p.kraft) || p[level] || (level === 'profi' && p.geuebt) || p.alle;
+  const pool = home ? HOMEGYM : Object.assign({}, POOL[gear], ...extras.map((x) => (EXTRA[gear] || {})[x]));
   const easy = sex === 'w' && level !== 'profi' ? EASY[gear] || EASY.sonst : {};
   const lists = {};
   for (const move in pool) {
-    const p = pool[move];
-    const list = (heavy && p.kraft) || p[level] || (level === 'profi' && p.geuebt) || p.alle;
+    let list = listOf(pool[move]);
+    if (list && home) list = list.filter((id) => canDo(id, extras));
+    // Kaum etwas da, z. B. nur eine Kettlebell: der Plan ohne Geraete, davor, was damit geht
+    if (bare) list = [...new Set([...(list || []).filter((id) => NEEDS[id]), ...(listOf(POOL.koerper[move]) || [])])];
     if (list && (move !== 'po' || focus === 'po')) lists[move] = list.map((id) => easy[id] || id);
   }
   return (move, n, used) => {
@@ -563,7 +640,7 @@ function fill({ list, session, top = 1.8 }, where, a, P, minutes, work) {
       }
       for (const it of w.items) {
         const heavy = P.heavy && it.kind === 'h' && HEAVY.test(it.move);
-        const max = heavy || (w.gear === 'koerper' && it.move === 'rudern') ? 5 : L.max[it.kind]; // zu Hause gibt es fuers Ziehen sonst nichts
+        const max = heavy || (it.move === 'rudern' && gearKind(w.gear, a.extras) === 'koerper') ? 5 : L.max[it.kind]; // zu Hause gibt es fuers Ziehen sonst nichts
         if (it.kind !== 's' && it.sets < Math.min(max, MOST[it.id] || 9)) test(w, it.id, 1, null, () => { it.sets++; book(w, it.id, 1); });
       }
     }
@@ -575,6 +652,18 @@ function fill({ list, session, top = 1.8 }, where, a, P, minutes, work) {
     if (w.items.length > 2) break;
     const id = !w.items.some((it) => it.pos === slot.pos) && w.pick(slot.move, slot.n, w.used);
     if (id && fits(w, id, 2, 10) && time(w, { ...slot, id, sets: 2 }) <= minutes + SLACK) add(w, slot, id, 2);
+  }
+  // Ist fuer nichts mehr Platz, teilt sich eine lange Uebung: Dips 4 -> Dips 2 und Liegestuetze 2
+  if (minutes > SHORT) for (const w of plan) {
+    if (w.items.length !== 2) continue;
+    for (const it of w.items.filter((x) => x.sets > 3)) {
+      const id = w.pick(it.move, it.n + 1, w.used);
+      if (!id) continue;
+      it.sets -= 2;
+      book(w, it.id, -2);
+      add(w, { kind: 'n', move: it.move, n: it.n, pos: it.pos + 0.5 }, id, 2);
+      break;
+    }
   }
   return plan.map((w) => ordered(w.items));
 }
@@ -594,7 +683,7 @@ function repsFor({ id, kind, move }, gear, level, P, first) {
   if (kind === 'h' && ALONE.test(move)) return P.i;
   if (kind === 'h') {
     if (level === 'neu') return P.id === 'kraft' ? KRAFT_NEU : H_NEU;
-    if ((P.heavy && HEAVY.test(move)) || (P.top && first)) return gear === 'studio' ? GOAL.kraft.h : KRAFT_NEU; // Kurzhanteln werden selten schwer genug
+    if ((P.heavy && HEAVY.test(move)) || (P.top && first)) return gear === 'studio' || EX.get(id).equipment === 'langhantel' ? GOAL.kraft.h : KRAFT_NEU; // Kurzhanteln werden selten schwer genug
     if (P.heavy) return P.n;
   }
   return P[kind];
@@ -622,10 +711,10 @@ function cardioDays(codes, max) {
   return new Set(order.slice(0, max));
 }
 
-/** Hanteln oder Studio an einem Teil der Tage bringen genug Abwechslung fuer HOME und ANY */
+/** Hanteln oder Studio an einem Teil der Tage bringen genug Abwechslung fuer HOME und ANY. gear: Liste aus gearKind() */
 const suits = (need, gear) => !need || (need === HOME || need === ANY ? gear.some((g) => need.includes(g)) : gear.every((g) => need.includes(g)));
 /** Aufteilungen, die zu den Antworten passen, die empfohlene zuerst -> [{ id, list }] */
-export const splitsFor = (a) => SPLITS[a.days].filter((s) => suits(s.gear, a.gear) && (!s.level || s.level.includes(a.level))
+export const splitsFor = (a) => SPLITS[a.days].filter((s) => suits(s.gear, a.gear.map((g) => gearKind(g, a.extras))) && (!s.level || s.level.includes(a.level))
   && (!s.focus || s.focus === a.focus) && !(s.noJump && a.goals.includes('sport')));
 
 /**
@@ -681,12 +770,12 @@ export function buildPlan(answers = {}, tag = '') {
     const items = all[order], gear = where[order];
     if (run.has(order)) {
       const left = Math.floor((a.minutes - length(items, short)) / 5) * 5;
-      const ways = (CARDIO[gear] || CARDIO.sonst)[a.level === 'neu' ? 'neu' : 'geuebt'];
+      const ways = cardioOf(gear, a);
       items.push({ exerciseId: ways[order % ways.length], sets: 1, repsMin: null, repsMax: null, seconds: 60 * Math.max(least, Math.min(P.cardio.max, left)), supersetGroup: null, note: PACE, startKg: null });
     }
     return {
       id: `${START_PREFIX}${code}${tag}`, name: [name, letter, a.gear.length > 1 ? PLACE[gear] : ''].filter(Boolean).join(' '), builtIn: true, order,
-      note: '', warmup: gear === 'studio' ? WARMUP.studio : WARMUP.home, mobility: short ? '' : mobility, items,
+      note: '', warmup: gear === 'studio' || machinesOf(gear, a.extras).length ? WARMUP.studio : WARMUP.home, mobility: short ? '' : mobility, items,
     };
   });
 }

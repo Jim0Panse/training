@@ -411,6 +411,7 @@ export const SEED_TEXTS = {
   'Beine A': 'Legs A',
   'Beine B': 'Legs B',
   '(Studio)': '(Gym)',
+  '(Homegym)': '(Home gym)',
   '(Hanteln)': '(Dumbbells)',
   '(Park)': '(Park)',
   '(ohne\u00a0Geräte)': '(Bodyweight)',
