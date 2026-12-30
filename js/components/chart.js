@@ -432,7 +432,7 @@ export function sparkline(values, { w = 64, h = 26, key = '' } = {}) {
   return `<svg class="spark"${key ? ` data-spark="${esc(key)}"` : ''} viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><path pathLength="1" d="${d}"/><circle cx="${r1(sx(v.length - 1))}" cy="${r1(sy(v[v.length - 1]))}" r="2.5"/></svg>`;
 }
 
-const SPARK_GAP = 70; // ms: Linien, die gleichzeitig ins Bild kommen, beginnen kurz nacheinander
+const SPARK_GAP = 45; // ms: Linien, die gleichzeitig ins Bild kommen, beginnen kurz nacheinander
 /**
  * Mini-Trendlinien einer Seite zeichnen sich je einmal, und zwar erst, wenn ihre Zeile beim Scrollen ganz zu sehen ist.
  * Jede Ansicht hat ihr eigenes: watch(box) nach jedem Zeichnen rufen; again = alle noch einmal (anderer Zeitraum).
@@ -446,7 +446,7 @@ export function sparkDraw({ off = false } = {}) {
     seen.add(svg.dataset.spark);
     svg.style.setProperty('--wait', `${delay}ms`);
     svg.classList.replace('spark-wait', 'spark-in');
-    setTimeout(() => { svg.classList.remove('spark-in'); delete svg.dataset.once; }, 1200 + delay);
+    setTimeout(() => { svg.classList.remove('spark-in'); delete svg.dataset.once; }, 900 + delay);
   };
   return {
     watch(box, again = false) {
