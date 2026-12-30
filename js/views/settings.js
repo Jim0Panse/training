@@ -2,7 +2,7 @@
 // eigene Seite, Koerpergewicht), dann was man einmal einstellt (Darstellung und Sprache -> eigene Seite,
 // views/appearance.js), dann Daten (Backup, alles loeschen), Hilfe (Rundgang, Einrichtung wiederholen)
 // und Info. Ganz unten, nur in der Testversion (channel.js), was vielleicht spaeter kommt: Icons ohne Kachel, Zyklus (-> eigene Seite),
-// vergessene Workouts beenden, Export als Tabelle, Import aus Strong und Hevy, dazu der Testbereich (views/sandbox.js),
+// vergessene Workouts beenden, Muskelbalance, Hauptsport, Jahresrueckblick, Export als Tabelle, Import aus Strong und Hevy, dazu der Testbereich (views/sandbox.js),
 // mit ?dev=1 auch Testdaten.
 // Erklaertexte stehen hinter einem ⓘ rechts neben der Ueberschrift und klappen darunter auf.
 // Wenige Gruppen: Eine einzelne Zeile bekommt keine eigene Ueberschrift.
@@ -25,8 +25,9 @@ import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
 import { enter as enterSandbox } from './sandbox.js';
 import { TEST } from '../channel.js';
-import { trials, trialCount, balanceOn, sportOn, setArea } from '../lib/trial.js';
+import { trials, trialCount, balanceOn, sportOn, yearOn, setArea } from '../lib/trial.js';
 import { APP_VERSION } from '../version.js';
+import { lastReview } from '../lib/year-review.js';
 import { sport, sports, sportIcon } from '../lib/sport.js';
 import { AUTO_END } from '../lib/workout.js';
 import { openLookAt } from './appearance.js';
@@ -108,6 +109,7 @@ export const SETTINGS_INDEX = [
     { at: 'trial', title: $t('Zyklus und Training'), words: $t('Periode'), href: '#/zyklus' },
     { at: 'trial', title: $t('Muskelbalance'), words: $t('Schalter Ideen ausprobieren') },
     { at: 'trial', title: $t('Hauptsport'), words: $t('Sportart Trainingszeiten Turnier'), when: () => !sportOn() },
+    { at: 'trial', title: $t('Jahresrückblick'), words: $t('Schalter Ideen ausprobieren') },
     { at: 'trial', title: $t('Vergessene Workouts beenden'), words: $t('automatisches Ende Stunden') },
     { at: 'trial', title: $t('Als Tabelle exportieren'), words: 'CSV Excel Numbers' },
     { at: 'trial', title: $t('Aus Strong oder Hevy importieren'), words: $t('CSV andere App übernehmen umziehen') },
@@ -232,8 +234,9 @@ export function render(root) {
     });
   }
 
-  /** In Erprobung: ein ganzer Bereich zum Ein- und Ausschalten (lib/trial.js) */
-  const areaRow = (id, ic, name, sub, isOn) => `<div class="row"><span class="icon-disc${id === 'sport' ? ' sport' : ''} sm">${icon(ic)}</span><label class="grow" for="area-${id}"><span class="row-title">${name}</span><span class="row-sub">${sub}</span></label>
+  /** In Erprobung: ein ganzer Bereich zum Ein- und Ausschalten (lib/trial.js); href: wo man ihn eingeschaltet sieht */
+  const areaRow = (id, ic, name, sub, isOn, href = '') => `<div class="row tr-row"><span class="icon-disc${id === 'sport' ? ' sport' : ''} sm">${icon(ic)}</span><span class="grow"><label for="area-${id}"><span class="row-title">${name}</span><span class="row-sub">${sub}</span></label>
+          ${isOn && href ? `<a class="link-btn" href="${href}" aria-label="${$t`${name}: ansehen`}">${$t('Ansehen')}</a>` : ''}</span>
           <label class="switch"><input type="checkbox" id="area-${id}" data-area="${id}" ${isOn ? 'checked' : ''}><span></span></label></div>`;
 
   const endSub = () => { const x = AUTO_END.find(([v]) => v === db.state.settings.autoFinishMin); return x && x[0] ? $t`Nach ${x[1]} ohne Eingabe` : $t('Aus##Vergessene Workouts'); };
@@ -332,6 +335,7 @@ export function render(root) {
             <span class="row-sub">${!cycleOn() ? $t('Periode eintragen, Empfehlungen fürs Training') : cycleDay() ? $t`Tag ${cycleDay()} des Zyklus` : $t('Noch keine Periode eingetragen')}</span></span>${icon('chevronRight', 'chev')}</a>
         ${areaRow('balance', 'body', $t('Muskelbalance'), $t('Welche Muskeln kommen zu kurz?'), balanceOn())}
         ${areaRow('sport', 'sp_eigene', $t('Hauptsport'), $t('Trainings, Spiele und Turniere'), sportOn())}
+        ${areaRow('year', 'star', $t('Jahresrückblick'), $t('Dein Faultier klettert durch deine Erfolge'), yearOn(), lastReview() ? `#/rueckblick/${lastReview()}` : '')}
         <button class="row" type="button" data-auto-end><span class="icon-disc sm">${icon('timer')}</span>
           <span class="grow"><span class="row-title">${$t('Vergessene Workouts beenden')}</span><span class="row-sub">${endSub()}</span></span>${icon('chevronRight', 'chev')}</button>
         <button class="row" type="button" data-csv><span class="icon-disc sm">${icon('list')}</span>

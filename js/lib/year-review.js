@@ -3,11 +3,14 @@
 // Groesste Steigerung: die Kraftuebung mit Gewicht, die am staerksten zugelegt hat, gemessen am geschaetzten Maximum.
 // Verglichen wird der Bestwert der ersten drei Einheiten des Jahres mit dem der letzten drei; so zaehlt weder ein einzelner
 // guter Tag noch ein Tippfehler allein. Dafuer braucht sie mindestens sechs Einheiten im Jahr.
+//
+// In Erprobung (lib/trial.js, yearOn): Ausgeschaltet laesst sich kein Jahr ansehen, also gibt es auch keine Leiste und keinen Link.
 
 import * as db from '../db.js';
 import { sessionVolume, sessionDuration, sessionRecords, exerciseSeries, isWeighted, isPlyo, doneWorkSets } from './stats.js';
 import { doneEntries, countBySport } from './sport.js';
 import { weekState, pauses } from './streak.js';
+import { yearOn } from './trial.js';
 import { addDays, dateKey, startOfWeek } from './format.js';
 
 const EDGE = 3, MIN_UNITS = 6;
@@ -18,10 +21,16 @@ export const sessionsOfYear = (year) => db.doneSessions().filter((s) => new Date
 export function reviewYear(now = new Date()) {
   const y = now.getFullYear(), m = now.getMonth(), d = now.getDate();
   const year = m === 11 && d >= 26 ? y : m === 0 && d <= 10 ? y - 1 : null;
-  return year && sessionsOfYear(year).length ? year : null;
+  return year && yearOn() && sessionsOfYear(year).length ? year : null;
 }
 /** Laesst sich dieses Jahr ansehen? Vergangene immer, das laufende ab Ende Dezember */
-export const canReview = (year, now = new Date()) => sessionsOfYear(year).length > 0 && (year < now.getFullYear() || reviewYear(now) === year);
+export const canReview = (year, now = new Date()) => yearOn() && sessionsOfYear(year).length > 0 && (year < now.getFullYear() || reviewYear(now) === year);
+
+/** Das juengste Jahr, das sich ansehen laesst, sonst null */
+export function lastReview(now = new Date()) {
+  const years = new Set(db.doneSessions().map((s) => new Date(s.startedAt).getFullYear()));
+  return [...years].sort((a, b) => b - a).find((y) => canReview(y, now)) || null;
+}
 
 /** -> { ex, from, to, pct } oder null */
 function biggestGain(year) {
