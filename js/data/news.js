@@ -7,6 +7,9 @@ import { $t } from '../lib/i18n.js';
 import { TEST } from '../channel.js';
 
 export const NEWS = [
+  { v: '1.84.1', items: [
+    { icon: 'chart', title: $t('Linien etwas schneller'), text: $t('Der Verlauf deiner Übungen in der Statistik zeichnet sich jetzt zügiger.') },
+  ] },
   { v: '1.84.0', items: [
     { icon: 'chart', title: $t('Linien zeichnen sich'), text: $t('In der Statistik zeichnet sich der Verlauf jeder Übung, sobald du zu ihr scrollst.') },
     { icon: 'flame', title: $t('Wischen in deiner Farbe'), text: $t('Machst du im Workout einen Satz zum Aufwärmsatz, bleibt der Hinweis in der Hauptfarbe.') },
