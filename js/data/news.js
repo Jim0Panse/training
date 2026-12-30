@@ -7,6 +7,12 @@ import { $t } from '../lib/i18n.js';
 import { TEST } from '../channel.js';
 
 export const NEWS = [
+  ...(TEST ? [{ v: '1.90.0', items: [
+    { icon: 'calendar', title: $t('Plan, Sport und Balance'), text: $t('Wochenplan, Hauptsport und Muskelbalance arbeiten jetzt zusammen. Einschalten unter „In Erprobung“.') },
+    { icon: 'check', title: $t('Der Wochenplan zeigt, was war'), text: $t('Jedes Workout steht an dem Tag, an dem du es gemacht hast. Verpasstes legst du mit einem Tipp auf einen passenden Tag.') },
+    { icon: 'sport', title: $t('Kraft für deinen Sport'), text: $t('Sieh, was deinem Sport hilft und was in deinem Plan noch fehlt. Ein Plus trägt es ein.') },
+    { icon: 'scale', title: $t('Was du verbessern kannst'), text: $t('Die neue Muskelbalance prüft deinen Plan und dein Training und zeigt, welche Seite zurückhängt.') },
+  ] }] : []),
   { v: '1.89.0', items: [
     { icon: 'home', title: $t('Dein Homegym'), text: $t('Sag in der Einrichtung, welche Geräte du zu Hause hast. Der Plan nimmt nur Übungen, für die sie reichen.') },
   ] },
