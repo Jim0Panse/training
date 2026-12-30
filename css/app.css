@@ -1244,7 +1244,7 @@ html[data-theme="dark"] .m-chip.sec { --mt: #fff; }
 .view.wk-view { min-height: 0; padding: 0; }
 .wk-scroll { position: fixed; inset: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; }
 .wk-inner { max-width: 560px; margin: 0 auto; padding: 0 var(--pad) calc(var(--safe-bottom) + 104px); }
-/* Kopfleiste wie bei Hevy: Zurueck links, Dauer und Restzeit als Pille in der Mitte, „Beenden“ rechts.
+/* Kopfleiste: Zurueck links, Dauer und Restzeit als Pille in der Mitte, „Beenden“ rechts.
    Das Glas teilt sie sich mit den anderen Kopfleisten (siehe .topbar). */
 .wk-head {
   position: sticky; top: 0; z-index: 30;
@@ -1348,7 +1348,7 @@ html[data-theme="dark"] .m-chip.sec { --mt: #fff; }
 .hint-slot:empty { display: none; }
 .warm-chip { margin-top: 8px; height: auto; min-height: 32px; padding: 6px 13px; white-space: normal; text-align: left; background: var(--card-2); font-weight: 600; box-shadow: none; }
 .warm-chip svg { width: 15px; height: 15px; --ic-w: 2.8; flex: none; color: var(--warn-ink); }
-/* Satztabelle wie bei Hevy: Satz | Vorher | Werte | Haken. Zeilen reichen ueber die ganze Kartenbreite,
+/* Satztabelle: Satz | Vorher | Werte | Haken. Zeilen reichen ueber die ganze Kartenbreite,
    erledigte sind gruen getoent. Eingabefelder und Haken sind 44 px hoch, sichtbar ist eine kleinere Flaeche. */
 .set-head, .set-main { display: grid; grid-template-columns: 30px minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr) 44px; gap: 6px; align-items: center; }
 .set-head { margin-top: 12px; padding: 0 14px 2px; font-size: calc(13px * var(--fs)); font-weight: 600; color: var(--text-2); text-align: center; margin-inline: -14px; }
