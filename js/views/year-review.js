@@ -11,6 +11,9 @@ import { yearClimb } from '../components/year-climb.js';
 import { thingArt } from '../components/volume-card.js';
 import { asThing } from '../lib/compare.js';
 import { yearReview, canReview } from '../lib/year-review.js';
+import { vowsOn } from '../lib/trial.js';
+import { vowsOf } from '../lib/vows.js';
+import { vowRows } from '../components/vow-parts.js';
 import { yearText, renderYearImage } from '../lib/share-image.js';
 import { shareFile, canShareType } from '../lib/share-file.js';
 import { rollSwap } from '../lib/roll.js';
@@ -50,6 +53,14 @@ function asHTML(r, id) {
     ${r.hours >= 0.25 ? line('t', u.time(r.hours), u.timeSub) : ''}`;
 }
 
+/** Jahresvorsaetze (lib/vows.js): was aus denen dieses Jahres wurde, und der Weg zu denen des naechsten */
+function vowsHTML(year) {
+  if (!vowsOn()) return '';
+  const list = vowsOf(year);
+  return `${list.length ? `<h2 class="section-title">${$t('Deine Vorsätze')}</h2><section class="card">${vowRows(list)}</section>` : ''}
+    <div class="list ${list.length ? 'mt-12' : 'mt-16'}"><a class="row" href="#/vorsaetze/${year + 1}"><span class="icon-disc sm">${icon('flag')}</span><span class="grow row-title">${$t`Vorsätze für ${year + 1}`}</span>${icon('chevronRight', 'chev')}</a></div>`;
+}
+
 export function render(root, params) {
   root.classList.add('has-topbar');
   const year = Number(params.year);
@@ -81,6 +92,7 @@ export function render(root, params) {
       ${r.records ? row('trophy', $t('Rekorde'), fmtInt(r.records)) : ''}
       ${r.sport.length ? row('sport', $t('Sport'), esc(r.sport.join(', '))) : ''}
     </div>
+    ${vowsHTML(year)}
     <button class="btn btn-secondary mt-16" type="button" data-share>${icon('share')}${$t('Teilen')}</button>`;
 
   /** Erst ansehen, dann teilen: Die Vorschau ist schon das fertige Bild */

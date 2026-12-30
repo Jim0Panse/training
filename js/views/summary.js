@@ -33,6 +33,7 @@ import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
 import { dueIn, openedIn, capsule, goalText } from '../lib/capsules.js';
 import { goalsReachedIn } from '../lib/ex-goal.js';
+import { reachedIn, vowTitle } from '../lib/vows.js';
 import { playCapsule, playCapsules } from '../components/capsule.js';
 import { saveTemplateHTML, openSaveTemplate } from '../components/save-template.js';
 import { feelNoteHTML } from '../components/feel.js';
@@ -130,6 +131,7 @@ export function render(root, { id }, { isBack } = {}) {
     ${milestone ? `<div class="ms-wrap sum-in" style="--i:1"><section class="card ms-glow"><span class="ms-num" aria-hidden="true">${milestone}</span><span class="grow"><strong>${$t`Dein ${milestone}. Workout`}</strong><small>${$t('Ein Meilenstein. Stark, dass du dranbleibst!')}</small></span></section></div>` : ''}
     ${isFirstWorkout(s) && sets ? `<button class="card milestone ms-first sum-in" style="--i:1" type="button" data-first><span class="ms-num" aria-hidden="true">1</span><span class="grow"><strong>${$t('Dein erstes Workout')}</strong><small>${$t('Was jetzt alles möglich ist')}</small></span>${icon('chevronRight', 'chev')}</button>` : ''}
     ${goalsReachedIn(s).map((ex) => `<a class="card milestone ms-first sum-in" style="--i:1" href="#/uebung/${esc(ex.id)}/diagramm"><span class="icon-disc gold">${icon('trophy')}</span><span class="grow"><strong>${$t('Ziel geschafft')}</strong><small>${esc(ex.name)}\u2003${esc(goalText(ex.goal, ex).replaceAll(" ", "\u00a0"))}</small></span>${icon('chevronRight', 'chev')}</a>`).join('')}
+    ${reachedIn(s).map((v) => `<a class="card milestone ms-first sum-in" style="--i:1" href="#/vorsaetze/${v.year}"><span class="icon-disc gold">${icon('flag')}</span><span class="grow"><strong>${$t('Vorsatz geschafft')}</strong><small>${esc(vowTitle(v))}</small></span>${icon('chevronRight', 'chev')}</a>`).join('')}
     <div data-capsules class="sum-in" style="--i:1">${capsuleCards(s)}</div>
     <div class="sum-facts ${volume > 0 ? 'three' : ''} sum-in" style="--i:1">
       <div class="card"><span class="l">${$t('Dauer')}</span><span class="v" data-count="dur">${esc(durTile(dur))}</span></div>

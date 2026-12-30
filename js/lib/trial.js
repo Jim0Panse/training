@@ -32,13 +32,15 @@ function flags() {
 export const trial = (id) => TEST && flags()[id] === true;
 
 // Ganze Bereiche mit eigenem Schalter in den Einstellungen unter „In Erprobung“ beim Zyklus: Muskelbalance und Hauptsport, die der
-// Nutzer noch einmal ueberarbeiten will, und der Jahresrueckblick. Ausgeschaltet fehlen sie ueberall, gespeichert bleibt alles.
-const AREAS = { balance: 'areaBalance', sport: 'areaSport', year: 'areaYear' };
+// Nutzer noch einmal ueberarbeiten will, Jahresrueckblick und Jahresvorsaetze. Ausgeschaltet fehlen sie ueberall, gespeichert bleibt alles.
+const AREAS = { balance: 'areaBalance', sport: 'areaSport', year: 'areaYear', vows: 'areaVows' };
 export const balanceOn = () => trial(AREAS.balance);
 /** Ist er aus, gibt es fuer die App keine Sportart: sport() und sports() in lib/sport.js sind dann leer */
 export const sportOn = () => trial(AREAS.sport);
 /** Jahresrueckblick (lib/year-review.js) */
 export const yearOn = () => trial(AREAS.year);
+/** Jahresvorsaetze (lib/vows.js) */
+export const vowsOn = () => trial(AREAS.vows);
 export const setArea = (id, on) => setTrial({ [AREAS[id]]: on });
 
 /** Die Versuche, die es gerade gibt */

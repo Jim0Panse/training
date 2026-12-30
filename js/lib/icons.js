@@ -111,6 +111,7 @@ const P = {
   sealed: '<rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="M4.2 7l5 4.1M19.8 7l-5 4.1"/><circle cx="12" cy="12.6" r="2.7" fill="currentColor"/>',
   camera: '<path d="M4 8.8A2.3 2.3 0 0 1 6.3 6.5h1.4l1.5-2h5.6l1.5 2h1.4A2.3 2.3 0 0 1 20 8.8v7.9a2.3 2.3 0 0 1-2.3 2.3H6.3A2.3 2.3 0 0 1 4 16.7z"/><circle cx="12" cy="12.6" r="3.3"/>',
   mic: '<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.8"/>',
+  flag: '<path d="M6 21V3.8"/><path d="M6 4.8h12.2l-2.9 4.4 2.9 4.4H6z"/>',
   // Zyklus (lib/cycle.js)
   drop: '<path d="M12 3.2c3.3 3.9 6.3 7.3 6.3 11a6.3 6.3 0 0 1-12.6 0c0-3.7 3-7.1 6.3-11z"/><path d="M9.1 14.4a3 3 0 0 0 2.7 2.8"/>',
   sp_eigene: '<circle cx="12" cy="14.8" r="5.2"/><path d="M9.2 10.4L6.5 3.5h3.8l1.7 4.2 1.7-4.2h3.8l-2.7 6.9"/><path d="M12 12.6v4.4"/>',

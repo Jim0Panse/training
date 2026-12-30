@@ -47,8 +47,8 @@ function biggestGain(year) {
 }
 
 /** Laengste Streak des Jahres in Wochen; Pausen unterbrechen sie nicht, zaehlen aber auch nicht mit */
-function longestStreak(year, now) {
-  const list = pauses(), sessions = db.doneSessions();
+export function longestStreak(year, now, sessions = db.doneSessions()) {
+  const list = pauses();
   let run = 0, best = 0;
   for (let w = startOfWeek(new Date(year, 0, 4)); w.getFullYear() <= year && w <= now; w = addDays(w, 7)) {
     const st = weekState(w, list, sessions);

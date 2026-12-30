@@ -3925,6 +3925,39 @@ html[data-theme="dark"] .yt-sky { background: radial-gradient(75% 52% at 50% 34%
 .yr-share { display: grid; place-items: center; min-height: 50vh; }
 .yr-share img { max-width: 100%; max-height: 56vh; border-radius: 18px; }
 
+/* Jahresvorsaetze (views/vows.js, components/vow-parts.js) */
+.vow-card { position: relative; }
+.vow-card > :not(.stretch-link, .ink) { position: relative; z-index: 1; pointer-events: none; }
+.vow-row { display: flex; align-items: center; gap: 12px; }
+.vow-row > .icon-disc { border-radius: calc(var(--radius) - 16px); }
+.vow-row :is(strong, small) { display: block; }
+.vow-row strong { font-size: calc(17px * var(--fs)); font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; }
+.vow-row small { margin-top: 2px; color: var(--text-2); font-size: calc(14px * var(--fs)); line-height: 1.35; }
+.vow-row .grow { min-width: 0; }
+.vow-val { display: inline-flex; align-items: center; gap: 4px; flex: none; color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vow-row .vow-val { font-size: calc(17px * var(--fs)); }
+.vow-val svg { width: 17px; height: 17px; --ic-w: 2.8; color: var(--good-ink); }
+.vow-check { display: grid; place-items: center; width: 44px; height: 44px; margin: -6px -9px -6px 0; pointer-events: auto; }
+.vow-check .pick-dot.on { background: var(--good); color: #fff; }
+.vow-card.done .ex-goal-bar i, .vow-line.done .ex-goal-bar i { background: var(--good); }
+.vow-hello { display: grid; justify-items: center; gap: 10px; margin: 18px 0 20px; text-align: center; text-wrap: balance; }
+.vow-hello .sloth { width: 78px; height: 124px; }
+.vow-form .input-unit { display: block; }
+.vow-form .input { width: 100%; }
+.vow-form .field-hint { min-height: 18px; font-size: calc(14px * var(--fs)); }
+.vow-form .field-error { font-size: calc(14px * var(--fs)); }
+.vow-tile { align-items: stretch; }
+.vow-tile > :not(.stretch-link, .ink) { position: relative; z-index: 1; pointer-events: none; }
+.vow-lines { display: grid; gap: 14px; }
+.vow-tile .vow-lines { margin-top: 10px; }
+.vow-top { display: flex; align-items: baseline; gap: 12px; font-size: calc(16px * var(--fs)); font-weight: 600; line-height: 1.3; }
+.vow-top .grow { min-width: 0; overflow-wrap: anywhere; }
+.vow-line.done .vow-val { align-self: center; }
+.vow-line .ex-goal-bar { height: 8px; margin-top: 7px; }
+html:root .vow-more { margin-top: 12px; }
+.vow-ask { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: calc(17px * var(--fs)); font-weight: 600; }
+.vow-ask svg { flex: none; width: 18px; height: 18px; --ic-w: 2.5; color: var(--text-2); }
+
 /* Tipp im richtigen Moment (components/tip.js) */
 .tip { position: fixed; left: 16px; right: 16px; bottom: calc(var(--safe-bottom) + 100px); z-index: 50; max-width: 480px; margin: 0 auto; padding: 16px 52px 16px 18px; border-radius: 24px; background: var(--sheet-bg); color: var(--text); box-shadow: 0 10px 34px rgb(0 0 0 / .32); opacity: 0; transform: translateY(16px); transition: opacity 240ms, transform 240ms var(--ease); }
 .tip.show { opacity: 1; transform: none; }
