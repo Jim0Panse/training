@@ -64,7 +64,7 @@ function slotsHTML(sp) {
       <button class="row add-row" type="button" data-slot-add>${icon('plus')}<span class="grow">${$t('Trainingszeit hinzufügen')}</span></button>
     </div>
     <p class="field-hint set-hint">${list.length
-      ? $t('An Trainingstagen fragt die Startseite, ob du hingehst bzw. da warst. Tipp eine Einheit an, um sie zu benennen und Ort, Schwerpunkt, Belastung und Muskeln einzutragen.')
+      ? $t('Tippe eine Einheit an, um sie zu benennen und Ort, Schwerpunkt, Belastung und Muskeln einzutragen.')
       : $t('Mit festen Zeiten fragt dich die Startseite an Trainingstagen, ob du da warst. Ohne Zeiten trägst du Trainings unten unter „Eingetragen“ nach.')}</p>`;
 }
 
@@ -99,8 +99,7 @@ const ICON_NAME = { sp_eigene: $t('Allgemein'), ...Object.fromEntries(SPORT_PRES
 /** Sportart-Karte: Bild, Name und „Anpassen“; die ganze Karte ist der Knopf */
 function kindHTML(sp) {
   return `<span class="icon-disc sport">${icon(sportIcon(sp))}</span>
-    <span class="grow"><span class="row-title">${esc(sp.name)}</span>
-      <span class="row-sub">${sp.customId ? $t('Eigene Sportart') : presetOf(sp) ? $t('Aus den Vorlagen') : $t('Sportart')}</span></span>
+    <span class="grow"><span class="row-title">${esc(sp.name)}</span>${sp.customId ? `<span class="row-sub">${$t('Eigene Sportart')}</span>` : ''}</span>
     <span class="sport-edit">${$t('Anpassen')}</span>${icon('chevronRight', 'chev')}`;
 }
 
@@ -283,7 +282,7 @@ export function render(root, { id: own } = {}) {
         </div>
         <p class="field-hint mt-8" id="sp-load">${esc(loadText(sp))}</p>
         <div class="set-line">
-          <label class="grow" for="sp-week"><span class="row-title">${$t('In der Muskelübersicht mitzählen')}</span><span class="row-sub">${$t('bei den Sätzen der Woche. Für die Balance wählst du es dort, für die Erholung zählt es immer.')}</span></label>
+          <label class="grow" for="sp-week"><span class="row-title">${$t('In der Muskelübersicht mitzählen')}</span><span class="row-sub">${$t('Für die Erholung zählt es immer')}</span></label>
           <label class="switch"><input type="checkbox" id="sp-week" ${sp.countWeek ? 'checked' : ''}><span></span></label>
         </div>
       </div>
@@ -523,7 +522,7 @@ export function openUnitSheet(id) {
     const cur = intensity || sp.intensity || 'mittel';
     return INTENSITY.map(([v, l]) => `<button type="button" data-u-int="${v}" class="${cur === v ? 'on' : ''}" role="tab" aria-selected="${cur === v}">${l}</button>`).join('');
   };
-  const intHint = () => (intensity ? $t('Eigene Belastung dieser Einheit.') : $t`Wie bei ${sp.name} eingestellt. Tipp eine Stufe an, wenn diese Einheit meist lockerer oder härter ist.`);
+  const intHint = () => (intensity ? '' : $t`Wie bei ${sp.name} eingestellt. Tipp eine Stufe an, wenn diese Einheit meist lockerer oder härter ist.`);
   const musHTML = () => {
     const m = mus || slotMuscles(null, sp);
     const names = (ids) => ids.filter((x) => MUSCLE[x]).map((x) => MUSCLE[x].name).join(', ');
@@ -544,10 +543,9 @@ export function openUnitSheet(id) {
       ${txt('u-focus', $t('Schwerpunkt'), slot.focus, $t('z. B. Beinarbeit, Sprünge, Spielformen'), 80)}
       <div class="field"><span class="field-label">${$t('Belastung')}</span>
         <div class="seg sm" role="tablist" aria-label="${$t('Belastung')}" id="u-int">${segHTML()}</div>
-        <p class="field-hint mt-8" id="u-int-hint">${esc(intHint())}</p></div>
-      <div class="field"><span class="field-label">${$t('Beanspruchte Muskeln')}</span>
-        <div class="list" id="u-mus">${musHTML()}</div>
-        <p class="field-hint mt-8">${$t('Zählt für die Erholung, z. B. mehr Beine an einem Konditionstag.')}</p></div>
+        <p class="field-hint mt-8" id="u-int-hint" ${intensity ? 'hidden' : ''}>${esc(intHint())}</p></div>
+      <div class="field"><span class="field-label">${$t('Beanspruchte Muskeln (zählt für die Erholung)')}</span>
+        <div class="list" id="u-mus">${musHTML()}</div></div>
       <p class="field-hint" id="u-info"></p>
       <button class="btn" type="button" data-u-save>${$t`${icon('check')}Speichern`}</button>
       <button class="btn btn-text danger" type="button" data-u-del>${$t`${icon('trash')}Trainingszeit löschen`}</button>
@@ -570,6 +568,7 @@ export function openUnitSheet(id) {
       intensity = t('[data-u-int]').dataset.uInt;
       s.body.querySelectorAll('[data-u-int]').forEach((b) => { const on2 = b.dataset.uInt === intensity; b.classList.toggle('on', on2); b.setAttribute('aria-selected', on2); });
       $('#u-int-hint').textContent = intHint();
+      $('#u-int-hint').hidden = true;
     } else if (t('[data-u-mus]')) {
       if (!mus) { const d = slotMuscles(null, sp); mus = { primary: [...d.primary], secondary: [...d.secondary] }; }
       await openMusclePicker({ state: mState, pick: mPick });
