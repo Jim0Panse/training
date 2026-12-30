@@ -656,7 +656,7 @@ export function render(root, params, { isBack = false } = {}) {
         ? `<div class="stack">${blocks().map(blockHTML).join('')}</div>`
         : '<div class="card empty"><strong>' + $t('Freies Workout') + '</strong>' + $t('Füge deine erste Übung hinzu.') + '</div>'}
       <button class="btn btn-card mt-12" type="button" data-add-ex>${$t`${icon('plus')}Übung hinzufügen`}</button>
-      <a class="btn btn-text mt-4" href="#/timer">${$t`${icon('timer')}Intervalltimer`}</a>
+      <a class="btn btn-text mt-4" href="#/timer/intervall">${$t`${icon('timer')}Intervalltimer`}</a>
       ${feelHTML(s.feel)}
       </div></div>
       <div class="sw-dock" id="sw-dock">

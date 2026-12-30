@@ -67,6 +67,8 @@ defineRoutes([
   { pattern: '/sport/:id', view: sport, tab: 'start' },
   { pattern: '/bewegung/:sport', view: sportMoveView, tab: 'start' },
   { pattern: '/timer', view: timer, tab: 'start' },
+  // Dieselbe Seite, gleich mit den Intervallen: ueberall, wo „Intervalltimer“ draufsteht
+  { pattern: '/timer/intervall', view: { render: (root, params, o) => timer.render(root, { kind: 'interval' }, o) }, tab: 'start' },
   { pattern: '/timer/lauf', view: timerRun, tabbar: false },
   { pattern: '/wochenplan', view: plan, tab: 'start' },
   { pattern: '/wochenplan/turnier', view: planEvent, tab: 'start' },

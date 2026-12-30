@@ -206,7 +206,7 @@ function moveHTML(sp) {
 /** Zeile zum Intervalltimer mit den eigenen Timern fuer den Sport */
 function timerHTML() {
   const list = sportTimers();
-  return `<a class="row" href="#/timer" data-zoom="timer"><span class="icon-disc sm">${icon('timer')}</span>
+  return `<a class="row" href="#/timer/intervall" data-zoom="timer"><span class="icon-disc sm">${icon('timer')}</span>
     <span class="grow"><span class="row-title">${$t('Intervalltimer')}</span><span class="row-sub">${esc(list.length ? list.map((t) => t.name).join(', ') : $t('Leg dir eigene Timer für dein Training an'))}</span></span>${icon('chevronRight', 'chev')}</a>`;
 }
 

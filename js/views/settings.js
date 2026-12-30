@@ -119,7 +119,7 @@ export const SETTINGS_INDEX = [
   { at: 'info', title: $t('Version'), words: $t('Info Update') },
   { at: 'info', title: $t('Was ist neu'), words: $t('Info Update') },
   { title: $t('Wochenplan'), words: $t('Trainingstage Tage'), href: '#/wochenplan' },
-  { title: $t('Intervalltimer'), words: 'Timer EMOM AMRAP', href: '#/timer' },
+  { title: $t('Intervalltimer'), words: 'Timer EMOM AMRAP', href: '#/timer/intervall' },
 ];
 const ON_LOOK = ['look', 'sky', 'lang', 'unit', 'sex']; // stehen auf der Seite „Darstellung und Sprache“
 let jumpTo = null;
