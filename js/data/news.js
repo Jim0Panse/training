@@ -7,6 +7,9 @@ import { $t } from '../lib/i18n.js';
 import { TEST } from '../channel.js';
 
 export const NEWS = [
+  { v: '1.89.0', items: [
+    { icon: 'home', title: $t('Dein Homegym'), text: $t('Sag in der Einrichtung, welche Geräte du zu Hause hast. Der Plan nimmt nur Übungen, für die sie reichen.') },
+  ] },
   { v: '1.88.0', items: [
     { icon: 'dumbbell', title: $t('Mehrere Trainingsorte'), text: $t('Trainierst du im Studio und zu Hause? Wähle in der Einrichtung beides, dann bekommst du Workouts für jeden Ort.') },
   ] },
