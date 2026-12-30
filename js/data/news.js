@@ -8,7 +8,8 @@ import { TEST } from '../channel.js';
 
 export const NEWS = [
   { v: '1.83.1', items: [
-    { icon: 'info', title: $t('Weniger Text'), text: $t('Beim Nachtragen, bei der Pausenzeit und beim Geschlecht stehen nur noch die nötigen Hinweise.') },
+    { icon: 'biceps', title: $t('Hauptsport aufgeräumt'), text: $t('Muskeln und Belastung klappst du auf, wenn du sie brauchst. Der Intervalltimer öffnet sich gleich mit den Intervallen.') },
+    { icon: 'info', title: $t('Weniger Text'), text: $t('Beim Nachtragen, beim Hauptsport und in den Einstellungen stehen nur noch die nötigen Hinweise.') },
     ...(TEST ? [{ icon: 'sliders', title: $t('Weniger in Erprobung'), text: $t('Fünf Versuche sind weg. An diesen Stellen ist die App wieder wie gewohnt.') }] : []),
   ] },
   { v: '1.83.0', items: [
