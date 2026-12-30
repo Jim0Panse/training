@@ -18,7 +18,7 @@
 //   abends aber hell (flameAt), solange die Streak laeuft.
 //
 // Klassisches Skript nach boot.js, damit der Himmel schon beim ersten Zeichnen stimmt. An oder aus steht in der Kopie der
-// Einstellungen (training-look, lib/look.js). Hier entstehen nur CSS-Variablen; app.css setzt sie ein (html[data-sky]).
+// Einstellungen (training-look, lib/look.js); fehlt sie noch, gilt die Vorgabe: beides an. Hier entstehen nur CSS-Variablen; app.css setzt sie ein (html[data-sky]).
 // Die Farben zur Hauptfarbe rechnet tint.js aus, das davor geladen wird.
 (function () {
   var root = document.documentElement, RAD = Math.PI / 180;
@@ -227,7 +227,9 @@
     /** Hauptfarbe der Tageszeit im gezeigten Modus (#RRGGBB), null = ausgeschaltet */
     accent: function () { return accent && accent[root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light']; },
   };
-  try { var saved = JSON.parse(localStorage.getItem('training-look')) || {}; window.sky.set(saved.sky, false, saved.tone); } catch (e) { /* privat-Modus */ }
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem('training-look')) || {}; } catch (e) { /* privat-Modus */ }
+  window.sky.set(saved.sky !== false, false, saved.tone !== false);
   setInterval(tick, 20000);
   document.addEventListener('visibilitychange', tick);
 })();

@@ -7,6 +7,10 @@ import { $t } from '../lib/i18n.js';
 import { TEST } from '../channel.js';
 
 export const NEWS = [
+  { v: '1.85.1', items: [
+    { icon: 'calendar', title: $t('Der Plan kennt deine Tage'), text: $t('Trainierst du an Tagen hintereinander, bekommst du in der Einrichtung einen Split, bei dem sich jeder Muskel erholt.') },
+    { icon: 'sun', title: $t('Farben wie draußen'), text: $t('Hintergrund und Hauptfarbe folgen jetzt der Tageszeit. Ausschalten kannst du das unter „Darstellung und Sprache“.') },
+  ] },
   { v: '1.85.0', items: [
     { icon: 'dumbbell', title: $t('Ein Plan, der zu dir passt'), text: $t('Ziele, Erfahrung, Ausstattung, Zeit und Körper bestimmen jetzt Übungen, Sätze und Wiederholungen.') },
     { icon: 'sun', title: $t('Training ohne Studio'), text: $t('Es gibt Pläne für den Calisthenics-Park und für zu Hause, mit oder ohne Bank und Klimmzugstange.') },

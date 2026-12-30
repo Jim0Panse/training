@@ -41,7 +41,7 @@ export const DEFAULT_SETTINGS = {
   black: null,
   glow: null,
   textSize: null,
-  // Hintergrund nach der Tageszeit (js/sky.js); tone: Die Hauptfarbe bleibt dabei die gewaehlte, nur ihr Ton wandert
+  // Hintergrund nach der Tageszeit (js/sky.js); tone: Die Hauptfarbe bleibt dabei die gewaehlte, nur ihr Ton wandert. Beides ist an, solange man es nicht ausschaltet (lib/look.js)
   sky: null,
   tone: null,
   bareIcons: null, // in Erprobung (nur Testversion): Symbole ohne Kachel
