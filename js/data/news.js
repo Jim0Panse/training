@@ -7,6 +7,10 @@ import { $t } from '../lib/i18n.js';
 import { TEST } from '../channel.js';
 
 export const NEWS = [
+  ...(TEST ? [{ v: '1.86.0', items: [
+    { icon: 'flag', title: $t('Jahresvorsätze'), text: $t('Nimm dir Workouts, ein Gewicht oder etwas Eigenes vor und sieh auf Start, wie weit du bist. Einschalten unter „In Erprobung“.') },
+    { icon: 'star', title: $t('Jahresrückblick'), text: $t('Er ist vorerst aus. Unter „In Erprobung“ schaltest du ihn wieder ein.') },
+  ] }] : []),
   { v: '1.85.1', items: [
     { icon: 'calendar', title: $t('Der Plan kennt deine Tage'), text: $t('Trainierst du an Tagen hintereinander, bekommst du in der Einrichtung einen Split, bei dem sich jeder Muskel erholt.') },
     { icon: 'sun', title: $t('Farben wie draußen'), text: $t('Hintergrund und Hauptfarbe folgen jetzt der Tageszeit. Ausschalten kannst du das unter „Darstellung und Sprache“.') },
