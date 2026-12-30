@@ -1,4 +1,4 @@
-// Seite „Bewegung zerlegt“ (#/bewegung/:sport): die typische Bewegung einer Sportart in Phasen, darunter die der anderen Sportarten.
+// Seite „Bewegung zerlegt“ (#/bewegung/:sport): die typische Bewegung einer Sportart in Phasen, darunter die der anderen Sportarten. In Erprobung (lib/trial.js „move“).
 
 import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';

@@ -24,6 +24,7 @@ import { undoBar } from '../components/undo.js';
 import { sportTimers } from './timer.js';
 import { sportMove } from '../data/sport-moves.js';
 import { icon } from '../lib/icons.js';
+import { trial } from '../lib/trial.js';
 import { navigate, goBack } from '../router.js';
 
 const LOG_ROWS = 8;
@@ -196,9 +197,9 @@ function openChooser({ form = false, id = sportId(sport()) } = {}) {
   });
 }
 
-/** Zeile zur zerlegten Bewegung der Sportart; eigene Sportarten haben keine */
+/** In Erprobung („move“): Zeile zur zerlegten Bewegung der Sportart; eigene Sportarten haben keine */
 function moveHTML(sp) {
-  const p = presetOf(sp), m = p && sportMove(p.id);
+  const p = trial('move') && presetOf(sp), m = p && sportMove(p.id);
   return m ? `<a class="row" href="#/bewegung/${p.id}"><span class="icon-disc sm">${icon('motion')}</span>
     <span class="grow"><span class="row-title">${$t`${m.name}, zerlegt`}</span><span class="row-sub">${$t('Welche Muskeln arbeiten, welche Übungen helfen')}</span></span>${icon('chevronRight', 'chev')}</a>` : '';
 }
