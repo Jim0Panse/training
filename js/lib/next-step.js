@@ -39,7 +39,7 @@ export function nextStep(now = new Date()) {
  */
 export function weekGaps(now = new Date()) {
   const have = weekSets(now), today = weekdayIdx(now);
-  const open = weekPlan(now, now).slots.filter((s) => !s.done);
+  const open = weekPlan(now, now).slots.filter((s) => !s.done && !s.skip);
   const rest = open.filter((s) => s.day >= today);
   const loads = rest.map((s) => ({ s, load: muscleSets(planEntries(s.t)) }));
   const all = MUSCLES.map((m) => {

@@ -20,7 +20,8 @@ import { on, esc } from '../lib/dom.js';
 import { rollSwap } from '../lib/roll.js';
 import { $t, isEn } from '../lib/i18n.js';
 import { icon } from '../lib/icons.js';
-import { balanceOn } from '../lib/trial.js';
+import { balanceOn, systemOn } from '../lib/trial.js';
+import { balanceCheck } from '../lib/coach.js';
 
 const PERIODS = [['woche', $t('Woche')], ['monat', $t('Monat')], ['jahr', $t('Jahr')], ['alle', $t('Alle##Zeitraum')]];
 // Worauf sich die Mini-Linien der Uebungen beziehen; steht unter ihrer Ueberschrift
@@ -220,7 +221,7 @@ function chartData(p, now) {
 
 // ---------- Muskelbalance (Kurzansicht, Details unter #/muskelbalance) ----------
 function balanceHTML(now) {
-  const res = analyzeBalance({ weeks: 4, now, trends: false });
+  const check = systemOn() ? balanceCheck('done', now) : null, res = check ? check.res : analyzeBalance({ weeks: 4, now, trends: false });
   const head = (sub) => `<div class="bal-head">
       <span class="grow"><span class="card-title">${$t('Muskelbalance')}</span><span class="card-sub">${esc(sub)}</span></span>
       ${icon('chevronRight', 'chev')}
@@ -229,6 +230,7 @@ function balanceHTML(now) {
     return `<a class="card card-tap bal-card" href="#/muskelbalance" data-zoom="balance">${head($t('Welche Muskeln kommen zu kurz?'))}<p class="bal-wait">${esc(waitText(res))}</p></a>`;
   }
   const ms = res.muscles.slice().sort(byNeed);
+  if (check) return `<a class="card card-tap bal-card" href="#/muskelbalance" data-zoom="balance">${head(check.verdict.title)}${stripHTML(ms)}</a>`;
   const finds = topFindings(res, 3);
   return `<a class="card card-tap bal-card" href="#/muskelbalance" data-zoom="balance">
     ${head($t('Letzte 4 Wochen\u2003Ø Sätze pro Woche'))}

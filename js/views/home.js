@@ -28,8 +28,9 @@ import { cycleRing, ringState, cycleLines } from '../components/cycle-ring.js';
 import { energyHTML, periodButton, bindCycleInputs } from '../components/cycle-sheet.js';
 import * as cy from '../lib/cycle.js';
 import { vowTile } from '../components/vow-parts.js';
-import { sport, sportIcon, sportLabel, countBySport, doneEntries, weekdayIdx, WEEKDAYS } from '../lib/sport.js';
-import { trial, vowsOn } from '../lib/trial.js';
+import { sport, sports, sportIcon, sportLabel, countBySport, doneEntries, weekdayIdx, WEEKDAYS } from '../lib/sport.js';
+import { trial, vowsOn, systemOn } from '../lib/trial.js';
+import { todayCard } from '../components/today-card.js';
 import { nextStep, skipLate } from '../lib/next-step.js';
 import { missingRowHTML, openMissing } from '../components/missing-sheet.js';
 import * as db from '../db.js';
@@ -125,13 +126,15 @@ function firstDone(now = new Date()) {
   return true;
 }
 
-const hasToday = () => trial('next');
+const hasToday = () => trial('next') || systemOn();
 /**
  * In Erprobung („next“): Oben steht immer der naechste Schritt: das Workout, das laut Wochenplan heute noch offen ist (ein Tipp
  * zeigt es, der Knopf startet es), ein verpasstes zum Nachholen oder das naechste. An Sporttagen folgt darunter die Frage nach
  * dem Hauptsport. -> { html, asked: Sportarten, die hier stehen und keine eigene Karte brauchen }
  */
 function todayTile(now = new Date()) {
+  // „Plan, Sport und Balance“: eigene Kachel mit allem zu Training und Sport, der Sport hat dann keine eigene mehr
+  if (systemOn()) return { html: tileOn('today') ? todayCard(now) : '', asked: sports() };
   if (!hasToday() || !tileOn('today')) return { html: '', asked: [] };
   const sportsOn = tileOn('sport') ? (o) => sportRows(now, o) : () => [];
   const asks = sportsOn().length > 0;
@@ -251,7 +254,7 @@ function cycleHTML() {
 
 // Kacheln in der Reihenfolge ab Werk: Name und Symbol fuer das Sortieren, half: teilt sich die Zeile mit der naechsten
 const TILES = {
-  today: { name: () => $t('Heute dran'), icon: 'dumbbell' },
+  today: { name: () => (systemOn() ? $t('Heute') : $t('Heute dran')), icon: () => (systemOn() ? 'calendar' : 'dumbbell') },
   goal: { name: () => $t('Streak'), icon: 'flame' },
   bw: { name: () => $t('Körpergewicht'), icon: 'scale', half: true },
   week: { name: () => $t('Diese Woche'), icon: 'calendar', half: true },
@@ -262,7 +265,7 @@ const TILES = {
 };
 /** Kacheln, die es gerade gibt, in ihrer Reihenfolge -> [{ id, name, icon, on }] */
 function homeTiles() {
-  const there = { today: hasToday(), cycle: cy.isOn(), vows: vowsOn(), sport: !!sport() };
+  const there = { today: hasToday(), cycle: cy.isOn(), vows: vowsOn(), sport: !!sport() && !systemOn() };
   return tileOrder(false).filter((id) => there[id] !== false).map((id) => {
     const t = TILES[id];
     return { id, name: t.name(), icon: typeof t.icon === 'function' ? t.icon() : t.icon, on: tileOn(id) };

@@ -41,6 +41,9 @@ import * as exerciseEdit from './views/exercise-edit.js';
 import * as sport from './views/sport.js';
 import * as sportMoveView from './views/sport-move.js';
 import * as plan from './views/plan.js';
+import * as week from './views/week.js';
+import * as sportHub from './views/sport-hub.js';
+import * as balanceView from './views/balance.js';
 import * as planEvent from './views/plan-event.js';
 import * as templates from './views/templates.js';
 import * as trialView from './views/trial.js';
@@ -50,7 +53,7 @@ import * as streakView from './views/streak.js';
 import * as cycleView from './views/cycle.js';
 import * as vowsView from './views/vows.js';
 import { TEST } from './channel.js';
-import { balanceOn, sportOn, yearOn, vowsOn } from './lib/trial.js';
+import { balanceOn, sportOn, yearOn, vowsOn, systemOn } from './lib/trial.js';
 import * as onboarding from './views/onboarding.js';
 import * as timer from './views/timer.js';
 import * as timerRun from './views/timer-run.js';
@@ -63,20 +66,28 @@ export { APP_VERSION } from './version.js';
 /** Seite eines Bereichs, der sich abschalten laesst (lib/trial.js) */
 const area = (isOn, view) => ({ render: (root, params, o) => (isOn() ? view.render(root, params, o) : trialView.renderOff(root)) });
 
+/** Mit „Plan, Sport und Balance“ die neue Seite, sonst die alte */
+const either = (neu, old) => ({ render: (root, params, o) => (systemOn() ? neu : old).render(root, params, o) });
+
+/** Sportart, Muskeln und Belastung hinter dem Zahnrad der neuen Hauptsport-Seite */
+const sportSetup = { render: (root, params, o) => sport.render(root, { ...params, setup: true }, o) };
+
 defineRoutes([
   { pattern: '/start', view: home, tab: 'start', root: true },
   { pattern: '/einstellungen', view: settings, tab: 'start' },
   { pattern: '/erscheinungsbild', view: appearance, tab: 'start' },
   { pattern: '/erprobung', view: trialView, tab: 'start' },
   { pattern: '/workout-auswahl', view: workoutSelect, tab: 'start' },
-  { pattern: '/sport', view: area(sportOn, sport), tab: 'start' },
-  { pattern: '/sport/:id', view: area(sportOn, sport), tab: 'start' },
+  { pattern: '/sport', view: area(sportOn, either(sportHub, sport)), tab: 'start' },
+  { pattern: '/sport/anpassen', view: area(systemOn, sportSetup), tab: 'start' },
+  { pattern: '/sport/:id', view: area(sportOn, either(sportHub, sport)), tab: 'start' },
+  { pattern: '/sport/:id/anpassen', view: area(systemOn, sportSetup), tab: 'start' },
   { pattern: '/bewegung/:sport', view: area(sportOn, sportMoveView), tab: 'start' },
   { pattern: '/timer', view: timer, tab: 'start' },
   // Dieselbe Seite, gleich mit den Intervallen: ueberall, wo „Intervalltimer“ draufsteht
   { pattern: '/timer/intervall', view: { render: (root, params, o) => timer.render(root, { kind: 'interval' }, o) }, tab: 'start' },
   { pattern: '/timer/lauf', view: timerRun, tabbar: false },
-  { pattern: '/wochenplan', view: plan, tab: 'start' },
+  { pattern: '/wochenplan', view: either(week, plan), tab: 'start' },
   { pattern: '/wochenplan/turnier', view: area(sportOn, planEvent), tab: 'start' },
   { pattern: '/workouts', view: templates, tab: 'start' },
   { pattern: '/workouts/:id', view: templateDetail, tab: 'start' },
@@ -102,8 +113,8 @@ defineRoutes([
   { pattern: '/statistik', view: stats, tab: 'statistik', root: true },
   { pattern: '/statistik/:period', view: stats, tab: 'statistik', root: true },
   // Dieselbe Seite „Muskeln“, gleich mit der Balance: aus der Statistik und vom Wochenplan (der Tab bleibt, wo er ist)
-  { pattern: '/muskelbalance', view: area(balanceOn, { render: (root, params, o) => muscles.render(root, { range: 'balance' }, o) }), tab: 'statistik' },
-  { pattern: '/muskelbalance/:range', view: area(balanceOn, muscles) },
+  { pattern: '/muskelbalance', view: area(balanceOn, either(balanceView, { render: (root, params, o) => muscles.render(root, { range: 'balance' }, o) })), tab: 'statistik' },
+  { pattern: '/muskelbalance/:range', view: area(balanceOn, either(balanceView, muscles)) },
   { pattern: '/uebungen', view: exercises, tab: 'uebungen', root: true },
   { pattern: '/neue-uebung', view: exerciseEdit, tabbar: false },
   { pattern: '/uebung/:id', view: exerciseDetail, tab: 'uebungen' },

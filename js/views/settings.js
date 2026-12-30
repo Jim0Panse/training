@@ -25,7 +25,7 @@ import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
 import { enter as enterSandbox } from './sandbox.js';
 import { TEST } from '../channel.js';
-import { trials, trialCount, balanceOn, sportOn, yearOn, vowsOn, setArea } from '../lib/trial.js';
+import { trials, trialCount, balanceOn, sportOn, yearOn, vowsOn, systemOn, setArea } from '../lib/trial.js';
 import { APP_VERSION } from '../version.js';
 import { lastReview } from '../lib/year-review.js';
 import { sport, sports, sportIcon } from '../lib/sport.js';
@@ -108,6 +108,7 @@ export const SETTINGS_INDEX = [
     { at: 'trial', title: $t('Neue Bedienung'), words: $t('Schalter Ideen ausprobieren'), href: '#/erprobung' },
     { at: 'trial', title: $t('Icons ohne Kachel'), words: $t('Aussehen Symbole Design') },
     { at: 'trial', title: $t('Zyklus und Training'), words: $t('Periode'), href: '#/zyklus' },
+    { at: 'trial', title: $t('Plan, Sport und Balance'), words: $t('Wochenplan Hauptsport Muskelbalance Schalter Ideen ausprobieren') },
     { at: 'trial', title: $t('Muskelbalance'), words: $t('Schalter Ideen ausprobieren') },
     { at: 'trial', title: $t('Hauptsport'), words: $t('Sportart Trainingszeiten Turnier'), when: () => !sportOn() },
     { at: 'trial', title: $t('Jahresrückblick'), words: $t('Schalter Ideen ausprobieren') },
@@ -328,6 +329,7 @@ export function render(root) {
       ${TEST ? `<h2 class="section-title" id="set-trial">${$t('In Erprobung')}</h2>
       <div class="list mb-12"><a class="row" href="#/erprobung"><span class="icon-disc sm">${icon('sliders')}</span>
         <span class="grow"><span class="row-title">${$t('Neue Bedienung')}</span><span class="row-sub">${trialCount() ? $t`${trialCount()} von ${trials().length} eingeschaltet` : $t('Größere Änderungen einzeln ausprobieren')}</span></span>${icon('chevronRight', 'chev')}</a></div>
+      <div class="list mb-12">${areaRow('system', 'calendar', $t('Plan, Sport und Balance'), $t('Neu gebaut, damit alle drei zusammenarbeiten'), systemOn(), '#/wochenplan')}</div>
       ${/* Erinnerung fuer den Nutzer: der Hinweis ist fest eingebaut, soll aber noch durchgesehen werden. Danach faellt die Zeile weg */''}
       <div class="list mb-12"><button class="row" type="button" data-health="first"><span class="icon-disc sm">${icon('heart')}</span>
         <span class="grow"><span class="row-title">${$t('Gesundheitshinweis')}</span><span class="row-sub">${$t('Noch prüfen: So sehen ihn neue Nutzer beim ersten Start')}</span></span>${icon('chevronRight', 'chev')}</button></div>
@@ -341,8 +343,8 @@ export function render(root) {
         <a class="row" href="#/zyklus" data-zoom="zyklus"><span class="icon-disc sm">${icon('drop')}</span>
           <span class="grow"><span class="row-title">${$t('Zyklus und Training')}</span>
             <span class="row-sub">${!cycleOn() ? $t('Periode eintragen, Empfehlungen fürs Training') : cycleDay() ? $t`Tag ${cycleDay()} des Zyklus` : $t('Noch keine Periode eingetragen')}</span></span>${icon('chevronRight', 'chev')}</a>
-        ${areaRow('balance', 'body', $t('Muskelbalance'), $t('Welche Muskeln kommen zu kurz?'), balanceOn())}
-        ${areaRow('sport', 'sp_eigene', $t('Hauptsport'), $t('Trainings, Spiele und Turniere'), sportOn())}
+        ${/* mit dem neuen System gehoeren beide dazu */ systemOn() ? '' : `${areaRow('balance', 'body', $t('Muskelbalance'), $t('Welche Muskeln kommen zu kurz?'), balanceOn())}
+        ${areaRow('sport', 'sp_eigene', $t('Hauptsport'), $t('Trainings, Spiele und Turniere'), sportOn())}`}
         ${areaRow('year', 'star', $t('Jahresrückblick'), $t('Dein Faultier klettert durch deine Erfolge'), yearOn(), lastReview() ? `#/rueckblick/${lastReview()}` : '')}
         ${areaRow('vows', 'flag', $t('Jahresvorsätze'), $t('Nimm dir etwas vor und sieh auf Start, wie weit du bist'), vowsOn(), '#/vorsaetze')}
         <button class="row" type="button" data-auto-end><span class="icon-disc sm">${icon('timer')}</span>

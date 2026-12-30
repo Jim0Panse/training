@@ -34,9 +34,9 @@ let showHowto = false; // Lesehilfe hinter dem i, bleibt offen, solange die App 
 const trendHTML = (v) => `<span class="trend ${Math.round(v * 100) > 0 ? 'up' : 'down'}">${esc(fmtPct(v))}</span>`;
 const setsWord = (n) => (n === 1 ? $t('Satz') : $t('Sätze'));
 
-const unitsText = (res) => countBySport(res.units || []).map((t) => `\u2003${t}`).join('');
+export const unitsText = (res) => countBySport(res.units || []).map((t) => `\u2003${t}`).join('');
 
-function periodText(res) {
+export function periodText(res) {
   if (res.plan) return res.enough ? $t`Geplante Woche\u2003${res.workouts} ${res.workouts === 1 ? $t('Workout##klein') : $t('Workouts##klein')}${unitsText(res)}` : $t('Noch nichts geplant');
   if (!res.first) return $t('Noch keine Workouts');
   const now = new Date();
@@ -159,7 +159,7 @@ function pairHTML(p) {
 }
 
 // ---------- Alle Muskeln ----------
-function rowHTML(m, scale) {
+export function rowHTML(m, scale) {
   const t = m.target;
   const pct = (v) => Math.min(100, (v / scale) * 100);
   const st = planStatus(m); // ausserhalb des Plans gleich m.status
@@ -203,7 +203,7 @@ function infoHTML() {
   </section>`;
 }
 
-function emptyHTML(res) {
+export function emptyHTML(res) {
   if (res.plan) {
     return `<div class="empty bal-empty">${icon('calendar')}<strong>${$t('Noch kein Wochenplan')}</strong>${$t('Gib deinen Workouts feste Wochentage, dann siehst du hier, ob der Plan Muskeln vernachlässigt oder überlastet.')}
       <a class="btn btn-secondary mt-16" href="#/wochenplan">${$t('Wochenplan öffnen')}</a></div>`;

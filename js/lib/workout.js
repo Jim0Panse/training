@@ -8,6 +8,7 @@ import { routine, present } from './routines.js';
 import { fmtSec } from './stats.js';
 import { fmtNum } from './format.js';
 import { lightDay } from './cycle.js';
+import { lightShare } from './week-edit.js';
 
 export const newSet = (type = 'work') => ({ type, kg: null, reps: null, seconds: null, km: null, done: false, doneAt: null });
 
@@ -80,14 +81,15 @@ export function newSession(template = null) {
 }
 
 /**
- * „Leichter trainieren“ (lib/cycle.js): etwa ein Drittel weniger Arbeitssaetze, zuerst bei den Uebungen mit den meisten
+ * „Leichter trainieren“ (lib/cycle.js) und „Leichter machen“ im Wochenplan (lib/week-edit.js, share vor einem Turnier 1/2):
+ * etwa ein Drittel weniger Arbeitssaetze, zuerst bei den Uebungen mit den meisten
  * Saetzen und von hinten, einer bleibt immer. Die Vorlage und das Ziel der Uebung bleiben, wie sie sind; light nimmt das
  * Workout aus dem Vergleich der eigenen Kraft im Zyklus. -> Zahl der gestrichenen Saetze
  */
-export function lighten(s) {
+export function lighten(s, share = 1 / 3) {
   const list = s.items.filter((it) => (db.exercise(it.exerciseId) || {}).category === 'kraft').reverse();
   const work = (it) => it.sets.filter((x) => x.type !== 'warmup').length;
-  const want = Math.round(list.reduce((n, it) => n + work(it), 0) / 3);
+  const want = Math.round(list.reduce((n, it) => n + work(it), 0) * share);
   let cut = 0;
   while (cut < want) {
     const most = Math.max(...list.map(work));
@@ -109,7 +111,7 @@ export async function startWorkout(template = null, { replace = false, edit = nu
   if (active) { navigate('#/workout', { replace }); return active; }
   const s = newSession(template);
   if (edit) edit(s);
-  else if (template && lightDay()) { const n = lighten(s); if (n) toast(n === 1 ? $t('Heute leichter: 1 Satz weniger') : $t`Heute leichter: ${n} Sätze weniger`, 2600); }
+  else if (template && (lightDay() || lightShare(template))) { const n = lighten(s, Math.max(lightDay() ? 1 / 3 : 0, lightShare(template))); if (n) toast(n === 1 ? $t('Heute leichter: 1 Satz weniger') : $t`Heute leichter: ${n} Sätze weniger`, 2600); }
   await db.putSession(s);
   navigate('#/workout', { replace });
   return s;

@@ -18,6 +18,8 @@ import { esc, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
 import { openSlotSheet, openUnitSheet } from '../views/sport.js';
+import { openDay } from './day-sheet.js';
+import { systemOn } from '../lib/trial.js';
 
 /** Kleines Kaestchen: Hantel, Bild des Sports oder Pokal (Spiel, Turnier); erledigt wird es samt Bild gruen */
 export const boxHTML = (kind, done) => `<span class="pbox ${kind} ${done ? 'done' : ''}" aria-hidden="true">${icon(kind === 'sport' ? sportIcon() : kind === 'event' ? 'trophy' : 'dumbbell')}</span>`;
@@ -62,6 +64,7 @@ export const dayRowHTML = (i, items, { date = null, today = false } = {}) => `<b
  */
 export function openDayPlan(day, now = new Date()) {
   const week = startOfWeek(now), date = addDays(week, day), key = dateKey(date);
+  if (systemOn()) { openDay(date); return; }
   const s = openSheet({ title: `${WEEKDAYS[day]}, ${fmtDayMonth(date)}`, cls: 'plan-sheet', onClose: () => off() });
   const row = (attr, html, ex = '') => `<button class="row" type="button" ${attr}><span class="grow">${html}${ex ? `<span class="dp-ex">${esc(ex)}</span>` : ''}</span>${icon('chevronRight', 'chev')}</button>`;
   const exNames = (items) => (items || []).map((it) => (db.exercise(it.exerciseId) || {}).name).filter(Boolean).join(', ');

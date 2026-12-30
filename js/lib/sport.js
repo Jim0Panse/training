@@ -13,7 +13,9 @@
 // - settings.sportMore: weitere Sportarten (seit 1.72), jede gebaut wie settings.sport, dazu id. Eintraege, Termine und
 //   Einheiten einer weiteren Sportart tragen ihre sportId; fehlt sie, gehoeren sie zum Hauptsport ('main').
 //   sports() liefert alle, der Hauptsport steht vorn. Wird er entfernt, rueckt der naechste nach und behaelt seine id.
-// - settings.sportLog: [{ id, date: 'YYYY-MM-DD', start: 'HH:MM', min, status: 'done' | 'skipped', slotId }]
+// - settings.sportLog: [{ id, date: 'YYYY-MM-DD', start: 'HH:MM', min, status: 'done' | 'skipped', slotId, effort }]
+//   effort: wie anstrengend es wirklich war ('locker' | 'mittel' | 'intensiv'), gefragt im neuen Wochenplan (systemOn in
+//   lib/trial.js). Dann bestimmt es die Belastung statt der Einstellung der Einheit.
 //   Hoechstens ein Eintrag je Tag und Sportart. 'skipped' merkt sich ein „Nein“, damit die Frage nicht wiederkommt.
 //   slotId: die Einheit, zu der der Eintrag gehoert (fehlt sie, gilt die Einheit am selben Wochentag).
 // - settings.sportEvents: Spiele und Turniere [{ id, kind: 'spiel' | 'turnier', name, place, date: 'YYYY-MM-DD',
@@ -32,7 +34,7 @@ import * as db from '../db.js';
 import { dateKey, fromKey, addDays, startOfDay, dayDiff, fmtSpan } from './format.js';
 import { uid, clamp } from './dom.js';
 import { SPORT_PRESETS, sportFromPreset } from '../data/sports.js';
-import { sportOn } from './trial.js';
+import { sportOn, systemOn } from './trial.js';
 
 export const WEEKDAYS = [$t('Montag'), $t('Dienstag'), $t('Mittwoch'), $t('Donnerstag'), $t('Freitag'), $t('Samstag'), $t('Sonntag')];
 export const WEEKDAYS_SHORT = [$t('Mo'), $t('Di'), $t('Mi'), $t('Do'), $t('Fr'), $t('Sa'), $t('So')];
@@ -190,13 +192,13 @@ export function sportLoad(min, sp = sport(), intensity = null) {
 /** Saetze pro Muskel fuer ein erledigtes Training: Belastung und Muskeln seiner Einheit */
 export function entryMuscleSets(e, sp = sportOf(e)) {
   if (!sp || !e || e.status !== 'done') return {};
-  return unitMuscleSets(slotOf(e, sp), e.min || DEFAULT_MIN, sp);
+  return unitMuscleSets(slotOf(e, sp), e.min || DEFAULT_MIN, sp, systemOn() ? e.effort : null);
 }
 
 /** Saetze pro Muskel fuer eine Einheit dieser Dauer (slot null = wie der Sport), auch fuer den Wochenplan */
-export function unitMuscleSets(slot, min, sp = sportOf(slot)) {
+export function unitMuscleSets(slot, min, sp = sportOf(slot), effort = null) {
   const out = {};
-  const n = sportLoad(min, sp, slotIntensity(slot, sp));
+  const n = sportLoad(min, sp, effort || slotIntensity(slot, sp));
   const { primary, secondary } = slotMuscles(slot, sp);
   primary.forEach((m) => { out[m] = (out[m] || 0) + n; });
   secondary.forEach((m) => { if (!primary.includes(m)) out[m] = (out[m] || 0) + n * 0.5; });
@@ -368,6 +370,11 @@ export async function logSport({ date, start, min, status = 'done', slotId = nul
 
 export async function removeSportEntry(id) {
   await db.saveSettings({ sportLog: sportLog().filter((e) => e.id !== id) });
+}
+
+/** Wie anstrengend war es? null nimmt die Angabe zurueck */
+export async function rateSport(id, effort) {
+  await db.saveSettings({ sportLog: sportLog().map((e) => { if (e.id !== id) return e; const { effort: old, ...rest } = e; return effort ? { ...rest, effort } : rest; }) });
 }
 
 /** Geloeschten Eintrag unveraendert zurueckholen (ersetzt einen neueren desselben Tags) */

@@ -3020,6 +3020,7 @@ html[data-theme="dark"] .flame svg { filter: none; }
 .sd-cup svg { display: block; width: 100%; height: 100%; --ic-w: 2.4; }
 .sd-cup.done svg { fill: currentColor; }
 .sw-d.past :is(.sd, .sd-cup):not(.done) { opacity: .45; }
+.sw-d :is(.sd, .sd-cup).gone { opacity: .3; } /* schon an einem anderen Tag oder ausgefallen */
 .sw-d.paused .sw-dots { opacity: .3; }
 .sw-d.paused .sw-l { text-decoration: line-through; }
 .sw-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin-top: 4px; font-size: max(11px, calc(12px * var(--fs))); font-weight: 600; color: var(--text-2); }
@@ -3978,6 +3979,157 @@ html:root .vow-more { margin-top: 12px; }
 .goal-main .row-sub { display: block; }
 .ms-first .icon-disc.gold { border-radius: calc(var(--radius) - 14px); }
 
+/* ---------- Plan, Sport und Balance (systemOn in lib/trial.js) ----------
+   Wochenplan (views/week.js, components/week-parts.js), Blatt eines Tages (components/day-sheet.js), Kachel „Heute“
+   (components/today-card.js), Hauptsport (views/sport-hub.js), Muskelbalance (views/balance.js) */
+/* Woche: Die ganze Zeile oeffnet den Tag (stretch-link), nur der runde Knopf startet */
+.wp-day > :not(.stretch-link, .ink) { position: relative; z-index: 1; pointer-events: none; }
+.wp-day > .wp-play { pointer-events: auto; }
+.wp-item .row-sub { line-height: 1.35; }
+.wp-ask { color: var(--accent-ink); font-weight: 650; }
+/* Schon an einem anderen Tag gemacht: nur noch ein Umriss. Ausgefallen: grau */
+.pbox.ghost { background: none; border: 1.5px dashed color-mix(in srgb, var(--text-2) 55%, transparent); color: var(--text-2); }
+.pbox.ghost svg { width: 16px; height: 16px; --ic-w: 2.7; }
+.pbox.off { background: var(--fill); color: var(--text-2); }
+.wp-item:is(.is-elsewhere, .is-missed, .is-skipped) .row-title { color: var(--text-2); font-weight: 500; }
+/* Vergangene Tage treten zurueck, damit heute und der Rest der Woche vorn stehen; in alten Wochen bleibt alles kraeftig */
+.wp-week:not(.over) .past :is(.row-title, .plan-date strong) { color: var(--text-2); font-weight: 600; }
+.wp-week:not(.over) .past .pbox { opacity: .68; }
+.wp-play, .td-play { display: grid; place-items: center; flex: none; border-radius: 50%; background: var(--accent-fill); color: var(--on-accent); transition: transform 460ms var(--spring); }
+.wp-play { width: 40px; height: 40px; margin: -4px 0; }
+.td-play { width: 44px; height: 44px; }
+:is(.wp-play, .td-play) svg { width: 17px; height: 17px; margin-left: 2px; fill: currentColor; stroke-width: 1.6; }
+:is(.wp-play, .td-play):active { transform: scale(.92); transition-duration: 120ms; }
+/* Hinweis der Woche */
+.wp-hint { --pad-c: 14px; padding: var(--pad-c); }
+.wp-hint-top { display: flex; align-items: flex-start; gap: 12px; }
+.wp-hint .icon-disc { border-radius: var(--r-in); }
+.wp-hint strong { display: block; font-size: calc(16px * var(--fs)); font-weight: 650; line-height: 1.3; }
+.wp-hint p { margin-top: 2px; font-size: calc(14px * var(--fs)); line-height: 1.4; color: var(--text-2); }
+.wp-hint .icon-btn { margin: -8px -8px 0 -6px; color: var(--text-2); }
+.wp-hint-acts { margin-top: 12px; }
+.wp-hint-acts .btn { flex: 1; min-height: 44px; border-radius: var(--r-in); }
+.wp-check .row-sub, .wp-check .row-title, .wp-more .row-sub, .wp-more .row-title { display: block; }
+.wp-check .pbox, .wp-more .pbox { width: 36px; height: 36px; border-radius: calc(var(--radius) - 10px); }
+:is(.wp-check, .wp-more) > .row { padding-left: 10px; }
+:is(.wp-check, .wp-more) > .row + .row::before { left: 58px; }
+.wp-more .add-row { padding-left: 18px; gap: 20px; }
+/* Blatt eines Tages */
+.day-sheet .row .chev { align-self: center; }
+.day-sheet .row-title, .day-sheet .row-sub { display: block; }
+.wp-ic { display: grid; place-items: center; flex: none; width: 32px; color: var(--text-2); }
+.wp-ic svg { width: 20px; height: 20px; --ic-w: 2.2; }
+.day-sheet .add-row { gap: 12px; padding-left: 16px; }
+.day-sheet .add-row > svg { margin: 0 6px; }
+.wp-start { margin-top: -4px; }
+.wp-start svg { fill: currentColor; stroke-width: 1.6; }
+.wp-fits { padding: 0 0 6px; background: var(--card-2); }
+.wp-fit { min-height: 46px; padding: 8px 16px; }
+.wp-fit .row-title { font-size: calc(15px * var(--fs)); }
+.wp-fit .row-value { font-size: calc(14px * var(--fs)); white-space: normal; }
+.wp-fit[disabled] { opacity: .55; }
+.wp-dot { width: 10px; height: 10px; margin: 0 11px; border-radius: 50%; flex: none; background: var(--fill); }
+.wp-dot.good { background: var(--good); }
+.wp-dot.ok { background: var(--warn); }
+.wp-dot.bad { background: var(--bad); }
+.wp-acts { padding: 0 12px 12px; }
+.wp-acts .btn { flex: 1; min-height: 44px; border-radius: calc(var(--radius) - 12px); }
+.wp-effort { display: grid; gap: 7px; padding: 4px 12px 12px; }
+.wp-effort .seg { --seg-r: calc(var(--radius) - 12px); }
+/* Kachel „Heute“ */
+.td-tile { gap: 0; }
+.td-tile > :not(.stretch-link, .ink) { position: relative; z-index: 1; pointer-events: none; align-self: stretch; }
+.td-tile .tile-head .chev { width: 16px; height: 16px; color: var(--text-2); }
+.td-row { display: flex; align-items: center; gap: 12px; min-height: 48px; margin-top: 8px; }
+.td-row > a { min-width: 0; color: inherit; }
+.td-row > :is(a, button) { pointer-events: auto; }
+.td-row .pbox { width: 38px; height: 38px; border-radius: calc(var(--radius) - 14px); }
+.td-row .pbox svg { width: 21px; height: 21px; --ic-w: 2.3; }
+.td-row :is(strong, small) { display: block; line-height: 1.3; }
+.td-row strong { font-size: calc(17px * var(--fs)); font-weight: 650; overflow-wrap: anywhere; }
+.td-row small { margin-top: 1px; font-size: calc(13px * var(--fs)); font-weight: 600; color: var(--text-2); }
+.td-fresh { color: var(--good-ink); }
+.td-tired { color: var(--warn-ink); }
+.td-row .icon-btn { margin: 0 -6px; color: var(--text-2); }
+.td-acts { margin-top: 8px; }
+.td-acts .btn { flex: 1; min-height: 44px; border-radius: calc(var(--radius) - 14px); pointer-events: auto; }
+:is(.td-row, .td-acts) + .td-row { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.td-next { margin-top: 8px; font-size: calc(15px * var(--fs)); line-height: 1.35; color: var(--text-2); }
+.td-next strong { color: var(--text); font-weight: 650; }
+.td-hint { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); font-size: calc(14px * var(--fs)); font-weight: 600; line-height: 1.35; color: var(--text); }
+.td-hint svg { width: 16px; height: 16px; --ic-w: 2.6; flex: none; color: var(--accent-ink); }
+/* Vorschlaege und Bausteine (components/coach-parts.js) */
+.co-row > :not(.stretch-link, .ink) { position: relative; z-index: 1; pointer-events: none; }
+.co-row > .co-take { pointer-events: auto; }
+.co-row .row-title, .co-row .row-sub { display: block; }
+.co-row { gap: 10px; padding-top: 11px; padding-bottom: 11px; }
+.co-tags { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; }
+.co-tag { display: inline-flex; align-items: center; gap: 4px; font-size: max(11px, calc(12px * var(--fs))); font-weight: 650; color: var(--accent-ink); }
+.co-tag svg { width: 13px; height: 13px; --ic-w: 2.8; flex: none; }
+.co-take { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-ink); transition: transform 460ms var(--spring); }
+.co-take svg { width: 20px; height: 20px; --ic-w: 2.6; }
+.co-take:active { transform: scale(.92); transition-duration: 120ms; }
+.co-block .row-title, .co-block .row-sub { display: block; }
+.co-block { padding-left: 12px; }
+.co-block .pbox { width: 36px; height: 36px; border-radius: calc(var(--radius) - 12px); }
+.list > .co-block + .co-block::before { left: 60px; }
+.co-grow { font-weight: 700; font-variant-numeric: tabular-nums; }
+.co-grow.up { color: var(--good-ink); }
+.co-grow.down { color: var(--warn-ink); }
+.co-grow.flat { font-weight: 600; }
+.co-bar { display: flex; gap: 4px; flex: 1; }
+.co-bar i { flex: 1; height: 7px; border-radius: 4px; background: var(--fill); }
+.co-bar i.ok { background: var(--good); }
+.co-bar i.part { background: color-mix(in srgb, var(--warn) 65%, transparent); }
+.co-why { font-size: calc(16px * var(--fs)); line-height: 1.45; }
+.co-sheet .stat-mini { padding: 12px 6px; }
+.co-sheet .list, .co-sheet .stat-mini { background: var(--sheet-card); }
+/* Hauptsport */
+.hub-next { padding-top: 6px; padding-bottom: 14px; }
+.hub-next > .td-row:last-child { margin-bottom: -6px; }
+.hub-next .td-row > button { text-align: left; }
+.hub-next .chev { width: 18px; height: 18px; --ic-w: 2.5; flex: none; color: var(--text-2); }
+.hub-next .td-row .pbox { border-radius: calc(var(--radius) - 16px); } /* sitzt in der Ecke der Karte */
+.hub-empty { display: grid; gap: 14px; }
+.hub-empty p { font-size: calc(15px * var(--fs)); line-height: 1.45; color: var(--text-2); }
+.hub-empty .btn { border-radius: var(--r-in); }
+.hub-sum { display: flex; align-items: center; gap: 14px; padding: 14px 16px 8px 14px; font-size: calc(14px * var(--fs)); font-weight: 600; color: var(--text-2); }
+.hub-l { margin-top: 16px; }
+.hub-side { display: flex; gap: 14px; align-items: flex-start; }
+.hub-side .ex-fig { flex: none; width: 116px; }
+.hub-side p { font-size: calc(15px * var(--fs)); line-height: 1.4; }
+.hub-side .hub-k { margin-top: 10px; font-size: calc(13px * var(--fs)); font-weight: 650; color: var(--text-2); }
+.hub-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.hub-chip { position: relative; max-width: 100%; text-align: left; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 6px 12px 6px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-size: calc(14px * var(--fs)); font-weight: 650; line-height: 1.2; text-align: left; }
+.hub-chip::after { content: ""; position: absolute; inset: -5px -3px; }
+.hub-chip svg { width: 14px; height: 14px; --ic-w: 3; flex: none; }
+.hub-chip.ok { background: var(--good-soft); color: var(--good-ink); }
+.hub-side .hub-fine { margin-top: 10px; font-size: calc(13px * var(--fs)); color: var(--text-2); }
+.hub-tips { display: grid; gap: 14px; padding: 2px 16px 16px; }
+.hub-tips li { display: flex; gap: 12px; font-size: calc(14px * var(--fs)); line-height: 1.45; color: var(--text-2); }
+.hub-tips li svg { width: 18px; height: 18px; --ic-w: 2.4; flex: none; margin-top: 1px; color: var(--accent-ink); }
+.hub-tips strong { display: block; font-weight: 650; color: var(--text); }
+.hub-quote { margin-left: auto; font-size: calc(13px * var(--fs)); font-weight: 600; color: var(--text-2); }
+
+/* Muskelbalance */
+.eq-verdict { display: grid; gap: 3px; margin: 14px 4px 12px; text-align: center; }
+.eq-verdict strong { display: inline-flex; align-items: baseline; justify-content: center; gap: 8px; font-size: calc(20px * var(--fs)); font-weight: 700; line-height: 1.25; }
+.eq-verdict > span { font-size: calc(13px * var(--fs)); font-weight: 600; line-height: 1.35; color: var(--text-2); text-wrap: balance; }
+.eq-name { display: flex; align-items: center; gap: 8px; font-size: calc(16px * var(--fs)); font-weight: 650; line-height: 1.3; }
+.eq-text { margin-top: 8px; font-size: calc(14px * var(--fs)); line-height: 1.4; color: var(--text-2); }
+.eq-band { position: relative; height: 10px; margin-top: 10px; border-radius: 5px; background: var(--fill); }
+.eq-band i { position: absolute; top: 0; bottom: 0; border-radius: 5px; background: color-mix(in srgb, var(--good) 34%, transparent); }
+.eq-band b { position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--text); box-shadow: 0 0 0 3px var(--sheet-bg); }
+.eq-sport { display: flex; align-items: center; gap: 12px; padding: 14px; }
+.eq-sport .pbox { width: 38px; height: 38px; border-radius: calc(var(--radius) - 14px); align-self: flex-start; }
+.eq-sport strong { display: block; font-size: calc(16px * var(--fs)); font-weight: 650; }
+.eq-sport small { display: block; margin-top: 7px; font-size: calc(14px * var(--fs)); line-height: 1.4; color: var(--text-2); }
+.eq-sport .hub-sum { padding: 7px 0 0; }
+.eq-sport .chev { width: 18px; height: 18px; --ic-w: 2.5; flex: none; color: var(--text-2); }
+.eq-rows .bal-row + .bal-row::before { left: 16px; }
+.bal-info-head[data-fold][aria-expanded="true"] .chev { transform: rotate(180deg); }
+
+
 /* =========================================================
    In Erprobung (Einstellungen › In Erprobung, lib/look.js)
    ========================================================= */
@@ -3990,6 +4142,7 @@ html[data-bare] :is(.icon-disc, .pbox, .sport-check) { --tone: var(--gym); backg
 html[data-bare] :is(.icon-disc.sport, .pbox.sport, .pbox.event) { --tone: currentColor; }
 html[data-bare] :is(.pbox.done, .sport-check) { --tone: var(--good); }
 html[data-bare] :is(.icon-disc.gold, .pbox.warn) { --tone: var(--warn); }
+html[data-bare] .pbox.ghost { border: 0; }
 html[data-bare] :is(.icon-disc, .pbox, .sport-check) svg { filter: drop-shadow(0 .5px .5px rgba(70, 35, 10, .05)); }
 html[data-bare][data-theme="dark"] :is(.icon-disc, .pbox, .sport-check) svg { filter: drop-shadow(0 .5px .5px rgba(0, 0, 0, .18)); }
 html[data-bare] :is(.icon-disc, .pbox) svg :is(rect, circle, path[d$="z" i]):not([fill]) { fill: color-mix(in srgb, var(--tone) 17%, transparent); }

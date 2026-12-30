@@ -21,7 +21,7 @@ import { on, esc } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
 import { pager } from '../lib/pager.js';
-import { balanceOn } from '../lib/trial.js';
+import { balanceOn, systemOn } from '../lib/trial.js';
 
 const remembered = {}; // je Adresse { mode, week, range }: beim Zurueckkehren (z. B. vom Muskel-Detail) dasselbe zeigen
 let lastRange = '4';   // Zeitraum der Balance, bleibt beim Hin- und Herwechseln erhalten
@@ -84,7 +84,7 @@ export function render(root, params = {}, { isBack } = {}) {
       <span class="row-value">${value}</span>${icon('chevronRight', 'chev')}</button>`;
 
   const head = () => `${topbar({ title: $t('Muskeln'), back: from === 'plan' ? '#/wochenplan' : from === 'balance' ? '#/statistik' : '#/start' })}
-      ${bodyModeSeg(mode, { big: true, balance: balanceOn() })}`;
+      ${bodyModeSeg(mode, { big: true, balance: balanceOn() && !systemOn() })}`;
 
   const draw = () => {
     Object.assign(st, { mode, week });
@@ -127,7 +127,8 @@ export function render(root, params = {}, { isBack } = {}) {
       ${mode === 'recovery' ? `${sportPlanHTML(rec)}<div class="info-note mt-12">${icon('info')}<span>${$t('Richtwert typischer Erholungszeit: dein Körpergefühl geht vor.')}</span></div>` : ''}
       ${mode === 'week' ? `<h2 class="section-title">${$t('Effektive Sätze')}<button class="info-btn near ${showNote ? 'on' : ''}" type="button" data-week-note aria-expanded="${showNote}" aria-controls="week-note"
         aria-label="${$t`Erklärung zu ${$t('Effektive Sätze')}`}">${icon('info')}</button></h2>${weekNote()}` : `<h2 class="section-title">${$t('Status')}</h2>`}
-      <div class="list muscle-list">${rows.join('')}</div>`;
+      <div class="list muscle-list">${rows.join('')}</div>
+      ${systemOn() ? `<div class="list wp-check mt-24"><a class="row" href="#/muskelbalance" data-zoom="balance"><span class="pbox" aria-hidden="true">${icon('scale')}</span><span class="grow"><span class="row-title">${$t('Muskelbalance')}</span><span class="row-sub">${$t('Was du verbessern kannst')}</span></span>${icon('chevronRight', 'chev')}</a></div>` : ''}`;
   };
 
   draw();

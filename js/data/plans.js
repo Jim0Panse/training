@@ -298,7 +298,7 @@ const HOMEGYM = {
   sprungW: { alle: ['pogo-jumps'] },
 };
 // Geraete (EXTRA_IDS.homegym) -> Uebungen, die alle davon brauchen; „a|b“: eins von beiden reicht. Bankdruecken nur mit Ablage
-const NEEDS = Object.fromEntries(Object.entries({
+export const NEEDS = Object.fromEntries(Object.entries({
   kh: ['ausfallschritte', 'bulgarian-split-squats', 'ausfallschritte-rueckwaerts', 'ausfallschritte-gehend', 'ausfallschritte-seitlich', 'rdl-kh', 'rdl-einbeinig', 'bodendruecken-kh', 'schulterdruecken-kh', 'arnold-press', 'seitheben', 'seitheben-vorgebeugt',
     'kh-rudern-einarmig', 'bizepscurls', 'hammercurls', 'overhead-trizeps-kh', 'trizeps-kickback', 'squat-jumps-kh', 'push-press-kh'],
   'kh|kb': ['goblet-squat'],

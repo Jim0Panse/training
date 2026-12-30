@@ -27,6 +27,7 @@ import { muscleSets, sessionMuscleSets, fatigueAfter, TIRED } from './muscle-loa
 import { newTally, tallyLoad, tallyWorkout, evaluateTally, volumeNote } from './balance.js';
 import { sports, sportId, sportOf, sportInBalance, unitMuscleSets, slotMin, toMin, weekdayIdx, entryOn, sportEvents, savedEvents, eventsOn, eventSlot, eventEnd } from './sport.js';
 import { sportOn } from './trial.js';
+import { applyEdits } from './week-edit.js';
 import { templateMinutes } from './estimate.js';
 import { listText } from './i18n.js';
 import { startOfWeek, addDays, dateKey } from './format.js';
@@ -133,7 +134,7 @@ export function weekEvents(start, list = sportEvents()) {
   return list.filter((e) => e.date <= b && eventEnd(e) >= a);
 }
 /** Vergangene Turnierwochen bleiben es auch bei ausgeschaltetem Hauptsport, sonst risse die Streak im Nachhinein */
-const isEventWeek = (start) => weekEvents(start, !sportOn() && start < startOfWeek(new Date()) ? savedEvents() : undefined).some((e) => e.week);
+export const isEventWeek = (start) => weekEvents(start, !sportOn() && start < startOfWeek(new Date()) ? savedEvents() : undefined).some((e) => e.week);
 const weekMode = (start) => (hasEventPlan() && isEventWeek(start) ? 'event' : 'normal');
 
 /** Plaetze, die der Plan fuer die Woche ab start vorsieht (auch vergangene Wochen, nach dem heutigen Plan) */
@@ -145,7 +146,7 @@ const longestAgo = (ts, last) => ts.reduce((a, t) => ((last.get(t.id) || 0) < (l
 /** Plaetze einer Woche belegen; last (Vorlage -> Zeitpunkt) laeuft dabei mit, als wuerde alles nach Plan gemacht */
 function fillWeek(start, now, last) {
   const mode = weekMode(start);
-  const slots = ALL_DAYS.flatMap((d) => daySlots(d, mode));
+  const slots = applyEdits(ALL_DAYS.flatMap((d) => daySlots(d, mode)), start);
   const current = start.getTime() === startOfWeek(now).getTime();
   const today = current ? weekdayIdx(now) : -1;
   if (current) {
@@ -166,7 +167,7 @@ function fillWeek(start, now, last) {
     if (s.t) continue;
     s.done = false;
     s.t = longestAgo(s.ts, last);
-    if (s.day >= today) last.set(s.t.id, addDays(start, s.day).getTime() + 1); // verpasste bleiben dran
+    if (s.day >= today && !s.skip) last.set(s.t.id, addDays(start, s.day).getTime() + 1); // verpasste bleiben dran
   }
   return { start, mode, current, slots };
 }
@@ -210,15 +211,15 @@ export function todayPlan(now = new Date()) {
     const n = Math.floor((today + i) / 7);
     if (!weeks[n]) weeks[n] = weekPlan(addDays(now, 7 * n), now);
     const d = weeks[n].days[(today + i) % 7];
-    const s = d.slots.find((x) => !x.done);
+    const s = d.slots.find((x) => !x.done && !x.skip);
     if (s) next = { t: s.t, date: d.date, inDays: i };
   }
-  return { items, open: (items.find((s) => !s.done) || {}).t || null, events: eventsOn(dateKey(now)), next };
+  return { items, open: (items.find((s) => !s.done && !s.skip) || {}).t || null, events: eventsOn(dateKey(now)), next };
 }
 
 // ---------- Erholung im Plan ----------
 /** Uebliche Startzeit (Minuten ab Mitternacht): Mittelwert der letzten Workouts dieser Vorlage, sonst aller */
-function usualStart(t) {
+export function usualStart(t) {
   const min = (s) => { const d = new Date(s.startedAt); return d.getHours() * 60 + d.getMinutes(); };
   const all = db.doneSessions();
   const own = all.filter((s) => t && s.templateId === t.id).slice(-12);
@@ -229,8 +230,8 @@ function usualStart(t) {
 export const planEntries = (t) => (t.items || []).map((it) => [db.exercise(it.exerciseId), it.sets || 0]);
 
 /** Baustein fuer die Wochenprobe: alles, was sich beim Verschieben auf einen anderen Tag nicht aendert */
-const gymBase = (t) => ({ kind: 'gym', name: t.name, at: usualStart(t), min: Math.max(20, templateMinutes(t)), load: muscleSets(planEntries(t), { plyo: true }) });
-const sportBase = (s) => ({ kind: s.event ? 'event' : 'sport', event: s.event || null, name: (s.name || '').trim() || sportOf(s).name, at: toMin(s.start), min: slotMin(s), load: unitMuscleSets(s, slotMin(s)) });
+export const gymBase = (t) => ({ kind: 'gym', name: t.name, at: usualStart(t), min: Math.max(20, templateMinutes(t)), load: muscleSets(planEntries(t), { plyo: true }) });
+export const sportBase = (s) => ({ kind: s.event ? 'event' : 'sport', event: s.event || null, name: (s.name || '').trim() || sportOf(s).name, at: toMin(s.start), min: slotMin(s), load: unitMuscleSets(s, slotMin(s)) });
 
 /**
  * Termine mit Beginn und Ende; ueberschneiden sich zwei, beginnt der zweite nach dem ersten.
@@ -252,7 +253,7 @@ function layOut(list) {
  * from: was dazu beitraegt, das Wichtigste zuerst; earlyH: um so viele Stunden kommt die Einheit zu frueh.
  * strain: Gesamtmass aller Ueberschneidungen, rest: Restermuedung insgesamt (zum Vergleichen von Plaenen)
  */
-function checkRecovery(list, loop) {
+export function checkRecovery(list, loop) {
   const ev = layOut(list);
   const len = WEEK * loop;
   const out = [];
@@ -350,7 +351,7 @@ const gcd = (a, b) => (b ? gcd(b, a % b) : a);
  * Ein ganzer Durchlauf des normalen Plans: so viele Wochen, bis jeder Wechsel einmal herum ist.
  * -> { weeks, slots, entries: [{ slot, t, week }] }
  */
-function planCycle() {
+export function planCycle() {
   const slots = ALL_DAYS.flatMap((d) => daySlots(d));
   const weeks = Math.min(MAX_CYCLE, slots.reduce((n, s) => (n * s.ts.length) / gcd(n, s.ts.length), 1));
   const last = new Map();
@@ -428,7 +429,7 @@ export function analyzeWeek(wp, now = new Date()) {
   if (!events.length) return { events, tired: [], conflicts: [] };
   const list = [];
   const add = (slots, units, week) => {
-    slots.filter((s) => s.done || week === 0 || s.day >= today) // Verpasstes macht nicht muede
+    slots.filter((s) => s.done || (!s.skip && (week === 0 || s.day >= today))) // Verpasstes macht nicht muede
       .forEach((s) => list.push({ ...gymBase(s.t), day: s.done ? s.on : s.day, week }));
     units.forEach((s) => list.push({ ...sportBase(s), first: s.first, day: s.day, week }));
   };

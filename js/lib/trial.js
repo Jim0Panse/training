@@ -33,10 +33,16 @@ export const trial = (id) => TEST && flags()[id] === true;
 
 // Ganze Bereiche mit eigenem Schalter in den Einstellungen unter „In Erprobung“ beim Zyklus: Muskelbalance und Hauptsport, die der
 // Nutzer noch einmal ueberarbeiten will, Jahresrueckblick und Jahresvorsaetze. Ausgeschaltet fehlen sie ueberall, gespeichert bleibt alles.
-const AREAS = { balance: 'areaBalance', sport: 'areaSport', year: 'areaYear', vows: 'areaVows' };
-export const balanceOn = () => trial(AREAS.balance);
+const AREAS = { balance: 'areaBalance', sport: 'areaSport', system: 'areaSystem', year: 'areaYear', vows: 'areaVows' };
+/**
+ * „Plan, Sport und Balance“: Wochenplan, Hauptsport und Muskelbalance als ein System, mit eigenen Seiten und eigener Kachel auf
+ * Start (views/week.js, views/sport-hub.js, views/balance.js, components/today-card.js). Es braucht Sport und Balance, darum gelten
+ * beide dann als eingeschaltet. Ausgeschaltet ist alles wie vorher.
+ */
+export const systemOn = () => trial(AREAS.system);
+export const balanceOn = () => trial(AREAS.balance) || systemOn();
 /** Ist er aus, gibt es fuer die App keine Sportart: sport() und sports() in lib/sport.js sind dann leer */
-export const sportOn = () => trial(AREAS.sport);
+export const sportOn = () => trial(AREAS.sport) || systemOn();
 /** Jahresrueckblick (lib/year-review.js) */
 export const yearOn = () => trial(AREAS.year);
 /** Jahresvorsaetze (lib/vows.js) */
@@ -44,7 +50,9 @@ export const vowsOn = () => trial(AREAS.vows);
 export const setArea = (id, on) => setTrial({ [AREAS[id]]: on });
 
 /** Die Versuche, die es gerade gibt */
-export const trials = () => ALL.filter((t) => !t.area || trial(AREAS[t.area]));
+export const trials = () => ALL.filter((t) => (systemOn() ? !REPLACED.has(t.id) : !t.area || trial(AREAS[t.area])));
+// Das neue System bringt eigene Seiten und eine eigene Kachel mit: Diese Schalter haetten dann keine Wirkung
+const REPLACED = new Set(['next', 'take', 'few']);
 export const trialCount = () => trials().filter((t) => trial(t.id)).length;
 /** Eine oder mehrere schalten: { id: true | false } */
 export async function setTrial(patch) {
