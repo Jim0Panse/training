@@ -15,7 +15,7 @@ const KEY = 'training-look';
 export const TEXT_SIZES = [[90, $t('Klein##Schrift')], [100, $t('Normal##Schrift')], [110, $t('Groß##Schrift')], [120, $t('Sehr groß')]];
 // Farbschein von 0 (aus) bis 100: 50 ist der Schein ab Werk, darueber legt sich ein groesserer darauf (app.css)
 export const DEFAULT_GLOW = 50;
-const DEFAULTS = { black: false, glow: DEFAULT_GLOW, textSize: 100, bareIcons: false, sky: false, tone: false, flame: '' };
+const DEFAULTS = { black: false, glow: DEFAULT_GLOW, textSize: 100, bareIcons: false, sky: true, tone: true, flame: '' };
 const OLD_GLOW = { off: 0, soft: 20, normal: 50, strong: 100 }; // so hiess es in der Testversion vor dem Regler
 
 /**

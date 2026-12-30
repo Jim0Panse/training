@@ -13,7 +13,7 @@ const lastDone = () => db.doneSessions().slice(-1)[0];
 const ALL = [
   { id: 'next', group: $t('Start##Tab'), name: $t('Immer der nächste Schritt'), text: $t('Verpasstes nachholen, nach dem Training und an freien Tagen das nächste Workout sehen'), href: '#/start' },
   { id: 'missing', group: $t('Start##Tab'), name: $t('Was fehlt noch?'), text: $t('Welche Muskeln diese Woche noch Sätze brauchen und ob dein Plan sie bringt'), href: '#/start' },
-  { id: 'calm', group: $t('Start##Tab'), name: $t('Hinweise unten'), text: $t('Backup und Jahresrückblick stehen unter den Kacheln, oben beginnt gleich dein Training'), href: '#/start' },
+  { id: 'calm', group: $t('Start##Tab'), name: $t('Hinweise unten'), text: $t('Hinweise wie der zum Backup stehen unter den Kacheln, oben beginnt gleich dein Training'), href: '#/start' },
   { id: 'short', group: $t('Im Workout'), name: $t('Weniger Zeit heute?'), text: $t('Dauer wählen, die App kürzt das Workout und zeigt vorher, was wegfällt'), href: '#/workout-auswahl' },
   { id: 'summary', group: $t('Nach dem Workout'), name: $t('Kürzere Zusammenfassung'), text: $t('Ein großer Rekord, Stand der Woche und was du beim nächsten Mal steigerst'), href: () => (lastDone() ? `#/zusammenfassung/${lastDone().id}` : null) },
   { id: 'onerec', group: $t('Nach dem Workout'), name: $t('Ein Rekord je Übung'), text: $t('In einem alten Workout steht nur der wichtigste statt bis zu vier'), href: () => (lastDone() ? `#/verlauf/${lastDone().id}` : null) },
@@ -31,12 +31,16 @@ function flags() {
 /** Ist die Aenderung eingeschaltet? */
 export const trial = (id) => TEST && flags()[id] === true;
 
-// Zwei ganze Bereiche, die der Nutzer noch einmal ueberarbeiten will: Muskelbalance und Hauptsport. Ihre Schalter stehen in den
-// Einstellungen unter „In Erprobung“ beim Zyklus. Ausgeschaltet fehlen sie ueberall, gespeichert bleibt alles.
-const AREAS = { balance: 'areaBalance', sport: 'areaSport' };
+// Ganze Bereiche mit eigenem Schalter in den Einstellungen unter „In Erprobung“ beim Zyklus: Muskelbalance und Hauptsport, die der
+// Nutzer noch einmal ueberarbeiten will, Jahresrueckblick und Jahresvorsaetze. Ausgeschaltet fehlen sie ueberall, gespeichert bleibt alles.
+const AREAS = { balance: 'areaBalance', sport: 'areaSport', year: 'areaYear', vows: 'areaVows' };
 export const balanceOn = () => trial(AREAS.balance);
 /** Ist er aus, gibt es fuer die App keine Sportart: sport() und sports() in lib/sport.js sind dann leer */
 export const sportOn = () => trial(AREAS.sport);
+/** Jahresrueckblick (lib/year-review.js) */
+export const yearOn = () => trial(AREAS.year);
+/** Jahresvorsaetze (lib/vows.js) */
+export const vowsOn = () => trial(AREAS.vows);
 export const setArea = (id, on) => setTrial({ [AREAS[id]]: on });
 
 /** Die Versuche, die es gerade gibt */

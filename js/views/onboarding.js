@@ -3,14 +3,16 @@
 // die bisherigen Antworten vorausgewaehlt.
 //
 // Antworten sammelt `a`; gespeichert wird erst am Ende (apply), und nur, was man beantwortet hat (touched).
-// Uebersprungene Fragen lassen alles, wie es ist. Sofort gelten nur Einheit, Modus und Hauptfarbe, weil man
-// sie gleich sehen soll. Auf der ersten Seite laesst sich statt der Umfrage ein Backup einspielen.
+// Uebersprungene Fragen lassen alles, wie es ist. Sofort gilt nur die Einheit. Auf der ersten Seite laesst sich statt der Umfrage ein Backup einspielen.
 // Die Wochentage duerfen offen bleiben (a.fixed): Dann zaehlt fuer die Streak nur, wie oft man trainieren will
 // (settings.weekGoal), und der Startplan bekommt keine festen Tage.
 //
-// Aus Ziel, Erfahrung, Ausstattung, Tagen und Dauer entsteht der Startplan (data/plans.js), oft mit mehreren
-// Aufteilungen zur Wahl. Beim ersten Start ersetzt er den einfachen Plan aus dem Seed. Beim Wiederholen bleiben die
-// eigenen Workouts, er kommt nur auf Wunsch dazu.
+// Zum Schluss die Frage, ob daraus ein Trainingsplan entstehen soll (data/plans.js), mit der empfohlenen oder einer
+// anderen Aufteilung und dem Schwerpunkt. Dann kommen ein kurzer Ladebildschirm und die Seite mit dem Plan und seinen
+// Gruenden (planReasons). Beim ersten Start ersetzt er den einfachen Plan aus dem Seed, ohne Plan faellt auch der weg.
+// Beim Wiederholen bleiben die eigenen Workouts, er kommt nur auf Wunsch dazu.
+//
+// „Worauf arbeitest du hin?“ (WHYS, settings.why) dient spaeter dem Motivieren und aendert nichts am Plan.
 
 import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
@@ -19,10 +21,12 @@ import { figureSVG, bodySex } from '../components/body-map.js';
 import { confirmSheet } from '../components/sheet.js';
 import { startTour } from '../components/tour.js';
 import { timeSliderHTML, bindTimeSlider } from '../components/time-slider.js';
-import { GOALS, LEVELS, GEAR, MAX_DAYS, setupState, suggestDays, suggestInterval, distribute, savePlanDays, splitsOf, starterPlan, applyStarter, addStarter, tracksWeight } from '../lib/setup.js';
+import { ringHTML, setRing } from '../components/timer-ring.js';
+import { GOALS, LEVELS, GEAR, EXTRAS, FOCUS, WHYS, OWN_WHY, whyOf, MAX_DAYS, setupState, suggestDays, suggestInterval, savePlanDays, splitsOf, planBasis, planReasons, starterPlan, applyStarter, dropStarter, addStarter, tracksWeight, restProblem } from '../lib/setup.js';
+import { EXTRA_IDS } from '../data/plans.js';
 import { targetText, groupInfo } from '../lib/workout.js';
 import { templateMinutes, fmtEstimate } from '../lib/estimate.js';
-import { planDays, slotName } from '../lib/plan.js';
+import { planDays } from '../lib/plan.js';
 import { sport, sportKey, chooseSport, addCustomSport, addSlots, SPORT_ICONS, WEEKDAYS, WEEKDAYS_SHORT } from '../lib/sport.js';
 import { SPORT_PRESETS } from '../data/sports.js';
 import { isOn as cycleOn, isPending } from '../lib/cycle.js';
@@ -31,17 +35,15 @@ import { sportOn } from '../lib/trial.js';
 import { lang, setLangPref } from '../lib/i18n.js';
 import { readBackupFile, summaryText } from '../lib/backup.js';
 import { applyTheme } from '../lib/theme.js';
-import { chosenAccent, ACCENTS } from '../lib/skin.js';
-import { saveAccent } from '../lib/look.js';
 import { latest } from '../lib/bodyweight.js';
-import { parseW, wInput, wu, weightUnit, roundKg, fmtW, fmtKg, dateKey } from '../lib/format.js';
+import { parseW, wInput, wu, weightUnit, roundKg, fmtW, fmtKg, dateKey, fromKey, fmtDateNum } from '../lib/format.js';
 import { on, esc, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { goBack, navigate } from '../router.js';
-import { THEMES } from './appearance.js';
 
 const MIN_KG = 20, MAX_KG = 400; // wie im Blatt Koerpergewicht
-
+const LOAD_MS = 3000;            // so lange baut das Faultier am Plan (gerechnet ist er sofort)
+const DONE_MS = 1100;            // so lange steht danach der Haken
 
 export function render(root) {
   root.classList.add('ob');
@@ -54,7 +56,10 @@ export function render(root) {
     goals: fresh ? [] : [...(st.goals || [])],
     level: fresh ? '' : st.level || '',
     gear: fresh ? '' : st.gear || '',
-    plan: fresh ? 'new' : 'keep', // beim Wiederholen: 'keep' oder 'add' (Startplan dazulegen)
+    extras: fresh ? [] : [...(st.gearMore || [])],
+    why: { id: '', text: '', date: '', ...(fresh ? {} : st.why || {}) },
+    plan: '',  // 'yes' oder 'no'
+    focus: fresh ? '' : st.focus || '', // Schwerpunkt; leer: der zum Koerper
     sex: fresh ? '' : bodySex(),
     cycle: isPending(),
     days: fresh ? suggestDays(3) : oldDays,
@@ -79,18 +84,38 @@ export function render(root) {
   /** Antworten fuer den Startplan. Beim ersten Start zaehlen nur beantwortete Fragen, sonst auch die gespeicherten */
   const planAnswers = () => {
     const picked = (id, v, none) => (!fresh || touched.has(id) ? v : none);
-    return { goals: picked('goals', a.goals, []), level: picked('level', a.level, ''), gear: picked('gear', a.gear, ''), minutes: picked('time', a.minutes, 0), split: a.split, days: a.fixed ? a.days : [], count: a.count };
+    return { goals: picked('goals', a.goals, []), level: picked('level', a.level, ''), gear: picked('gear', a.gear, ''), extras: picked('gear', a.extras, []), sex: picked('sex', a.sex, ''), focus: a.focus, minutes: picked('time', a.minutes, 0), split: a.split, days: a.fixed ? a.days : [], count: a.count };
   };
-  /** Der Startplan zu den Antworten: die Aufteilungen zur Wahl, darunter die Workouts und worauf er beruht */
+  /** Hinweis, wenn die gewaehlten Tage zu dicht liegen */
+  const restNote = (answers) => {
+    const text = restProblem(answers);
+    return text ? `<div class="info-note mt-12">${icon('info')}<span>${esc(text)}</span></div>` : '';
+  };
+  /** Die Aufteilungen zur Wahl, oben die empfohlene, darunter der Schwerpunkt */
+  const choiceHTML = () => {
+    const answers = planAnswers();
+    const [best, ...more] = splitsOf(answers);
+    const now = planBasis(answers);
+    return `<h2 class="section-title">${$t('Welcher Split?')}</h2>
+      <div class="list" role="radiogroup" aria-label="${$t('Aufteilung')}">${opt('split', '', now.split === best.id, '', $t('Empfehlung übernehmen'), `${best.name}. ${best.sub}`)}${more.map((s) => opt('split', s.id, s.id === now.split, '', s.name, s.sub)).join('')}</div>
+      ${more.length ? '' : `<p class="field-hint set-hint">${$t('Zu deinen Tagen und deiner Ausstattung passt nur dieser Split gut.')}</p>`}
+      ${restNote(answers)}
+      <h2 class="section-title">${$t('Schwerpunkt')}</h2>
+      <div class="seg" role="tablist" aria-label="${$t('Schwerpunkt')}">${FOCUS.map((f) => `<button type="button" data-focus="${f.id}" class="${now.focus === f.id ? 'on' : ''}" role="tab" aria-selected="${now.focus === f.id}">${f.name}</button>`).join('')}</div>`;
+  };
+  /** Der fertige Plan: die Workouts, warum er so aussieht und worauf er beruht */
   const planHTML = () => {
     const answers = planAnswers();
-    const splits = splitsOf(answers);
-    const now = (splits.find((s) => s.id === a.split) || splits[0]).id;
     const list = starterPlan(answers);
     const short = answers.minutes && Math.max(...list.map(templateMinutes)) < answers.minutes - 10;
-    return `${splits.length > 1 ? `<div class="list" role="radiogroup" aria-label="${$t('Aufteilung')}">${splits.map((s, i) => opt('split', s.id, s.id === now, '', s.name, i ? s.sub : $t`Empfohlen. ${s.sub}`)).join('')}</div>` : ''}
+    return `<div class="stack-sm">
+      ${workoutsHTML(list)}
+      ${restNote(answers)}
+      <p class="field-hint set-hint">${$t('Gewichte gibt der Plan nicht vor. Fang leicht genug an, dass am Ende jedes Satzes noch etwa zwei Wiederholungen gehen würden.')}</p>
       ${short ? `<div class="info-note">${icon('info')}<span>${$t`Die Workouts sind kürzer als ${answers.minutes} Minuten: Noch mehr Sätze würden dir kaum etwas bringen.`}</span></div>` : ''}
-      ${workoutsHTML(list)}${whyHTML()}`;
+      <h2 class="section-title">${$t('Warum er so aussieht')}</h2>
+      <div class="list ob-fit">${planReasons(answers, list).map((r) => `<div class="row"><span class="icon-disc sm">${icon(r.icon)}</span><span class="grow"><span class="row-title">${esc(r.title)}</span><span class="row-sub">${esc(r.text)}</span></span></div>`).join('')}</div>
+      ${whyHTML()}</div>`;
   };
   const whyHTML = () => `<details class="card ob-wo ob-why">
       <summary><span class="grow row-title">${$t('Worauf der Plan beruht')}</span>${icon('chevronRight', 'chev')}</summary>
@@ -98,7 +123,9 @@ export function render(root) {
         <p>${$t('Ob Ganzkörper oder Split, macht bei gleich vielen Sätzen kaum einen Unterschied. Empfohlen ist, was jeden Muskel möglichst mehrmals pro Woche trifft.')}</p>
         <p>${$t('Maschinen und freie Gewichte bauen gleich gut Muskeln auf. Für den Anfang stehen vor allem Maschinen im Plan, weil die Bewegungen dort leichter zu lernen sind.')}</p>
         <p>${$t('Mach zwischen schweren Sätzen etwa zwei Minuten Pause, bei kleinen Muskeln reicht eine gute Minute.')}</p>
-        <p class="bal-src">${$t('Quellen: ACSM 2026 (Med Sci Sports Exerc)\u2003Pelland et al. 2024 (SportRxiv)\u2003Remmert et al. 2025 (SportRxiv)\u2003Ramos-Campo et al. 2024 (J Strength Cond Res)\u2003Haugen et al. 2023 (BMC Sports Sci Med Rehabil)\u2003Singer et al. 2024 (Front Sports Act Living)\u2003Iversen et al. 2021 (Sports Med)')}</p></div>
+        <p>${$t('Beim Abnehmen kommt kaum Muskel dazu, schwere Sätze erhalten aber, was du hast. Mehr Ausdauer hilft beim Fettverlust, deutlich ab etwa 150 Minuten pro Woche.')}</p>
+        <p>${$t('Frauen und Männer bauen im Verhältnis gleich gut Muskeln auf, darum sind Umfang und Wiederholungen gleich. Der Körper bestimmt nur den vorausgewählten Schwerpunkt und einige Varianten im Oberkörper, denn dort ist der Kraftunterschied am größten.')}</p>
+        <p class="bal-src">${$t('Quellen: ACSM 2026 (Med Sci Sports Exerc)\u2003Pelland et al. 2024 (SportRxiv)\u2003Remmert et al. 2025 (SportRxiv)\u2003Ramos-Campo et al. 2024 (J Strength Cond Res)\u2003Haugen et al. 2023 (BMC Sports Sci Med Rehabil)\u2003Singer et al. 2024 (Front Sports Act Living)\u2003Iversen et al. 2021 (Sports Med)\u2003Murphy & Koehler 2022 (Scand J Med Sci Sports)\u2003Roth et al. 2022 (Eur J Appl Physiol)\u2003Lafontant et al. 2025 (J Int Soc Sports Nutr)\u2003Jayedi et al. 2024 (JAMA Netw Open)\u2003Refalo et al. 2025 (PeerJ)\u2003Nuzzo 2023 (J Strength Cond Res)')}</p></div>
     </details>`;
   /** Je Workout ein Klappfeld; das erste ist offen */
   const workoutsHTML = (list) => list.map((t, i) => {
@@ -122,6 +149,37 @@ export function render(root) {
       sum: () => ['trophy', $t('Ziele'), GOALS.filter((g) => a.goals.includes(g.id)).map((g) => g.name).join(', ')],
     },
     {
+      id: 'why', title: $t('Worauf arbeitest du hin?'), sub: $t('Ein guter Grund hilft beim Dranbleiben. Auf deinen Plan hat er keinen Einfluss.'),
+      html: () => {
+        const w = whyOf(a.why.id);
+        const own = a.why.id === OWN_WHY.id;
+        const more = w ? `<div class="card ob-own ob-why-more"><input class="input" id="ob-why" type="text" maxlength="60" autocomplete="off" enterkeyhint="done" placeholder="${esc(w.ask)}" aria-label="${esc(w.ask)}" value="${esc(a.why.text)}">
+            ${w.date ? `<label class="field"><span class="field-label">${esc(w.date)}</span><input class="input" type="date" id="ob-why-date" min="${dateKey()}" value="${esc(a.why.date)}"></label>` : ''}
+            <p class="field-hint" id="ob-err" aria-live="polite">${own ? '' : w.date ? $t('Beides kannst du auch offen lassen.') : $t('Kannst du auch offen lassen.')}</p></div>` : '';
+        return `<div class="ob-sports" role="radiogroup" aria-label="${$t('Worauf arbeitest du hin?')}">${WHYS.map((x) => `<button class="card ob-sport ${a.why.id === x.id ? 'on' : ''}" type="button" data-why="${x.id}" role="radio" aria-checked="${a.why.id === x.id}">${icon(x.icon)}<span>${esc(x.name)}</span></button>`).join('')}</div>
+          <div class="list mt-12"><button class="row add-row ob-own-add ${own ? 'on' : ''}" type="button" data-why="${OWN_WHY.id}" aria-pressed="${own}">${icon('plus')}<span class="grow">${esc(OWN_WHY.name)}</span>${own ? `<span class="ob-tick" aria-hidden="true">${icon('check')}</span>` : ''}</button></div>
+          ${more}`;
+      },
+      ok: () => !!a.why.id && (a.why.id !== OWN_WHY.id || !!a.why.text.trim()),
+      check: () => (whyOf(a.why.id).date && a.why.date && a.why.date < dateKey() ? $t('Das Datum liegt schon in der Vergangenheit.') : ''),
+      save: () => db.saveSettings({ why: { id: a.why.id, text: a.why.text.trim(), date: whyOf(a.why.id).date ? a.why.date : '' } }),
+      sum: () => {
+        const w = whyOf(a.why.id), text = a.why.text.trim();
+        const name = a.why.id === OWN_WHY.id ? text : text ? `${w.name}: ${text}` : w.name;
+        return [w.icon, $t('Darauf arbeitest du hin'), w.date && a.why.date ? `${name}, ${fmtDateNum(fromKey(a.why.date))}` : name];
+      },
+    },
+    {
+      id: 'sex', title: $t('Welcher Körper passt zu dir?'), sub: $t('Danach richten sich der Schwerpunkt und einige Übungen. Beides kannst du später ändern.'),
+      html: () => `<div class="ob-sex" role="radiogroup" aria-label="${$t('Geschlecht')}">${[['m', $t('Männlich')], ['w', $t('Weiblich')]].map(([v, l]) =>
+        `<button class="card ob-body ${a.sex === v ? 'on' : ''}" type="button" data-sex="${v}" role="radio" aria-checked="${a.sex === v}">${figureSVG('front', {}, { sex: v })}<span>${l}</span></button>`).join('')}</div>
+        ${TEST && a.sex === 'w' && !cycleOn() ? `<div class="list mt-12"><button class="row ob-opt ${a.cycle ? 'on' : ''}" type="button" data-cycle aria-pressed="${a.cycle}"><span class="icon-disc sm">${icon('drop')}</span>
+          <span class="grow"><span class="row-title">${$t('Zyklus mitverfolgen')}</span><span class="row-sub">${$t('Mit Empfehlungen fürs Training. Einrichten geht danach auf Start.')}</span></span><span class="ob-tick" aria-hidden="true">${a.cycle ? icon('check') : ''}</span></button></div>` : ''}`,
+      ok: () => !!a.sex,
+      save: () => db.saveSettings({ sex: a.sex, ...(a.sex === 'w' && a.cycle && !cycleOn() ? { cycle: { ...(db.state.settings.cycle || {}), pending: true } } : {}) }),
+      sum: () => ['body', $t('Körper'), a.sex === 'w' ? $t('Weiblich') : $t('Männlich')],
+    },
+    {
       id: 'level', title: $t('Wie viel Erfahrung hast du mit Krafttraining?'), sub: $t('Davon hängt ab, welche Übungen und wie viele Sätze ich dir vorschlage.'),
       html: () => `<div class="list" role="radiogroup" aria-label="${$t('Erfahrung')}">${LEVELS.map((x) => opt('level', x.id, a.level === x.id, x.icon, x.name, x.sub)).join('')}</div>`,
       ok: () => !!a.level,
@@ -130,20 +188,19 @@ export function render(root) {
     },
     {
       id: 'gear', title: $t('Womit trainierst du?'), sub: $t('Du bekommst nur Übungen, die du dort auch machen kannst.'),
-      html: () => `<div class="list" role="radiogroup" aria-label="${$t('Ausstattung')}">${GEAR.map((x) => opt('gear', x.id, a.gear === x.id, x.icon, x.name, x.sub)).join('')}</div>`,
+      html: () => `<div class="list" role="radiogroup" aria-label="${$t('Ausstattung')}">${GEAR.map((x) => opt('gear', x.id, a.gear === x.id, x.icon, x.name, x.sub)).join('')}</div>
+        ${EXTRA_IDS[a.gear] ? `<h2 class="section-title">${$t('Hast du auch …')}</h2><div class="list">${EXTRA_IDS[a.gear].map((x) => opt('extra', x, a.extras.includes(x), EXTRAS[x].icon, EXTRAS[x].name, '', true)).join('')}</div>` : ''}`,
       ok: () => !!a.gear,
-      save: () => db.saveSettings({ gear: a.gear }),
+      save: () => db.saveSettings({ gear: a.gear, gearMore: a.extras.filter((x) => (EXTRA_IDS[a.gear] || []).includes(x)) }),
       sum: null,
     },
     {
       id: 'days', title: $t('Wie oft willst du pro Woche trainieren?'), sub: $t('Schaffst du alle Workouts einer Woche, wächst deine Streak. Nimm lieber etwas weniger, das du sicher schaffst.'),
       html: () => {
-        const slots = fresh || !a.fixed ? [] : distribute(a.days); // beim ersten Start zeigt die uebernaechste Seite den ganzen Plan
         return `<div class="ob-nums" role="radiogroup" aria-label="${$t('Workouts pro Woche')}">${[1, 2, 3, 4, 5, 6].map((n) => `<button class="chip ${a.count === n ? 'on' : ''}" type="button" data-num="${n}" role="radio" aria-checked="${a.count === n}" aria-label="${$t`${n}-mal pro Woche`}">${n}×</button>`).join('')}</div>
           <h2 class="section-title">${$t('An welchen Tagen?')}</h2>
           <div class="seg" role="tablist" aria-label="${$t('An welchen Tagen?')}">${[[1, $t('Feste Tage')], [0, $t('Weiß ich noch nicht')]].map(([v, l]) => `<button type="button" data-fixed="${v}" class="${a.fixed === !!v ? 'on' : ''}" role="tab" aria-selected="${a.fixed === !!v}">${l}</button>`).join('')}</div>
           ${a.fixed ? `<div class="day-chips mt-12">${WEEKDAYS_SHORT.map((l, i) => `<button class="chip ${a.days.includes(i) ? 'on' : ''}" type="button" data-day="${i}" aria-pressed="${a.days.includes(i)}" aria-label="${WEEKDAYS[i]}">${l}</button>`).join('')}</div>` : ''}
-          ${slots.length ? `<div class="list mt-12">${slots.map((s) => `<div class="row ob-plan"><span class="ob-day">${WEEKDAYS_SHORT[s.day]}</span><span class="grow row-title">${esc(slotName(s.ts))}</span>${s.ts.length > 1 ? '<span class="row-value">' + $t('im Wechsel') + '</span>' : ''}</div>`).join('')}</div>` : ''}
           ${a.level === 'neu' && a.count > 4 ? `<div class="info-note mt-12">${icon('info')}<span>${$t('Für den Anfang reichen zwei bis vier Workouts pro Woche.')}</span></div>` : ''}
           <p class="field-hint set-hint">${!a.fixed ? (oldDays.length && !fresh ? $t('Deine Workouts verlieren dann ihre festen Tage. Für deine Streak zählt nur noch, wie oft du trainierst.') : $t('Kein Problem: Trainier, wann es passt. Feste Tage kannst du später im Wochenplan eintragen.'))
             : !fresh && oldDays.length ? $t('Änderst du hier etwas, verteile ich deinen Wochenplan neu.') : $t('Den Plan kannst du jederzeit im Wochenplan ändern.')}</p>`;
@@ -162,32 +219,6 @@ export function render(root) {
       ok: () => a.minutes > 0,
       save: () => db.saveSettings({ minutes: a.minutes }),
       sum: () => ['timer', $t('Dauer eines Workouts'), $t`${a.minutes} Minuten`],
-    },
-    fresh ? {
-      id: 'plan', title: $t('Das ist dein Startplan'), sub: $t('Du kannst später jede Übung tauschen, ergänzen oder löschen.'),
-      html: () => `<div class="stack-sm">${planHTML()}</div>
-        <p class="field-hint set-hint">${$t('Gewichte gibt der Plan nicht vor. Fang leicht genug an, dass am Ende jedes Satzes noch etwa zwei Wiederholungen gehen würden.')}</p>`,
-      ok: () => true,
-      sum: () => ['dumbbell', $t('Startplan'), starterPlan(planAnswers()).map((t) => t.name).join(', ')],
-    } : {
-      id: 'plan', title: $t('Möchtest du einen neuen Startplan?'), sub: $t('Er richtet sich nach deinen Antworten. Deine Workouts bleiben in jedem Fall erhalten.'),
-      html: () => `<div class="list" role="radiogroup" aria-label="${$t('Startplan')}">
-          ${opt('plan', 'keep', a.plan === 'keep', 'check', $t('Nein, alles bleibt wie es ist'))}
-          ${opt('plan', 'add', a.plan === 'add', 'plus', $t('Ja, dazulegen'), $t('Als zusätzliche Workouts, noch ohne feste Tage'))}</div>
-        ${a.plan === 'add' ? `<div class="stack-sm mt-12">${planHTML()}</div>` : ''}`,
-      ok: () => true,
-      save: () => (a.plan === 'add' ? addStarter(planAnswers()) : null),
-      sum: () => ['dumbbell', $t('Startplan'), a.plan === 'add' ? $t('Kommt zu deinen Workouts dazu') : $t('Keine Änderung')],
-    },
-    {
-      id: 'sex', title: $t('Welcher Körper passt zu dir?'), sub: '',
-      html: () => `<div class="ob-sex" role="radiogroup" aria-label="${$t('Geschlecht')}">${[['m', $t('Männlich')], ['w', $t('Weiblich')]].map(([v, l]) =>
-        `<button class="card ob-body ${a.sex === v ? 'on' : ''}" type="button" data-sex="${v}" role="radio" aria-checked="${a.sex === v}">${figureSVG('front', {}, { sex: v })}<span>${l}</span></button>`).join('')}</div>
-        ${TEST && a.sex === 'w' && !cycleOn() ? `<div class="list mt-12"><button class="row ob-opt ${a.cycle ? 'on' : ''}" type="button" data-cycle aria-pressed="${a.cycle}"><span class="icon-disc sm">${icon('drop')}</span>
-          <span class="grow"><span class="row-title">${$t('Zyklus mitverfolgen')}</span><span class="row-sub">${$t('Mit Empfehlungen fürs Training. Einrichten geht danach auf Start.')}</span></span><span class="ob-tick" aria-hidden="true">${a.cycle ? icon('check') : ''}</span></button></div>` : ''}`,
-      ok: () => !!a.sex,
-      save: () => db.saveSettings({ sex: a.sex, ...(a.sex === 'w' && a.cycle && !cycleOn() ? { cycle: { ...(db.state.settings.cycle || {}), pending: true } } : {}) }),
-      sum: () => ['body', $t('Körper'), a.sex === 'w' ? $t('Weiblich') : $t('Männlich')],
     },
     {
       id: 'sport', title: $t('Hast du einen Hauptsport?'), sub: $t('Er belastet deine Muskeln mit. Ich rechne ihn bei der Erholung ein.'),
@@ -230,12 +261,11 @@ export function render(root) {
       sum: null,
     },
     {
-      id: 'weight', title: $t('Möchtest du dein Gewicht verfolgen?'), sub: $t('Dann bekommst du auf Start eine Kachel mit Verlauf, 7-Tage-Mittel und Zielgewicht.'),
+      id: 'weight', title: $t('Möchtest du dein Körpergewicht verfolgen?'), sub: $t('Dann bekommst du auf Start eine Kachel mit Verlauf, 7-Tage-Mittel und Zielgewicht.'),
       html: () => `<div class="list" role="radiogroup" aria-label="${$t('Körpergewicht')}">${opt('track', '1', a.track === true, 'scale', $t('Ja, gerne'), a.goals.includes('abnehmen') ? $t('Passt zu deinem Ziel') : '')}${opt('track', '0', a.track === false, 'close', $t('Nein, lieber nicht'))}</div>
-
         ${a.track ? `<h2 class="section-title">${$t('Dein Gewicht heute')}</h2>
           <div class="input-unit"><input class="input" id="ob-kg" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="${latest() ? esc(wInput(latest().kg)) : $t('Optional')}" value="${esc(a.kg)}" aria-label="${$t`Gewicht in ${wu()}`}"><span>${wu()}</span></div>
-          <p class="bw-hint" id="ob-kg-hint" aria-live="polite"></p>` : ''}`,
+          <p class="bw-hint" id="ob-err" aria-live="polite"></p>` : ''}`,
       ok: () => a.track != null,
       check: () => {
         if (!a.track || !a.kg.trim()) return '';
@@ -253,17 +283,26 @@ export function render(root) {
       },
     },
     {
-      id: 'look', title: $t('Wie soll die App aussehen?'), sub: $t('Tippe einfach durch, du siehst es sofort.'),
-      html: () => `<div class="seg" role="tablist" aria-label="${$t('Hell oder dunkel')}">${THEMES.map(([v, l]) => `<button type="button" data-look="${v}" class="${db.state.settings.theme === v ? 'on' : ''}" role="tab" aria-selected="${db.state.settings.theme === v}">${l}</button>`).join('')}</div>
-        <h2 class="section-title">${$t('Hauptfarbe')}</h2>
-        <div class="card set-card"><div class="accent-row ob-accents" role="radiogroup" aria-label="${$t('Hauptfarbe')}">${ACCENTS.map(([c, l]) => `<button type="button" class="accent-sw ${c === chosenAccent() ? 'on' : ''}" data-ob-accent="${c}" role="radio" aria-checked="${c === chosenAccent()}" aria-label="${l}" style="--sw:${c}"></button>`).join('')}</div></div>
-        <div class="ob-preview">${sloth('lift', { quotes: 'motivate' })}</div>`,
-      ok: () => true,
-      sum: null,
+      id: 'plan', must: true, title: $t('Soll ich dir einen Trainingsplan erstellen?'),
+      sub: fresh ? $t('Er richtet sich nach deinen Antworten. Du kannst später jede Übung tauschen, ergänzen oder löschen.') : $t('Er richtet sich nach deinen Antworten. Deine Workouts bleiben in jedem Fall erhalten.'),
+      html: () => `<div class="list" role="radiogroup" aria-label="${$t('Trainingsplan')}">
+          ${opt('plan', 'yes', a.plan === 'yes', 'dumbbell', $t('Ja, erstell mir einen Plan'), fresh ? '' : $t('Als zusätzliche Workouts, noch ohne feste Tage'))}
+          ${opt('plan', 'no', a.plan === 'no', fresh ? 'pencil' : 'check', fresh ? $t('Nein, ich mache das selbst') : $t('Nein, alles bleibt wie es ist'), fresh ? $t('Du beginnst ohne Workouts und legst eigene an') : '')}</div>
+        ${a.plan === 'yes' ? choiceHTML() : ''}`,
+      ok: () => !!a.plan,
+      save: async () => {
+        if (a.plan === 'yes') await db.saveSettings({ focus: planBasis(planAnswers()).focus });
+        if (a.plan === 'yes' && !fresh) await addStarter(planAnswers());
+      },
+      sum: () => ['dumbbell', $t('Trainingsplan'), a.plan === 'yes' ? `${splitsOf(planAnswers()).find((s) => s.id === planBasis(planAnswers()).split).name}${fresh ? '' : `, ${$t('kommt zu deinen Workouts dazu')}`}` : fresh ? $t('Du legst deine Workouts selbst an') : $t('Keine Änderung')],
     },
   ].filter((q) => q.id !== 'sport' || sportOn());
   const sportBtn = (key, ic, name) => `<button class="card ob-sport ${a.sport === key ? 'on' : ''}" type="button" data-sport-key="${esc(key)}" role="radio" aria-checked="${a.sport === key}">${icon(ic)}<span>${esc(name)}</span></button>`;
-  const LAST = QUESTIONS.length + 1; // 0: Begruessung, 1 … n: Fragen, LAST: Uebersicht
+  // 0: Begruessung, 1 … n: Fragen, PLAN: der fertige Plan (faellt ohne Plan weg), LAST: Uebersicht
+  const PLAN = QUESTIONS.length + 1, LAST = PLAN + 1;
+  let loading = 0; // Zeitgeber des Ladebildschirms
+  let built = '';  // Antworten, zu denen der Plan schon entstanden ist: Dann geht es ohne Ladebildschirm zu ihm
+  const planKey = () => JSON.stringify([planBasis(planAnswers()), a.fixed && a.days]);
 
   // ---------- Zeichnen ----------
   function welcomeHTML() {
@@ -287,12 +326,54 @@ export function render(root) {
     return `<header class="ob-head">
         <button class="icon-btn" type="button" data-prev aria-label="${$t('Vorherige Frage')}">${icon('chevronLeft')}</button>
         <div class="ob-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${QUESTIONS.length}" aria-valuenow="${step}" aria-label="${$t`Frage ${step} von ${QUESTIONS.length}`}"><i style="width:${(step / QUESTIONS.length) * 100}%"></i></div>
-        <button class="ob-skip" type="button" data-skip>${$t('Überspringen')}</button>
+        ${q.must ? '<span class="ob-skip"></span>' : `<button class="ob-skip" type="button" data-skip>${$t('Überspringen')}</button>`}
       </header>
       <h1 class="ob-title" tabindex="-1">${esc(q.title)}</h1>
       ${q.sub ? `<p class="ob-sub">${esc(q.sub)}</p>` : '<div class="ob-sub"></div>'}
       <div class="ob-body-area" id="ob-q">${q.html()}</div>
       <div class="ob-foot"><button class="btn" type="button" data-next ${q.ok() ? '' : 'disabled'}>${$t('Weiter')}</button></div>`;
+  }
+
+  /** Der Plan entsteht: Ring und Zeilen laufen ab, ein Haken loest das Faultier ab, danach geht es von selbst weiter */
+  function build() {
+    const steps = [$t('Ich schaue mir deine Ziele an'), $t('Ich wähle die Übungen aus'), $t('Ich verteile die Sätze auf die Woche'), $t('Ich rechne die Zeiten durch')];
+    root.innerHTML = `<div class="ob-page ob-in ob-build"><div class="ob-ring">${ringHTML()}${sloth('lift', { quotes: 'motivate' })}<span class="ob-ready" aria-hidden="true">${icon('check')}</span></div>
+        <h1 class="ob-title" tabindex="-1">${$t('Dein Trainingsplan entsteht')}</h1><p class="ob-lead" role="status"></p></div>`;
+    window.scrollTo(0, 0);
+    root.querySelector('.ob-title').focus({ preventScroll: true });
+    const line = root.querySelector('.ob-lead'), t0 = Date.now();
+    let ready = 0; // seit wann der Haken steht
+    const tick = () => {
+      if (!ready) {
+        const p = Math.min(1, (Date.now() - t0) / LOAD_MS);
+        setRing(root, p, true);
+        const text = p < 1 ? steps[Math.floor(p * steps.length)] : '';
+        if (line.textContent !== text) line.textContent = text;
+        if (p < 1) return;
+        ready = Date.now();
+        root.querySelector('.ob-build').classList.add('ready');
+        root.querySelector('.ob-title').textContent = $t('Dein Trainingsplan ist fertig');
+      }
+      if (Date.now() - ready < DONE_MS) return;
+      clearInterval(loading);
+      loading = 0;
+      built = planKey();
+      step = PLAN;
+      draw(1);
+    };
+    clearInterval(loading);
+    loading = setInterval(tick, 40);
+    tick();
+  }
+
+  function resultHTML() {
+    const n = planBasis(planAnswers()).days;
+    const split = splitsOf(planAnswers()).find((s) => s.id === planBasis(planAnswers()).split);
+    return `<header class="ob-head"><button class="icon-btn" type="button" data-prev aria-label="${$t('Vorherige Frage')}">${icon('chevronLeft')}</button><span class="grow"></span></header>
+      <h1 class="ob-title" tabindex="-1">${$t('Dein Trainingsplan')}</h1>
+      <p class="ob-sub">${[esc(split.name), n === 1 ? $t('Einmal pro Woche') : $t`${n}-mal pro Woche`].map((x) => `<span class="nowrap">${x}</span>`).join('\u2003')}</p>
+      <div class="ob-body-area">${planHTML()}</div>
+      <div class="ob-foot"><button class="btn" type="button" data-next>${$t('Plan übernehmen')}</button></div>`;
   }
 
   function doneHTML() {
@@ -310,7 +391,7 @@ export function render(root) {
   function draw(dir = 0) {
     const q = QUESTIONS[step - 1];
     if (q && q.enter) q.enter();
-    root.innerHTML = `<div class="ob-page ${dir > 0 ? 'ob-in' : dir < 0 ? 'ob-in-back' : ''}">${step === 0 ? welcomeHTML() : step === LAST ? doneHTML() : questionHTML(q)}</div>`;
+    root.innerHTML = `<div class="ob-page ${dir > 0 ? 'ob-in' : dir < 0 ? 'ob-in-back' : ''}">${step === 0 ? welcomeHTML() : step === LAST ? doneHTML() : step === PLAN ? resultHTML() : questionHTML(q)}</div>`;
     window.scrollTo(0, 0);
     const h = dir && root.querySelector('.ob-title');
     if (h) h.focus({ preventScroll: true });
@@ -332,10 +413,9 @@ export function render(root) {
   async function apply() {
     for (const q of QUESTIONS) if (q.save && touched.has(q.id)) await q.save();
     if (!fresh) return;
-    // Alles uebersprungen: der einfache Plan aus dem Seed bleibt. Tage nur, wenn man sie gewaehlt oder gesehen hat
-    if (['goals', 'level', 'gear', 'days', 'time', 'plan'].some((id) => touched.has(id))) {
-      await applyStarter(planAnswers(), a.fixed && (touched.has('days') || touched.has('plan')));
-    }
+    // Ohne Fragen gestartet: der einfache Plan aus dem Seed bleibt. Sonst hat man die Frage nach dem Plan beantwortet
+    if (a.plan === 'yes') await applyStarter(planAnswers(), a.fixed);
+    if (a.plan === 'no') await dropStarter();
     // Nach der Pause fragt niemand, sie richtet sich nach dem Hauptziel (Einstellungen › Pause)
     if (touched.has('goals')) await db.saveSettings({ stopwatchIntervalSec: suggestInterval(a.goals), stopwatchAutoStart: true });
     // Frage nach dem Sport uebersprungen: nicht mit dem vorbelegten Badminton beginnen
@@ -375,7 +455,12 @@ export function render(root) {
     }
   }
 
-  const go = (dir) => { step = Math.max(0, Math.min(LAST, step + dir)); draw(dir); };
+  const go = (dir) => {
+    if (dir > 0 && step === PLAN - 1 && a.plan === 'yes' && built !== planKey()) { build(); return; }
+    step = Math.max(0, Math.min(LAST, step + dir));
+    if (step === PLAN && a.plan !== 'yes') step += dir; // ohne Plan gibt es seine Seite nicht
+    draw(dir);
+  };
   const toggle = (list, v) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]).sort((x, y) => x - y);
 
   draw();
@@ -384,9 +469,9 @@ export function render(root) {
       const q = QUESTIONS[step - 1];
       const err = q && q.check ? q.check() : '';
       if (err) {
-        const hint = root.querySelector('#ob-kg-hint');
+        const hint = root.querySelector('#ob-err');
         hint.textContent = err; hint.classList.add('err');
-        root.querySelector('#ob-kg').focus();
+        root.querySelector('#ob-kg, #ob-why-date').focus();
         return;
       }
       if (q) touched.add(q.id);
@@ -412,6 +497,18 @@ export function render(root) {
     }),
     on(root, 'click', '[data-level]', (e, b) => { a.level = b.dataset.level; redraw(); }),
     on(root, 'click', '[data-gear]', (e, b) => { a.gear = b.dataset.gear; redraw(); }),
+    on(root, 'click', '[data-extra]', (e, b) => { const x = b.dataset.extra; a.extras = a.extras.includes(x) ? a.extras.filter((y) => y !== x) : [...a.extras, x]; redraw(); }),
+    on(root, 'click', '[data-why]', (e, b) => {
+      const id = b.dataset.why;
+      if (a.why.id !== id) a.why = { id, text: '', date: '' };
+      redraw();
+      const more = root.querySelector('.ob-why-more');
+      if (id === OWN_WHY.id) root.querySelector('#ob-why').focus({ preventScroll: true });
+      more.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }),
+    on(root, 'input', '#ob-why', (e, inp) => { a.why.text = inp.value; refresh(); }),
+    on(root, 'change', '#ob-why-date', (e, inp) => { a.why.date = inp.value; const h = root.querySelector('#ob-err'); if (h.classList.contains('err')) { h.textContent = ''; h.classList.remove('err'); } }),
+    on(root, 'click', '[data-focus]', (e, b) => { a.focus = b.dataset.focus; redraw(); }),
     bindTimeSlider(root, (v) => { a.minutes = v; }),
     on(root, 'click', '[data-split]', (e, b) => { a.split = b.dataset.split; redraw(); }),
     on(root, 'click', '[data-plan]', (e, b) => { a.plan = b.dataset.plan; redraw(); }),
@@ -450,11 +547,9 @@ export function render(root) {
       if (v != null) a.kg = wInput(v);
       redraw();
     }),
-    on(root, 'input', '#ob-kg', (e, inp) => { a.kg = inp.value; const h = root.querySelector('#ob-kg-hint'); h.textContent = ''; h.classList.remove('err'); }),
-    on(root, 'keydown', '#ob-kg, #ob-own', (e, inp) => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } }),
+    on(root, 'input', '#ob-kg', (e, inp) => { a.kg = inp.value; const h = root.querySelector('#ob-err'); h.textContent = ''; h.classList.remove('err'); }),
+    on(root, 'keydown', '#ob-kg, #ob-own, #ob-why', (e, inp) => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } }),
 
-    on(root, 'click', '[data-look]', async (e, b) => { applyTheme(b.dataset.look); await db.saveSettings({ theme: b.dataset.look }); redraw(); }),
-    on(root, 'click', '[data-ob-accent]', (e, b) => { saveAccent(b.dataset.obAccent); redraw(); }),
   ];
-  return () => offs.forEach((f) => f());
+  return () => { clearInterval(loading); offs.forEach((f) => f()); };
 }

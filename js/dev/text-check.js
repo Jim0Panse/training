@@ -30,7 +30,7 @@ export function ueberlauf(root = view()) {
 export async function schrift(pages = null, pct = 120) {
   const st = db.state, done = st.sessions.filter((s) => s.status === 'done');
   const list = pages || ['#/start', '#/einstellungen', '#/erscheinungsbild', '#/workout-auswahl', '#/sport', '#/timer', '#/wochenplan', '#/workouts',
-    `#/workouts/${st.templates[0].id}`, `#/vorlage/${st.templates[0].id}`, '#/serie', '#/zyklus', '#/muskeln', '#/muskelbalance', '#/muskel/brust_mitte', '#/verlauf',
+    `#/workouts/${st.templates[0].id}`, `#/vorlage/${st.templates[0].id}`, '#/serie', '#/zyklus', '#/vorsaetze', '#/muskeln', '#/muskelbalance', '#/muskel/brust_mitte', '#/verlauf',
     `#/verlauf/${done[done.length - 1].id}`, `#/zusammenfassung/${done[done.length - 1].id}`, '#/kalender', '#/statistik', '#/uebungen', '#/uebung/bench-press', '#/neue-uebung', '#/nachtragen'];
   const html = document.documentElement, res = {};
   for (const p of list) {

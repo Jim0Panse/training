@@ -1,6 +1,6 @@
 // Startseite: Hinweisleisten (laufendes Workout, Backup-Erinnerung), darunter die Kacheln (TILES): „Heute dran“ (nur, wenn ein
 // Workout offen ist), „Streak“ mit
-// aufklappbarem Wochenplan, Koerpergewicht, Diese Woche (mit haengendem Faultier), Hauptsport und Muskel-Mensch
+// aufklappbarem Wochenplan, Koerpergewicht, Diese Woche (mit haengendem Faultier), Jahresvorsaetze (in Erprobung), Hauptsport und Muskel-Mensch
 // (Woche | Erholung). Gestartet wird ueber den Play-Knopf in der Tab-Leiste.
 // Gedrueckt halten und ziehen aendert die Reihenfolge (lib/tile-sort.js, settings.homeOrder). Solange alles flach ist,
 // lassen sich Kacheln auch aus- und wieder einblenden, und es geht zurueck zur Anordnung ab Werk. Ohne eigene Reihenfolge
@@ -27,8 +27,9 @@ import { runningIcon, runningText, startWorkout } from '../lib/workout.js';
 import { cycleRing, ringState, cycleLines } from '../components/cycle-ring.js';
 import { energyHTML, periodButton, bindCycleInputs } from '../components/cycle-sheet.js';
 import * as cy from '../lib/cycle.js';
+import { vowTile } from '../components/vow-parts.js';
 import { sport, sportIcon, sportLabel, countBySport, doneEntries, weekdayIdx, WEEKDAYS } from '../lib/sport.js';
-import { trial } from '../lib/trial.js';
+import { trial, vowsOn } from '../lib/trial.js';
 import { nextStep, skipLate } from '../lib/next-step.js';
 import { missingRowHTML, openMissing } from '../components/missing-sheet.js';
 import * as db from '../db.js';
@@ -255,12 +256,13 @@ const TILES = {
   bw: { name: () => $t('Körpergewicht'), icon: 'scale', half: true },
   week: { name: () => $t('Diese Woche'), icon: 'calendar', half: true },
   cycle: { name: () => $t('Zyklus'), icon: 'drop' },
+  vows: { name: () => $t('Jahresvorsätze'), icon: 'flag' },
   sport: { name: () => (sport() ? sportLabel() : ''), icon: () => sportIcon() },
   body: { name: () => $t('Muskeln'), icon: 'body' },
 };
 /** Kacheln, die es gerade gibt, in ihrer Reihenfolge -> [{ id, name, icon, on }] */
 function homeTiles() {
-  const there = { today: hasToday(), cycle: cy.isOn(), sport: !!sport() };
+  const there = { today: hasToday(), cycle: cy.isOn(), vows: vowsOn(), sport: !!sport() };
   return tileOrder(false).filter((id) => there[id] !== false).map((id) => {
     const t = TILES[id];
     return { id, name: t.name(), icon: typeof t.icon === 'function' ? t.icon() : t.icon, on: tileOn(id) };
@@ -278,7 +280,7 @@ function setTile(id, on) {
 
 function tileOrder(sportTop) {
   const own = db.state.settings.homeOrder;
-  if (!own) return sportTop ? ['today', 'goal', 'bw', 'week', 'cycle', 'sport', 'body'] : ['today', 'goal', 'bw', 'week', 'cycle', 'body', 'sport'];
+  if (!own) return sportTop ? ['today', 'goal', 'bw', 'week', 'cycle', 'sport', 'vows', 'body'] : ['today', 'goal', 'bw', 'week', 'cycle', 'vows', 'body', 'sport'];
   const ids = Object.keys(TILES);
   const miss = ids.filter((id) => !own.includes(id)), first = (id) => id === 'today';
   // „Heute dran“ gehoert nach oben, auch wenn die eigene Reihenfolge noch aus der Zeit davor stammt
@@ -337,6 +339,7 @@ export function render(root) {
     drawTile('bw', bwHTML);
     drawTile('week', weekHTML);
     drawTile('cycle', cycleHTML);
+    drawTile('vows', () => (vowsOn() ? vowTile() : ''));
     drawTile('sport', () => c.html);
     drawTile('body', () => bodyCardInner(mode, { extra: bodyExtra(mode) }));
     drawTile('goal', () => streakCard());

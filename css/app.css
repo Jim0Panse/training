@@ -3146,7 +3146,7 @@ html[data-theme="light"] .body-defs { --good-glow: #74E392; }
 .ob-head { display: flex; align-items: center; gap: 12px; padding: var(--bar-top) 0 20px; }
 .ob-bar { flex: 1; height: 6px; border-radius: 3px; background: var(--fill); overflow: hidden; }
 .ob-bar i { display: block; height: 100%; border-radius: inherit; background: var(--gym); }
-.ob-skip { min-height: 44px; padding: 0 4px; color: var(--accent); font-size: calc(15px * var(--fs)); font-weight: 600; }
+.ob-skip { min-width: 44px; min-height: 44px; padding: 0 4px; color: var(--accent); font-size: calc(15px * var(--fs)); font-weight: 600; }
 .ob-title { font-size: 28px; line-height: 1.15; font-weight: 700; letter-spacing: -.01em; text-wrap: balance; }
 .ob-title:focus, .tour h2:focus, .fw h1:focus { outline: none; }
 .ob-sub { margin: 8px 0 20px; color: var(--text-2); font-size: calc(16px * var(--fs)); line-height: 1.4; }
@@ -3187,7 +3187,7 @@ html[data-theme="light"] .body-defs { --good-glow: #74E392; }
 .ob-own-add.on { color: var(--text); }
 .ob-own-add .ob-tick { background: var(--accent-fill); color: var(--on-accent); box-shadow: none; }
 .ob-own { display: grid; gap: 12px; margin-top: 12px; }
-.ob .ob-own :is(.input, .ip) { background: var(--fill); box-shadow: none; }
+.ob .ob-own :is(.input, .ip) { background: var(--fill); box-shadow: none; border-radius: var(--r-in); }
 .ob .ob-own .ip.on { background: var(--sport-fill); }
 /* Schieberegler fuer die Dauer (components/time-slider.js) */
 .ts { padding: 26px 20px 20px; text-align: center; }
@@ -3229,11 +3229,29 @@ html[data-theme="light"] .body-defs { --good-glow: #74E392; }
 .tone-hint { display: flex; align-items: flex-start; gap: 7px; margin: 10px 2px 0; }
 .tone-hint svg { width: 17px; height: 17px; --ic-w: 1.9; flex: none; margin-top: 1px; }
 .ob-sports { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.ob-sport { display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 78px; padding: 10px 4px; font-size: calc(13.5px * var(--fs)); font-weight: 600; }
+.ob-sport { display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 78px; padding: 10px 4px; font-size: calc(13.5px * var(--fs)); font-weight: 600; text-align: center; }
 .ob-sport svg { width: 26px; height: 26px; --ic-w: 2.1; }
-.ob-accents { justify-content: space-between; }
-.ob-preview { display: grid; place-items: center; padding: 34px 0 0; }
-.ob-preview .sloth { width: 96px; height: 138px; }
+.ob-why-more .field { margin: 0; }
+.ob-fit .row { align-items: flex-start; }
+.ob-fit :is(.row-title, .row-sub) { display: block; }
+.ob-build { align-items: center; justify-content: center; text-align: center; --tm: var(--gym); }
+.ob-ring { position: relative; display: grid; place-items: center; width: 250px; height: 250px; margin-bottom: 34px; container-type: size; }
+.ob-ring .tm-ring { position: absolute; inset: 0; width: 100%; }
+.ob-ring .sloth { width: 96px; height: 138px; }
+.ob-build .ob-lead { min-height: 2.8em; }
+.ob-build .ob-title { min-height: 2lh; } /* sonst rutscht der Ring, wenn die Zeile wechselt */
+/* Fertig: Das Faultier macht dem Haken Platz, der Ring wird gruen */
+.ob-ring > * { grid-area: 1 / 1; }
+.ob-ring .sloth { transition: opacity 200ms, scale 260ms var(--ease); }
+.ob-ready { display: grid; place-items: center; width: 104px; height: 104px; border-radius: 50%; background: var(--good); color: #fff; opacity: 0; }
+.ob-ready svg { width: 58px; height: 58px; --ic-w: 2.6; }
+.ob-build .tm-ring g, .ob-build .tm-ring-glow circle { transition: fill 320ms, stroke 320ms, opacity 260ms; }
+.ob-build.ready { --tm: var(--good); }
+.ob-build.ready .tm-ring g.head { fill: var(--good); }
+.ob-build.ready .sloth { opacity: 0; scale: .8; }
+.ob-build.ready .ob-ready { opacity: 1; animation: ob-ready 460ms var(--spring) 80ms both; }
+.ob-build.ready .ob-ready path { stroke-dasharray: 21; animation: check-draw 320ms cubic-bezier(.4, 0, .2, 1) 220ms both; }
+@keyframes ob-ready { from { opacity: 0; scale: .6; } to { opacity: 1; scale: 1; } }
 
 
 /* ---------- Rundgang (components/tour.js) ----------
@@ -3325,7 +3343,6 @@ html[data-theme="light"] .body-defs { --good-glow: #74E392; }
 }
 .ob-foot .btn-row .btn { padding: 0 6px; font-size: calc(15px * var(--fs)); white-space: nowrap; }
 .ob { overflow-x: clip; } /* Fragen gleiten von der Seite herein */
-.ob .ob-accents { flex-wrap: nowrap; gap: 0; }
 .ob .input { background: var(--card); box-shadow: inset 0 0 0 1px var(--card-edge); }
 
 /* ---------- Timer (views/timer.js, views/timer-run.js, components/timer-pill.js) ----------
@@ -3907,6 +3924,39 @@ html[data-theme="dark"] .yt-sky { background: radial-gradient(75% 52% at 50% 34%
 @media (prefers-reduced-motion: reduce) { .yt *, .pull-search * { animation: none !important; transition: none !important; } }
 .yr-share { display: grid; place-items: center; min-height: 50vh; }
 .yr-share img { max-width: 100%; max-height: 56vh; border-radius: 18px; }
+
+/* Jahresvorsaetze (views/vows.js, components/vow-parts.js) */
+.vow-card { position: relative; }
+.vow-card > :not(.stretch-link, .ink) { position: relative; z-index: 1; pointer-events: none; }
+.vow-row { display: flex; align-items: center; gap: 12px; }
+.vow-row > .icon-disc { border-radius: calc(var(--radius) - 16px); }
+.vow-row :is(strong, small) { display: block; }
+.vow-row strong { font-size: calc(17px * var(--fs)); font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; }
+.vow-row small { margin-top: 2px; color: var(--text-2); font-size: calc(14px * var(--fs)); line-height: 1.35; }
+.vow-row .grow { min-width: 0; }
+.vow-val { display: inline-flex; align-items: center; gap: 4px; flex: none; color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vow-row .vow-val { font-size: calc(17px * var(--fs)); }
+.vow-val svg { width: 17px; height: 17px; --ic-w: 2.8; color: var(--good-ink); }
+.vow-check { display: grid; place-items: center; width: 44px; height: 44px; margin: -6px -9px -6px 0; pointer-events: auto; }
+.vow-check .pick-dot.on { background: var(--good); color: #fff; }
+.vow-card.done .ex-goal-bar i, .vow-line.done .ex-goal-bar i { background: var(--good); }
+.vow-hello { display: grid; justify-items: center; gap: 10px; margin: 18px 0 20px; text-align: center; text-wrap: balance; }
+.vow-hello .sloth { width: 78px; height: 124px; }
+.vow-form .input-unit { display: block; }
+.vow-form .input { width: 100%; }
+.vow-form .field-hint { min-height: 18px; font-size: calc(14px * var(--fs)); }
+.vow-form .field-error { font-size: calc(14px * var(--fs)); }
+.vow-tile { align-items: stretch; }
+.vow-tile > :not(.stretch-link, .ink) { position: relative; z-index: 1; pointer-events: none; }
+.vow-lines { display: grid; gap: 14px; }
+.vow-tile .vow-lines { margin-top: 10px; }
+.vow-top { display: flex; align-items: baseline; gap: 12px; font-size: calc(16px * var(--fs)); font-weight: 600; line-height: 1.3; }
+.vow-top .grow { min-width: 0; overflow-wrap: anywhere; }
+.vow-line.done .vow-val { align-self: center; }
+.vow-line .ex-goal-bar { height: 8px; margin-top: 7px; }
+html:root .vow-more { margin-top: 12px; }
+.vow-ask { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: calc(17px * var(--fs)); font-weight: 600; }
+.vow-ask svg { flex: none; width: 18px; height: 18px; --ic-w: 2.5; color: var(--text-2); }
 
 /* Tipp im richtigen Moment (components/tip.js) */
 .tip { position: fixed; left: 16px; right: 16px; bottom: calc(var(--safe-bottom) + 100px); z-index: 50; max-width: 480px; margin: 0 auto; padding: 16px 52px 16px 18px; border-radius: 24px; background: var(--sheet-bg); color: var(--text); box-shadow: 0 10px 34px rgb(0 0 0 / .32); opacity: 0; transform: translateY(16px); transition: opacity 240ms, transform 240ms var(--ease); }

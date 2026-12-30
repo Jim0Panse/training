@@ -47,8 +47,9 @@ import * as templateDetail from './views/template-detail.js';
 import * as sandbox from './views/sandbox.js';
 import * as streakView from './views/streak.js';
 import * as cycleView from './views/cycle.js';
+import * as vowsView from './views/vows.js';
 import { TEST } from './channel.js';
-import { balanceOn, sportOn } from './lib/trial.js';
+import { balanceOn, sportOn, yearOn, vowsOn } from './lib/trial.js';
 import * as onboarding from './views/onboarding.js';
 import * as timer from './views/timer.js';
 import * as timerRun from './views/timer-run.js';
@@ -82,6 +83,8 @@ defineRoutes([
   { pattern: '/serie', view: streakView, tab: 'start' },
   { pattern: '/zyklus', view: cycleView, tab: 'start' },
   { pattern: '/zyklus/einstellungen', view: { render: cycleView.renderSettings }, tab: 'start' },
+  { pattern: '/vorsaetze', view: area(vowsOn, vowsView), tab: 'start' },
+  { pattern: '/vorsaetze/:year', view: area(vowsOn, vowsView), tab: 'start' },
   { pattern: '/einrichtung', view: onboarding, tabbar: false },
   { pattern: '/vorlage/:id', view: templateEdit, tabbar: false },
   { pattern: '/routine/:id', view: routineEdit, tabbar: false },
@@ -94,7 +97,7 @@ defineRoutes([
   { pattern: '/nachtragen', view: sessionDetail, tabbar: false },
   { pattern: '/kalender', view: calendarYear, tab: 'verlauf' },
   { pattern: '/kalender/:year', view: calendarYear, tab: 'verlauf' },
-  { pattern: '/rueckblick/:year', view: yearReviewView, tabbar: false },
+  { pattern: '/rueckblick/:year', view: area(yearOn, yearReviewView), tabbar: false },
   { pattern: '/statistik', view: stats, tab: 'statistik', root: true },
   { pattern: '/statistik/:period', view: stats, tab: 'statistik', root: true },
   // Dieselbe Seite „Muskeln“, gleich mit der Balance: aus der Statistik und vom Wochenplan (der Tab bleibt, wo er ist)
@@ -105,7 +108,7 @@ defineRoutes([
   { pattern: '/uebung/:id', view: exerciseDetail, tab: 'uebungen' },
   { pattern: '/uebung/:id/diagramm', view: { render: (root, params, o) => exerciseDetail.render(root, { ...params, focus: 'chart' }, o) }, tab: 'uebungen' },
   { pattern: '/uebung/:id/bearbeiten', view: exerciseEdit, tabbar: false },
-].filter((r) => TEST || !/^\/(testbereich|zyklus|erprobung|bewegung|sport|muskelbalance|wochenplan\/turnier)/.test(r.pattern)));
+].filter((r) => TEST || !/^\/(testbereich|zyklus|erprobung|bewegung|sport|muskelbalance|rueckblick|vorsaetze|wochenplan\/turnier)/.test(r.pattern)));
 
 /** Was fest in index.html steht, in der Sprache der App */
 function translatePage() {

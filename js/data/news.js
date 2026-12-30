@@ -7,6 +7,20 @@ import { $t } from '../lib/i18n.js';
 import { TEST } from '../channel.js';
 
 export const NEWS = [
+  ...(TEST ? [{ v: '1.86.0', items: [
+    { icon: 'flag', title: $t('Jahresvorsätze'), text: $t('Nimm dir Workouts, ein Gewicht oder etwas Eigenes vor und sieh auf Start, wie weit du bist. Einschalten unter „In Erprobung“.') },
+    { icon: 'star', title: $t('Jahresrückblick'), text: $t('Er ist vorerst aus. Unter „In Erprobung“ schaltest du ihn wieder ein.') },
+  ] }] : []),
+  { v: '1.85.1', items: [
+    { icon: 'calendar', title: $t('Der Plan kennt deine Tage'), text: $t('Trainierst du an Tagen hintereinander, bekommst du in der Einrichtung einen Split, bei dem sich jeder Muskel erholt.') },
+    { icon: 'sun', title: $t('Farben wie draußen'), text: $t('Hintergrund und Hauptfarbe folgen jetzt der Tageszeit. Ausschalten kannst du das unter „Darstellung und Sprache“.') },
+  ] },
+  { v: '1.85.0', items: [
+    { icon: 'dumbbell', title: $t('Ein Plan, der zu dir passt'), text: $t('Ziele, Erfahrung, Ausstattung, Zeit und Körper bestimmen jetzt Übungen, Sätze und Wiederholungen.') },
+    { icon: 'sun', title: $t('Training ohne Studio'), text: $t('Es gibt Pläne für den Calisthenics-Park und für zu Hause, mit oder ohne Bank und Klimmzugstange.') },
+    { icon: 'heart', title: $t('Worauf arbeitest du hin?'), text: $t('Ein Wiedersehen, eine Hochzeit oder der Sommer: Halte deinen Grund fest, auf Wunsch mit Datum.') },
+    { icon: 'list', title: $t('Neue Einrichtung'), text: $t('Du findest sie in den Einstellungen unter „Hilfe“. Deine Workouts bleiben erhalten.') },
+  ] },
   { v: '1.84.1', items: [
     { icon: 'chart', title: $t('Linien etwas schneller'), text: $t('Der Verlauf deiner Übungen in der Statistik zeichnet sich jetzt zügiger.') },
     { icon: 'calendar', title: $t('Zeitraum auf einen Blick'), text: $t('Unter „Übungen“ in der Statistik steht jetzt, für welchen Zeitraum die Linien gelten.') },
@@ -18,7 +32,7 @@ export const NEWS = [
   ] },
   { v: '1.83.1', items: [
     ...(TEST ? [{ icon: 'biceps', title: $t('Hauptsport aufgeräumt'), text: $t('Muskeln und Belastung klappst du auf, wenn du sie brauchst. Der Intervalltimer öffnet sich gleich mit den Intervallen.') }] : []),
-    { icon: 'info', title: $t('Weniger Text'), text: $t('Beim Nachtragen, beim Hauptsport und in den Einstellungen stehen nur noch die nötigen Hinweise.') },
+    { icon: 'info', title: $t('Weniger Text'), text: TEST ? $t('Beim Nachtragen, beim Hauptsport und in den Einstellungen stehen nur noch die nötigen Hinweise.') : $t('Beim Nachtragen und in den Einstellungen stehen nur noch die nötigen Hinweise.') },
     ...(TEST ? [{ icon: 'sliders', title: $t('Weniger in Erprobung'), text: $t('Fünf Versuche sind weg. An diesen Stellen ist die App wieder wie gewohnt.') }] : []),
   ] },
   { v: '1.83.0', items: [
@@ -55,7 +69,7 @@ export const NEWS = [
   { v: '1.79.8', items: [
     { icon: 'timer', title: $t('Pausenende sehen'), text: $t('Mit dem Signal leuchtet der Rand des Bildschirms einmal sanft auf.') },
     { icon: 'clock', title: $t('Restzeit genauer'), text: $t('Ein Arbeitssatz im Supersatz zählt jetzt 2 statt 3 Minuten.') },
-    { icon: 'grid', title: $t('Startseite ruhiger'), text: $t('Den Timer findest du bei „Workout starten“, im Workout und bei deinem Hauptsport.') },
+    { icon: 'grid', title: $t('Startseite ruhiger'), text: TEST ? $t('Den Timer findest du bei „Workout starten“, im Workout und bei deinem Hauptsport.') : $t('Den Timer findest du bei „Workout starten“ und im Workout.') },
     ...(TEST ? [
       { icon: 'sun', title: $t('Deine Farbe, dein Tag'), text: $t('Unter „In Erprobung“ bleibt auf Wunsch deine Hauptfarbe, nur ihr Ton wandert mit der Tageszeit. Die Flamme geht mit.') },
       { icon: 'layers', title: $t('Glas im Workout'), text: $t('Die Kanten der Karten leuchten nicht mehr so hell.') },
