@@ -3,9 +3,9 @@
 // Aendert nur den Arbeitsspeicher und stellt ihn danach wieder her, gespeichert wird nichts.
 
 import * as db from '../db.js';
-import { starterPlan, suggestDays, splitsOf, LEVELS } from '../lib/setup.js';
+import { starterPlan, suggestDays, splitsOf, planBasis, restProblem, LEVELS } from '../lib/setup.js';
 
-import { analyzePlan, planStatus } from '../lib/plan.js';
+import { analyzePlan, planStatus, planRecovery } from '../lib/plan.js';
 import { templateMinutes } from '../lib/estimate.js';
 
 const PLAN_MINUTES = [20, 30, 45, 60, 75, 90, 120, 200]; // Stichproben aus PLAN_RANGE
@@ -54,4 +54,33 @@ export function checkPlans(only = /./) {
     db.state.settings = settings;
   }
   return rows;
+}
+
+/**
+ * Passen Empfehlung und Reihenfolge zu den Wochentagen? Rechnet alle Kombinationen von Tagen mit Stichproben der Antworten durch
+ * -> { n, tired: je Ausstattung und Zahl der Tage die Plaene, in denen ein Muskel zu frueh wieder drankommt, wrong: Tage falsch
+ * verteilt (muss leer sein), texts: die Hinweise der Umfrage dazu, picks: empfohlene Aufteilungen je Tage }. Dauert etwa eine
+ * Minute; zwischendurch steht der Stand in window.__days
+ */
+export async function checkDays(only = GEAR_SETS) {
+  const out = (window.__days = { n: 0, tired: {}, wrong: [], texts: {}, picks: {}, done: false });
+  const add = (box, key) => { box[key] = (box[key] || 0) + 1; };
+  for (let bits = 1; bits < 127; bits++) {
+    const days = [0, 1, 2, 3, 4, 5, 6].filter((d) => bits & (1 << d));
+    for (const [gear, ...extras] of only) for (const goals of [['muskeln'], ['kraft'], ['abnehmen'], ['sport'], ['muskeln', 'abnehmen']]) {
+      for (const [sex, level] of [['m', 'neu'], ['w', 'geuebt'], ['m', 'profi']]) for (const minutes of [45, 60, 90]) {
+        const answers = { goals, sex, level, gear, extras, days, minutes };
+        const list = starterPlan(answers), kit = [gear, ...extras].join('+');
+        out.n++;
+        if (list.flatMap((t) => t.days).sort().join() !== days.join()) out.wrong.push([kit, days.join(''), ...list.map((t) => `${t.name} ${t.days}`)].join(' '));
+        add(out.picks[`${kit} ${days.join('')}`] ||= {}, planBasis(answers).split);
+        const text = restProblem(answers);
+        if (!!text !== planRecovery(list).conflicts.length > 0) out.wrong.push(`Hinweis ${kit} ${days.join('')}`);
+        if (text) { add(out.tired, `${kit} ${days.length}`); add(out.texts, text); }
+      }
+    }
+    await new Promise((r) => { setTimeout(r); });
+  }
+  out.done = true;
+  return out;
 }

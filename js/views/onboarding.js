@@ -22,7 +22,7 @@ import { confirmSheet } from '../components/sheet.js';
 import { startTour } from '../components/tour.js';
 import { timeSliderHTML, bindTimeSlider } from '../components/time-slider.js';
 import { ringHTML, setRing } from '../components/timer-ring.js';
-import { GOALS, LEVELS, GEAR, EXTRAS, FOCUS, WHYS, OWN_WHY, whyOf, MAX_DAYS, setupState, suggestDays, suggestInterval, savePlanDays, splitsOf, planBasis, planReasons, starterPlan, applyStarter, dropStarter, addStarter, tracksWeight } from '../lib/setup.js';
+import { GOALS, LEVELS, GEAR, EXTRAS, FOCUS, WHYS, OWN_WHY, whyOf, MAX_DAYS, setupState, suggestDays, suggestInterval, savePlanDays, splitsOf, planBasis, planReasons, starterPlan, applyStarter, dropStarter, addStarter, tracksWeight, restProblem } from '../lib/setup.js';
 import { EXTRA_IDS } from '../data/plans.js';
 import { targetText, groupInfo } from '../lib/workout.js';
 import { templateMinutes, fmtEstimate } from '../lib/estimate.js';
@@ -86,6 +86,11 @@ export function render(root) {
     const picked = (id, v, none) => (!fresh || touched.has(id) ? v : none);
     return { goals: picked('goals', a.goals, []), level: picked('level', a.level, ''), gear: picked('gear', a.gear, ''), extras: picked('gear', a.extras, []), sex: picked('sex', a.sex, ''), focus: a.focus, minutes: picked('time', a.minutes, 0), split: a.split, days: a.fixed ? a.days : [], count: a.count };
   };
+  /** Hinweis, wenn die gewaehlten Tage zu dicht liegen */
+  const restNote = (answers) => {
+    const text = restProblem(answers);
+    return text ? `<div class="info-note mt-12">${icon('info')}<span>${esc(text)}</span></div>` : '';
+  };
   /** Die Aufteilungen zur Wahl, oben die empfohlene, darunter der Schwerpunkt */
   const choiceHTML = () => {
     const answers = planAnswers();
@@ -94,6 +99,7 @@ export function render(root) {
     return `<h2 class="section-title">${$t('Welcher Split?')}</h2>
       <div class="list" role="radiogroup" aria-label="${$t('Aufteilung')}">${opt('split', '', now.split === best.id, '', $t('Empfehlung übernehmen'), `${best.name}. ${best.sub}`)}${more.map((s) => opt('split', s.id, s.id === now.split, '', s.name, s.sub)).join('')}</div>
       ${more.length ? '' : `<p class="field-hint set-hint">${$t('Zu deinen Tagen und deiner Ausstattung passt nur dieser Split gut.')}</p>`}
+      ${restNote(answers)}
       <h2 class="section-title">${$t('Schwerpunkt')}</h2>
       <div class="seg" role="tablist" aria-label="${$t('Schwerpunkt')}">${FOCUS.map((f) => `<button type="button" data-focus="${f.id}" class="${now.focus === f.id ? 'on' : ''}" role="tab" aria-selected="${now.focus === f.id}">${f.name}</button>`).join('')}</div>`;
   };
@@ -104,6 +110,7 @@ export function render(root) {
     const short = answers.minutes && Math.max(...list.map(templateMinutes)) < answers.minutes - 10;
     return `<div class="stack-sm">
       ${workoutsHTML(list)}
+      ${restNote(answers)}
       <p class="field-hint set-hint">${$t('Gewichte gibt der Plan nicht vor. Fang leicht genug an, dass am Ende jedes Satzes noch etwa zwei Wiederholungen gehen würden.')}</p>
       ${short ? `<div class="info-note">${icon('info')}<span>${$t`Die Workouts sind kürzer als ${answers.minutes} Minuten: Noch mehr Sätze würden dir kaum etwas bringen.`}</span></div>` : ''}
       <h2 class="section-title">${$t('Warum er so aussieht')}</h2>
@@ -295,7 +302,7 @@ export function render(root) {
   const PLAN = QUESTIONS.length + 1, LAST = PLAN + 1;
   let loading = 0; // Zeitgeber des Ladebildschirms
   let built = '';  // Antworten, zu denen der Plan schon entstanden ist: Dann geht es ohne Ladebildschirm zu ihm
-  const planKey = () => JSON.stringify(planBasis(planAnswers()));
+  const planKey = () => JSON.stringify([planBasis(planAnswers()), a.fixed && a.days]);
 
   // ---------- Zeichnen ----------
   function welcomeHTML() {

@@ -11,11 +11,17 @@
 //
 // Startplaene (data/plans.js): Beim ersten Start ersetzt applyStarter() den einfachen Plan aus dem Seed. Wer die
 // Einrichtung wiederholt, behaelt seine Workouts; addStarter() legt den neuen Plan nur auf Wunsch dazu.
+//
+// Der Planbau kennt nur die Zahl der Tage. Welche es sind, zaehlt hier: Liegen sie dicht beieinander, empfiehlt recommended()
+// einen Split, bei dem sich jeder Muskel trotzdem erholt, und arrange() legt die Workouts passend auf die Tage. Geht es
+// nicht auf, sagt restProblem(), welche Muskeln muede waeren und welche Tage besser passen.
 
 import { $t } from './i18n.js';
 import * as db from '../db.js';
 import { uid } from './dom.js';
 import { templateKind } from './workout.js';
+import { planRecovery, nameList } from './plan.js';
+import { WEEKDAYS } from './sport.js';
 import { toLang } from './i18n-data.js';
 import { fmtNum } from './format.js';
 import { buildPlan, splitsFor, cleanAnswers, profile, isStarter, DEFAULT_ANSWERS } from '../data/plans.js';
@@ -124,11 +130,99 @@ export function distribute(days, seq = alternating()) {
 // ---------- Startplaene ----------
 // answers: { goals, sex, level, gear, extras, focus, minutes, split, days: [wochentage], count: Workouts pro Woche, wenn die Tage noch offen sind }
 const forPlan = ({ days = [], count = 0, ...rest }) => ({ ...rest, days: Math.min(days.length || count, MAX_DAYS) || DEFAULT_ANSWERS.days });
+/** Moegliche Aufteilungen, die zur Zahl der Tage beste zuerst -> [id] */
+const splitIds = (answers) => splitsFor(cleanAnswers(forPlan(answers))).map((s) => s.id);
+
+/** Liegen zwei Trainingstage nebeneinander (Sonntag und Montag auch)? inRow: drei, und alle am Stueck */
+const isNear = (days) => days.some((d) => days.includes((d + 1) % 7));
+const inRow = (days) => days.length === 3 && days.some((d) => days.includes((d + 1) % 7) && days.includes((d + 2) % 7));
+
+/** Alle Reihenfolgen einer Liste, die urspruengliche zuerst; A bleibt immer vor B */
+function orders(list) {
+  if (list.length < 2) return [list];
+  const kind = (t) => t.name.replace(/ [A-D]$/, '');
+  return list.flatMap((t, i) => (list.slice(0, i).some((x) => kind(x) === kind(t)) ? [] : orders([...list.slice(0, i), ...list.slice(i + 1)]).map((rest) => [t, ...rest])));
+}
+const putOn = (days, list, from = 0) => {
+  const slots = distribute(days, list);
+  const day = (i) => slots[(i + from) % slots.length].day; // from: der Durchlauf beginnt an einem spaeteren Tag
+  return list.map((t) => ({ ...t, days: slots.flatMap((s, i) => (s.ts.includes(t) ? [day(i)] : [])).sort((a, b) => a - b) }));
+};
+/**
+ * Workouts auf die Tage legen: in der gewohnten Reihenfolge, ausser eine andere laesst den Muskeln mehr Zeit zum Erholen.
+ * Kommen Workouts zweimal dran, bleibt die Reihenfolge, denn der Umfang rechnet damit; dann beginnt sie nur an einem anderen Tag.
+ */
+function arrange(days, list) {
+  const usual = putOn(days, list);
+  if (!planRecovery(usual).conflicts.length) return usual;
+  const twice = days.length > list.length;
+  let best = null;
+  for (const plan of twice ? days.map((d, i) => putOn(days, list, i)) : orders(list).map((o) => putOn(days, o))) {
+    const r = planRecovery(plan);
+    const score = r.conflicts.length * 10 + r.strain + r.rest * 0.1; // wie bestMove in lib/plan.js
+    if (!best || score < best.score - 1e-9) best = { plan, score };
+  }
+  return twice ? best.plan : best.plan.map((t, order) => ({ ...t, order }));
+}
+
+const picks = new Map(); // Antworten -> empfohlene Aufteilung; die Umfrage fragt bei jedem Zeichnen mehrmals
+/**
+ * Empfohlene Aufteilung: die erste, bei der an diesen Tagen jeder Muskel erholt wieder drankommt. Ganzkoerper an zwei Tagen
+ * hintereinander nur, wenn es nichts anderes gibt; bei drei Tagen am Stueck zuerst Push/Pull/Beine, da ueberschneidet sich nichts.
+ */
+function recommended(answers) {
+  const ids = splitIds(answers), days = answers.days || [];
+  if (!days.length || ids.length < 2) return ids[0];
+  const key = JSON.stringify([ids, { ...answers, split: '' }]);
+  if (picks.has(key)) return picks.get(key);
+  if (days.length <= 3 && isNear(days)) {
+    const last = (id) => (id === 'voll' ? 2 : id === 'ppl' && inRow(days) ? 0 : 1);
+    ids.sort((x, y) => last(x) - last(y));
+  }
+  let best = null;
+  for (const id of ids) {
+    const { conflicts, strain } = planRecovery(starterPlan({ ...answers, split: id }));
+    if (!best || strain < best.strain - 1e-9) best = { id, strain };
+    if (!conflicts.length) { best = { id }; break; }
+  }
+  if (picks.size > 40) picks.clear();
+  picks.set(key, best.id);
+  return best.id;
+}
+
 /** Aufteilungen zu den Antworten, die empfohlene zuerst -> [{ id, name, sub }] */
-export const splitsOf = (answers) => splitsFor(cleanAnswers(forPlan(answers))).map(({ id }) => ({ id, ...SPLIT_INFO[id] }));
+export function splitsOf(answers) {
+  const first = recommended(answers);
+  return [first, ...splitIds(answers).filter((id) => id !== first)].map((id) => ({ id, ...SPLIT_INFO[id] }));
+}
 
 /** Was der Planbau daraus macht (Vorgaben ergaenzt, Aufteilung und Schwerpunkt entschieden) */
-export const planBasis = (answers) => cleanAnswers(forPlan(answers));
+export const planBasis = (answers) => cleanAnswers({ ...forPlan(answers), split: splitIds(answers).includes(answers.split) ? answers.split : recommended(answers) });
+
+/**
+ * Bleibt an den gewaehlten Tagen zu wenig Zeit zum Erholen? -> null oder ein Satz mit den Muskeln und dem, was hilft: die
+ * empfohlene Aufteilung oder ein anderer Tag
+ */
+export function restProblem(answers) {
+  const days = answers.days || [], split = planBasis(answers).split;
+  if (!days.length) return null;
+  const list = workoutsFor({ ...answers, split });
+  const tired = (d) => planRecovery(arrange(d, list)).conflicts;
+  const now = tired(days);
+  if (!now.length) return null;
+  const count = new Map();
+  now.forEach((c) => c.muscles.forEach((m) => count.set(m.name, (count.get(m.name) || 0) + m.fatigue)));
+  const names = nameList([...count].sort((x, y) => y[1] - x[1]).map(([n]) => n), 3);
+  const other = recommended(answers) !== split && !planRecovery(starterPlan({ ...answers, split: '' })).conflicts.length;
+  if (other) return $t`An deinen Tagen bleibt mit diesem Split zu wenig Zeit zum Erholen (${names}). Besser passt die Empfehlung.`;
+  // Einen Tag verlegen reicht fast immer; am liebsten dorthin, wo daneben frei ist
+  const near = (d) => d.filter((x) => d.includes((x + 1) % 7)).length;
+  const moves = days.flatMap((from) => WEEKDAYS.map((_, to) => to).filter((to) => !days.includes(to))
+    .map((to) => ({ from, to, d: [...days.filter((x) => x !== from), to].sort((x, y) => x - y) })));
+  const mv = moves.sort((x, y) => near(x.d) - near(y.d)).find(({ d }) => !tired(d).length);
+  return mv ? $t`An deinen Tagen bleibt zu wenig Zeit zum Erholen (${names}). Besser wäre ${WEEKDAYS[mv.to]} statt ${WEEKDAYS[mv.from]}.`
+    : $t`An deinen Tagen bleibt wenig Zeit zum Erholen (${names}). Fühlst du dich müde, lass einen Tag aus.`;
+}
 
 /** Warum der Plan so aussieht -> [{ icon, title, text }]; list: die fertigen Vorlagen */
 export function planReasons(answers, list) {
@@ -159,6 +253,14 @@ export function planReasons(answers, list) {
       : { icon: 'biceps', title: $t('Schwerpunkt Oberkörper'), text: $t('Brust, Rücken, Schultern und Arme bekommen mehr Sätze, die Beine bleiben im Plan.') });
   }
 
+  // Tage: Warum es dieser Split ist oder worauf man ohne feste Tage achten sollte
+  const days = answers.days || [];
+  if (days.length && a.split === recommended(answers) && a.split !== splitIds(answers)[0] && !planRecovery(list).conflicts.length) {
+    out.push({ icon: 'calendar', title: $t('Passt zu deinen Tagen'), text: $t('Du trainierst an Tagen direkt hintereinander. So kommt trotzdem jeder Muskel erholt wieder dran.') });
+  } else if (!days.length && a.split === 'voll' && a.days > 1 && a.days < 4) {
+    out.push({ icon: 'calendar', title: $t('Lass dazwischen einen Tag frei'), text: $t('Jedes Workout trainiert den ganzen Körper. Nach einem Tag Pause sind die Muskeln wieder bereit.') });
+  }
+
   // Ausdauer pro Woche: bei mehr Tagen als Workouts kommen die ersten zweimal dran
   const cardio = list.reduce((sum, t, i) => sum + (i < a.days - list.length ? 2 : 1) * t.items.reduce((x, it) => x + (db.exercise(it.exerciseId).category === 'cardio' ? it.seconds / 60 : 0), 0), 0);
   const slim = a.goals.includes('abnehmen');
@@ -171,14 +273,11 @@ export function planReasons(answers, list) {
   return out;
 }
 
-/** Vorlagen zu den Antworten, mit Tagen, in der Sprache der App. tag: siehe buildPlan */
-export function starterPlan(answers, tag = '') {
-  const days = answers.days || [];
-  const list = buildPlan(forPlan(answers), tag)
-    .map((t) => toLang('templates', { ...t, items: t.items.filter((it) => db.exercise(it.exerciseId)) }));
-  const slots = distribute(days, list);
-  return list.map((t) => ({ ...t, days: slots.filter((s) => s.ts.includes(t)).map((s) => s.day) }));
-}
+/** Vorlagen zu den Antworten, in der Sprache der App. tag: siehe buildPlan */
+const workoutsFor = (answers, tag = '') => buildPlan(planBasis(answers), tag)
+  .map((t) => toLang('templates', { ...t, items: t.items.filter((it) => db.exercise(it.exerciseId)) }));
+/** ... mit den Wochentagen aus den Antworten */
+export const starterPlan = (answers, tag = '') => arrange(answers.days || [], workoutsFor(answers, tag));
 
 /** Erster Start: den Plan aus dem Seed durch den passenden ersetzen. withDays: auch die Wochentage uebernehmen */
 export async function applyStarter(answers, withDays) {

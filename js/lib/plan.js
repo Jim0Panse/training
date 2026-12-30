@@ -288,6 +288,15 @@ function checkRecovery(list, loop) {
 }
 
 /**
+ * Kommt in diesen Workouts (Vorlagen mit days, die nicht gespeichert sein muessen) ein Muskel zu frueh wieder dran?
+ * Nur die Workouts selbst, ohne Hauptsport -> { conflicts, strain, rest } wie checkRecovery
+ */
+export function planRecovery(list) {
+  const { list: conflicts, strain, rest } = checkRecovery(list.flatMap((t) => { const b = gymBase(t); return planDays(t).map((day) => ({ ...b, day, week: 0 })); }), 1);
+  return { conflicts, strain, rest };
+}
+
+/**
  * Beste kleine Aenderung gegen die Ueberschneidungen: einen beteiligten Platz (ein Workout oder einen Wechsel)
  * auf einen anderen Tag legen oder den Tag mit einem anderen tauschen. Nur, wenn es deutlich hilft.
  * -> { type: 'move', a: platz, from, to } | { type: 'swap', a, from, b: platz, to } oder null
