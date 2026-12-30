@@ -4,7 +4,7 @@
 //   beansprucht, bis dahin erholt sind
 // - Balance: welche Muskeln kommen zu kurz (components/balance-section.js)
 // Von Start aus (#/muskeln) oeffnet sie mit der dort gewaehlten Ansicht, aus der Statistik (#/muskelbalance)
-// und vom Wochenplan (#/muskelbalance/plan) mit der Balance.
+// und vom Wochenplan (#/muskelbalance/plan) mit der Balance. Die Balance ist in Erprobung (balanceOn in lib/trial.js).
 
 import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
@@ -21,6 +21,7 @@ import { on, esc } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
 import { pager } from '../lib/pager.js';
+import { balanceOn } from '../lib/trial.js';
 
 const remembered = {}; // je Adresse { mode, week, range }: beim Zurueckkehren (z. B. vom Muskel-Detail) dasselbe zeigen
 let lastRange = '4';   // Zeitraum der Balance, bleibt beim Hin- und Herwechseln erhalten
@@ -71,6 +72,7 @@ export function render(root, params = {}, { isBack } = {}) {
   };
   remembered[from] = st;
   let { mode, week } = st;
+  if (mode === 'balance' && !balanceOn()) mode = 'week';
   let bal = null; // gezeigte Auswertung der Balance
   const isCurrent = () => week.getTime() === startOfWeek(new Date()).getTime();
 
@@ -82,7 +84,7 @@ export function render(root, params = {}, { isBack } = {}) {
       <span class="row-value">${value}</span>${icon('chevronRight', 'chev')}</button>`;
 
   const head = () => `${topbar({ title: $t('Muskeln'), back: from === 'plan' ? '#/wochenplan' : from === 'balance' ? '#/statistik' : '#/start' })}
-      ${bodyModeSeg(mode, { balance: true })}`;
+      ${bodyModeSeg(mode, { big: true, balance: balanceOn() })}`;
 
   const draw = () => {
     Object.assign(st, { mode, week });

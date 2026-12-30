@@ -48,6 +48,7 @@ import * as sandbox from './views/sandbox.js';
 import * as streakView from './views/streak.js';
 import * as cycleView from './views/cycle.js';
 import { TEST } from './channel.js';
+import { balanceOn, sportOn } from './lib/trial.js';
 import * as onboarding from './views/onboarding.js';
 import * as timer from './views/timer.js';
 import * as timerRun from './views/timer-run.js';
@@ -57,21 +58,24 @@ import { initTimerPill } from './components/timer-pill.js';
 export { APP_VERSION } from './version.js';
 
 // root: Hauptmenue (die vier Tabs). Es liegt immer unten im Stapel und wird nur ueber die Tableiste verlassen.
+/** Seite eines Bereichs, der sich abschalten laesst (lib/trial.js) */
+const area = (isOn, view) => ({ render: (root, params, o) => (isOn() ? view.render(root, params, o) : trialView.renderOff(root)) });
+
 defineRoutes([
   { pattern: '/start', view: home, tab: 'start', root: true },
   { pattern: '/einstellungen', view: settings, tab: 'start' },
   { pattern: '/erscheinungsbild', view: appearance, tab: 'start' },
   { pattern: '/erprobung', view: trialView, tab: 'start' },
   { pattern: '/workout-auswahl', view: workoutSelect, tab: 'start' },
-  { pattern: '/sport', view: sport, tab: 'start' },
-  { pattern: '/sport/:id', view: sport, tab: 'start' },
-  { pattern: '/bewegung/:sport', view: sportMoveView, tab: 'start' },
+  { pattern: '/sport', view: area(sportOn, sport), tab: 'start' },
+  { pattern: '/sport/:id', view: area(sportOn, sport), tab: 'start' },
+  { pattern: '/bewegung/:sport', view: area(sportOn, sportMoveView), tab: 'start' },
   { pattern: '/timer', view: timer, tab: 'start' },
   // Dieselbe Seite, gleich mit den Intervallen: ueberall, wo „Intervalltimer“ draufsteht
   { pattern: '/timer/intervall', view: { render: (root, params, o) => timer.render(root, { kind: 'interval' }, o) }, tab: 'start' },
   { pattern: '/timer/lauf', view: timerRun, tabbar: false },
   { pattern: '/wochenplan', view: plan, tab: 'start' },
-  { pattern: '/wochenplan/turnier', view: planEvent, tab: 'start' },
+  { pattern: '/wochenplan/turnier', view: area(sportOn, planEvent), tab: 'start' },
   { pattern: '/workouts', view: templates, tab: 'start' },
   { pattern: '/workouts/:id', view: templateDetail, tab: 'start' },
   { pattern: '/testbereich', view: sandbox, tab: 'start' },
@@ -94,14 +98,14 @@ defineRoutes([
   { pattern: '/statistik', view: stats, tab: 'statistik', root: true },
   { pattern: '/statistik/:period', view: stats, tab: 'statistik', root: true },
   // Dieselbe Seite „Muskeln“, gleich mit der Balance: aus der Statistik und vom Wochenplan (der Tab bleibt, wo er ist)
-  { pattern: '/muskelbalance', view: { render: (root, params, o) => muscles.render(root, { range: 'balance' }, o) }, tab: 'statistik' },
-  { pattern: '/muskelbalance/:range', view: muscles },
+  { pattern: '/muskelbalance', view: area(balanceOn, { render: (root, params, o) => muscles.render(root, { range: 'balance' }, o) }), tab: 'statistik' },
+  { pattern: '/muskelbalance/:range', view: area(balanceOn, muscles) },
   { pattern: '/uebungen', view: exercises, tab: 'uebungen', root: true },
   { pattern: '/neue-uebung', view: exerciseEdit, tabbar: false },
   { pattern: '/uebung/:id', view: exerciseDetail, tab: 'uebungen' },
   { pattern: '/uebung/:id/diagramm', view: { render: (root, params, o) => exerciseDetail.render(root, { ...params, focus: 'chart' }, o) }, tab: 'uebungen' },
   { pattern: '/uebung/:id/bearbeiten', view: exerciseEdit, tabbar: false },
-].filter((r) => TEST || !/^\/(testbereich|zyklus|erprobung|bewegung)/.test(r.pattern)));
+].filter((r) => TEST || !/^\/(testbereich|zyklus|erprobung|bewegung|sport|muskelbalance|wochenplan\/turnier)/.test(r.pattern)));
 
 /** Was fest in index.html steht, in der Sprache der App */
 function translatePage() {

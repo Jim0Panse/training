@@ -25,7 +25,7 @@ function sections(q, typos = false) {
     { key: 'tpl', title: $t('Vorlagen'), icon: 'layers', rows: findIn(db.state.templates, q, (t) => t.name, typos).map((t) => ({ href: `#/workouts/${t.id}`, title: t.name, sub: names(t.items) })) },
     { key: 'done', title: $t('Workouts'), icon: 'calendar', rows: findIn([...db.doneSessions()].reverse(), q, (s) => { const d = new Date(s.startedAt); return `${s.name} ${s.note || ''} ${fmtDateFull(d)} ${fmtMonthYear(d)}`; }, typos)
       .map((s) => ({ href: `#/verlauf/${s.id}`, title: s.name, sub: `${fmtDateShort(new Date(s.startedAt))} ${new Date(s.startedAt).getFullYear()}\u2003${sessionWorkSets(s)} ${sessionWorkSets(s) === 1 ? $t('Satz##Anzahl') : $t('Sätze##Anzahl')}` })) },
-    { key: 'set', title: $t('Einstellungen'), icon: 'gear', rows: findIn(SETTINGS_INDEX, q, (x) => `${x.title} ${x.words || ''}`, typos).map((x) => ({ href: x.href, at: x.at, title: x.title })) },
+    { key: 'set', title: $t('Einstellungen'), icon: 'gear', rows: findIn(SETTINGS_INDEX.filter((x) => !x.when || x.when()), q, (x) => `${x.title} ${x.words || ''}`, typos).map((x) => ({ href: x.href, at: x.at, title: x.title })) },
   ].filter((s) => s.rows.length);
   return list.length || typos ? list : sections(q, true);
 }

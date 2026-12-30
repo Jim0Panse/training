@@ -27,6 +27,7 @@ import { sport, sportKey, chooseSport, addCustomSport, addSlots, SPORT_ICONS, WE
 import { SPORT_PRESETS } from '../data/sports.js';
 import { isOn as cycleOn, isPending } from '../lib/cycle.js';
 import { TEST } from '../channel.js';
+import { sportOn } from '../lib/trial.js';
 import { lang, setLangPref } from '../lib/i18n.js';
 import { readBackupFile, summaryText } from '../lib/backup.js';
 import { applyTheme } from '../lib/theme.js';
@@ -260,7 +261,7 @@ export function render(root) {
       ok: () => true,
       sum: null,
     },
-  ];
+  ].filter((q) => q.id !== 'sport' || sportOn());
   const sportBtn = (key, ic, name) => `<button class="card ob-sport ${a.sport === key ? 'on' : ''}" type="button" data-sport-key="${esc(key)}" role="radio" aria-checked="${a.sport === key}">${icon(ic)}<span>${esc(name)}</span></button>`;
   const LAST = QUESTIONS.length + 1; // 0: Begruessung, 1 … n: Fragen, LAST: Uebersicht
 

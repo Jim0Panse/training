@@ -20,6 +20,7 @@ import { on, esc } from '../lib/dom.js';
 import { rollSwap } from '../lib/roll.js';
 import { $t, isEn } from '../lib/i18n.js';
 import { icon } from '../lib/icons.js';
+import { balanceOn } from '../lib/trial.js';
 
 const PERIODS = [['woche', $t('Woche')], ['monat', $t('Monat')], ['jahr', $t('Jahr')], ['alle', $t('Alle##Zeitraum')]];
 const WD_SHORT = [$t('So.'), $t('Mo.'), $t('Di.'), $t('Mi.'), $t('Do.'), $t('Fr.'), $t('Sa.')];
@@ -333,7 +334,7 @@ export function render(root, params = {}, { isBack } = {}) {
           <div class="card-sub">${esc(cd.sub)}</div>
           <div class="mt-12" id="st-chart"></div>
         </section>
-        ${balanceHTML(now)}
+        ${balanceOn() ? balanceHTML(now) : ''}
       </div>
       <div id="st-ex">${exercisesHTML(r)}</div>`; });
     const hasVolume = cd.bars.some((b) => b.value > 0);

@@ -32,6 +32,7 @@ import * as db from '../db.js';
 import { dateKey, fromKey, addDays, startOfDay, dayDiff, fmtSpan } from './format.js';
 import { uid, clamp } from './dom.js';
 import { SPORT_PRESETS, sportFromPreset } from '../data/sports.js';
+import { sportOn } from './trial.js';
 
 export const WEEKDAYS = [$t('Montag'), $t('Dienstag'), $t('Mittwoch'), $t('Donnerstag'), $t('Freitag'), $t('Samstag'), $t('Sonntag')];
 export const WEEKDAYS_SHORT = [$t('Mo'), $t('Di'), $t('Mi'), $t('Do'), $t('Fr'), $t('Sa'), $t('So')];
@@ -40,8 +41,8 @@ const BASE = { locker: 2, mittel: 3, intensiv: 4 }; // gleichwertige Saetze fuer
 export const DEFAULT_MIN = 90;
 const ASK_DAYS = 2; // so viele Tage zurueck fragt die Start-Karte nach einem verpassten Eintrag
 
-/** Der Hauptsport */
-export const sport = () => db.state.settings.sport || null;
+/** Der Hauptsport. Der ganze Bereich ist in Erprobung (lib/trial.js): Ausgeschaltet gibt es keine Sportart, damit auch keine Eintraege und Termine */
+export const sport = () => (sportOn() ? db.state.settings.sport || null : null);
 const moreSports = () => (Array.isArray(db.state.settings.sportMore) ? db.state.settings.sportMore : []);
 /** Alle Sportarten, der Hauptsport zuerst */
 export const sports = () => (sport() ? [sport(), ...moreSports()] : []);
@@ -138,7 +139,8 @@ export const EVENT_KIND = { spiel: $t('Spiel'), turnier: $t('Turnier') };
 export const eventKind = (e) => (e && e.kind === 'spiel' ? EVENT_KIND.spiel : eventWords(sportOf(e)).big);
 /** „nächstes Training“, „nächstes Spiel“, „nächster Wettkampf“ (e: Termin oder null fuer ein Training) */
 export const nextText = (e) => (e && e.kind !== 'spiel' && eventWords(sportOf(e)).bigM ? $t`nächster ${eventKind(e)}` : $t`nächstes ${e ? eventKind(e) : $t('Training##Sport')}`);
-const savedEvents = () => (Array.isArray(db.state.settings.sportEvents) ? db.state.settings.sportEvents : []);
+/** Alles Gespeicherte, auch ohne Sportart und bei ausgeschaltetem Hauptsport */
+export const savedEvents = () => (Array.isArray(db.state.settings.sportEvents) ? db.state.settings.sportEvents : []);
 /** Termine (einer oder aller Sportarten), der frueheste zuerst; ohne ihre Sportart keine (sie bleiben aber gespeichert) */
 export function sportEvents(sp = null) {
   return savedEvents().filter((e) => { const x = sportOf(e); return x && (!sp || x === sp); }).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : toMin(a.start) - toMin(b.start)));

@@ -25,7 +25,7 @@ import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
 import { enter as enterSandbox } from './sandbox.js';
 import { TEST } from '../channel.js';
-import { TRIALS, trialCount } from '../lib/trial.js';
+import { trials, trialCount, balanceOn, sportOn, setArea } from '../lib/trial.js';
 import { APP_VERSION } from '../version.js';
 import { sport, sports, sportIcon } from '../lib/sport.js';
 import { AUTO_END } from '../lib/workout.js';
@@ -90,7 +90,7 @@ const infoTitle = (title, key) => `<h2 class="section-title" id="set-${key}">${t
 const infoHTML = (key, html) => `<div class="info-fold ${openInfo.has(key) ? 'open' : ''}" id="info-${key}" ${openInfo.has(key) ? '' : 'inert'}><div class="info-fold-in">${html}</div></div>`;
 
 // ---------- Fuer die Suche auf Start (components/search-all.js) ----------
-/** Was man in den Einstellungen findet; at: Abschnitt (id „set-…“), words: weitere Suchwoerter */
+/** Was man in den Einstellungen findet; at: Abschnitt (id „set-…“), words: weitere Suchwoerter, when: nur dann */
 export const SETTINGS_INDEX = [
   { at: 'look', title: $t('Darstellung und Sprache'), words: $t('Erscheinungsbild Aussehen hell dunkel schwarz Farbe Design Hauptfarbe Farbschein Schriftgröße') },
   { at: 'sky', title: $t('Hintergrund nach Tageszeit'), words: $t('Aussehen Himmel Sonne Nacht Design') },
@@ -99,13 +99,15 @@ export const SETTINGS_INDEX = [
   { at: 'unit', title: $t('Einheit'), words: $t('Kilogramm kg Pfund lbs Gewicht') },
   { at: 'sex', title: $t('Geschlecht'), words: $t('männlich weiblich Körper Figur') },
   { at: 'goals', title: $t('Ziele'), words: $t('Hauptziel Muskeln aufbauen abnehmen') },
-  { at: 'sport', title: $t('Hauptsport'), words: $t('Sportart Trainingszeiten Turnier'), href: '#/sport' },
+  { at: 'sport', title: $t('Hauptsport'), words: $t('Sportart Trainingszeiten Turnier'), href: '#/sport', when: sportOn },
   { at: 'sw', title: $t('Pausen-Stoppuhr'), words: $t('Pause Pausenzeit Ton Signalton Lautstärke laut leise automatisch') },
   { at: 'weight', title: $t('Körpergewicht'), words: $t('Gewicht Waage') },
   ...(TEST ? [
     { at: 'trial', title: $t('Neue Bedienung'), words: $t('Schalter Ideen ausprobieren'), href: '#/erprobung' },
     { at: 'trial', title: $t('Icons ohne Kachel'), words: $t('Aussehen Symbole Design') },
     { at: 'trial', title: $t('Zyklus und Training'), words: $t('Periode'), href: '#/zyklus' },
+    { at: 'trial', title: $t('Muskelbalance'), words: $t('Schalter Ideen ausprobieren') },
+    { at: 'trial', title: $t('Hauptsport'), words: $t('Sportart Trainingszeiten Turnier'), when: () => !sportOn() },
     { at: 'trial', title: $t('Vergessene Workouts beenden'), words: $t('automatisches Ende Stunden') },
     { at: 'trial', title: $t('Als Tabelle exportieren'), words: 'CSV Excel Numbers' },
     { at: 'trial', title: $t('Aus Strong oder Hevy importieren'), words: $t('CSV andere App übernehmen umziehen') },
@@ -230,6 +232,10 @@ export function render(root) {
     });
   }
 
+  /** In Erprobung: ein ganzer Bereich zum Ein- und Ausschalten (lib/trial.js) */
+  const areaRow = (id, ic, name, sub, isOn) => `<div class="row"><span class="icon-disc${id === 'sport' ? ' sport' : ''} sm">${icon(ic)}</span><label class="grow" for="area-${id}"><span class="row-title">${name}</span><span class="row-sub">${sub}</span></label>
+          <label class="switch"><input type="checkbox" id="area-${id}" data-area="${id}" ${isOn ? 'checked' : ''}><span></span></label></div>`;
+
   const endSub = () => { const x = AUTO_END.find(([v]) => v === db.state.settings.autoFinishMin); return x && x[0] ? $t`Nach ${x[1]} ohne Eingabe` : $t('Aus##Vergessene Workouts'); };
 
   /** Signalton: Der Tipp auf ein Feld spielt ihn gleich vor */
@@ -269,11 +275,11 @@ export function render(root) {
         <button class="row" type="button" data-goals id="set-goals"><span class="icon-disc sm">${icon('trophy')}</span>
           <span class="grow"><span class="row-title">${$t('Ziele')}</span><span class="row-sub">${esc(goalNames().join(', ') || $t('Was möchtest du erreichen?'))}</span></span>${icon('chevronRight', 'chev')}</button>
       </div>
-      <div class="list mt-12">
+      ${sportOn() ? `<div class="list mt-12">
         <a class="row" href="#/sport" data-zoom="sport" id="set-sport"><span class="icon-disc sport sm">${icon(sp ? sportIcon(sp) : 'sp_eigene')}</span>
           <span class="grow"><span class="row-title">${$t('Hauptsport')}</span>
             <span class="row-sub">${sp ? esc(sports().map((x) => x.name).join(', ')) : $t('Z. B. Badminton: Trainings mit einem Tipp festhalten')}</span></span>${icon('chevronRight', 'chev')}</a>
-      </div>
+      </div>` : ''}
 
       <h2 class="section-title">${$t('Allgemein')}</h2>
       <div class="list">
@@ -313,7 +319,7 @@ export function render(root) {
 
       ${TEST ? `<h2 class="section-title" id="set-trial">${$t('In Erprobung')}</h2>
       <div class="list mb-12"><a class="row" href="#/erprobung"><span class="icon-disc sm">${icon('sliders')}</span>
-        <span class="grow"><span class="row-title">${$t('Neue Bedienung')}</span><span class="row-sub">${trialCount() ? $t`${trialCount()} von ${TRIALS.length} eingeschaltet` : $t('Größere Änderungen einzeln ausprobieren')}</span></span>${icon('chevronRight', 'chev')}</a></div>
+        <span class="grow"><span class="row-title">${$t('Neue Bedienung')}</span><span class="row-sub">${trialCount() ? $t`${trialCount()} von ${trials().length} eingeschaltet` : $t('Größere Änderungen einzeln ausprobieren')}</span></span>${icon('chevronRight', 'chev')}</a></div>
       <div class="list">
         <div class="row"><span class="icon-disc sm">${icon('star')}</span><label class="grow" for="try-bare"><span class="row-title">${$t('Icons ohne Kachel')}</span><span class="row-sub">${$t('Größer und frei auf dem Grund')}</span></label>
           <label class="switch"><input type="checkbox" id="try-bare" ${look().bareIcons ? 'checked' : ''}><span></span></label></div>
@@ -324,6 +330,8 @@ export function render(root) {
         <a class="row" href="#/zyklus" data-zoom="zyklus"><span class="icon-disc sm">${icon('drop')}</span>
           <span class="grow"><span class="row-title">${$t('Zyklus und Training')}</span>
             <span class="row-sub">${!cycleOn() ? $t('Periode eintragen, Empfehlungen fürs Training') : cycleDay() ? $t`Tag ${cycleDay()} des Zyklus` : $t('Noch keine Periode eingetragen')}</span></span>${icon('chevronRight', 'chev')}</a>
+        ${areaRow('balance', 'body', $t('Muskelbalance'), $t('Welche Muskeln kommen zu kurz?'), balanceOn())}
+        ${areaRow('sport', 'sp_eigene', $t('Hauptsport'), $t('Trainings, Spiele und Turniere'), sportOn())}
         <button class="row" type="button" data-auto-end><span class="icon-disc sm">${icon('timer')}</span>
           <span class="grow"><span class="row-title">${$t('Vergessene Workouts beenden')}</span><span class="row-sub">${endSub()}</span></span>${icon('chevronRight', 'chev')}</button>
         <button class="row" type="button" data-csv><span class="icon-disc sm">${icon('list')}</span>
@@ -427,6 +435,18 @@ export function render(root) {
     bindTimeSlider(root, (v) => { vol = v; saveVol(); }, VOLUME),
     on(root, 'change', '#try-bare', async (e, inp) => { quiet = true; await saveLook({ bareIcons: inp.checked }); quiet = false; }),
     on(root, 'change', '#try-flame', async (e, inp) => { quiet = true; await saveLook({ flame: inp.checked ? 'same' : '' }); quiet = false; }),
+    // Der Schalter gleitet erst hinueber, dann zeichnet die Seite neu. Oben kommt oder geht die Zeile „Hauptsport“, der Schalter bleibt unter dem Finger
+    on(root, 'change', '[data-area]', async (e, inp) => {
+      quiet = true;
+      await setArea(inp.dataset.area, inp.checked);
+      quiet = false;
+      setTimeout(() => {
+        if (!root.isConnected || !inp.isConnected) return;
+        const was = inp.getBoundingClientRect().top;
+        draw();
+        window.scrollBy(0, root.querySelector(`#${inp.id}`).getBoundingClientRect().top - was);
+      }, 260);
+    }),
     on(root, 'pointerup', '.ts-bars[data-ts="volume"]', () => { unlockAudio(); beep(volNow()); }),
     // Ohne Neuzeichnen, sonst waere der Schalter ausgetauscht, bevor sein Knopf drueben ist
     on(root, 'change', '#sw-auto', async (e, inp) => { quiet = true; await db.saveSettings({ stopwatchAutoStart: inp.checked }); quiet = false; drawRestSub(); }),
