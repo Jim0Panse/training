@@ -25,7 +25,8 @@ import * as db from '../db.js';
 import { MUSCLE } from '../data/muscles.js';
 import { muscleSets, sessionMuscleSets, fatigueAfter, TIRED } from './muscle-load.js';
 import { newTally, tallyLoad, tallyWorkout, evaluateTally, volumeNote } from './balance.js';
-import { sports, sportId, sportOf, sportInBalance, unitMuscleSets, slotMin, toMin, weekdayIdx, entryOn, sportEvents, eventsOn, eventSlot, eventEnd } from './sport.js';
+import { sports, sportId, sportOf, sportInBalance, unitMuscleSets, slotMin, toMin, weekdayIdx, entryOn, sportEvents, savedEvents, eventsOn, eventSlot, eventEnd } from './sport.js';
+import { sportOn } from './trial.js';
 import { templateMinutes } from './estimate.js';
 import { listText } from './i18n.js';
 import { startOfWeek, addDays, dateKey } from './format.js';
@@ -127,11 +128,12 @@ export async function removeEventPlan() {
 
 // ---------- Eine bestimmte Woche ----------
 /** Spiele und Turniere der Woche ab start */
-export function weekEvents(start) {
+export function weekEvents(start, list = sportEvents()) {
   const a = dateKey(start), b = dateKey(addDays(start, 6));
-  return sportEvents().filter((e) => e.date <= b && eventEnd(e) >= a);
+  return list.filter((e) => e.date <= b && eventEnd(e) >= a);
 }
-const isEventWeek = (start) => weekEvents(start).some((e) => e.week);
+/** Vergangene Turnierwochen bleiben es auch bei ausgeschaltetem Hauptsport, sonst risse die Streak im Nachhinein */
+const isEventWeek = (start) => weekEvents(start, !sportOn() && start < startOfWeek(new Date()) ? savedEvents() : undefined).some((e) => e.week);
 const weekMode = (start) => (hasEventPlan() && isEventWeek(start) ? 'event' : 'normal');
 
 /** Plaetze, die der Plan fuer die Woche ab start vorsieht (auch vergangene Wochen, nach dem heutigen Plan) */
@@ -219,12 +221,12 @@ export function todayPlan(now = new Date()) {
 function usualStart(t) {
   const min = (s) => { const d = new Date(s.startedAt); return d.getHours() * 60 + d.getMinutes(); };
   const all = db.doneSessions();
-  const own = all.filter((s) => s.templateId === t.id).slice(-12);
+  const own = all.filter((s) => t && s.templateId === t.id).slice(-12);
   const list = (own.length >= 3 ? own : all.slice(-12)).map(min).sort((a, b) => a - b);
   return list.length ? list[Math.floor(list.length / 2)] : DEFAULT_START;
 }
 
-const planEntries = (t) => (t.items || []).map((it) => [db.exercise(it.exerciseId), it.sets || 0]);
+export const planEntries = (t) => (t.items || []).map((it) => [db.exercise(it.exerciseId), it.sets || 0]);
 
 /** Baustein fuer die Wochenprobe: alles, was sich beim Verschieben auf einen anderen Tag nicht aendert */
 const gymBase = (t) => ({ kind: 'gym', name: t.name, at: usualStart(t), min: Math.max(20, templateMinutes(t)), load: muscleSets(planEntries(t), { plyo: true }) });

@@ -10,7 +10,7 @@ import { topbar } from '../components/header.js';
 import { openSheet, actionSheet, confirmSheet } from '../components/sheet.js';
 import { undoBar } from '../components/undo.js';
 import { timerEditor, timerFacts, sameTimer } from '../components/timer-editor.js';
-import { KINDS, GYM_TIMERS } from '../data/timers.js';
+import { KINDS, KIND_BASE, GYM_TIMERS } from '../data/timers.js';
 import { startTimer, timerActive } from '../lib/timer.js';
 import { soundMode, wakeSound, play, say, hasVoice, voices, currentVoice, onVoices } from '../lib/timer-sound.js';
 import { sport, sports } from '../lib/sport.js';
@@ -95,7 +95,9 @@ function soundSheet() {
 
 let more = false; // „Mehr einstellen“ bleibt offen, solange die App laeuft
 
-export function render(root) {
+/** kind: Mit dieser Art beginnt die Karte (#/timer/intervall), sonst und beim Zurueckkommen mit dem zuletzt gestarteten Timer */
+export function render(root, { kind } = {}, { isBack } = {}) {
+  const last = db.state.settings.timerLast;
   root.classList.add('has-topbar');
   root.innerHTML = `${topbar({ title: $t('Timer'), back: '#/start' })}
     <section class="card tm-card"><div id="tm-setup"></div>
@@ -104,7 +106,7 @@ export function render(root) {
     <div id="tm-lists"></div>`;
 
   const ed = timerEditor(root.querySelector('#tm-setup'), {
-    cfg: db.state.settings.timerLast, more, onChange: () => drawLists(), onMore: (v) => { more = v; },
+    cfg: kind && !isBack && (last || {}).kind !== kind ? KIND_BASE[kind] : last, more, onChange: () => drawLists(), onMore: (v) => { more = v; },
   });
   const listHTML = (title, list, target) => `<h2 class="section-title">${esc(title)}</h2>
     <div class="list">${list.map((t) => { const same = sameTimer(t, ed.cfg), mine = own().includes(t); const html = `<div class="row tm-item${same ? ' on' : ''}">

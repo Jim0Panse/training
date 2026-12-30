@@ -6,7 +6,7 @@
 
 import * as db from '../db.js';
 import { pageHead } from '../components/header.js';
-import { barChart, sparkline } from '../components/chart.js';
+import { barChart, sparkline, sparkDraw } from '../components/chart.js';
 import { sloth } from '../components/sloth.js';
 import { doneWorkSets } from '../lib/muscle-load.js';
 import { sessionVolume, sessionWorkSets, sessionDuration, exerciseSeries, progressKey, progressText, isWeighted } from '../lib/stats.js';
@@ -20,8 +20,11 @@ import { on, esc } from '../lib/dom.js';
 import { rollSwap } from '../lib/roll.js';
 import { $t, isEn } from '../lib/i18n.js';
 import { icon } from '../lib/icons.js';
+import { balanceOn } from '../lib/trial.js';
 
 const PERIODS = [['woche', $t('Woche')], ['monat', $t('Monat')], ['jahr', $t('Jahr')], ['alle', $t('Alle##Zeitraum')]];
+// Worauf sich die Mini-Linien der Uebungen beziehen; steht unter ihrer Ueberschrift
+const PERIOD_NAME = { woche: $t('Diese Woche'), monat: $t('Dieser Monat'), jahr: $t('Dieses Jahr'), alle: $t('Gesamt##Zeitraum') };
 const WD_SHORT = [$t('So.'), $t('Mo.'), $t('Di.'), $t('Mi.'), $t('Do.'), $t('Fr.'), $t('Sa.')];
 const WEEK_MS = 7 * 864e5;
 const EX_LIMIT = 8;
@@ -284,7 +287,7 @@ function exRow({ ex, sets, sessions }, from) {
   return `<a class="row st-ex" href="#/uebung/${esc(ex.id)}">
     <span class="grow"><span class="row-title">${esc(ex.name)}</span>
       <span class="row-sub">${sets}&nbsp;${sets === 1 ? $t('Satz##Anzahl') : $t('Sätze##Anzahl')}\u2003${sessions}&nbsp;${sessions === 1 ? $t('Einheit##Anzahl') : $t('Einheiten##Anzahl')}</span></span>
-    <span class="st-ex-r">${sparkline(values)}${trend}</span>${icon('chevronRight', 'chev')}
+    <span class="st-ex-r">${sparkline(values, { key: ex.id })}${trend}</span>${icon('chevronRight', 'chev')}
   </a>`;
 }
 
@@ -297,7 +300,7 @@ function exercisesHTML(r) {
   // „Alle anzeigen“ erst, wenn sich das Aufklappen lohnt (mehr als 2 versteckte Uebungen)
   const unit = db.state.settings.trendUnit === 'kg' ? 'kg' : 'pct';
   const shown = showAllEx || rows.length <= EX_LIMIT + 2 ? rows : rows.slice(0, EX_LIMIT);
-  return `<div class="st-ex-head">${head}
+  return `<div class="st-ex-head"><div>${head}<p class="st-ex-sub">${PERIOD_NAME[period]}</p></div>
       <div class="seg sm" role="tablist" aria-label="${$t('Steigerung der Kraftübungen anzeigen in')}">
         ${[['pct', '%', $t('Prozent')], ['kg', wu(), wu()]].map(([k, l, name]) => `<button type="button" data-trend-unit="${k}" class="${k === unit ? 'on' : ''}" role="tab" aria-selected="${k === unit}" aria-label="${name}">${l}</button>`).join('')}
       </div></div>
@@ -311,13 +314,14 @@ function exercisesHTML(r) {
 export function render(root, params = {}, { isBack } = {}) {
   if (!isBack && params.period && PERIODS.some(([k]) => k === params.period)) period = params.period;
   let chart = null;
+  const sparks = sparkDraw({ off: isBack });
 
   // grow: beim Wechsel des Zeitraums wachsen die Balken neu, so wie die Zahlen rollen
   const draw = (grow = false) => {
     const now = new Date();
+    if (chart) { chart.destroy(); chart = null; }
     const r = rangeOf(period, now);
     const cd = chartData(period, now);
-    if (chart) { chart.destroy(); chart = null; }
     // Kacheln: Beim Wechsel des Zeitraums rollen die Zahlen auf die neuen Werte (lib/roll.js)
     rollSwap(root, () => { root.innerHTML = `
       ${pageHead({ title: $t('Statistik') })}
@@ -332,7 +336,7 @@ export function render(root, params = {}, { isBack } = {}) {
           <div class="card-sub">${esc(cd.sub)}</div>
           <div class="mt-12" id="st-chart"></div>
         </section>
-        ${balanceHTML(now)}
+        ${balanceOn() ? balanceHTML(now) : ''}
       </div>
       <div id="st-ex">${exercisesHTML(r)}</div>`; });
     const hasVolume = cd.bars.some((b) => b.value > 0);
@@ -349,6 +353,7 @@ export function render(root, params = {}, { isBack } = {}) {
       label: cd.title,
       ...(grow === true ? { animate: true } : {}),
     });
+    sparks.watch(root, grow === true);
   };
 
   draw();
@@ -362,6 +367,7 @@ export function render(root, params = {}, { isBack } = {}) {
     on(root, 'click', '[data-more-ex]', () => {
       showAllEx = true;
       root.querySelector('#st-ex').innerHTML = exercisesHTML(rangeOf(period, new Date()));
+      sparks.watch(root);
     }),
     // Gilt auch fuer den 4-Wochen-Trend auf den Seiten der Uebungen und Muskeln; subscribe zeichnet neu
     on(root, 'click', '[data-trend-unit]', (e, b) => {
@@ -372,5 +378,6 @@ export function render(root, params = {}, { isBack } = {}) {
   return () => {
     offs.forEach((f) => f());
     if (chart) chart.destroy();
+    sparks.destroy();
   };
 }

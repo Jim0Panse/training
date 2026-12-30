@@ -7,8 +7,8 @@ import * as db from '../db.js';
 import { topbar } from '../components/header.js';
 import { openSheet, confirmSheet, actionSheet } from '../components/sheet.js';
 import { bodyMapHTML, applyClasses } from '../components/body-map.js';
-import { openMusclePicker } from '../components/muscle-picker.js';
-import { MUSCLES, MUSCLE } from '../data/muscles.js';
+import { openMusclePicker, pickMuscle, pickHint } from '../components/muscle-picker.js';
+import { MUSCLES, MUSCLE, muscleName } from '../data/muscles.js';
 import { SPORT_PRESETS } from '../data/sports.js';
 import {
   sport, sports, sportId, sportById, sportOf, slotById, entryOn, makeMain, removeSport, sportLog, saveSport, addSlots, removeSlot, logSport, removeSportEntry, restoreSportEntry, doneEntries, quoteBetween,
@@ -24,6 +24,7 @@ import { undoBar } from '../components/undo.js';
 import { sportTimers } from './timer.js';
 import { sportMove } from '../data/sport-moves.js';
 import { icon } from '../lib/icons.js';
+import { trial } from '../lib/trial.js';
 import { navigate, goBack } from '../router.js';
 
 const LOG_ROWS = 8;
@@ -43,6 +44,9 @@ function statsHTML(sp) {
     <div class="card stat-mini"><div class="v sm">${last ? esc(fmtRelDay(fromKey(last.date), now)) : '–'}</div><div class="l">${$t('zuletzt##Sport')}</div></div>
   </div>`;
 }
+
+/** Zugeklappt: Belastung und Hauptmuskeln in einer Zeile */
+const bodySub = (sp) => [intensityLabel(sp.intensity), (sp.primary || []).map(muscleName).join(', ') || $t('Noch keine Muskeln gewählt')].join('\u2003');
 
 /** Zweite Zeile einer Einheit: Zeit, Ort, Schwerpunkt, eigene Belastung */
 function slotSub(s, sp) {
@@ -64,7 +68,7 @@ function slotsHTML(sp) {
       <button class="row add-row" type="button" data-slot-add>${icon('plus')}<span class="grow">${$t('Trainingszeit hinzufügen')}</span></button>
     </div>
     <p class="field-hint set-hint">${list.length
-      ? $t('An Trainingstagen fragt die Startseite, ob du hingehst bzw. da warst. Tipp eine Einheit an, um sie zu benennen und Ort, Schwerpunkt, Belastung und Muskeln einzutragen.')
+      ? $t('Tippe eine Einheit an, um sie zu benennen und Ort, Schwerpunkt, Belastung und Muskeln einzutragen.')
       : $t('Mit festen Zeiten fragt dich die Startseite an Trainingstagen, ob du da warst. Ohne Zeiten trägst du Trainings unten unter „Eingetragen“ nach.')}</p>`;
 }
 
@@ -99,8 +103,7 @@ const ICON_NAME = { sp_eigene: $t('Allgemein'), ...Object.fromEntries(SPORT_PRES
 /** Sportart-Karte: Bild, Name und „Anpassen“; die ganze Karte ist der Knopf */
 function kindHTML(sp) {
   return `<span class="icon-disc sport">${icon(sportIcon(sp))}</span>
-    <span class="grow"><span class="row-title">${esc(sp.name)}</span>
-      <span class="row-sub">${sp.customId ? $t('Eigene Sportart') : presetOf(sp) ? $t('Aus den Vorlagen') : $t('Sportart')}</span></span>
+    <span class="grow"><span class="row-title">${esc(sp.name)}</span>${sp.customId ? `<span class="row-sub">${$t('Eigene Sportart')}</span>` : ''}</span>
     <span class="sport-edit">${$t('Anpassen')}</span>${icon('chevronRight', 'chev')}`;
 }
 
@@ -197,9 +200,9 @@ function openChooser({ form = false, id = sportId(sport()) } = {}) {
   });
 }
 
-/** Zeile zur zerlegten Bewegung der Sportart; eigene Sportarten haben keine */
+/** In Erprobung („move“): Zeile zur zerlegten Bewegung der Sportart; eigene Sportarten haben keine */
 function moveHTML(sp) {
-  const p = presetOf(sp), m = p && sportMove(p.id);
+  const p = trial('move') && presetOf(sp), m = p && sportMove(p.id);
   return m ? `<a class="row" href="#/bewegung/${p.id}"><span class="icon-disc sm">${icon('motion')}</span>
     <span class="grow"><span class="row-title">${$t`${m.name}, zerlegt`}</span><span class="row-sub">${$t('Welche Muskeln arbeiten, welche Übungen helfen')}</span></span>${icon('chevronRight', 'chev')}</a>` : '';
 }
@@ -207,7 +210,7 @@ function moveHTML(sp) {
 /** Zeile zum Intervalltimer mit den eigenen Timern fuer den Sport */
 function timerHTML() {
   const list = sportTimers();
-  return `<a class="row" href="#/timer" data-zoom="timer"><span class="icon-disc sm">${icon('timer')}</span>
+  return `<a class="row" href="#/timer/intervall" data-zoom="timer"><span class="icon-disc sm">${icon('timer')}</span>
     <span class="grow"><span class="row-title">${$t('Intervalltimer')}</span><span class="row-sub">${esc(list.length ? list.map((t) => t.name).join(', ') : $t('Leg dir eigene Timer für dein Training an'))}</span></span>${icon('chevronRight', 'chev')}</a>`;
 }
 
@@ -235,21 +238,16 @@ export function render(root, { id: own } = {}) {
   const isMain = () => cur() === sport();
   const save = (patch) => saveSport(patch, sportId(cur()));
   let lastTap = '';
+  let bodyOpen = !!cur() && !(cur().primary || []).length; // einmal eingestellt, dann selten gebraucht: nur ohne Muskeln gleich offen
 
   const state = (m) => { const sp = cur(); return !sp ? '' : (sp.primary || []).includes(m) ? 'pri' : (sp.secondary || []).includes(m) ? 'sec' : ''; };
   const classes = () => Object.fromEntries(MUSCLES.map((m) => [m.id, state(m.id)]));
-  // Wie im Uebungs-Editor: 1× Haupt, 2× Neben, 3× entfernen. Speichert sofort.
-  const cycle = (m) => {
-    const sp = cur();
-    const s = state(m);
-    let primary = (sp.primary || []).filter((x) => x !== m);
-    let secondary = (sp.secondary || []).filter((x) => x !== m);
-    if (s === '') primary = [...primary, m];
-    else if (s === 'pri') secondary = [...secondary, m];
+  // Wie im Uebungs-Editor, speichert sofort
+  const pick = (m) => {
+    const { primary, secondary, status } = pickMuscle(cur(), m);
+    lastTap = status;
     save({ primary, secondary });
-    const now = s === '' ? 'pri' : s === 'pri' ? 'sec' : '';
-    lastTap = `${MUSCLE[m].name}: ${now === 'pri' ? $t('Hauptmuskel') : now === 'sec' ? $t('Nebenmuskel') : $t('entfernt')}`;
-    return lastTap;
+    return status;
   };
 
   const draw = () => {
@@ -272,27 +270,30 @@ export function render(root, { id: own } = {}) {
       <h2 class="section-title">${esc(eventWords(sp).title)}</h2>
       <div id="sp-events">${eventsListHTML(new Date(), sp)}</div>
 
-      <h2 class="section-title">${$t('Beanspruchte Muskeln')}</h2>
+      <div class="card rest-set mt-24">
+        <button class="bs-top rest-head" type="button" data-body-fold aria-expanded="${bodyOpen}" aria-controls="body-fold"><span class="icon-disc sm">${icon('biceps')}</span>
+          <span class="grow"><span class="row-title">${$t('Muskeln und Belastung')}</span><span class="row-sub" id="sp-body">${esc(bodySub(sp))}</span></span>${icon('chevronDown', 'chev')}</button>
+      </div>
+      <div class="info-fold ${bodyOpen ? 'open' : ''}" id="body-fold" ${bodyOpen ? '' : 'inert'}><div class="info-fold-in sp-body-in">
       <section class="card muscle-pick">
         <div class="row-flex">
-          <div class="grow"><div class="card-title">${$t('Muskeln')}</div><div class="card-sub">${$t('1× tippen Haupt\u20032×&nbsp;Neben\u20033×&nbsp;entfernen')}</div></div>
+          <div class="grow"><div class="card-title">${$t('Muskeln')}</div><div class="card-sub">${pickHint(true)}</div></div>
           <button type="button" class="btn btn-secondary btn-sm mp-open" data-bigpick aria-label="${$t('Vollbild')}">${icon('expand')}</button>
         </div>
         <div class="edit-fig sport-fig mt-12">${bodyMapHTML({ classes: classes(), cls: 'tappable', hit: true })}</div>
         <p class="tap-status" aria-live="polite">${esc(lastTap)}</p>
       </section>
-
-      <h2 class="section-title">${$t('Belastung')}</h2>
       <div class="card set-card">
         <div class="seg sm" role="tablist" aria-label="${$t('Belastung')}">
           ${INTENSITY.map(([v, l]) => `<button type="button" data-intensity="${v}" class="${sp.intensity === v ? 'on' : ''}" role="tab" aria-selected="${sp.intensity === v}">${l}</button>`).join('')}
         </div>
         <p class="field-hint mt-8" id="sp-load">${esc(loadText(sp))}</p>
         <div class="set-line">
-          <label class="grow" for="sp-week"><span class="row-title">${$t('In der Muskelübersicht mitzählen')}</span><span class="row-sub">${$t('bei den Sätzen der Woche. Für die Balance wählst du es dort, für die Erholung zählt es immer.')}</span></label>
+          <label class="grow" for="sp-week"><span class="row-title">${$t('In der Muskelübersicht mitzählen')}</span><span class="row-sub">${$t('Für die Erholung zählt es immer')}</span></label>
           <label class="switch"><input type="checkbox" id="sp-week" ${sp.countWeek ? 'checked' : ''}><span></span></label>
         </div>
       </div>
+      </div></div>
 
       <h2 class="section-title">${$t('Eingetragen')}</h2>
       <div id="sp-log">${logHTML(sp)}</div>
@@ -318,6 +319,7 @@ export function render(root, { id: own } = {}) {
     root.querySelector('#sp-log').innerHTML = logHTML(sp);
     root.querySelector('#sp-more').innerHTML = othersHTML(sp);
     root.querySelector('#sp-load').textContent = loadText(sp);
+    root.querySelector('#sp-body').textContent = bodySub(sp);
     root.querySelector('#sp-week').checked = !!sp.countWeek;
     applyClasses(root.querySelector('.edit-fig'), classes());
     root.querySelector('.tap-status').textContent = lastTap;
@@ -327,11 +329,18 @@ export function render(root, { id: own } = {}) {
     });
   };
 
-  const bigPick = async (view = 'front') => { await openMusclePicker({ state, cycle, view }); refresh(); };
+  const bigPick = async (view = 'front') => { await openMusclePicker({ state, pick, view }); refresh(); };
 
   draw();
 
   const offs = [
+    on(root, 'click', '[data-body-fold]', (e, b) => {
+      bodyOpen = !bodyOpen;
+      b.setAttribute('aria-expanded', bodyOpen);
+      const fold = root.querySelector('#body-fold');
+      fold.classList.toggle('open', bodyOpen);
+      fold.inert = !bodyOpen;
+    }),
     // Sportart
     on(root, 'click', '[data-sport-change]', () => openChooser({ id: sportId(cur()) })),
     on(root, 'click', '.sk-inline [data-choose]', (e, b) => chooseSport(b.dataset.choose)),
@@ -357,7 +366,7 @@ export function render(root, { id: own } = {}) {
     on(root, 'click', '[data-bigpick]', () => bigPick()),
     on(root, 'click', '.edit-fig', (e) => {
       const g = e.target.closest('[data-muscle]');
-      if (g) { cycle(g.dataset.muscle); return; }
+      if (g) { pick(g.dataset.muscle); return; }
       // Vollbild mit der angetippten Seite (vorne links, hinten rechts)
       const figs = [...root.querySelectorAll('.edit-fig figure')];
       bigPick(figs.indexOf(e.target.closest('figure')) === 1 ? 'back' : 'front');
@@ -529,7 +538,7 @@ export function openUnitSheet(id) {
     const cur = intensity || sp.intensity || 'mittel';
     return INTENSITY.map(([v, l]) => `<button type="button" data-u-int="${v}" class="${cur === v ? 'on' : ''}" role="tab" aria-selected="${cur === v}">${l}</button>`).join('');
   };
-  const intHint = () => (intensity ? $t('Eigene Belastung dieser Einheit.') : $t`Wie bei ${sp.name} eingestellt. Tipp eine Stufe an, wenn diese Einheit meist lockerer oder härter ist.`);
+  const intHint = () => (intensity ? '' : $t`Wie bei ${sp.name} eingestellt. Tipp eine Stufe an, wenn diese Einheit meist lockerer oder härter ist.`);
   const musHTML = () => {
     const m = mus || slotMuscles(null, sp);
     const names = (ids) => ids.filter((x) => MUSCLE[x]).map((x) => MUSCLE[x].name).join(', ');
@@ -550,10 +559,9 @@ export function openUnitSheet(id) {
       ${txt('u-focus', $t('Schwerpunkt'), slot.focus, $t('z. B. Beinarbeit, Sprünge, Spielformen'), 80)}
       <div class="field"><span class="field-label">${$t('Belastung')}</span>
         <div class="seg sm" role="tablist" aria-label="${$t('Belastung')}" id="u-int">${segHTML()}</div>
-        <p class="field-hint mt-8" id="u-int-hint">${esc(intHint())}</p></div>
-      <div class="field"><span class="field-label">${$t('Beanspruchte Muskeln')}</span>
-        <div class="list" id="u-mus">${musHTML()}</div>
-        <p class="field-hint mt-8">${$t('Zählt für die Erholung, z. B. mehr Beine an einem Konditionstag.')}</p></div>
+        <p class="field-hint mt-8" id="u-int-hint" ${intensity ? 'hidden' : ''}>${esc(intHint())}</p></div>
+      <div class="field"><span class="field-label">${$t('Beanspruchte Muskeln (zählt für die Erholung)')}</span>
+        <div class="list" id="u-mus">${musHTML()}</div></div>
       <p class="field-hint" id="u-info"></p>
       <button class="btn" type="button" data-u-save>${$t`${icon('check')}Speichern`}</button>
       <button class="btn btn-text danger" type="button" data-u-del>${$t`${icon('trash')}Trainingszeit löschen`}</button>
@@ -562,16 +570,12 @@ export function openUnitSheet(id) {
   const $ = (q) => s.body.querySelector(q);
   s.body.querySelectorAll('input[type="text"]').forEach((inp) => inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') inp.blur(); }));
 
-  // Muskeln: wie auf der Seite, 1× Haupt, 2× Neben, 3× entfernen – auf der Arbeitskopie
+  // Muskeln: wie auf der Seite, aber auf der Arbeitskopie
   const mState = (m) => (mus.primary.includes(m) ? 'pri' : mus.secondary.includes(m) ? 'sec' : '');
-  const mCycle = (m) => {
-    const st = mState(m);
-    mus.primary = mus.primary.filter((x) => x !== m);
-    mus.secondary = mus.secondary.filter((x) => x !== m);
-    if (st === '') mus.primary.push(m);
-    else if (st === 'pri') mus.secondary.push(m);
-    const now = st === '' ? 'pri' : st === 'pri' ? 'sec' : '';
-    return `${MUSCLE[m].name}: ${now === 'pri' ? $t('Hauptmuskel') : now === 'sec' ? $t('Nebenmuskel') : $t('entfernt')}`;
+  const mPick = (m) => {
+    const { status, ...r } = pickMuscle(mus, m);
+    mus = r;
+    return status;
   };
 
   s.body.addEventListener('click', async (e) => {
@@ -580,9 +584,10 @@ export function openUnitSheet(id) {
       intensity = t('[data-u-int]').dataset.uInt;
       s.body.querySelectorAll('[data-u-int]').forEach((b) => { const on2 = b.dataset.uInt === intensity; b.classList.toggle('on', on2); b.setAttribute('aria-selected', on2); });
       $('#u-int-hint').textContent = intHint();
+      $('#u-int-hint').hidden = true;
     } else if (t('[data-u-mus]')) {
       if (!mus) { const d = slotMuscles(null, sp); mus = { primary: [...d.primary], secondary: [...d.secondary] }; }
-      await openMusclePicker({ state: mState, cycle: mCycle });
+      await openMusclePicker({ state: mState, pick: mPick });
       const d = slotMuscles(null, sp);
       if (sameSet(mus.primary, d.primary) && sameSet(mus.secondary, d.secondary)) mus = null;
       if (!s.closed) $('#u-mus').innerHTML = musHTML();

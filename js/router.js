@@ -13,13 +13,16 @@
 // - Interne Links <a href="#/…"> faengt der Router ab. Nie location.hash setzen.
 
 import { $t } from './lib/i18n.js';
-import { setActiveTab, growTabbar } from './components/tabbar.js';
+import { setActiveTab, growTabbar, lensAt } from './components/tabbar.js';
+import { swaySloths } from './components/sloth-motion.js';
+import * as db from './db.js';
 
 const routes = [];
 let stack = [];                 // [{ hash, scroll, snap }] – unten das Hauptmenue, oben die gezeigte Seite
 let viewEl = null;
-let current = null;
+let current = null;             // gezeigte Seite: { hash, route, visit, off: Aufraeumen }
 let token = 0;
+let visits = 0;
 let lastPath = null;
 let visit = { id: 0, back: false }; // gezeigte Seite: Nummer des Aufrufs, und ob man zu ihr zurueckgekehrt ist
 const STORE = 'training-stack'; // sessionStorage: Stapel ueber ein Neuladen (z. B. Update) retten
@@ -46,8 +49,9 @@ const SNAPS = 6;                // so viele Abzuege bleiben hoechstens im Speich
 let intent = null; // { mode: 'open' | 'close', key, href, t } – vom Klick gesetzt, beim naechsten Zeichnen verbraucht
 let quiet = false;  // naechster Seitenwechsel ohne Bewegung (nach dem Zurueckwischen)
 const TAB_ORDER = ['start', 'verlauf', 'statistik', 'uebungen'];
-const zoomBtn = (key) => document.querySelector(`[data-zoom="${key}"]`);
-const heroesOf = (key) => [...document.querySelectorAll(`[data-zoom-hero="${key}"] figure > svg`)];
+// Die Hauptmenues, die neben dem Bild bereitliegen (data-peek), zaehlen nicht
+const zoomBtn = (key) => document.querySelector(`[data-zoom="${key}"]:not([data-peek] *)`);
+const heroesOf = (key) => [...document.querySelectorAll(`[data-zoom-hero="${key}"]:not([data-peek] *) figure > svg`)];
 /**
  * Nur waehrend des Uebergangs tragen die fliegenden Teile einen Namen (zoom-hero-0, -1, …), und immer
  * nur eine Liste zugleich: Wer neu benennt, nimmt den vorigen die Namen ab. So stoert ein Zoom, der
@@ -211,6 +215,7 @@ function transit(css, opts) {
   return vt.updateCallbackDone.catch(() => {});
 }
 
+/** tab einer Route: Name oder Funktion, die ihn liefert (app.js, Bereich „Plan“) */
 const tabOf = (path) => { const m = match(path); return m && m.route.tab ? TAB_ORDER.indexOf(m.route.tab) : -1; };
 
 /**
@@ -278,7 +283,10 @@ export const pageVisit = () => visit;
 export function rerender() { render({ keepScroll: true }); }
 
 function go(hash, mode, back = false) {
-  if (gesture && gesture.on) { resetSwipe(gesture); gesture = null; }
+  if (settling) settling.end();
+  if (gesture && gesture.on) { if (gesture.tabs) restTabs(); else resetSwipe(gesture); }
+  gesture = null;
+  dropPages();
   const t = top();
   if (t && t.hash === hash && hash === currentHash()) return render(); // dieselbe Seite: neu zeichnen
   if (t) t.scroll = window.scrollY;
@@ -304,10 +312,12 @@ function save() {
 }
 
 function restore() {
+  // Eine Seite, die es nicht mehr gibt (z. B. nach einem Update): von vorn auf Start
+  if (!match(pathOf(currentHash()))) history.replaceState(null, '', '#/start');
   const hash = currentHash();
   let saved = null;
   try { saved = JSON.parse(sessionStorage.getItem(STORE)); } catch (e) { /* egal */ }
-  const ok = Array.isArray(saved) && saved.length && saved.every((e) => e && typeof e.hash === 'string')
+  const ok = Array.isArray(saved) && saved.length && saved.every((e) => e && typeof e.hash === 'string' && match(pathOf(e.hash)))
     && saved[saved.length - 1].hash === hash;
   stack = ok ? saved.map((e) => ({ hash: e.hash, scroll: +e.scroll || 0, snap: null, zoom: typeof e.zoom === 'string' ? e.zoom : undefined })) : [entry(hash)];
 }
@@ -351,6 +361,7 @@ export function startRouter(el) {
     navigate(a.getAttribute('href'));
   });
   initSwipe();
+  initTabs();
   return render();
 }
 
@@ -389,8 +400,9 @@ async function draw({ keepScroll = false, isBack = false } = {}) {
   const prevScroll = window.scrollY;
 
   const m = match(path) || match('/start');
-  try { current && current.cleanup && current.cleanup(); } catch (e) { console.error(e); }
+  try { if (current && current.off) current.off(); } catch (e) { console.error(e); }
   current = null;
+  dropPages();
 
   const my = ++token;
   viewEl.className = 'view';
@@ -398,7 +410,7 @@ async function draw({ keepScroll = false, isBack = false } = {}) {
   document.body.classList.toggle('no-tabbar', m.route.tabbar === false);
   if (m.route.tab) setActiveTab(m.route.tab);
 
-  visit = { id: my, back: !!isBack };
+  visit = { id: ++visits, back: !!isBack };
   let cleanup = null;
   try {
     cleanup = await m.route.view.render(viewEl, m.params, { isBack });
@@ -407,12 +419,13 @@ async function draw({ keepScroll = false, isBack = false } = {}) {
     viewEl.innerHTML = `<div class="placeholder">${$t('Diese Ansicht konnte nicht geladen werden.')}<br><small>${String(e && e.message || e)}</small></div>`;
   }
   if (my !== token) { if (typeof cleanup === 'function') cleanup(); return; }
-  current = { hash, cleanup: typeof cleanup === 'function' ? cleanup : null };
+  current = { hash, route: m.route, visit, off: typeof cleanup === 'function' ? cleanup : null };
 
   const t = top();
   const y = keepScroll ? prevScroll : isBack && t ? t.scroll : 0;
   window.scrollTo(0, y);
   growTabbar(); // jede Seite beginnt mit der grossen Leiste
+  preparePages();
 }
 
 // ---------- Zurueckwischen vom linken Rand ----------
@@ -456,14 +469,17 @@ function snapshot() {
 
 const canSwipe = () => stack.length > 1 && !busy && !document.querySelector('.sheet-wrap, .lifted, .guide');
 
-function swipeStart(x, y, kind) {
-  if (gesture || x > EDGE || !canSwipe()) return;
-  gesture = { kind, x0: x, y0: y, x, t: performance.now(), v: 0, on: false };
+function swipeStart(x, y, kind, target) {
+  if (gesture) return;
+  if (settling && (gesture = catchTabs(x, y, kind))) return;
+  if (x <= EDGE && canSwipe()) gesture = { kind, x0: x, y0: y, x, t: performance.now(), v: 0, on: false };
+  else gesture = tabsStart(x, y, kind, target);
 }
 
 function swipeMove(x, y, e) {
   const g = gesture;
   if (!g) return;
+  if (g.tabs) { tabsMove(g, x, y, e); return; }
   const dx = x - g.x0, dy = y - g.y0;
   if (!g.on) {
     if (dx < -10 || (Math.abs(dy) > 10 && Math.abs(dy) > dx)) { gesture = null; return; } // Scrollen
@@ -482,7 +498,9 @@ function swipeEnd(cancel = false) {
   const g = gesture;
   gesture = null;
   if (!g || !g.on) return;
-  if (g.kind === 'mouse') { swallowClick = true; setTimeout(() => { swallowClick = false; }, 0); }
+  // Hat der Finger die Seite nur angehalten, loest er dort nichts aus
+  if (g.kind === 'mouse' || g.held) { swallowClick = true; setTimeout(() => { swallowClick = false; }, g.kind === 'mouse' ? 0 : 350); }
+  if (g.tabs) { tabsEnd(g, cancel); return; }
   const dx = g.x - g.x0;
   finish(g, !cancel && (g.v > 0.35 || (dx > g.w * 0.4 && g.v > -0.2)));
 }
@@ -550,11 +568,218 @@ function resetSwipe(g) {
   ['transform', 'transition', 'position', 'zIndex', 'background', 'minHeight', 'boxShadow', 'willChange'].forEach((k) => { viewEl.style[k] = ''; });
 }
 
+// ---------- Zwischen den Hauptmenues wischen ----------
+// Auf einem Hauptmenue schiebt der Finger die Seite zur Seite, und daneben kommt gleich das Nachbarmenue mit herein, in der
+// Reihenfolge der Tableiste. Es ist kein Abzug, sondern schon die echte Seite, und beim Loslassen wird sie zur gezeigten
+// (adopt). Die Linse der Leiste geht mit, und die Faultiere schwingen (sloth-motion.js).
+//
+// Damit nichts ruckelt, wird waehrend der Bewegung nichts gezeichnet: Die anderen Hauptmenues entstehen schon vorher, eines nach
+// dem anderen, sobald die Seite ruhig steht (preparePages), und liegen fertig neben dem Bild (pages, data-peek). Auch die
+// verlassene Seite bleibt dort liegen. Jede andere Navigation und jede Aenderung der Daten raeumt sie weg, danach entstehen sie
+// neu. Was eine Seite nur einmal zeigt (views/home.js), wartet auf ihr Ereignis „shown“.
+// Der Finger darf eine Seite, die noch ausgleitet, sofort wieder greifen (catchTabs), so geht es zuegig durch mehrere Menues.
+//
+// Was selbst zur Seite gewischt wird, geht vor (KEEP, may): Umschalter, Regler, Diagramme, der Kalender, solange es dort noch Monate gibt,
+// und in Listen das Loeschen nach links.
+const KEEP = '.seg, .ts-bars, .chips-scroll, .chart, .plan-week, .sorting, #backup-banner, input, textarea, select, canvas';
+const PARKED = 'translate3d(200vw,0,0)'; // weit genug weg, dass der Sprung ins Bild kein Faultier schwingen laesst
+const pages = new Map(); // hash -> { el, hash, route, visit, off, gone }
+let settling = null;     // Ausgleiten nach dem Loslassen: { at(): Lage der Zielseite, end(): sofort zu Ende }
+let prepTimer = null;
+let touchedAt = 0;       // letzte Beruehrung oder letztes Scrollen
+
+const tabsOn = () => stack.length === 1 && !!current && isRoot(current.hash);
+const tabHrefs = () => [...document.querySelectorAll('#tabbar .tab')].map((a) => a.getAttribute('href'));
+const tabAt = () => TAB_ORDER.indexOf(current.route.tab);
+const covered = () => !!document.querySelector('.sheet-wrap, .lifted, .guide, .sorting, .splash');
+
+/** Ein Hauptmenue neben dem Bild zeichnen */
+function makePage(hash) {
+  const m = match(pathOf(hash));
+  if (!m) return null;
+  const el = document.createElement('main');
+  el.className = 'view';
+  const p = { el, hash, route: m.route, visit: { id: ++visits, back: false }, off: null, gone: false };
+  layAside(el);
+  viewEl.after(el);
+  pages.set(hash, p);
+  const was = visit;
+  visit = p.visit; // Diagramme zeichnen sich je Seitenaufruf einmal
+  try {
+    Promise.resolve(m.route.view.render(el, m.params, { isBack: false })).then((off) => { if (typeof off === 'function') { if (p.gone) off(); else p.off = off; } }, console.error);
+  } catch (e) { console.error(e); }
+  visit = was;
+  return p;
+}
+function layAside(el) {
+  el.dataset.peek = ''; // liegt daneben, ihr Scrollstand ist 0 (views/exercises.js)
+  el.inert = true;
+  Object.assign(el.style, { position: 'fixed', inset: '0', overflow: 'hidden', willChange: 'transform', transition: '', transform: PARKED });
+}
+function dropPages() {
+  clearTimeout(prepTimer);
+  pages.forEach((p) => { p.gone = true; try { if (p.off) p.off(); } catch (e) { console.error(e); } p.el.remove(); });
+  pages.clear();
+}
+/** Die anderen Hauptmenues nacheinander zeichnen, das naechste zuerst, und nur, solange niemand etwas tut */
+function preparePages(ms = 450) {
+  clearTimeout(prepTimer);
+  if (!tabsOn()) return;
+  prepTimer = setTimeout(() => {
+    if (!tabsOn() || document.hidden) return;
+    if (gesture || busy || moving || covered() || performance.now() - touchedAt < 350) { preparePages(400); return; }
+    const i = tabAt(), hrefs = tabHrefs();
+    const next = hrefs.map((h, j) => [h, Math.abs(j - i)]).filter(([h, far]) => far && !pages.has(h)).sort((a, b) => a[1] - b[1])[0];
+    if (!next) return;
+    makePage(next[0]);
+    preparePages(160);
+  }, ms);
+}
+
+function tabsStart(x, y, kind, target) {
+  if (busy || !tabsOn() || !(target instanceof Element) || !viewEl.contains(target) || target.closest(KEEP)) return null;
+  if (covered() || document.querySelector('.sw-on') || (document.activeElement && document.activeElement.matches('input, textarea'))) return null;
+  const i = tabAt();
+  if (i < 0) return null;
+  // Schluessel wie die Richtung: 1 = naechstes Menue (Finger nach links), -1 = voriges
+  const may = { 1: !target.closest('.sw-row'), '-1': true };
+  const cal = target.closest('#cal');
+  if (cal) [1, -1].forEach((d) => { if (cal.querySelector(`[data-cal="${-d}"]:not([disabled])`)) may[d] = false; });
+  return { tabs: true, kind, x0: x, y0: y, x, t: performance.now(), v: 0, on: false, base: 0, i, hrefs: tabHrefs(), may, near: {} };
+}
+/** Der Finger greift eine Seite, die noch ausgleitet: Sie haelt an und folgt ihm von dort aus */
+function catchTabs(x, y, kind) {
+  const at = settling.at();
+  settling.end();
+  if (Math.abs(at) < 3 || !tabsOn()) return null;
+  const g = { tabs: true, kind, x0: x, y0: y, x, t: performance.now(), v: 0, base: at, held: true, i: tabAt(), hrefs: tabHrefs(), may: { 1: true, '-1': true }, near: {} };
+  engageTabs(g, at < 0 ? 1 : -1);
+  moveTabs(g, x);
+  return g;
+}
+
+/** Nachbarmenue in Richtung d, an die gezeigte Seite gelegt; null = dort ist keines */
+function pageAt(g, d) {
+  if (d in g.near) return g.near[d];
+  const hash = g.may[d] && g.hrefs[g.i + d];
+  const p = hash ? pages.get(hash) || makePage(hash) : null;
+  if (p) p.el.style.transform = `translate3d(${d * g.w}px,0,0)`;
+  return (g.near[d] = p);
+}
+function engageTabs(g, d) {
+  g.on = true;
+  g.w = window.innerWidth;
+  g.first = d;
+  clearTimeout(prepTimer);
+  document.body.classList.add('tabs-moving');
+  viewEl.style.willChange = 'transform';
+  pageAt(g, d);
+}
+/** Alles liegt wieder: die gezeigte Seite in der Mitte, die anderen daneben */
+function restTabs() {
+  ['transform', 'transition', 'willChange'].forEach((k) => { viewEl.style[k] = ''; });
+  pages.forEach((p) => { p.el.style.transition = ''; p.el.style.transform = PARKED; });
+  document.body.classList.remove('tabs-moving');
+  lensAt(null);
+}
+
+function tabsMove(g, x, y, e) {
+  if (!g.on) {
+    const dx = x - g.x0, dy = y - g.y0, d = dx < 0 ? 1 : -1;
+    if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { gesture = null; return; } // Scrollen
+    if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+    if (!g.may[d] || busy || !tabsOn() || covered()) { gesture = null; return; }
+    g.x0 = g.x = x; // von hier an ohne Sprung
+    engageTabs(g, d);
+  }
+  if (e.cancelable) e.preventDefault();
+  const now = performance.now(), dt = now - g.t;
+  if (dt > 0) g.v = 0.6 * ((x - g.x) / dt) + 0.4 * g.v;
+  g.x = x; g.t = now;
+  if (Math.abs(x - g.x0) > 6) g.held = false;
+  moveTabs(g, x);
+}
+function moveTabs(g, x) {
+  const way = g.base + x - g.x0, d = way === 0 ? g.first : way < 0 ? 1 : -1;
+  tabsPaint(g, pageAt(g, d) ? Math.max(-g.w, Math.min(g.w, way)) : 46 * Math.tanh(way / 150)); // am Ende nur gebremst
+  swaySloths();
+}
+function tabsPaint(g, dx) {
+  viewEl.style.transform = `translate3d(${dx}px,0,0)`;
+  [1, -1].forEach((d) => { if (g.near[d]) g.near[d].el.style.transform = `translate3d(${dx + d * g.w}px,0,0)`; });
+  g.dx = dx;
+  if (!g.free) lensAt(Math.max(0, Math.min(g.hrefs.length - 1, g.i - dx / g.w)));
+}
+function tabsEnd(g, cancel) {
+  const d = g.dx < 0 ? 1 : -1, p = g.near[d], v = performance.now() - g.t > 80 ? 0 : -g.v * d; // v > 0: noch auf dem Weg dorthin
+  const done = !cancel && !!p && (v > 0.35 || (Math.abs(g.dx) > g.w * (g.base ? 0.5 : 0.33) && v > -0.2));
+  const left = Math.max(1, done ? g.w - Math.abs(g.dx) : Math.abs(g.dx)), speed = Math.max(0, done ? v : -v);
+  // Die Seite laeuft mit dem Tempo des Fingers weiter und bremst dann: Die Kurve beginnt so steil, wie er zuletzt war
+  const ms = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : Math.round(Math.max(230, Math.min(400, 1.5 * left / Math.max(0.9, speed))));
+  const steep = Math.max(1.2, Math.min(4, speed * ms / left));
+  busy = true;
+  g.free = true; // ab hier gleitet die Linse selbst
+  if (done) setActiveTab(p.route.tab);
+  lensAt(null);
+  const goal = done ? p.el : viewEl;
+  [viewEl, ...Object.values(g.near).filter(Boolean).map((x) => x.el)].forEach((n) => { n.style.transition = `transform ${ms}ms cubic-bezier(.22,${(0.22 * steep).toFixed(3)},.3,1)`; });
+  tabsPaint(g, done ? -d * g.w : 0);
+  swaySloths(ms);
+  const s = {
+    at: () => new DOMMatrixReadOnly(getComputedStyle(goal).transform).m41,
+    end: () => {
+      if (settling !== s) return;
+      settling = null;
+      clearTimeout(timer);
+      busy = false;
+      if (done) adopt(p); else { restTabs(); preparePages(); }
+    },
+  };
+  settling = s;
+  const timer = setTimeout(s.end, ms + 20);
+}
+/** Das Nachbarmenue ist jetzt die gezeigte Seite, wie nach einem Tipp auf seinen Tab; die verlassene bleibt daneben liegen */
+function adopt(p) {
+  const old = { ...current, el: viewEl, gone: false };
+  const { id } = old.el;
+  old.el.removeAttribute('id');
+  pages.delete(p.hash);
+  pages.set(old.hash, old);
+  viewEl = p.el;
+  viewEl.id = id;
+  delete viewEl.dataset.peek;
+  viewEl.inert = false;
+  ['position', 'inset', 'overflow'].forEach((k) => { viewEl.style[k] = ''; });
+  visit = p.visit;
+  current = p;
+  layAside(old.el);
+  restTabs();
+  stack = [entry(p.hash)];
+  lastPath = pathOf(p.hash);
+  history.replaceState(null, '', p.hash);
+  save();
+  window.scrollTo(0, 0);
+  growTabbar();
+  viewEl.dispatchEvent(new Event('shown'));
+  preparePages(900); // die Faultiere wackeln noch
+}
+
+function initTabs() {
+  const touched = () => { touchedAt = performance.now(); };
+  ['touchstart', 'touchend', 'mousedown', 'scroll'].forEach((t) => window.addEventListener(t, touched, { passive: true, capture: true }));
+  // Neue Daten: Die gezeigte Seite zeichnet sich gleich neu, die daneben erst wieder, wenn Ruhe ist
+  db.subscribe(() => { if (pages.size && !busy && !(gesture && gesture.on)) { dropPages(); preparePages(); } });
+  // Im Hintergrund brauchen sie nur Speicher, und danach koennte es ein anderer Tag sein
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { if (!busy && !gesture) dropPages(); } else preparePages();
+  });
+}
+
 function initSwipe() {
   // Touch: touchmove nicht passiv, sonst kann iOS das Scrollen nicht stoppen
   document.addEventListener('touchstart', (e) => {
     if (e.touches.length !== 1) { if (gesture) swipeEnd(true); return; }
-    swipeStart(e.touches[0].clientX, e.touches[0].clientY, 'touch');
+    swipeStart(e.touches[0].clientX, e.touches[0].clientY, 'touch', e.target);
   }, { passive: true });
   document.addEventListener('touchmove', (e) => {
     if (gesture && gesture.kind === 'touch') swipeMove(e.touches[0].clientX, e.touches[0].clientY, e);
@@ -562,7 +787,7 @@ function initSwipe() {
   document.addEventListener('touchend', () => { if (gesture && gesture.kind === 'touch') swipeEnd(); });
   document.addEventListener('touchcancel', () => { if (gesture && gesture.kind === 'touch') swipeEnd(true); });
   // Maus (Computer)
-  document.addEventListener('mousedown', (e) => { if (e.button === 0) swipeStart(e.clientX, e.clientY, 'mouse'); });
+  document.addEventListener('mousedown', (e) => { if (e.button === 0) swipeStart(e.clientX, e.clientY, 'mouse', e.target); });
   document.addEventListener('mousemove', (e) => { if (gesture && gesture.kind === 'mouse') swipeMove(e.clientX, e.clientY, e); });
   document.addEventListener('mouseup', () => { if (gesture && gesture.kind === 'mouse') swipeEnd(); });
   // Nach einem Wischen mit der Maus keinen Klick ausloesen

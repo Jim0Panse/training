@@ -10,16 +10,16 @@ const KEY = 'training-bodymode';
 export function getBodyMode() { try { return localStorage.getItem(KEY) === 'recovery' ? 'recovery' : 'week'; } catch (e) { return 'week'; } }
 export function setBodyMode(m) { try { localStorage.setItem(KEY, m); } catch (e) { /* egal */ } }
 
-/** balance: dritte Ansicht „Balance“ und volle Groesse, nur auf der Seite „Muskeln“ */
-export function bodyModeSeg(mode, { balance = false } = {}) {
+/** big: volle Groesse, balance: dritte Ansicht „Balance“, beides nur auf der Seite „Muskeln“ */
+export function bodyModeSeg(mode, { big = false, balance = false } = {}) {
   const modes = [['week', $t('Woche##Umschalter')], ['recovery', $t('Erholung')], ...(balance ? [['balance', $t('Balance')]] : [])];
-  return `<div class="seg${balance ? '' : ' sm'}" role="tablist" aria-label="${$t('Ansicht')}">
+  return `<div class="seg${big ? '' : ' sm'}" role="tablist" aria-label="${$t('Ansicht')}">
     ${modes.map(([k, l]) => `<button type="button" data-bodymode="${k}" class="${mode === k ? 'on' : ''}" role="tab" aria-selected="${mode === k}">${l}</button>`).join('')}
   </div>`;
 }
 
-/** Inhalt der Karte (ohne Kartenrahmen). Bei Erholung bleibt die Unterzeile leer, haelt aber die Hoehe. */
-export function bodyCardInner(mode, { title = $t('Muskeln'), hint = true } = {}) {
+/** Inhalt der Karte (ohne Kartenrahmen). extra: eigene Zeile unten statt des Pfeils. Bei Erholung bleibt die Unterzeile leer, haelt aber die Hoehe. */
+export function bodyCardInner(mode, { title = $t('Muskeln'), hint = true, extra = '' } = {}) {
   const now = new Date();
   const classes = mode === 'week' ? weekClasses(weekSets(now)) : recoveryClasses(recovery(now));
   // Die ganze Karte fuehrt ins Menue Muskeln (stretch-link). Die Figur bleibt ein eigener Link, damit sie
@@ -34,5 +34,5 @@ export function bodyCardInner(mode, { title = $t('Muskeln'), hint = true } = {})
     </div>
     <a class="body-card-fig" href="#/muskeln" data-press-card aria-label="${$t('Muskeln im Detail')}" data-zoom-hero="muskeln">${bodyMapHTML({ classes, cls: 'tappable' })}</a>
     <div class="mt-12">${mode === 'week' ? legendWeek() : legendRecovery()}</div>
-    ${hint ? `<div class="body-card-more">${icon('chevronRight')}</div>` : ''}`;
+    ${extra || !hint ? extra : `<div class="body-card-more">${icon('chevronRight')}</div>`}`;
 }

@@ -1,24 +1,29 @@
-// Workout-Vorlage anlegen / bearbeiten: Name, Hinweis, feste Wochentage (Wochenplan), Uebungen (Karte gedrueckt halten
-// und ziehen zum Sortieren, wie im laufenden Workout: lib/hold-sort.js),
-// pro Uebung Saetze, Wdh. von–bis (bei Zeituebungen die Zielzeit, bei Cardio Strecke und Zeit), Startgewicht, Notiz; Supersatz zwischen zwei Uebungen
-// verbinden/loesen.
+// Workout-Vorlage anlegen / bearbeiten: Name, Notiz, feste Wochentage (Wochenplan), eine Karte fuers Aufwaermen und die Mobility
+// (components/warm-list.js; dazu auf Wunsch eine fertige Routine, lib/routines.js, bearbeitet in views/routine-edit.js), Uebungen (Karte gedrueckt
+// halten und ziehen zum Sortieren, wie im laufenden Workout: lib/hold-sort.js).
+// Pro Uebung Saetze, Wdh. von–bis (bei Zeituebungen die Zielzeit, bei Cardio Strecke und Zeit), Gewicht, Notiz; Supersatz zwischen zwei
+// Uebungen verbinden/loesen. Die Uebungen sind schmale Zeilen; ein Tipp klappt eine zum Bearbeiten auf (D.open), die vorige zu.
+// Als Gewicht steht dort das vom letzten Mal; wer es aendert, bekommt es beim naechsten Mal vorgeschlagen (startKg mit startAt,
+// plannedKg in lib/stats.js). Vor dem ersten Mal ist es das Startgewicht.
 
 import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { actionSheet, confirmSheet } from '../components/sheet.js';
 import { pickExercises } from '../components/exercise-picker.js';
-import { groupInfo, toggleLink, normalizeGroups, takeItem, newTemplateItem, noteOf } from '../lib/workout.js';
+import { groupInfo, toggleLink, normalizeGroups, takeItem, newTemplateItem, noteOf, targetText } from '../lib/workout.js';
 import { undoBar } from '../components/undo.js';
 import { holdSort, glide } from '../lib/hold-sort.js';
-import { on, esc, uid, toast, clamp } from '../lib/dom.js';
-import { parseNum, parseW, wInput, numToInput, wu } from '../lib/format.js';
-import { isWeighted } from '../lib/stats.js';
+import { el, on, esc, uid, toast, clamp } from '../lib/dom.js';
+import { parseNum, parseW, wInput, numToInput, wu, fmtKg } from '../lib/format.js';
+import { isWeighted, lastKg, plannedKg } from '../lib/stats.js';
+import { routines, routine, present, editable, tidy } from '../lib/routines.js';
+import { warmListHTML, bindWarmList } from '../components/warm-list.js';
+import { routineDone } from './routine-edit.js';
 import { icon } from '../lib/icons.js';
 import { navigate, goBack } from '../router.js';
 import { prefill } from './exercise-edit.js';
-import { MOBILITY, MOBILITY_OPTIONS } from '../data/mobility.js';
 import { planDays, altNewDays } from '../lib/plan.js';
-import { dayChipsHTML, busyText } from '../components/plan-parts.js';
+import { dayChipsHTML } from '../components/plan-parts.js';
 
 // Entwurf bleibt erhalten, waehrend man zwischendurch eine neue Uebung anlegt
 let draft = null;
@@ -47,6 +52,8 @@ async function notesToExercises(t, original) {
   }
 }
 
+const clean = (t) => ({ ...t, warmupItems: tidy(t.warmupItems), mobilityItems: tidy(t.mobilityItems) });
+
 export function render(root, params, { isBack } = {}) {
   root.classList.add('has-topbar');
   const isNew = params.id === 'neu';
@@ -63,30 +70,46 @@ export function render(root, params, { isBack } = {}) {
     t.note = noteOf(t);
     t.cardNote = '';
     t.days = planDays(t);
-    t.warmup = t.warmup || '';
-    t.mobility = MOBILITY[t.mobility] ? t.mobility : '';
+    // Der freie Text von frueher (und aus den Startplaenen) wird ein Eintrag mit eigenem Namen
+    t.warmupItems = editable([{ name: t.warmup || '' }, ...(t.warmupItems || [])]);
+    t.warmup = '';
+    t.mobilityItems = editable(t.mobilityItems);
+    t.mobility = routine(t.mobility) ? t.mobility : '';
     t.items.forEach((it) => { it.note = it.note || ''; });
-    draft = { key: params.id, t, original: JSON.stringify(t), showErrors: false };
+    draft = { key: params.id, t, original: JSON.stringify(clean(t)), showErrors: false, open: null };
   }
   const D = draft;
   const t = D.t;
+  /** Zugeklappt: Vorgabe, Gewicht (das eingetragene, sonst das letzte) und Notiz in einer Zeile */
+  const kgText = (it, ex) => {
+    if (!ex || !isWeighted(ex)) return '';
+    const last = lastKg(ex.id), kg = plannedKg(ex.id, it) ?? last;
+    if (last != null) return kg > 0 ? `${fmtKg(kg)} ${wu()}` : '';
+    return kg != null ? $t`ab ${fmtKg(kg)} ${wu()}` : '';
+  };
+  const sumHTML = (it, ex) => [targetText(it), kgText(it, ex), (it.note || '').trim()].filter(Boolean).map(esc).join('\u2003');
   // data-block = Index der Uebung (Kennung beim Umsortieren, lib/hold-sort.js)
   const itemHTML = (it, i, info) => {
     const ex = db.exercise(it.exerciseId);
     const g = info[i];
     const linked = info[i] && info[i + 1] && it.supersetGroup === t.items[i + 1].supersetGroup;
     const reps = !ex || REP_BASED.has(ex.tracking);
-    return `<div class="tpl-item ${g ? 'in-ss' : ''} ${g && g.first ? 'ss-first' : ''} ${g && g.last ? 'ss-last' : ''}" data-idx="${i}" data-block="${i}">
+    const open = it === D.open;
+    const weighted = open && ex && isWeighted(ex), last = weighted ? lastKg(ex.id) : null, fresh = weighted && last == null;
+    const kg = weighted ? plannedKg(ex.id, it) ?? last : null;
+    const name = `${g ? `<span class="ss-badge">${g.letter}${g.pos}</span>` : ''}${esc(ex ? ex.name : $t('Unbekannte Übung'))}`;
+    return `<div class="tpl-item ${open ? 'open' : ''} ${g ? 'in-ss' : ''} ${g && g.first ? 'ss-first' : ''} ${g && g.last ? 'ss-last' : ''}" data-idx="${i}" data-block="${i}">
       <div class="card tpl-card">
         <div class="tpl-top">
-          <div class="grow">
-            <div class="tpl-name">${g ? `<span class="ss-badge">${g.letter}${g.pos}</span>` : ''}${esc(ex ? ex.name : $t('Unbekannte Übung'))}</div>
-            ${ex && ex.archived ? '<div class="row-sub">' + $t('Archiviert') + '</div>' : ''}
-          </div>
+          <button class="tpl-main" type="button" data-fold="${i}" data-press-card aria-expanded="${open}">
+            <span class="grow"><span class="tpl-name">${name}</span>
+              ${ex && ex.archived ? '<span class="row-sub">' + $t('Archiviert') + '</span>' : ''}${open ? '' : `<span class="tpl-sum">${sumHTML(it, ex)}</span>`}</span>
+            ${icon('chevronDown', 'chev')}
+          </button>
           <button class="icon-btn plain sm" type="button" data-more="${i}" aria-label="${$t('Optionen')}">${icon('more')}</button>
           <span class="ex-grip" aria-hidden="true">${icon('grip')}</span>
         </div>
-        <div class="tpl-fields">
+        ${!open ? '' : `<div class="tpl-fields">
           <div class="tpl-field"><span class="field-label">${$t('Sätze##Spalte')}</span>
             <div class="stepper">
               <button type="button" data-step="-1" data-i="${i}" aria-label="${$t('Ein Satz weniger')}">${icon('minus')}</button>
@@ -105,19 +128,26 @@ export function render(root, params, { isBack } = {}) {
             <span class="reps-range"><input class="input input-sm" data-km data-i="${i}" type="text" inputmode="decimal" value="${it.km != null ? numToInput(it.km) : ''}" placeholder="–" aria-label="${$t('Strecke in Kilometern')}"><span>km</span></span></label>
             <label class="tpl-field"><span class="field-label">${$t('Zielzeit')}</span>
             <span class="reps-range"><input class="input input-sm" data-min data-i="${i}" type="text" inputmode="decimal" value="${it.seconds > 0 ? numToInput(Math.round(it.seconds / 6) / 10) : ''}" placeholder="–" aria-label="${$t('Zielzeit in Minuten')}"><span>min</span></span></label>` : ''}
-          ${ex && isWeighted(ex) ? `<label class="tpl-field"><span class="field-label">${$t('Startgewicht')}</span>
-            <span class="reps-range"><input class="input input-sm wide" data-start-kg data-i="${i}" type="text" inputmode="decimal" value="${it.startKg != null ? esc(wInput(it.startKg)) : ''}" placeholder="–" aria-label="${$t`Startgewicht in ${wu()}`}"><span>${wu()}</span></span></label>` : ''}
+          ${weighted ? `<label class="tpl-field"><span class="field-label">${fresh ? $t('Startgewicht') : $t('Gewicht')}</span>
+            <span class="reps-range"><input class="input input-sm wide" data-start-kg data-i="${i}" type="text" inputmode="decimal" value="${kg != null ? esc(wInput(kg)) : ''}" placeholder="–" aria-label="${fresh ? $t`Startgewicht in ${wu()}` : $t`Gewicht in ${wu()}`}"><span>${wu()}</span></span></label>` : ''}
         </div>
-        <input class="input input-sm tpl-note" data-note="${i}" type="text" value="${esc(it.note)}" placeholder="${$t('Notiz (optional)')}" aria-label="${$t('Notiz')}" enterkeyhint="done">
+        <input class="input input-sm tpl-note-in" data-note="${i}" type="text" value="${esc(it.note)}" placeholder="${$t('Notiz (optional)')}" aria-label="${$t('Notiz')}" enterkeyhint="done">
+        ${fresh ? `<p class="field-hint mt-8">${$t('Das Startgewicht gilt, solange du eine Übung noch nie gemacht hast. Danach zählt dein letztes Gewicht.')}</p>` : ''}`}
       </div>
       ${i < t.items.length - 1 ? `<div class="link-zone"><button type="button" class="ss-link ${linked ? 'on' : ''}" data-link="${i}">${icon(linked ? 'unlink' : 'link')}${linked ? $t('Supersatz lösen') : $t('Supersatz')}</button></div>` : ''}
     </div>`;
   };
 
+  /** Gewaehlte Routine als feste Zeile ueber den eigenen Mobility-Eintraegen */
+  const routineHTML = (r) => `<button class="card warm-item warm-routine" type="button" data-mob-menu>
+      <span class="warm-top"><span class="warm-name">${esc(r.name)}</span><span class="wu-tag">${$t('Routine')}</span><span class="icon-btn plain sm" aria-hidden="true">${icon('more')}</span></span>
+      <span class="warm-sub">${present(r.items).map((m) => esc(m.label)).join(', ') || $t('Noch keine Übungen')}</span>
+    </button>`;
+
   const draw = () => {
     const info = groupInfo(t.items);
     const nameErr = D.showErrors && !t.name.trim();
-    const itemsErr = D.showErrors && !t.items.length;
+    const rt = routine(t.mobility);
     root.innerHTML = `
       <header class="topbar">
         <button class="icon-btn" data-cancel aria-label="${$t('Abbrechen')}">${icon('chevronLeft')}</button>
@@ -132,28 +162,25 @@ export function render(root, params, { isBack } = {}) {
         <label class="field">
           <span class="field-label">${$t('Notiz (optional)')}</span>
           <textarea class="input" name="note" rows="2" maxlength="300" placeholder="${$t('z. B. Fokus: Beinpresse steigern')}">${esc(t.note || '')}</textarea>
-          <span class="field-hint">${$t('Steht auf der Karte des Workouts und oben im Training.')}</span>
         </label>
         <div class="field">
           <span class="field-label">${$t('Feste Wochentage (optional)')}</span>
           ${dayChipsHTML(t.days, 'tday')}
-          ${busyText(t.id) ? `<span class="field-hint">${esc(busyText(t.id))}</span>` : ''}
         </div>
-        <label class="field">
-          <span class="field-label">${$t('Aufwärmen (optional)')}</span>
-          <input class="input" name="warmup" type="text" autocomplete="off" enterkeyhint="done" maxlength="160" value="${esc(t.warmup)}" placeholder="${$t('z. B. 3–5 min Crosstrainer')}">
-        </label>
         <div class="field">
-          <span class="field-label">${$t('Mobility-Routine')}</span>
-          <div class="seg" role="group" aria-label="${$t('Mobility-Routine')}">${MOBILITY_OPTIONS.map(([k, l]) => `<button type="button" class="${t.mobility === k ? 'on' : ''}" data-mob="${k}">${l}</button>`).join('')}</div>
-          ${MOBILITY[t.mobility] ? `<span class="field-hint">${MOBILITY[t.mobility].items.map((m) => esc(m.name)).join('\u2003')}</span>` : ''}
+          <span class="field-label">${$t('Aufwärm- und Mobility-Routine (optional)')}</span>
+          <div class="card warm-card">
+            <h3>${$t('Aufwärmen')}</h3>
+            ${warmListHTML('warmup', t.warmupItems, { notes: true })}
+            <h3>${$t('Mobility')}</h3>
+            ${warmListHTML('mobility', t.mobilityItems, { top: rt ? routineHTML(rt) : '' })}
+            ${rt ? '' : `<button class="link-btn" type="button" data-mob-pick>${icon('list')}${$t('Fertige Routine wählen')}</button>`}
+          </div>
         </div>
       </div>
       <h2 class="section-title">${$t('Übungen')} <span class="count">${t.items.length || ''}</span></h2>
-      ${t.items.length ? `<div class="tpl-list" id="tpl-list">${t.items.map((it, i) => itemHTML(it, i, info)).join('')}</div>` : `<div class="card empty ${itemsErr ? 'invalid' : ''}"><strong>${$t('Noch keine Übungen')}</strong>${$t('Füge Übungen hinzu; gedrückt halten und ziehen sortiert sie.')}</div>`}
-      ${t.items.some((it) => { const ex = db.exercise(it.exerciseId); return ex && isWeighted(ex); }) ? `<p class="field-hint mt-12">${$t('Das Startgewicht gilt, solange du eine Übung noch nie gemacht hast. Danach zählt dein letztes Gewicht.')}</p>` : ''}
-      <button class="btn btn-card mt-12" data-add>${$t`${icon('plus')}Übung hinzufügen`}</button>
-      ${t.items.length > 1 ? '<p class="small muted center mt-12">' + $t('Übung gedrückt halten und ziehen zum Sortieren\u2003„Supersatz“ verbindet zwei Übungen') + '</p>' : ''}
+      ${t.items.length ? `<div class="tpl-list" id="tpl-list">${t.items.map((it, i) => itemHTML(it, i, info)).join('')}</div>` : ''}
+      <button class="btn btn-card ${t.items.length ? 'mt-12' : ''}" data-add>${$t`${icon('plus')}Übung hinzufügen`}</button>
       ${existing ? `<button class="btn btn-text danger mt-12" data-delete>${$t`${icon('trash')}Workout löschen`}</button>` : ''}
       <div class="sticky-actions"><button class="btn" data-save>${$t`${icon('check')}Speichern`}</button></div>`;
   };
@@ -192,20 +219,75 @@ export function render(root, params, { isBack } = {}) {
   const readTop = () => {
     const n = root.querySelector('input[name="name"]');
     const no = root.querySelector('textarea[name="note"]');
-    const wu = root.querySelector('input[name="warmup"]');
     if (n) t.name = n.value;
     if (no) t.note = no.value;
-    if (wu) t.warmup = wu.value;
   };
-  const isDirty = () => { readTop(); return JSON.stringify(t) !== D.original; };
+  /**
+   * Eine Karte neu fuellen. Sie selbst bleibt stehen, damit Druecken und Farbkreis (components/press.js) zu Ende laufen;
+   * der Kreis waechst dabei auf die neue Groesse, sonst faerbte sich nur ein Teil.
+   */
+  const refill = (i, info) => {
+    const item = root.querySelectorAll('#tpl-list > .tpl-item')[i], next = el(itemHTML(t.items[i], i, info));
+    if (!item) return;
+    const card = item.querySelector('.tpl-card'), inks = card.querySelectorAll(':scope > .ink');
+    item.classList.toggle('open', next.classList.contains('open'));
+    card.replaceChildren(...next.querySelector('.tpl-card').childNodes, ...inks);
+    inks.forEach((k) => k.style.setProperty('--d', `${2 * Math.ceil(Math.hypot(card.offsetWidth, card.offsetHeight))}px`));
+  };
+  /** Uebung auf- oder zuklappen; die angetippte bleibt dabei unter dem Finger, die anderen gleiten */
+  const fold = (i, keys) => {
+    readTop();
+    const cards = () => [...root.querySelectorAll('#tpl-list > .tpl-item')];
+    const tops = cards().map((c) => c.getBoundingClientRect().top);
+    const was = t.items.indexOf(D.open), info = groupInfo(t.items);
+    D.open = was === i ? null : t.items[i];
+    if (was >= 0 && was !== i) refill(was, info);
+    refill(i, info);
+    window.scrollBy(0, cards()[i].getBoundingClientRect().top - tops[i]);
+    glide(new Map(cards().map((c, k) => [c, tops[k]])));
+    if (keys) root.querySelector(`[data-fold="${i}"]`).focus({ preventScroll: true });
+    // Reicht die offene Karte hinter „Speichern“, rueckt sie nach
+    const c = cards()[i].firstElementChild.getBoundingClientRect(), save = root.querySelector('.sticky-actions .btn').getBoundingClientRect().top;
+    if (D.open && c.bottom > save - 12) window.scrollBy({ top: Math.min(c.bottom - save + 12, c.top - 120), behavior: 'smooth' });
+  };
+  const isDirty = () => { readTop(); return JSON.stringify(clean(t)) !== D.original; };
+
+  async function pickRoutine() {
+    readTop();
+    const v = await actionSheet({
+      title: $t('Fertige Routine'),
+      actions: [...routines().map((r) => ({ label: r.name, value: r.id })), { label: $t('Neue Routine'), value: 'neu', icon: 'plus' }],
+    });
+    if (v === 'neu') { routineDone.onSaved = (id) => { t.mobility = id; }; navigate('#/routine/neu'); } else if (v) { t.mobility = v; draw(); }
+  }
+  async function routineMenu() {
+    readTop();
+    const r = routine(t.mobility);
+    const v = await actionSheet({
+      title: r.name,
+      actions: [
+        { label: $t('Routine bearbeiten'), value: 'edit', icon: 'pencil' },
+        { label: $t('Andere Routine wählen'), value: 'pick', icon: 'swap' },
+        { label: $t('Entfernen'), value: 'remove', icon: 'trash', danger: true },
+      ],
+    });
+    if (v === 'edit') navigate(`#/routine/${r.id}`);
+    if (v === 'pick') pickRoutine();
+    if (v === 'remove') {
+      t.mobility = '';
+      draw();
+      undo = undoBar($t`${r.name} entfernt`, () => { readTop(); t.mobility = r.id; draw(); });
+    }
+  }
 
   async function addExercises() {
     readTop();
     const res = await pickExercises({ title: $t('Übungen hinzufügen'), multi: true });
     res.ids.forEach((id) => t.items.push(newTemplateItem(id)));
+    if (res.ids.length === 1) D.open = t.items[t.items.length - 1]; // eine einzelne neue Uebung ist gleich offen
     if (res.create != null) {
       prefill.name = res.create;
-      prefill.onSaved = (id) => { t.items.push(newTemplateItem(id)); };
+      prefill.onSaved = (id) => { t.items.push(D.open = newTemplateItem(id)); };
       navigate('#/neue-uebung');
       return;
     }
@@ -232,11 +314,11 @@ export function render(root, params, { isBack } = {}) {
       const res = await pickExercises({ title: $t('Übung tauschen'), multi: false });
       if (res.ids[0]) {
         const fresh = newTemplateItem(res.ids[0]);
-        t.items[i] = { ...it, exerciseId: res.ids[0], warmup: undefined, startKg: null, repsMin: it.repsMin ?? fresh.repsMin, repsMax: it.repsMax ?? fresh.repsMax, seconds: fresh.seconds, km: null };
+        D.open = t.items[i] = { ...it, exerciseId: res.ids[0], warmup: undefined, startKg: null, repsMin: it.repsMin ?? fresh.repsMin, repsMax: it.repsMax ?? fresh.repsMax, seconds: fresh.seconds, km: null };
         draw();
       } else if (res.create != null) {
         prefill.name = res.create;
-        prefill.onSaved = (id) => { t.items[i] = { ...it, exerciseId: id, warmup: undefined, startKg: null }; };
+        prefill.onSaved = (id) => { D.open = t.items[i] = { ...it, exerciseId: id, warmup: undefined, startKg: null }; };
         navigate('#/neue-uebung');
       }
     }
@@ -262,12 +344,12 @@ export function render(root, params, { isBack } = {}) {
       if (it.repsMin != null && it.repsMax != null && it.repsMin > it.repsMax) [it.repsMin, it.repsMax] = [it.repsMax, it.repsMin];
     });
     normalizeGroups(t.items);
+    if (!routine(t.mobility)) t.mobility = ''; // zwischendurch geloescht
     t.name = t.name.trim().replace(/\s+/g, ' ');
     t.note = (t.note || '').trim();
-    t.warmup = (t.warmup || '').trim().replace(/\s+/g, ' ');
     const before = db.template(t.id);
     await altNewDays(t.id, planDays(before), planDays(t));
-    await db.putTemplate(t);
+    await db.putTemplate(clean(t));
     await notesToExercises(t, JSON.parse(D.original));
     // Umbenannt: bisherige Workouts aus dieser Vorlage zeigen im Verlauf den neuen Namen
     // (nur die, deren Name nicht von Hand geaendert wurde)
@@ -282,15 +364,20 @@ export function render(root, params, { isBack } = {}) {
     goBack('#/workout-auswahl');
   }
 
+  let seen = db.state.settings.routines;
+  const bottom = () => { const a = root.querySelector('.sticky-actions'); return a ? a.getBoundingClientRect().top + 14 : window.innerHeight; };
   draw();
   const offs = [
+    db.subscribe(() => { if (seen !== db.state.settings.routines) { seen = db.state.settings.routines; readTop(); draw(); } }), // geloeschte Routine kommt mit „Rückgängig“ wieder
     on(root, 'input', 'input[name="name"]', (e, n) => {
       t.name = n.value;
       if (D.showErrors && n.value.trim()) { n.classList.remove('invalid'); const p = n.parentElement.querySelector('.field-error'); if (p) p.remove(); }
     }),
     on(root, 'input', 'textarea[name="note"]', (e, n) => { t.note = n.value; }),
-    on(root, 'input', 'input[name="warmup"]', (e, n) => { t.warmup = n.value; }),
-    on(root, 'click', '[data-mob]', (e, b) => { readTop(); t.mobility = b.dataset.mob; draw(); }),
+    bindWarmList(root, 'warmup', { items: () => t.warmupItems, draw, before: readTop, first: ['cardio'], title: $t('Aufwärmen'), bottom }),
+    bindWarmList(root, 'mobility', { items: () => t.mobilityItems, draw, before: readTop, first: ['stretching'], title: $t('Mobility'), bottom }),
+    on(root, 'click', '[data-mob-pick]', pickRoutine),
+    on(root, 'click', '[data-mob-menu]', routineMenu),
     on(root, 'click', '[data-tday]', (e, b) => {
       const d = Number(b.dataset.tday);
       t.days = planDays({ days: t.days.includes(d) ? t.days.filter((x) => x !== d) : [...t.days, d] });
@@ -318,7 +405,17 @@ export function render(root, params, { isBack } = {}) {
     }),
     on(root, 'input', '[data-km]', (e, inp) => { const v = parseNum(inp.value); t.items[Number(inp.dataset.i)].km = v > 0 && v < 1000 ? v : null; }),
     on(root, 'input', '[data-min]', (e, inp) => { const v = parseNum(inp.value); t.items[Number(inp.dataset.i)].seconds = v > 0 && v < 1440 ? Math.round(v * 60) : null; }),
-    on(root, 'input', '[data-start-kg]', (e, inp) => { const v = parseW(inp.value); t.items[Number(inp.dataset.i)].startKg = v != null && v >= 0 && v <= 1000 ? v : null; }),
+    on(root, 'input', '[data-start-kg]', (e, inp) => {
+      const it = t.items[Number(inp.dataset.i)], v = parseW(inp.value), last = lastKg(it.exerciseId);
+      // Leer oder wie beim letzten Mal: nichts Eigenes, es zaehlt weiter das letzte Gewicht
+      const own = v != null && v >= 0 && v <= 1000 && !(last != null && v === parseW(wInput(last)));
+      it.startKg = own ? v : null;
+      if (own) it.startAt = new Date().toISOString(); else delete it.startAt;
+    }),
+    on(root, 'change', '[data-start-kg]', (e, inp) => {
+      const it = t.items[Number(inp.dataset.i)], last = lastKg(it.exerciseId);
+      if (it.startKg == null && last != null) inp.value = wInput(last);
+    }),
     on(root, 'input', '[data-note]', (e, inp) => { t.items[Number(inp.dataset.note)].note = inp.value; }),
     on(root, 'keydown', 'input', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } }),
     on(root, 'click', '[data-step]', (e, b) => {
@@ -328,6 +425,7 @@ export function render(root, params, { isBack } = {}) {
       root.querySelector(`[data-sets="${i}"]`).textContent = it.sets;
     }),
     on(root, 'click', '[data-link]', (e, b) => { readTop(); toggleLink(t.items, Number(b.dataset.link)); draw(); }),
+    on(root, 'click', '[data-fold]', (e, b) => fold(Number(b.dataset.fold), e.detail === 0)),
     on(root, 'click', '[data-more]', (e, b) => itemMenu(Number(b.dataset.more))),
     on(root, 'click', '[data-add]', () => addExercises()),
     on(root, 'click', '[data-save]', () => save()),

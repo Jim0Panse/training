@@ -41,6 +41,11 @@ export const DEFAULT_SETTINGS = {
   black: null,
   glow: null,
   textSize: null,
+  // Hintergrund nach der Tageszeit (js/sky.js); tone: Die Hauptfarbe bleibt dabei die gewaehlte, nur ihr Ton wandert
+  sky: null,
+  tone: null,
+  bareIcons: null, // in Erprobung (nur Testversion): Symbole ohne Kachel
+  trial: null, // neue Bedienung { id: true } (lib/trial.js)
   lang: 'system', // Sprache: 'system', 'de' oder 'en'. Es gilt localStorage (lib/i18n.js), hier faehrt sie im Backup mit
   unit: 'kg', // Anzeige und Eingabe aller Gewichte: 'kg' oder 'lb' (gespeichert wird immer in kg, lib/format.js)
   trendUnit: 'pct', // Steigerung der Kraftuebungen: 'pct' (Prozent) oder 'kg' (Gewichtseinheit)
@@ -79,6 +84,7 @@ export const DEFAULT_SETTINGS = {
   homeOrder: null, // eigene Reihenfolge der Kacheln auf Start (views/home.js), null = ab Werk
   homeHidden: [], // ausgeblendete Kacheln auf Start; Koerpergewicht und Zyklus haben eigene Schalter (views/home.js)
   tips: {}, // schon gezeigte Tipps (components/tip.js): { rest, balance }
+  routines: null, // eigene Mobility-Routinen (lib/routines.js), null = die mitgelieferten
   yearSeen: 0, // letzter Jahresrueckblick, den man geoeffnet oder ausgeblendet hat
   seedVersion: SEED_VERSION,
   createdAt: null,

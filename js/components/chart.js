@@ -96,11 +96,14 @@ function drawIn(host, onGo = null) {
     setTimeout(() => { host.classList.remove('chart-in'); delete host.dataset.once; }, 1500);
   };
   if (typeof IntersectionObserver === 'undefined') { requestAnimationFrame(go); return; }
+  // Unten verdeckt die Tableiste das Bild: Was dahinter liegt, sieht noch keiner. Im Blatt gibt es sie nicht
+  const bar = document.getElementById('tabbar');
+  const under = bar && !host.closest('.sheet-wrap') && !document.body.classList.contains('no-tabbar') ? Math.max(0, Math.round(window.innerHeight - bar.getBoundingClientRect().top)) : 0;
   const io = new IntersectionObserver((list) => {
     if (!list.some((e) => e.isIntersecting)) return;
     io.disconnect();
     go();
-  }, { threshold: 0.4 });
+  }, { threshold: under ? 0.6 : 0.4, rootMargin: `0px 0px -${under}px 0px` });
   io.observe(host);
 }
 /** Anteil 0–1 als Verzoegerung beim Einzeichnen (Punkte folgen der Linie, Balken wachsen nacheinander) */
@@ -418,13 +421,50 @@ export function barChart(host, cfg) {
   return { update(next) { Object.assign(o, next); render(); }, destroy: () => ctl.destroy() };
 }
 
-/** Mini-Trendlinie fuer Listen (nur Verlauf, keine Achsen) */
-export function sparkline(values, { w = 64, h = 26 } = {}) {
+/** Mini-Trendlinie fuer Listen (nur Verlauf, keine Achsen). key: damit sie sich mit sparkDraw() einmal zeichnet */
+export function sparkline(values, { w = 64, h = 26, key = '' } = {}) {
   const v = values.filter((x) => Number.isFinite(x));
   if (v.length < 2) return '';
   const min = Math.min(...v), max = Math.max(...v), p = 3;
   const sx = (i) => p + (i * (w - 2 * p)) / (v.length - 1);
   const sy = (y) => (max === min ? h / 2 : p + (1 - (y - min) / (max - min)) * (h - 2 * p));
   const d = v.map((y, i) => `${i ? 'L' : 'M'}${r1(sx(i))},${r1(sy(y))}`).join('');
-  return `<svg class="spark" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><path d="${d}"/><circle cx="${r1(sx(v.length - 1))}" cy="${r1(sy(v[v.length - 1]))}" r="2.5"/></svg>`;
+  return `<svg class="spark"${key ? ` data-spark="${esc(key)}"` : ''} viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><path pathLength="1" d="${d}"/><circle cx="${r1(sx(v.length - 1))}" cy="${r1(sy(v[v.length - 1]))}" r="2.5"/></svg>`;
+}
+
+const SPARK_GAP = 45; // ms: Linien, die gleichzeitig ins Bild kommen, beginnen kurz nacheinander
+/**
+ * Mini-Trendlinien einer Seite zeichnen sich je einmal, und zwar erst, wenn ihre Zeile beim Scrollen ganz zu sehen ist.
+ * Jede Ansicht hat ihr eigenes: watch(box) nach jedem Zeichnen rufen; again = alle noch einmal (anderer Zeitraum).
+ * off: Linien stehen gleich fertig da (beim Zurueckkehren).
+ */
+export function sparkDraw({ off = false } = {}) {
+  const still = off || typeof IntersectionObserver === 'undefined' || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const seen = new Set();
+  let io = null;
+  const start = (svg, delay) => {
+    seen.add(svg.dataset.spark);
+    svg.style.setProperty('--wait', `${delay}ms`);
+    svg.classList.replace('spark-wait', 'spark-in');
+    setTimeout(() => { svg.classList.remove('spark-in'); delete svg.dataset.once; }, 900 + delay);
+  };
+  return {
+    watch(box, again = false) {
+      if (still) return;
+      if (io) io.disconnect();
+      if (again) seen.clear();
+      const bar = document.getElementById('tabbar');
+      const under = bar ? Math.max(0, Math.round(window.innerHeight - bar.getBoundingClientRect().top)) : 0;
+      io = new IntersectionObserver((list, me) => {
+        list.filter((e) => e.isIntersecting).forEach((e, i) => { me.unobserve(e.target); start(e.target, i * SPARK_GAP); });
+      }, { threshold: 0.9, rootMargin: `0px 0px -${under + 12}px 0px` }); // nicht 1: Bruchteile eines Pixels
+      box.querySelectorAll('.spark[data-spark]').forEach((svg) => {
+        if (seen.has(svg.dataset.spark)) return;
+        svg.dataset.once = 'spark-wait spark-in'; // im Abzug fuers Zurueckwischen steht sie fertig da (router.js)
+        svg.classList.add('spark-wait');
+        io.observe(svg);
+      });
+    },
+    destroy() { if (io) io.disconnect(); },
+  };
 }

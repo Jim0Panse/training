@@ -3,7 +3,7 @@
 import { $t } from './i18n.js';
 import * as db from '../db.js';
 import { doneWorkSets } from './muscle-load.js';
-import { dateKey, startOfDay, addDays, fmtKg, fmtNum, fmtPct, fmtSigned, toW, wu, stepKg, roundKg } from './format.js';
+import { dateKey, startOfDay, addDays, fmtKg, fmtNum, fmtPct, fmtSigned, toW, wu } from './format.js';
 
 export { doneWorkSets };
 
@@ -95,6 +95,21 @@ export function lastPerformance(exId, excludeSessionId = null) {
     };
   }
   return null;
+}
+
+/** Schwerstes Gewicht der Arbeitssaetze vom letzten Mal in kg; null, wenn die Uebung noch nie gemacht wurde */
+export function lastKg(exId) {
+  const last = lastPerformance(exId);
+  return last && last.work.length ? Math.max(...last.work.map((x) => x.kg ?? 0)) : null;
+}
+
+/**
+ * Gewicht, das im Editor fuer das naechste Mal eingetragen wurde (it.startKg, geschrieben am it.startAt). Es gilt, bis die
+ * Uebung danach wieder gemacht wurde, von da an zaehlt wieder das letzte Gewicht. -> kg oder null
+ */
+export function plannedKg(exId, it, last = lastPerformance(exId)) {
+  if (!it || it.startKg == null) return null;
+  return !last || !last.work.length || (it.startAt && it.startAt > last.session.startedAt) ? it.startKg : null;
 }
 
 /** Kurzform eines Satzes: „80 × 8“, „12 Wdh.“, „+10 × 8“, „1:30 min“, „5 km  25:00“ (Geviert-Leerzeichen) */
@@ -225,23 +240,50 @@ export function exerciseRecords(exId) {
   return bestFromHistory(exerciseHistory(exId), ex);
 }
 
+/** Der Wert, an dem man einen Bestwert misst: Gewicht, sonst Wdh., Zeit oder Strecke */
+const mainValue = (s, ex) => (isWeighted(ex) ? (s.kg > 0 ? s.kg : null) : { wdh: s.reps, zeit: s.seconds, distanz_zeit: s.km }[ex.tracking]);
+/**
+ * Neue Bestwerte aller Workouts in einem Durchgang: Map(sessionId -> [exerciseId]). Strenger als sessionRecords(): Es zaehlt
+ * nur mehr Gewicht (bzw. Wdh., Zeit, Strecke), nicht e1RM oder Volumen, sonst traegt fast jedes Workout einen Pokal.
+ */
+export function bestMarks() {
+  const best = new Map(), out = new Map();
+  for (const s of db.state.sessions) {
+    if (s.status !== 'done') continue;
+    const top = new Map();
+    for (const it of s.items) {
+      const ex = db.exercise(it.exerciseId);
+      if (!ex) continue;
+      for (const x of doneWorkSets(it)) { const v = mainValue(x, ex); if (v != null && v > (top.get(ex.id) ?? -1)) top.set(ex.id, v); }
+    }
+    for (const [id, v] of top) {
+      if (best.has(id) && v > best.get(id) + 1e-9) out.set(s.id, [...(out.get(s.id) || []), id]);
+      best.set(id, Math.max(v, best.get(id) ?? v));
+    }
+  }
+  return out;
+}
+
 // ---------- Steigerungshinweis ----------
 /**
- * Wenn in der letzten Session dieser Uebung ALLE Arbeitssaetze mit demselben Gewicht
- * mindestens repsMax erreicht haben -> Gewicht + Steigerungsschritt vorschlagen.
- * Nie, wenn die Empfehlung fuer die Uebung ausgeschaltet ist (ex.noHint).
+ * Zeit fuer mehr Gewicht? Ja, sobald ein Arbeitssatz mit dem aktuellen Gewicht die Zielwiederholungen erreicht hat, bei
+ * einer Spanne (6–8) die obere Zahl. Um wie viel, sagt die App nicht: Die Stufen sind an jedem Geraet anders (Wunsch des Nutzers).
+ * Aktuell ist das hoechste Gewicht, das heute eingetragen oder geschafft ist, sonst das vom letzten Mal.
+ * goal: Zielwiederholungen, today: Saetze im laufenden Workout, not: dessen ID. -> { kg: geschafftes Gewicht } oder null
+ * Nie, wenn die Empfehlung fuer die Uebung ausgeschaltet ist (ex.noHint). plan: Fuer heute steht schon ein eigenes Gewicht in
+ * der Vorlage (plannedKg); dann erst nach dem, was heute eingetragen oder geschafft ist.
  */
-export function progressionHint(exId, repsMax, excludeSessionId = null) {
+export function raiseHint(exId, goal, { today = [], not = null, plan = null } = {}) {
   const ex = db.exercise(exId);
-  if (!ex || ex.noHint || !repsMax || !isWeighted(ex)) return null;
-  const last = lastPerformance(exId, excludeSessionId);
-  if (!last || !last.work.length) return null;
-  const kgs = last.work.map((s) => s.kg ?? 0);
-  if (!kgs.every((k) => k === kgs[0])) return null;
+  if (!ex || ex.noHint || !goal || !isWeighted(ex)) return null;
+  const last = lastPerformance(exId, not), kgOf = (x) => x.kg ?? 0;
+  const work = today.filter((x) => x.type !== 'warmup'), before = last ? last.work : [];
+  const used = work.filter((x) => x.done || x.kg != null), ref = used.length ? used : plan != null ? [] : before;
+  if (!ref.length) return null;
+  const kg = Math.max(...ref.map(kgOf));
   // Plyometrie wird immer ueber das Gewicht gesteigert, auch von 0 kg aus
-  if (ex.tracking === 'gewicht_wdh' && !isPlyo(ex) && !(kgs[0] > 0)) return null;
-  if (!last.work.every((s) => (s.reps ?? 0) >= repsMax)) return null;
-  return { kg: roundKg(kgs[0] + stepKg(ex.incrementKg || 2.5)), from: kgs[0] };
+  if (ex.tracking === 'gewicht_wdh' && !isPlyo(ex) && !(kg > 0)) return null;
+  return [...before, ...work.filter((x) => x.done)].some((x) => kgOf(x) >= kg && (x.reps ?? 0) >= goal) ? { kg } : null;
 }
 
 // ---------- Verlaeufe ----------

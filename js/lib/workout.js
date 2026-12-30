@@ -4,7 +4,7 @@ import { $t } from './i18n.js';
 import * as db from '../db.js';
 import { uid, toast } from './dom.js';
 import { navigate } from '../router.js';
-import { MOBILITY } from '../data/mobility.js';
+import { routine, present } from './routines.js';
 import { fmtSec } from './stats.js';
 import { fmtNum } from './format.js';
 import { lightDay } from './cycle.js';
@@ -23,22 +23,28 @@ export const presetWarmup = (ex) => !!ex && ex.category === 'kraft'
   && !((ex.primary || []).length && ex.primary.every((m) => CORE.has(m)));
 
 /**
- * Aufwaermen zum Abhaken (Karte oben im Workout): Cardio-Hinweis der Vorlage + ihre Mobility-Routine.
+ * Aufwaermen zum Abhaken (Karte oben im Workout), nur in zwei Gruppen: Aufwaermen (warmupItems, dazu der freie Text warmup aus
+ * Vorlagen, die seit 1.81 nicht bearbeitet wurden, und aus den Startplaenen) und Mobility (Routine, dann mobilityItems).
  * Wird beim Start in die Session kopiert, spaetere Aenderungen am Plan aendern laufende Workouts nicht.
- * -> { title, note, rows: [{ name, kind: 'cardio'|'mobility', optional, done }], open } oder null
+ * -> { note (der Routine), rows: [{ name, note, kind: 'warmup'|'mobility', exerciseId, optional, done }], open } oder null;
+ * in Workouts bis 1.81 gibt es statt 'warmup' noch 'cardio' und 'exercise'
  */
 export function sessionWarmup(t) {
   if (!t) return null;
   const rows = [];
-  const cardio = (t.warmup || '').trim();
-  if (cardio) rows.push({ name: cardio, kind: 'cardio', optional: false, done: false });
-  const r = MOBILITY[t.mobility];
-  if (r) r.items.forEach((m) => rows.push({ name: m.name, kind: 'mobility', optional: !!m.optional, done: false }));
-  return rows.length ? { title: r ? r.name : '', note: r ? r.note || '' : '', rows, open: true } : null;
+  const add = (items, kind) => present(items).forEach((m) => rows.push({ name: m.label, note: m.note || '', kind, ...(m.ex ? { exerciseId: m.exerciseId } : {}), optional: !!m.optional, done: false }));
+  add([{ name: t.warmup || '' }], 'warmup');
+  add(t.warmupItems, 'warmup');
+  const r = routine(t.mobility);
+  if (r) add(r.items, 'mobility');
+  add(t.mobilityItems, 'mobility');
+  return rows.length ? { note: r ? r.note || '' : '', rows, open: true } : null;
 }
+/** Zeilen je Gruppe -> { warm, mobility } */
+export const warmGroups = (w) => ({ warm: w.rows.filter((r) => r.kind !== 'mobility'), mobility: w.rows.filter((r) => r.kind === 'mobility') });
 
 /**
- * Uebung in einer Session; t = Vorlagen-Eintrag (Saetze, Wdh.-Bereich oder Zielzeit in Sekunden und Strecke in km, Notiz, Startgewicht).
+ * Uebung in einer Session; t = Vorlagen-Eintrag (Saetze, Wdh.-Bereich oder Zielzeit in Sekunden und Strecke in km, Notiz, Gewicht mit startAt, siehe plannedKg in stats.js).
  * warmup: true -> bei Kraftuebungen mit Gewicht steht ein Aufwaermsatz vor den Arbeitssaetzen.
  */
 export function sessionItem(exerciseId, t = {}, setCount = null, { warmup = false } = {}) {
@@ -49,7 +55,7 @@ export function sessionItem(exerciseId, t = {}, setCount = null, { warmup = fals
     exerciseId,
     supersetGroup: t.supersetGroup ?? null,
     note: t.note || '',
-    target: { sets: t.sets ?? null, repsMin: t.repsMin ?? null, repsMax: t.repsMax ?? null, seconds: t.seconds ?? null, km: t.km ?? null, startKg: t.startKg ?? null },
+    target: { sets: t.sets ?? null, repsMin: t.repsMin ?? null, repsMax: t.repsMax ?? null, seconds: t.seconds ?? null, km: t.km ?? null, startKg: t.startKg ?? null, ...(t.startAt ? { startAt: t.startAt } : {}) },
     sets: [...(warm ? [newSet('warmup')] : []), ...Array.from({ length: n }, () => newSet())],
   };
 }
@@ -95,13 +101,15 @@ export function lighten(s) {
 
 /**
  * Startet ein Workout (nur eines gleichzeitig) und oeffnet es. An einem Tag mit „Leichter trainieren“ mit weniger Saetzen.
+ * edit(s): die frische Session noch aendern, bevor sie gespeichert wird (kuerzen, lib/shorten.js).
  * replace: die aufrufende Seite (Workout-Auswahl) durch das Workout ersetzen, damit Zurueck zur Startseite fuehrt.
  */
-export async function startWorkout(template = null, { replace = false } = {}) {
+export async function startWorkout(template = null, { replace = false, edit = null } = {}) {
   const active = db.activeSession();
   if (active) { navigate('#/workout', { replace }); return active; }
   const s = newSession(template);
-  if (template && lightDay()) { const n = lighten(s); if (n) toast(n === 1 ? $t('Heute leichter: 1 Satz weniger') : $t`Heute leichter: ${n} Sätze weniger`, 2600); }
+  if (edit) edit(s);
+  else if (template && lightDay()) { const n = lighten(s); if (n) toast(n === 1 ? $t('Heute leichter: 1 Satz weniger') : $t`Heute leichter: ${n} Sätze weniger`, 2600); }
   await db.putSession(s);
   navigate('#/workout', { replace });
   return s;
@@ -238,7 +246,7 @@ export function templateFromSession(s, name) {
   });
   return {
     id: uid(), name, builtIn: false, order: Math.max(-1, ...db.state.templates.map((x) => x.order ?? 0)) + 1,
-    note: '', cardNote: '', warmup: '', mobility: '', days: [], eventDays: [], items: normalizeGroups(items),
+    note: '', cardNote: '', warmup: '', warmupItems: [], mobility: '', mobilityItems: [], days: [], eventDays: [], items: normalizeGroups(items),
   };
 }
 

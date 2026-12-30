@@ -236,7 +236,7 @@ function figure(id, { howto: offen = false, muscles = true } = {}) {
   const seen = new IntersectionObserver((l) => { s.seen = l[l.length - 1].isIntersecting; s.dirty = true; });
   const redraw = () => { s.dirty = true; };
   const size = new ResizeObserver(redraw), theme = new MutationObserver(redraw);
-  seen.observe(stage); size.observe(stage); theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  seen.observe(stage); size.observe(stage); theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-sky'] });
 
   (async () => {
     try {

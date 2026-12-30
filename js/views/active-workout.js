@@ -1,9 +1,9 @@
 // Laufendes Workout (wichtigster Screen): Aufwaermen (Cardio + Mobility-Routine zum Abhaken), Satz-Tabelle mit
 // Vorwerten als Platzhalter (Gewicht vom letzten Mal, Wiederholungen aus dem Ziel),
-// Steigerungshinweis, Aufwaermsaetze (bei Kraftuebungen mit Gewicht voreingestellt: Gewicht vom letzten
+// Hinweis, wenn es Zeit fuer mehr Gewicht ist, Aufwaermsaetze (bei Kraftuebungen mit Gewicht voreingestellt: Gewicht vom letzten
 // Aufwaermen, sonst halbes Arbeitsgewicht; Wdh. wie das Ziel; Hinweis zum Anpassen nach einer Steigerung),
 // gesteigertes Gewicht mit mehr als 6 Wdh. gilt fuer alle Arbeitssaetze, Supersaetze (abwechselnd),
-// Notizen, Pausen-Stoppuhr, Wake Lock.
+// Einschaetzung am Ende (components/feel.js), Pausen-Stoppuhr, Wake Lock.
 // Satznummer antippen: Satzart wechseln oder Satz loeschen (alternativ nach links wischen).
 // Uebungskarte irgendwo gedrueckt halten: Karten werden etwas kompakter, die angehobene laesst sich direkt verschieben.
 // Nach einer fertigen Uebung rueckt die naechste offene sanft nach oben (bringNextUp).
@@ -35,7 +35,8 @@ import { pickSwap } from '../components/swap-sheet.js';
 import { openExercise } from '../components/exercise-sheet.js';
 import { holdTimer } from '../components/hold-timer.js';
 import { stopwatchBar, unlockAudio } from '../components/stopwatch.js';
-import { lastPerformance, progressionHint, sessionRecords, sessionDuration, setLabel, isPlyo } from '../lib/stats.js';
+import { feelHTML, bindFeel } from '../components/feel.js';
+import { lastPerformance, plannedKg, raiseHint, sessionRecords, sessionDuration, setLabel, isPlyo } from '../lib/stats.js';
 import { sessionItem, newSet, groupInfo, normalizeGroups, takeItem, presetWarmup, pauseWorkout, resumeWorkout, closeSession } from '../lib/workout.js';
 import { markFresh } from './summary.js';
 import { fmtClock, fmtKg, parseNum, numToInput, wu, wInput, parseW, stepKg, roundKg } from '../lib/format.js';
@@ -92,7 +93,7 @@ function earnedKg(sets) {
   return kg;
 }
 
-/** Vorwert: letztes Mal (gleicher Index derselben Satzart) -> vorheriger Satz heute -> letzter Satz letztes Mal -> Plan */
+/** Vorwert: letztes Mal (gleicher Index derselben Satzart) -> vorheriger Satz heute -> letzter Satz letztes Mal. Ein Gewicht, das seitdem in der Vorlage eingetragen wurde, geht vor */
 function previousValues(item, idx, last) {
   const warm = isWarm(item.sets[idx]);
   const k = item.sets.slice(0, idx).filter((x) => isWarm(x) === warm).length;
@@ -105,13 +106,16 @@ function previousValues(item, idx, last) {
     }
   }
   if (!v && !warm && last && last.work.length) v = last.work[last.work.length - 1];
-  if (!v && !warm) v = { kg: item.target?.startKg ?? null, reps: null, seconds: null, km: null };
-  if (warm || !v) return v;
+  if (warm) return v;
+  const plan = plannedKg(item.exerciseId, item.target, last);
+  // Mit eigenem Gewicht zaehlt nicht mehr das letzte Mal, sondern der vorige Satz von heute, sonst eben dieses Gewicht
+  const today = plan == null ? null : item.sets.slice(0, idx).filter((x) => !isWarm(x) && x.kg != null).pop();
+  v = { reps: null, seconds: null, km: null, ...v, kg: (today ? today.kg : plan) ?? v?.kg ?? null };
   // Mit mehr Gewicht mehr als 6 Wdh. geschafft (letztes Mal oder heute): gilt fuer alle Arbeitssaetze
   const ex = db.exercise(item.exerciseId);
   if (!ex || !WEIGHTED.includes(ex.tracking)) return v;
   const done = item.sets.filter((x, j) => j !== idx && x.done);
-  const up = Math.max(earnedKg(last ? last.work : []) ?? -Infinity, earnedKg(done) ?? -Infinity);
+  const up = Math.max(earnedKg(last && plan == null ? last.work : []) ?? -Infinity, earnedKg(done) ?? -Infinity);
   return Number.isFinite(up) && (v.kg == null || up > v.kg) ? { ...v, kg: up } : v;
 }
 
@@ -251,12 +255,8 @@ export function render(root, params, { isBack = false } = {}) {
   // ---------- Darstellung ----------
   let ctx = null;
   function buildCtx() {
-    const c = { last: new Map(), hints: new Map(), prs: new Set() };
-    s.items.forEach((it) => {
-      c.last.set(it.id, lastPerformance(it.exerciseId, s.id));
-      const h = progressionHint(it.exerciseId, it.target ? it.target.repsMax : null, s.id);
-      if (h) c.hints.set(it.id, h);
-    });
+    const c = { last: new Map(), prs: new Set() };
+    s.items.forEach((it) => c.last.set(it.id, lastPerformance(it.exerciseId, s.id)));
     sessionRecords(s).bySet.forEach((v, set) => c.prs.add(set));
     c.next = nextSet();
     c.final = finalSet();
@@ -352,8 +352,6 @@ export function render(root, params, { isBack = false } = {}) {
   // Kopf: nur Name und Knoepfe. Das Ziel zeigen Zahl der Zeilen und Platzhalter, das letzte Mal die Spalte
   // „Vorher“; Hinweise aus der Vorlage stehen in der Notiz der Uebung (db.js, notesToExercises).
   function exHead(item, ex, badge) {
-    const hint = ctx.hints.get(item.id);
-    const applied = hint && item.sets.filter((x) => !isWarm(x) && !x.done).every((x) => x.kg === hint.kg) && item.sets.some((x) => !isWarm(x) && !x.done);
     return `<div class="ex-head" data-item="${item.id}">
       <div class="ex-title">
         <div class="grow">
@@ -365,30 +363,33 @@ export function render(root, params, { isBack = false } = {}) {
       </div>
       <p class="ex-sum" data-item="${item.id}">${sumHTML(item)}</p>
       ${ex.id && ex.note ? `<button class="ex-note" type="button" data-ex-note aria-label="${$t`Notiz ändern: ${esc(ex.note)}`}">${icon('note')}<span>${esc(ex.note)}</span></button>` : ''}
-      ${hint ? `<button class="chip chip-accent prog-chip ${applied ? 'applied' : ''}" type="button" data-prog="${hint.kg}">${icon(applied ? 'check' : 'arrowUp')}${applied ? $t`${esc(fmtKg(hint.kg))} ${wu()} eingetragen` : $t`${esc(fmtKg(hint.kg))} ${wu()} versuchen`}</button>` : ''}
-      <div class="warm-slot" data-item="${item.id}">${warmHintHTML(item)}</div>
+      <div class="hint-slot" data-item="${item.id}">${hintsHTML(item)}</div>
     </div>`;
   }
 
-  /** Empfehlung unter dem Kopf: Aufwaermgewicht ans gestiegene Arbeitsgewicht anpassen */
+  // Empfehlungen unter dem Kopf: mehr Gewicht, sobald die Zielwiederholungen geschafft sind (lib/stats.js), und …
+  const hintsHTML = (item) => raiseHTML(item) + warmHintHTML(item);
+  function raiseHTML(item) {
+    if (!item.sets.some((x) => !isWarm(x) && !x.done) || !raiseHint(item.exerciseId, targetReps(item), { today: item.sets, not: s.id, plan: plannedKg(item.exerciseId, item.target, ctx.last.get(item.id)) })) return '';
+    return `<p class="chip chip-accent prog-chip">${icon('arrowUp')}${$t('Ziel erreicht: Nimm mehr Gewicht')}</p>`;
+  }
+  /** … das Aufwaermgewicht ans gestiegene Arbeitsgewicht anpassen */
   function warmHintHTML(item) {
     const kg = warmAdjust(item, ctx.last.get(item.id));
     if (kg == null) return '';
     return `<button class="chip warm-chip" type="button" data-warm-adj="${kg}">${icon('flame')}<span>${$t`Mehr Gewicht – aufwärmen mit ${esc(fmtKg(kg))} ${wu()}?`}</span></button>`;
   }
-  function refreshWarmHint(item) {
-    const slot = root.querySelector(`.warm-slot[data-item="${item.id}"]`);
+  function refreshHints(item) {
+    const slot = root.querySelector(`.hint-slot[data-item="${item.id}"]`);
     if (!slot) return;
-    const html = warmHintHTML(item);
+    const html = hintsHTML(item);
     if (slot.innerHTML !== html) slot.innerHTML = html;
   }
 
-  // Unter jeder Uebung: Aufwaermsatz (wird vor den Arbeitssaetzen eingefuegt) und Arbeitssatz
+  // Unter jeder Uebung nur ein Knopf. Zum Aufwaermsatz wird ein Satz per Wischen nach rechts oder ueber seine Nummer
   function addRowHTML(items) {
     const ids = items.map((it) => it.id).join(',');
-    const warm = items.some((it) => WARM_CATS.includes(exOf(it).category));
     return `<div class="add-row">
-      ${warm ? `<button class="add-set add-warm" type="button" data-add-warm="${ids}">${$t`${icon('plus')}Aufwärmsatz`}</button>` : ''}
       <button class="add-set" type="button" data-add-set="${ids}">${icon('plus')}${items.length > 1 ? $t('Satz für alle') : $t('Satz##Spalte')}</button>
     </div>`;
   }
@@ -523,7 +524,8 @@ export function render(root, params, { isBack = false } = {}) {
   }
 
   // ---------- Aufwaermen ----------
-  // Cardio-Hinweis + Mobility-Routine aus der Vorlage zum Abhaken; klappt zu, sobald alles erledigt ist
+  // Aufwaermen und Mobility aus der Vorlage zum Abhaken; klappt zu, sobald alles erledigt ist. Der Titel der Karte steht zugleich
+  // fuer ihre erste Gruppe, darunter wird nur noch „Mobility“ abgesetzt
   const wuReq = (w) => w.rows.filter((r) => !r.optional);
   const wuDone = (w) => wuReq(w).every((r) => r.done);
   const wuSub = (w) => (wuDone(w) ? $t('Erledigt') : $t`${wuReq(w).filter((r) => r.done).length} von ${wuReq(w).length}`);
@@ -540,17 +542,16 @@ export function render(root, params, { isBack = false } = {}) {
     const all = wuDone(w);
     const firstMob = w.rows.findIndex((r) => r.kind === 'mobility');
     const rows = w.rows.map((r, i) => `
-      ${i === 0 && r.kind === 'cardio' ? '<div class="wu-label">' + $t('Cardio') + '</div>' : ''}
-      ${i === firstMob ? `<div class="wu-label"><span>${esc(w.title || $t('Mobility'))}</span>${w.note ? `<span class="wu-tag">${esc(w.note)}</span>` : ''}</div>` : ''}
+      ${i === firstMob && (i > 0 || w.note) ? `<div class="wu-label"><span>${$t('Mobility')}</span>${w.note ? `<span class="wu-tag">${esc(w.note)}</span>` : ''}</div>` : ''}
       <button class="wu-row ${r.done ? 'done' : ''}" type="button" data-wu-row="${i}" aria-pressed="${r.done ? 'true' : 'false'}">
         <span class="wu-check">${icon('check')}</span>
-        <span class="wu-name">${esc(r.name)}</span>
+        <span class="wu-name">${esc(r.name)}${r.note ? `<span class="wu-note">${esc(r.note)}</span>` : ''}</span>
         ${r.optional ? '<span class="wu-tag">' + $t('optional') + '</span>' : ''}
       </button>`).join('');
     return `<section class="card wu-card ${w.open ? 'open' : ''} ${all ? 'complete' : ''}">
       <button class="wu-head" type="button" data-wu-toggle aria-expanded="${w.open ? 'true' : 'false'}">
         <span class="icon-disc sm wu-disc">${icon(all ? 'check' : 'flame')}</span>
-        <span class="wu-text grow"><span class="wu-title">${$t('Aufwärmen')}</span><span class="wu-sub">${wuSub(w)}</span></span>
+        <span class="wu-text grow"><span class="wu-title">${firstMob === 0 ? $t('Mobility') : $t('Aufwärmen')}</span><span class="wu-sub">${wuSub(w)}</span></span>
         <span class="wu-chev">${icon('chevronDown')}</span>
       </button>
       <button class="wu-all" type="button" data-wu-all>${$t('Alle abhaken')}</button>
@@ -655,11 +656,8 @@ export function render(root, params, { isBack = false } = {}) {
         ? `<div class="stack">${blocks().map(blockHTML).join('')}</div>`
         : '<div class="card empty"><strong>' + $t('Freies Workout') + '</strong>' + $t('Füge deine erste Übung hinzu.') + '</div>'}
       <button class="btn btn-card mt-12" type="button" data-add-ex>${$t`${icon('plus')}Übung hinzufügen`}</button>
-      <a class="btn btn-text mt-4" href="#/timer">${$t`${icon('timer')}Intervalltimer`}</a>
-      <label class="field mt-16">
-        <span class="field-label">${$t('Notiz zum Workout')}</span>
-        <textarea class="input" data-session-note rows="2" placeholder="${$t('Wie lief’s? (optional)')}">${esc(s.note || '')}</textarea>
-      </label>
+      <a class="btn btn-text mt-4" href="#/timer/intervall">${$t`${icon('timer')}Intervalltimer`}</a>
+      ${feelHTML(s.feel)}
       </div></div>
       <div class="sw-dock" id="sw-dock">
         <div class="sw-host" id="sw-host"></div>
@@ -793,7 +791,7 @@ export function render(root, params, { isBack = false } = {}) {
     save();
     syncFold(item, set.done);
     refreshPlaceholders(item, idx);
-    refreshWarmHint(item);
+    refreshHints(item);
     return true;
   }
 
@@ -1047,7 +1045,9 @@ export function render(root, params, { isBack = false } = {}) {
   // Mitten in den Saetzen gewechselt: Die angefangene Uebung zaehlt, ihr Ersatz fuer den Rest nicht
   const plannedItems = () => s.items.filter((it) => !it.splitFrom || !itemById(it.splitFrom));
   function templateChanged(tpl) {
-    return tpl.items.map((x) => x.exerciseId).join('|') !== plannedItems().map((x) => x.exerciseId).join('|');
+    if (s.short) return false; // nur heute gekuerzt (lib/shorten.js)
+    const ids = (l) => l.map((it) => it.exerciseId).join('|');
+    return ids(tpl.items) !== ids(plannedItems());
   }
   function applyToTemplate(tpl) {
     const pool = tpl.items.map((x) => ({ ...x }));
@@ -1065,9 +1065,11 @@ export function render(root, params, { isBack = false } = {}) {
     return { ...tpl, items: normalizeGroups(items) };
   }
 
+
   async function finish() {
     if (finished) return; // zweiter Tipp, waehrend schon gespeichert wird
     save.flush();
+
     const doneCount = s.items.reduce((n, it) => n + it.sets.filter((x) => x.done).length, 0);
     if (!doneCount) {
       const ok = await confirmSheet({ title: $t('Workout verwerfen?'), message: $t('Du hast noch keinen Satz abgehakt. Das Workout wird nicht gespeichert.'), confirm: $t('Verwerfen'), cancel: null, danger: true });
@@ -1243,7 +1245,7 @@ export function render(root, params, { isBack = false } = {}) {
       save();
       if (set.done) refreshPRsSoon();
       refreshPlaceholders(item, idx);
-      refreshWarmHint(item);
+      refreshHints(item);
     }),
     on(root, 'change', '.set-in', (e, inp) => {
       const { item, set } = locate(inp);
@@ -1289,29 +1291,6 @@ export function render(root, params, { isBack = false } = {}) {
       save();
       draw();
       growSets(added);
-    }),
-    on(root, 'click', '[data-add-warm]', (e, b) => {
-      const added = [];
-      b.dataset.addWarm.split(',').forEach((id) => {
-        const it = itemById(id);
-        if (!it) return;
-        const k = it.sets.findIndex((x) => !isWarm(x)); // vor den ersten Arbeitssatz
-        const x = newSet('warmup');
-        it.sets.splice(k < 0 ? it.sets.length : k, 0, x);
-        added.push([it, x]);
-      });
-      swiper.forget();
-      save();
-      draw();
-      growSets(added);
-      toast($t('Aufwärmsatz – zählt nicht für die Statistik'));
-    }),
-    on(root, 'click', '[data-prog]', (e, b) => {
-      const item = itemById(b.closest('[data-item]').dataset.item);
-      const kg = Number(b.dataset.prog);
-      item.sets.forEach((x) => { if (!x.done && !isWarm(x)) x.kg = kg; });
-      save();
-      draw();
     }),
     on(root, 'click', '[data-warm-adj]', (e, b) => {
       const item = itemById(b.closest('[data-item]').dataset.item);
@@ -1359,7 +1338,7 @@ export function render(root, params, { isBack = false } = {}) {
     on(root, 'click', '[data-add-ex]', () => addExercises()),
     on(root, 'click', '[data-finish]', () => finish()),
     on(root, 'click', '[data-pause]', () => togglePause()),
-    on(root, 'input', '[data-session-note]', (e, ta) => { s.note = ta.value; save(); }),
+    bindFeel(root, () => s, save),
   ];
 
   return () => {

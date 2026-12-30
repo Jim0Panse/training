@@ -1,0 +1,52 @@
+// Neue Bedienung in Erprobung (nur Testversion): Jede Aenderung hat einen eigenen Schalter auf #/erprobung
+// (views/trial.js). Alle sind ab Werk aus. Gefragt wird mit trial('id'), in freigegebenen Versionen immer false.
+// Der Stand liegt in settings.trial und faehrt im Backup mit; der Testbereich uebernimmt ihn von einer Kopie in localStorage.
+
+import { $t } from './i18n.js';
+import * as db from '../db.js';
+import { TEST } from '../channel.js';
+
+const KEY = 'training-trial';
+
+const lastDone = () => db.doneSessions().slice(-1)[0];
+/** id, Gruppe, Name, ein Satz dazu, href: wo man es sieht (Zeichenkette oder Funktion, die auch null liefern darf), area: nur mit diesem Bereich */
+const ALL = [
+  { id: 'next', group: $t('Start##Tab'), name: $t('Immer der nächste Schritt'), text: $t('Verpasstes nachholen, nach dem Training und an freien Tagen das nächste Workout sehen'), href: '#/start' },
+  { id: 'missing', group: $t('Start##Tab'), name: $t('Was fehlt noch?'), text: $t('Welche Muskeln diese Woche noch Sätze brauchen und ob dein Plan sie bringt'), href: '#/start' },
+  { id: 'calm', group: $t('Start##Tab'), name: $t('Hinweise unten'), text: $t('Backup und Jahresrückblick stehen unter den Kacheln, oben beginnt gleich dein Training'), href: '#/start' },
+  { id: 'short', group: $t('Im Workout'), name: $t('Weniger Zeit heute?'), text: $t('Dauer wählen, die App kürzt das Workout und zeigt vorher, was wegfällt'), href: '#/workout-auswahl' },
+  { id: 'summary', group: $t('Nach dem Workout'), name: $t('Kürzere Zusammenfassung'), text: $t('Ein großer Rekord, Stand der Woche und was du beim nächsten Mal steigerst'), href: () => (lastDone() ? `#/zusammenfassung/${lastDone().id}` : null) },
+  { id: 'onerec', group: $t('Nach dem Workout'), name: $t('Ein Rekord je Übung'), text: $t('In einem alten Workout steht nur der wichtigste statt bis zu vier'), href: () => (lastDone() ? `#/verlauf/${lastDone().id}` : null) },
+  { id: 'take', area: 'balance', group: $t('Muskeln'), name: $t('Vorschläge mit einem Tipp'), text: $t('Das Plus in der Balance trägt den Vorschlag gleich ins Workout ein'), href: '#/muskelbalance' },
+  { id: 'few', area: 'balance', group: $t('Muskeln'), name: $t('Kürzere Muskelliste'), text: $t('Die Balance zeigt erst sechs Muskeln, den Rest mit einem Tipp'), href: '#/muskelbalance' },
+  { id: 'history', group: $t('Nachschlagen'), name: $t('Verlauf filtern'), text: $t('Nach Workout oder nur die mit einem deiner Bestwerte, dazu Pokale in der Liste'), href: '#/verlauf' },
+  { id: 'move', area: 'sport', group: $t('Hauptsport'), name: $t('Bewegung zerlegt'), text: $t('Eine typische Bewegung deiner Sportart in 3D, zu finden bei „Hauptsport“'), href: '#/sport' },
+];
+
+function flags() {
+  let stored = null;
+  if (db.inSandbox && !db.state.settings.trial) try { stored = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* egal */ }
+  return db.state.settings.trial || stored || {};
+}
+// Nur im Zweig vorschau: Diese drei sind noch nicht zum Uebernehmen gewaehlt und bleiben in der freigegebenen Version wie bisher an.
+const KEPT = ['areaBalance', 'areaSport', 'move'];
+/** Ist die Aenderung eingeschaltet? */
+export const trial = (id) => (TEST ? flags()[id] === true : KEPT.includes(id));
+
+// Zwei ganze Bereiche, die der Nutzer noch einmal ueberarbeiten will: Muskelbalance und Hauptsport. Ihre Schalter stehen in den
+// Einstellungen unter „In Erprobung“ beim Zyklus. Ausgeschaltet fehlen sie ueberall, gespeichert bleibt alles.
+const AREAS = { balance: 'areaBalance', sport: 'areaSport' };
+export const balanceOn = () => trial(AREAS.balance);
+/** Ist er aus, gibt es fuer die App keine Sportart: sport() und sports() in lib/sport.js sind dann leer */
+export const sportOn = () => trial(AREAS.sport);
+export const setArea = (id, on) => setTrial({ [AREAS[id]]: on });
+
+/** Die Versuche, die es gerade gibt */
+export const trials = () => ALL.filter((t) => !t.area || trial(AREAS[t.area]));
+export const trialCount = () => trials().filter((t) => trial(t.id)).length;
+/** Eine oder mehrere schalten: { id: true | false } */
+export async function setTrial(patch) {
+  const next = { ...flags(), ...patch };
+  if (!db.inSandbox) try { localStorage.setItem(KEY, JSON.stringify(next)); } catch (e) { /* Privat-Modus */ }
+  await db.saveSettings({ trial: next });
+}

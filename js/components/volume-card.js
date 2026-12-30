@@ -1,5 +1,6 @@
-// Kachel „Volumen“ der Zusammenfassung: die Zahl mit der Marke zum letzten Mal, darunter umgerechnet in ein Ding, das
-// man sich vorstellen kann (lib/compare.js, volumeAs). Mit jedem Workout ist ein anderes dran, ein Tipp zeigt das naechste.
+// Kachel „Volumen“ der Zusammenfassung: die Zahl, darunter in einer Zeile umgerechnet in ein Ding, das man sich vorstellen
+// kann (lib/compare.js, volumeAs). Ohne Vergleich zum letzten Mal, damit die Kacheln flach bleiben (Wunsch des Nutzers).
+// Mit jedem Workout ist ein anderes dran, ein Tipp zeigt das naechste.
 
 import { $t } from '../lib/i18n.js';
 import { slothTumble } from './sloth.js';
@@ -62,6 +63,6 @@ export function volumeAsHTML(kg, i) {
   return `${thingArt(id)}<span><strong>${esc(num)}</strong> ${esc(name)}</span>`;
 }
 
-/** Inhalt der Kachel; badge: Marke „±x %“ zum letzten Mal, schon als HTML; i: welcher Vergleich dran ist (asIndex) */
-export const volumeCardHTML = (kg, badge, i) => `<span class="l">${$t('Volumen')}</span><span class="v" data-count="vol">${esc(fmtVolume(kg))}</span>${badge}
+/** Inhalt der Kachel; i: welcher Vergleich dran ist (asIndex) */
+export const volumeCardHTML = (kg, i) => `<span class="l">${$t('Volumen')}</span><span class="v" data-count="vol">${esc(fmtVolume(kg))}</span>
     <span class="vol-as" data-vol-as>${volumeAsHTML(kg, i)}</span>`;

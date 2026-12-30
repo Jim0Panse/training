@@ -27,10 +27,11 @@ import { sport, sportKey, chooseSport, addCustomSport, addSlots, SPORT_ICONS, WE
 import { SPORT_PRESETS } from '../data/sports.js';
 import { isOn as cycleOn, isPending } from '../lib/cycle.js';
 import { TEST } from '../channel.js';
+import { sportOn } from '../lib/trial.js';
 import { lang, setLangPref } from '../lib/i18n.js';
 import { readBackupFile, summaryText } from '../lib/backup.js';
 import { applyTheme } from '../lib/theme.js';
-import { accent, ACCENTS } from '../lib/skin.js';
+import { chosenAccent, ACCENTS } from '../lib/skin.js';
 import { saveAccent } from '../lib/look.js';
 import { latest } from '../lib/bodyweight.js';
 import { parseW, wInput, wu, weightUnit, roundKg, fmtW, fmtKg, dateKey } from '../lib/format.js';
@@ -255,12 +256,12 @@ export function render(root) {
       id: 'look', title: $t('Wie soll die App aussehen?'), sub: $t('Tippe einfach durch, du siehst es sofort.'),
       html: () => `<div class="seg" role="tablist" aria-label="${$t('Hell oder dunkel')}">${THEMES.map(([v, l]) => `<button type="button" data-look="${v}" class="${db.state.settings.theme === v ? 'on' : ''}" role="tab" aria-selected="${db.state.settings.theme === v}">${l}</button>`).join('')}</div>
         <h2 class="section-title">${$t('Hauptfarbe')}</h2>
-        <div class="card set-card"><div class="accent-row ob-accents" role="radiogroup" aria-label="${$t('Hauptfarbe')}">${ACCENTS.map(([c, l]) => `<button type="button" class="accent-sw ${c === accent() ? 'on' : ''}" data-ob-accent="${c}" role="radio" aria-checked="${c === accent()}" aria-label="${l}" style="--sw:${c}"></button>`).join('')}</div></div>
+        <div class="card set-card"><div class="accent-row ob-accents" role="radiogroup" aria-label="${$t('Hauptfarbe')}">${ACCENTS.map(([c, l]) => `<button type="button" class="accent-sw ${c === chosenAccent() ? 'on' : ''}" data-ob-accent="${c}" role="radio" aria-checked="${c === chosenAccent()}" aria-label="${l}" style="--sw:${c}"></button>`).join('')}</div></div>
         <div class="ob-preview">${sloth('lift', { quotes: 'motivate' })}</div>`,
       ok: () => true,
       sum: null,
     },
-  ];
+  ].filter((q) => q.id !== 'sport' || sportOn());
   const sportBtn = (key, ic, name) => `<button class="card ob-sport ${a.sport === key ? 'on' : ''}" type="button" data-sport-key="${esc(key)}" role="radio" aria-checked="${a.sport === key}">${icon(ic)}<span>${esc(name)}</span></button>`;
   const LAST = QUESTIONS.length + 1; // 0: Begruessung, 1 … n: Fragen, LAST: Uebersicht
 

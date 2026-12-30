@@ -9,11 +9,15 @@ import { topbar } from '../components/header.js';
 import { actionSheet, confirmSheet } from '../components/sheet.js';
 import { openDaysSheet } from '../components/plan-parts.js';
 import { undoBar } from '../components/undo.js';
-import { startWorkout, groupInfo, sessionWarmup, targetText, noteOf } from '../lib/workout.js';
-import { lastPerformance, setLabel } from '../lib/stats.js';
+import { startWorkout, groupInfo, sessionWarmup, warmGroups, targetText, noteOf } from '../lib/workout.js';
+import { lastPerformance, plannedKg, isWeighted, setLabel } from '../lib/stats.js';
+import { fmtKg, wu } from '../lib/format.js';
 import { planDays } from '../lib/plan.js';
 import { on, esc, uid, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
+import { trial } from '../lib/trial.js';
+import { shortRange } from '../lib/shorten.js';
+import { openShort } from '../components/short-sheet.js';
 import { goBack } from '../router.js';
 import { templateFacts } from './templates.js';
 
@@ -25,14 +29,17 @@ function lastBest(ex) {
   return $t`zuletzt ${setLabel(top, ex)}##Satz`;
 }
 
-/** Aufwaermen kompakt unter den Uebungen: Cardio als Zeile, die Mobility-Routine als eine Aufzaehlung */
+/** Selbst eingetragenes Gewicht fuer das naechste Mal */
+const planText = (it, ex) => { const kg = isWeighted(ex) ? plannedKg(ex.id, it) : null; return kg > 0 ? $t`mit ${fmtKg(kg)} ${wu()}` : ''; };
+
+/** Aufwaermen kompakt unter den Uebungen: je eine Zeile, die Mobility als Aufzaehlung */
 function warmHTML(w) {
-  const cardio = w.rows.filter((r) => r.kind === 'cardio');
-  const mob = w.rows.filter((r) => r.kind === 'mobility');
-  return `<h2 class="section-title">${$t('Aufwärmen')}</h2>
+  const { warm, mobility } = warmGroups(w);
+  const line = (r) => { const more = [r.note, r.optional ? $t('optional') : ''].filter(Boolean).join(', '); return esc(r.name) + (more ? ` (${esc(more)})` : ''); };
+  return `<h2 class="section-title">${warm.length ? $t('Aufwärmen') : $t('Mobility')}</h2>
     <div class="card tpl-warm">
-      ${cardio.map((r) => `<p>${esc(r.name)}</p>`).join('')}
-      ${mob.length ? `<p>${w.title ? `<strong>${esc(w.title)}:</strong> ` : ''}${mob.map((r) => esc(r.name) + (r.optional ? ' (optional)' : '')).join(', ')}</p>` : ''}
+      ${warm.map((r) => `<p>${line(r)}</p>`).join('')}
+      ${mobility.length ? `<p>${warm.length ? `<strong>${$t('Mobility')}</strong><br>` : ''}${mobility.map(line).join(', ')}</p>` : ''}
     </div>`;
 }
 
@@ -48,7 +55,7 @@ function viewHTML(t) {
     ${noteOf(t) ? `<div class="info-note mb-12">${icon('note')}<span>${esc(noteOf(t))}</span></div>` : ''}
     <h2 class="section-title">${$t('Übungen')} <span class="count">${items.length}</span></h2>
     ${items.length ? `<div class="list">${items.map(({ it, ex, g }) => {
-      const sub = [targetText(it), lastBest(ex)].filter(Boolean).map((x) => `<span class="nowrap">${esc(x)}</span>`).join('\u2003');
+      const sub = [targetText(it), planText(it, ex), lastBest(ex)].filter(Boolean).map((x) => `<span class="nowrap">${esc(x)}</span>`).join('\u2003');
       return `<a class="row sd-row" href="#/uebung/${esc(ex.id)}"><span class="grow">
           <span class="row-title">${g ? `<span class="ss-badge">${g.letter}${g.pos}</span>` : ''}${esc(ex.name)}</span>
           <span class="row-sub">${sub}</span>
@@ -56,7 +63,7 @@ function viewHTML(t) {
         </span>${icon('chevronRight', 'chev')}</a>`;
     }).join('')}</div>` : '<div class="card empty"><strong>' + $t('Noch keine Übungen') + '</strong>' + $t('Füge über den Stift Übungen hinzu.') + '</div>'}
     ${warm ? warmHTML(warm) : ''}
-    ${db.activeSession() ? '' : `<div class="sticky-actions"><button class="btn" type="button" data-start>${$t`${icon('play')}Starten`}</button></div>`}`;
+    ${db.activeSession() ? '' : `<div class="sticky-actions btn-row">${trial('short') && shortRange(t) ? `<button class="btn btn-card" type="button" data-short>${$t`${icon('timer')}Kürzer`}</button>` : ''}<button class="btn" type="button" data-start>${$t`${icon('play')}Starten`}</button></div>`}`;
 }
 
 export function render(root, { id }) {
@@ -101,6 +108,7 @@ export function render(root, { id }) {
   draw();
   const offs = [
     on(root, 'click', '[data-menu]', menu),
+    on(root, 'click', '[data-short]', () => openShort(tpl(), { replace: true })),
     on(root, 'click', '[data-start]', async () => {
       const t = tpl();
       if (!t || starting) return;

@@ -1,5 +1,5 @@
 // Welche Version laeuft? Ein Code, drei Adressen (CLAUDE.md, „Drei Versionen“): Die Testversion zeigt alles, die
-// Sammel- und die Tester-Version lassen weg, was noch erprobt wird (Testbereich, Entwicklungsmodus, Zyklus).
+// Sammel- und die Tester-Version lassen weg, was noch erprobt wird (Testbereich, Entwicklungsmodus, Zyklus, Muskelbalance, Hauptsport).
 // Jede unbekannte Adresse gilt als freigegebene Version, damit dort nie versehentlich Unfertiges erscheint.
 
 const TEST_HOSTS = ['jim0panse.github.io', 'localhost', '127.0.0.1', '[::1]'];

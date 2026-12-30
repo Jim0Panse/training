@@ -1,4 +1,5 @@
-// Startseite: Hinweisleisten (laufendes Workout, Backup-Erinnerung), darunter die Kacheln (TILES): „Streak“ mit
+// Startseite: Hinweisleisten (laufendes Workout, Backup-Erinnerung), darunter die Kacheln (TILES): „Heute dran“ (nur, wenn ein
+// Workout offen ist), „Streak“ mit
 // aufklappbarem Wochenplan, Koerpergewicht, Diese Woche (mit haengendem Faultier), Hauptsport und Muskel-Mensch
 // (Woche | Erholung). Gestartet wird ueber den Play-Knopf in der Tab-Leiste.
 // Gedrueckt halten und ziehen aendert die Reihenfolge (lib/tile-sort.js, settings.homeOrder). Solange alles flach ist,
@@ -14,20 +15,24 @@ import { breathe } from '../components/body-map.js';
 import { openBodyweight, openQuickWeight } from '../components/bodyweight-sheet.js';
 import { openSearchAll, bindPullSearch } from '../components/search-all.js';
 import { reviewYear } from '../lib/year-review.js';
-import { sportCard, bindSportCard } from '../components/sport-card.js';
+import { sportCard, sportRows, sportHref, bindSportCard } from '../components/sport-card.js';
 import { wishForEvent } from '../components/sloth-wish.js';
 import { streakCard, togglePlan, playStreak } from '../components/dot-gauge.js';
 import { openDayPlan } from '../components/plan-parts.js';
 import { tileSort, layoutTiles } from '../lib/tile-sort.js';
-import { hasPlan, weekPlan } from '../lib/plan.js';
-import { streak } from '../lib/streak.js';
+import { hasPlan, weekPlan, todayPlan } from '../lib/plan.js';
+import { streak, pauseOn } from '../lib/streak.js';
 import { tracksWeight, setupState } from '../lib/setup.js';
-import { runningIcon, runningText } from '../lib/workout.js';
+import { runningIcon, runningText, startWorkout } from '../lib/workout.js';
 import { cycleRing, ringState, cycleLines } from '../components/cycle-ring.js';
 import { energyHTML, periodButton, bindCycleInputs } from '../components/cycle-sheet.js';
 import * as cy from '../lib/cycle.js';
-import { sport, sportIcon, sportLabel, countBySport, doneEntries } from '../lib/sport.js';
+import { sport, sportIcon, sportLabel, countBySport, doneEntries, weekdayIdx, WEEKDAYS } from '../lib/sport.js';
+import { trial } from '../lib/trial.js';
+import { nextStep, skipLate } from '../lib/next-step.js';
+import { missingRowHTML, openMissing } from '../components/missing-sheet.js';
 import * as db from '../db.js';
+import { zoomNext } from '../router.js';
 import { latest, avgChange, weightGoal, goalBase } from '../lib/bodyweight.js';
 import { rollSwap } from '../lib/roll.js';
 import { undoBar } from '../components/undo.js';
@@ -58,7 +63,8 @@ export function weekSummary(now = new Date()) {
   };
 }
 
-function bannersHTML() {
+/** Laufendes Workout: immer ganz oben */
+function runHTML() {
   let out = '';
   const a = db.activeSession();
   if (a) {
@@ -68,6 +74,11 @@ function bannersHTML() {
         <span class="banner-sub">${esc(a.name)}</span></span>
       <span class="banner-action">${$t('Fortsetzen')}</span></a>`;
   }
+  return out;
+}
+/** Hinweise, die warten koennen: Jahresrueckblick und Sicherung */
+function notesHTML() {
+  let out = '';
   const year = reviewYear();
   if (year && (db.state.settings.yearSeen || 0) < year) {
     out += `<div class="banner banner-soft year-banner"><span class="icon-disc sm">${icon('star')}</span>
@@ -85,6 +96,10 @@ function bannersHTML() {
   return out;
 }
 
+/** Hinweise ueber den Kacheln oder, in Erprobung („Hinweise unten“), darunter */
+const bannersHTML = () => runHTML() + (trial('calm') ? '' : notesHTML());
+const lowNotesHTML = () => (trial('calm') ? notesHTML() : '');
+
 /**
  * Woche geschafft: Alle Workouts, die der Wochenplan fuer diese Woche vorsieht, sind erledigt. Dann ist die Kachel
  * „Diese Woche“ im Kopf gruen mit Haken, sonst bleibt sie, wie sie ist (Wunsch des Nutzers). Beim ersten Mal, einmal je Woche,
@@ -97,6 +112,7 @@ function weekDone(now = new Date()) {
 }
 const DONE_KEY = db.localKey('training-week-done');
 let playUntil = 0; // solange laeuft die Bewegung: Ein Neuzeichnen darf sie nicht abbrechen
+let aside = false; // die Seite liegt noch neben dem Bild (router.js, data-peek): Was es nur einmal gibt, wartet
 /** true nur beim ersten Mal in dieser Woche */
 function firstDone(now = new Date()) {
   const week = dateKey(startOfWeek(now));
@@ -106,6 +122,47 @@ function firstDone(now = new Date()) {
   } catch (e) { return false; }
   playUntil = Date.now() + 2500;
   return true;
+}
+
+const hasToday = () => trial('next');
+/**
+ * In Erprobung („next“): Oben steht immer der naechste Schritt: das Workout, das laut Wochenplan heute noch offen ist (ein Tipp
+ * zeigt es, der Knopf startet es), ein verpasstes zum Nachholen oder das naechste. An Sporttagen folgt darunter die Frage nach
+ * dem Hauptsport. -> { html, asked: Sportarten, die hier stehen und keine eigene Karte brauchen }
+ */
+function todayTile(now = new Date()) {
+  if (!hasToday() || !tileOn('today')) return { html: '', asked: [] };
+  const sportsOn = tileOn('sport') ? (o) => sportRows(now, o) : () => [];
+  const asks = sportsOn().length > 0;
+  const w = workoutPart(asks);
+  const rows = sportsOn({ done: !!w && w.due });
+  if (!w && !rows.length) return { html: '', asked: [] };
+  const main = w || { zoom: 'sport', href: sportHref(rows[0].sp), label: $t('Hauptsport'), html: `<span class="tile-head">${icon('calendar')}<span>${$t('Heute dran')}</span></span>` };
+  return { asked: rows.map((r) => r.sp), html: `<section class="card tile today-tile" data-zoom="${esc(main.zoom)}">
+      <a class="stretch-link" href="${esc(main.href)}" aria-label="${main.label}"></a>
+      ${main.html}${rows.map((r) => r.html).join('')}
+    </section>` };
+}
+/** Das Workout in der Kachel -> { zoom, href, label, html, due: heute offen } oder null */
+function workoutPart(asks) {
+  if (db.activeSession() || pauseOn(dateKey())) return null;
+  const part = (t, html, due) => ({ zoom: 'tpl-' + t.id, href: '#/workouts/' + t.id, label: $t`„${esc(t.name)}“ ansehen`, html, due });
+  const t = todayPlan().open;
+  if (t) return part(t, startHTML(t, $t('Heute dran')), true);
+  const n = nextStep();
+  if (!n) return null;
+  if (n.kind === 'late') return part(n.slot.t, startHTML(n.slot.t, $t`Von ${WEEKDAYS[n.slot.day]} noch offen`, true), true);
+  const day = n.next.inDays === 1 ? $t('morgen') : n.next.inDays < 7 ? WEEKDAYS[weekdayIdx(n.next.date)] : fmtDayMonthShort(n.next.date);
+  // Mit einer Frage nach dem Sport darunter ist der Tag nicht frei
+  const head = n.kind === 'done' ? (asks ? $t('Workout geschafft') : $t('Für heute geschafft')) : asks ? $t('Heute kein Workout') : $t('Heute frei');
+  return part(n.next.t, `<span class="tile-head">${icon(n.kind === 'done' ? 'check' : 'calendar')}<span>${head}</span></span>
+      <span class="next-line">${$t`Als Nächstes: <strong>${esc(n.next.t.name)}</strong>, ${esc(day)}`}</span>`, false);
+}
+/** Nur der Name: Uebungen und Dauer stehen auf der Seite des Workouts (Wunsch des Nutzers) */
+function startHTML(t, head, late = false) {
+  return `<span class="tile-head">${icon('dumbbell')}<span>${head}</span>${late ? `<button class="icon-btn plain sm late-skip" type="button" data-late-skip aria-label="${$t('Diese Woche auslassen')}">${icon('close')}</button>` : ''}</span>
+      <span class="today-row"><span class="grow today-name">${esc(t.name)}</span>
+        <button class="btn btn-sm" type="button" data-today="${esc(t.id)}">${late ? $t('Nachholen') : $t('Starten')}</button></span>`;
 }
 
 /** Kachel Koerpergewicht. Gewicht verfolgen ist abschaltbar (Einrichtung, Einstellungen), dann gibt es sie nicht */
@@ -148,7 +205,7 @@ function weekHTML() {
     .map((x) => `<div class="tile-line"><i class="pt sport"></i><span>${esc(x)}</span></div>`).join('');
 
   const done = weekDone();
-  const play = done && firstDone();
+  const play = done && !aside && firstDone();
   const mark = play ? `<span class="week-mark">${icon('calendar')}${icon('check')}</span>` : icon(done ? 'check' : 'calendar');
 
   // Das Faultier liegt neben dem Link (Antippen = Spruch, nicht Statistik); ab 10 Workouts braucht die Zahl den Platz.
@@ -193,6 +250,7 @@ function cycleHTML() {
 
 // Kacheln in der Reihenfolge ab Werk: Name und Symbol fuer das Sortieren, half: teilt sich die Zeile mit der naechsten
 const TILES = {
+  today: { name: () => $t('Heute dran'), icon: 'dumbbell' },
   goal: { name: () => $t('Streak'), icon: 'flame' },
   bw: { name: () => $t('Körpergewicht'), icon: 'scale', half: true },
   week: { name: () => $t('Diese Woche'), icon: 'calendar', half: true },
@@ -202,12 +260,13 @@ const TILES = {
 };
 /** Kacheln, die es gerade gibt, in ihrer Reihenfolge -> [{ id, name, icon, on }] */
 function homeTiles() {
-  const there = { cycle: cy.isOn(), sport: !!sport() };
+  const there = { today: hasToday(), cycle: cy.isOn(), sport: !!sport() };
   return tileOrder(false).filter((id) => there[id] !== false).map((id) => {
     const t = TILES[id];
     return { id, name: t.name(), icon: typeof t.icon === 'function' ? t.icon() : t.icon, on: tileOn(id) };
   });
 }
+const bodyExtra = (mode) => (mode === 'week' && trial('missing') ? missingRowHTML() : '');
 const tileOn = (id) => (id === 'bw' ? tracksWeight() : id === 'cycle' ? !!cy.cfg().tile : !(db.state.settings.homeHidden || []).includes(id));
 /** Kachel zeigen oder ausblenden; Koerpergewicht und Zyklus haben denselben Schalter auch auf ihrer Seite */
 function setTile(id, on) {
@@ -219,9 +278,11 @@ function setTile(id, on) {
 
 function tileOrder(sportTop) {
   const own = db.state.settings.homeOrder;
-  if (!own) return sportTop ? ['goal', 'bw', 'week', 'cycle', 'sport', 'body'] : ['goal', 'bw', 'week', 'cycle', 'body', 'sport'];
+  if (!own) return sportTop ? ['today', 'goal', 'bw', 'week', 'cycle', 'sport', 'body'] : ['today', 'goal', 'bw', 'week', 'cycle', 'body', 'sport'];
   const ids = Object.keys(TILES);
-  return [...own.filter((id) => ids.includes(id)), ...ids.filter((id) => !own.includes(id))];
+  const miss = ids.filter((id) => !own.includes(id)), first = (id) => id === 'today';
+  // „Heute dran“ gehoert nach oben, auch wenn die eigene Reihenfolge noch aus der Zeit davor stammt
+  return [...miss.filter(first), ...own.filter((id) => ids.includes(id)), ...miss.filter((id) => !first(id))];
 }
 const nameHTML = (t) => `<span class="tile-name" aria-hidden="true">${icon(typeof t.icon === 'function' ? t.icon() : t.icon)}<span class="grow">${esc(t.name())}</span>${icon('grip')}</span>`;
 
@@ -242,6 +303,7 @@ export function render(root) {
       <div class="contents" id="home-banners">${bannersHTML()}</div>
       <div class="home-grid" id="home-grid"></div>
       <div class="home-more" id="home-more"></div>
+      <div class="contents" id="home-notes">${lowNotesHTML()}</div>
       <div class="contents" id="home-new">${newHTML(active)}</div>
     </div>`;
 
@@ -265,16 +327,18 @@ export function render(root) {
       if (t.half) b.el.dataset.half = '';
       fill(b.el);
     }
-    if (id === 'goal') playStreak(b.el);
+    if (id === 'goal' && !aside) playStreak(b.el);
   };
   const drawTiles = () => {
-    const c = sportCard();
+    aside = 'peek' in root.dataset;
+    const today = todayTile(), c = sportCard(new Date(), today.asked);
 
+    drawTile('today', () => today.html);
     drawTile('bw', bwHTML);
     drawTile('week', weekHTML);
     drawTile('cycle', cycleHTML);
     drawTile('sport', () => c.html);
-    drawTile('body', () => bodyCardInner(mode));
+    drawTile('body', () => bodyCardInner(mode, { extra: bodyExtra(mode) }));
     drawTile('goal', () => streakCard());
     const want = tileOrder(c.top).filter((id) => boxes[id]).map((id) => boxes[id].el);
     if (want.some((n, i) => grid.children[i] !== n)) grid.append(...want);
@@ -296,6 +360,7 @@ export function render(root) {
     if (held) return;
     if (editing) { sort.change(() => { drawTiles(); drawMore(); }); return; }
     root.querySelector('#home-banners').innerHTML = bannersHTML();
+    root.querySelector('#home-notes').innerHTML = lowNotesHTML();
     drawTiles();
     drawMore();
     root.querySelector('#home-new').innerHTML = newHTML(db.activeSession());
@@ -337,8 +402,11 @@ export function render(root) {
 
   // Am Tag eines Spiels oder Turniers wuenscht das Faultier viel Erfolg, sobald Start ruhig dasteht
   let gone = false;
-  const wish = () => setTimeout(() => { if (!gone && !setupState()) wishForEvent(); }, 900);
+  const wish = () => setTimeout(() => { if (!gone && !('peek' in root.dataset) && !setupState()) wishForEvent(); }, 900);
   window.splashDone.then(wish);
+  // Zwischen den Menues hergewischt (router.js): Jetzt erst ist die Seite zu sehen
+  const onShown = () => { drawTiles(); if (boxes.goal) playStreak(boxes.goal.el); wish(); };
+  root.addEventListener('shown', onShown);
 
   // Laufende Dauer im Banner. Begruessung und Datum ziehen mit, wenn die Seite lange offen war
   // oder die App aus dem Hintergrund zurueckkommt (iOS laedt sie dann nicht neu).
@@ -417,9 +485,18 @@ export function render(root) {
       e.stopPropagation();
       mode = b.dataset.bodymode;
       setBodyMode(mode);
-      card.innerHTML = boxes.body.html = bodyCardInner(mode);
+      card.innerHTML = boxes.body.html = bodyCardInner(mode, { extra: bodyExtra(mode) });
       if (mode === 'recovery') breathe(card); // erholte Muskeln atmen einmal
     }),
+    on(root, 'click', '[data-today]', (e, b) => {
+      const t = db.template(b.dataset.today);
+      if (!t || b.disabled) return;
+      b.disabled = true; // Doppeltipp
+      zoomNext('tpl-' + t.id); // das Workout geht aus der Kachel auf
+      startWorkout(t);
+    }),
+    on(root, 'click', '[data-late-skip]', () => { const undo = skipLate(nextStep().slot); redraw(); undoBar($t('Diese Woche ausgelassen'), () => { undo(); redraw(); }); }),
+    on(root, 'click', '[data-missing]', () => openMissing()),
     on(root, 'click', '[data-bw]', () => openBodyweight()),
     on(root, 'click', '[data-bw-today]', () => openQuickWeight()),
     on(root, 'click', '[data-plan-toggle]', (e, b) => togglePlan(b)),
@@ -444,6 +521,7 @@ export function render(root) {
     offs.forEach((f) => f());
     clearInterval(clock);
     gone = true;
+    root.removeEventListener('shown', onShown);
     root.removeEventListener('pointerdown', onDown);
     root.removeEventListener('pointermove', onMove);
     root.removeEventListener('pointerup', onUp);
@@ -453,5 +531,5 @@ export function render(root) {
 
 
 function newHTML(active) {
-  return `<div class="btn-row start-more">${active ? '' : `<a class="btn btn-text" href="#/vorlage/neu">${$t`${icon('plus')}Neues Workout`}</a>`}<a class="btn btn-text" href="#/timer" data-zoom="timer">${$t`${icon('timer')}Timer`}</a></div>`;
+  return active ? '' : `<div class="btn-row start-more"><a class="btn btn-text" href="#/vorlage/neu">${$t`${icon('plus')}Neues Workout`}</a></div>`;
 }

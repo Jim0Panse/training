@@ -6,7 +6,7 @@
 import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { fmtStopwatch } from '../lib/format.js';
-import { flash } from '../lib/dom.js';
+import { flash, el } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 
 let ctx = null;
@@ -83,6 +83,15 @@ export function playNotes(notes, { at = 0.03, gain = 0.26 } = {}) {
     });
     return out;
   } catch (e) { return null; /* ohne Ton weiter */ }
+}
+
+/** Der Rand des Bildschirms leuchtet mit dem Signal einmal sanft in der Hauptfarbe auf, gut ohne Ton */
+function glow() {
+  if (document.hidden) return; // sonst sammelt es sich und blitzt beim Zurueckkommen auf
+  document.querySelectorAll('.rest-glow').forEach((x) => x.remove());
+  const g = el('<div class="rest-glow" aria-hidden="true"></div>');
+  g.addEventListener('animationend', () => g.remove());
+  document.body.append(g);
 }
 
 /**
@@ -173,7 +182,7 @@ export function stopwatchBar(host, { session, save }) {
     const n = Math.floor(e / c);
     if (n > lastN) {
       lastN = n;
-      if (interval() > 0 && (n === 1 || db.state.settings.restRepeat !== false)) beep();
+      if (interval() > 0 && (n === 1 || db.state.settings.restRepeat !== false)) { beep(); glow(); }
       flash(host.querySelector('.sw-bar'), 'pulse', 1200);
     }
   }

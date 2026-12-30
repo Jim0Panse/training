@@ -2,7 +2,7 @@
 // Turniere des Hauptsports zusammen; Pfeile oder Wischen fuehren in spaetere Wochen. Tipp auf einen Tag oeffnet
 // sein Blatt zum Planen. Darunter eine Zeile zu allen Workouts (views/workouts.js), die Spiele oder Turniere
 // (Wort je nach Sport, nur mit Hauptsport) und, sobald ein Workout eingeplant ist, die Bewertung: in normalen Wochen nach der
-// Muskelbalance (lib/plan.js), vor einem Spiel oder Turnier die Frage, ob man bis dahin erholt ist.
+// Muskelbalance (lib/plan.js; nur, wenn sie eingeschaltet ist), vor einem Spiel oder Turnier die Frage, ob man bis dahin erholt ist.
 
 import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
@@ -19,6 +19,7 @@ import { pager } from '../lib/pager.js';
 import { on, esc, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
+import { balanceOn } from '../lib/trial.js';
 
 const MAX_WEEKS = 52; // so weit voraus laesst sich blaettern
 let rememberedWeek = null;
@@ -103,11 +104,11 @@ export function render(root, params, { isBack } = {}) {
     const wp = weekPlan(week, now);
     const wk = wp.events.length ? analyzeWeek(wp, now) : null;
     const fresh = wk && wk.events.length;
-    res = analyzePlan();
+    res = fresh || balanceOn() ? analyzePlan() : null;
     // Ohne eingeplantes Workout gibt es nichts zu bewerten
     const rating = fresh
-      ? (res.enough || wp.slots.length || wk.tired.length ? `<h2 class="section-title">${$t('Erholung bis zum Termin')}</h2>${freshHTML(wk, res.enough)}` : '')
-      : (res.enough ? `<h2 class="section-title">${$t('Muskelbalance deines Plans')}</h2>${ratingHTML(res)}` : '');
+      ? (res.enough || wp.slots.length || wk.tired.length ? `<h2 class="section-title">${$t('Erholung bis zum Termin')}</h2>${freshHTML(wk, res.enough && balanceOn())}` : '')
+      : (res && res.enough ? `<h2 class="section-title">${$t('Muskelbalance deines Plans')}</h2>${ratingHTML(res)}` : '');
     root.innerHTML = `
       ${topbar({ title: $t('Wochenplan'), back: '#/start' })}
       <div class="week-nav">

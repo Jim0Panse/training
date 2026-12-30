@@ -40,8 +40,8 @@ function ex(id, name, primary, secondary, equipment, tracking = 'gewicht_wdh', c
 }
 
 /**
- * Dehn- und Lockerungsuebung. effect: was sie bewirkt (Detailseite), aka: so heisst sie in der
- * Aufwaerm-Routine (data/mobility.js), auch darueber findet sie die Suche. Muskeln = gedehnt bzw. bewegt,
+ * Dehn- und Lockerungsuebung. effect: was sie bewirkt (Detailseite), aka: anderer Name,
+ * ueber den sie die Suche auch findet. Muskeln = gedehnt bzw. bewegt,
  * sie zaehlen weder fuer Wochen-Saetze noch fuer die Erholung. Der Hueftbeuger hat keine eigene
  * Muskelgruppe und laeuft unter Quadrizeps (der gerade Oberschenkelmuskel beugt auch die Huefte).
  */

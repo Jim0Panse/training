@@ -8,7 +8,7 @@ import * as db from '../db.js';
 import { navigate } from '../router.js';
 
 const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
-const view = () => [...document.querySelectorAll('.view')].pop();
+const view = () => document.querySelector('#view');
 
 /** Alles, was breiter ist als sein Kasten, aus dem Bild ragt oder dessen Text unten abgeschnitten ist */
 export function ueberlauf(root = view()) {

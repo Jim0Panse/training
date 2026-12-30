@@ -1,5 +1,5 @@
 // Voraussichtliche Dauer eines Workouts nach der Faustregel des Nutzers (Dezember 2026):
-// jeder Arbeitssatz ca. 3 min, jeder Aufwaermsatz ca. 2 min, das Aufwaermen (Cardio + Mobility)
+// jeder Arbeitssatz ca. 3 min (im Supersatz 2, weil die Pause wegfaellt), jeder Aufwaermsatz ca. 2 min, das Aufwaermen (Cardio + Mobility)
 // 10 min (ohne Mobility 5) und die Explosivuebungen (Plyometrie) zusammen 10 min.
 // Was abgehakt ist, faellt weg; so sinkt die Restzeit mit jedem Haken.
 
@@ -28,12 +28,13 @@ export function remainingMinutes(s) {
   items.forEach((it) => {
     const ex = db.exercise(it.exerciseId);
     const plyo = !!ex && ex.category === 'plyometrie';
+    const work = it.supersetGroup && items.some((x) => x !== it && x.supersetGroup === it.supersetGroup) ? MINUTES.superset : MINUTES.work;
     const cardio = ex && ex.category === 'cardio' && it.target ? (it.target.seconds || 0) / 60 : 0; // Zielzeit statt Faustregel
     // Ein offener Aufwaermsatz gilt als uebersprungen, sobald die Arbeitssaetze der Uebung laufen
     const working = it.sets.some((x) => !isWarm(x) && x.done);
     it.sets.forEach((x) => {
       const open = !x.done && !(isWarm(x) && working);
-      if (plyo) { plyoAll++; if (open) plyoOpen++; } else if (open) min += isWarm(x) ? MINUTES.warmup : cardio || MINUTES.work;
+      if (plyo) { plyoAll++; if (open) plyoOpen++; } else if (open) min += isWarm(x) ? MINUTES.warmup : cardio || work;
     });
   });
   if (plyoAll) min += MINUTES.plyoBlock * plyoOpen / plyoAll;

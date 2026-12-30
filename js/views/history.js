@@ -1,6 +1,7 @@
 // Verlauf: Punkte-Kalender (3 Monate nebeneinander, wischen -> fruehere Monate; antippen -> ganzes
-// Jahr) und Liste aller Workouts (neueste oben). Tipp -> Workout-Detail, nach links wischen loescht.
-// Das Plus oben traegt ein vergessenes Workout nach (lib/late-workout.js).
+// Jahr) und Liste aller Workouts (neueste oben). Tipp -> Workout-Detail. Geloescht wird nur
+// dort: Hier wischt man zwischen den Hauptmenues, da soll nicht aus Versehen etwas verschwinden (Wunsch des Nutzers).
+// Das Plus oben traegt ein vergessenes Workout nach (components/late-start.js).
 
 import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
@@ -8,12 +9,12 @@ import { pageHead } from '../components/header.js';
 import { actionSheet } from '../components/sheet.js';
 import { sloth } from '../components/sloth.js';
 import { sessionsByDay, calendarData, monthHTML, legendHTML } from '../components/calendar.js';
-import { sessionVolume, sessionWorkSets, sessionDuration } from '../lib/stats.js';
-import { prepareLate } from '../lib/late-workout.js';
+import { sessionVolume, sessionWorkSets, sessionDuration, bestMarks } from '../lib/stats.js';
+import { trial } from '../lib/trial.js';
+import { startLate } from '../components/late-start.js';
 import { runningIcon, runningText } from '../lib/workout.js';
 import { fmtDuration, fmtVolume, fmtMonthShort, fmtMonthYear, fmtDateShort, fmtTimeOf, fmtClock, fromKey, addMonths, startOfMonth } from '../lib/format.js';
 import { on, esc } from '../lib/dom.js';
-import { swipeRows, delButton } from '../lib/swipe.js';
 import { undoBar } from '../components/undo.js';
 import { openEventSheet } from '../components/event-sheet.js';
 import { openPauseInfo } from '../components/pause-sheet.js';
@@ -21,6 +22,8 @@ import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
 
 const WEEKDAY = [$t('So##Tag'), $t('Mo##Tag'), $t('Di##Tag'), $t('Mi##Tag'), $t('Do##Tag'), $t('Fr##Tag'), $t('Sa##Tag')];
+const PR = 'pr';
+let filter = ''; // '' = alle, PR oder „=Name“; bleibt beim Zurueckkehren erhalten
 let offset = 0; // Monate zurueck – bleibt beim Zurueckkehren aus dem Detail erhalten
 
 function calendarHTML() {
@@ -42,19 +45,20 @@ function calendarHTML() {
     ${legendHTML(data)}`;
 }
 
-function rowHTML(s) {
+function rowHTML(s, best = null) {
   const d = new Date(s.startedAt);
   const vol = sessionVolume(s);
   const sets = sessionWorkSets(s);
-  return `<div class="sw-row" data-id="${esc(s.id)}">${delButton()}<a class="row hist-row" href="#/verlauf/${esc(s.id)}">
+  return `<a class="row hist-row" href="#/verlauf/${esc(s.id)}">
     <span class="hist-date"><strong>${d.getDate()}</strong><small>${WEEKDAY[d.getDay()]}</small></span>
     <span class="grow"><span class="row-title">${esc(s.name)}</span>
       <span class="row-sub">${esc(fmtDuration(sessionDuration(s)))}</span></span>
+    ${best ? `<span class="hist-pr" role="img" aria-label="${best === 1 ? $t('Hält 1 deiner Bestwerte') : $t`Hält ${best} deiner Bestwerte`}">${icon('trophy')}</span>` : ''}
     <span class="row-value"><strong>${vol > 0 ? esc(fmtVolume(vol)) : '–'}</strong><small>${sets} ${sets === 1 ? $t('Satz##Anzahl') : $t('Sätze##Anzahl')}</small></span>${icon('chevronRight', 'chev')}
-  </a></div>`;
+  </a>`;
 }
 
-/** Workout loeschen, mit „Rückgängig“ (hier und auf seiner Seite) */
+/** Workout loeschen, mit „Rückgängig“ (von seiner Seite aus) */
 export async function dropSession(id) {
   const old = db.session(id);
   if (!old) return;
@@ -62,13 +66,38 @@ export async function dropSession(id) {
   undoBar($t('Workout gelöscht'), () => db.putSession(old));
 }
 
+/**
+ * Welche Workouts halten einen heutigen Bestwert? Map(sessionId -> Anzahl). Nicht jeder damalige Bestwert: Wer staendig
+ * steigert, haette sonst an fast jedem Workout einen Pokal.
+ */
+function holders() {
+  const by = new Map(), out = new Map();
+  for (const [sid, ids] of bestMarks()) ids.forEach((id) => by.set(id, sid));
+  by.forEach((sid) => out.set(sid, (out.get(sid) || 0) + 1));
+  return out;
+}
+
+/** In Erprobung („history“): alle, nur mit einem heutigen Bestwert oder ein bestimmtes Workout; die Namen nach Haeufigkeit */
+function filterHTML(done, marks) {
+  const n = new Map();
+  done.forEach((s) => n.set(s.name, (n.get(s.name) || 0) + 1));
+  const names = [...n].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([x]) => x);
+  if (filter && filter !== PR && !names.includes(filter.slice(1))) filter = '';
+  if (filter === PR && !marks.size) filter = '';
+  if (names.length < 2 && !marks.size) return '';
+  const chip = (key, label, sym = '') => `<button class="chip ${filter === key ? 'on' : ''}" type="button" data-filter="${esc(key)}" aria-pressed="${filter === key}">${sym ? icon(sym) : ''}${esc(label)}</button>`;
+  return `<div class="chips-scroll hist-chips">${chip('', $t('Alle##Workouts'))}${marks.size ? chip(PR, $t('Mit Bestwert'), 'trophy') : ''}${names.length > 1 ? names.map((x) => chip(`=${x}`, x)).join('') : ''}</div>`;
+}
+
 function listHTML() {
-  const done = [...db.doneSessions()].reverse();
+  const all = [...db.doneSessions()].reverse(), on = trial('history') && all.length > 0;
+  const marks = on ? holders() : null, head = on ? filterHTML(all, marks) : '';
+  const done = !on || !filter ? all : all.filter((s) => (filter === PR ? marks.has(s.id) : s.name === filter.slice(1)));
   if (!done.length) {
     return `<div class="card empty mt-12">${sloth('sleep', { cls: 'sloth-empty' })}<strong>${$t('Noch keine Workouts')}</strong>${$t('Abgeschlossene Workouts erscheinen hier mit Dauer, Sätzen und Volumen.')}
       <a class="btn mt-16" href="#/workout-auswahl">${$t`${icon('play')}Workout starten`}</a></div>`;
   }
-  let out = '', cur = '', rows = [];
+  let out = head, cur = '', rows = [];
   const flush = () => {
     if (!rows.length) return;
     out += `<section class="hist-month"><h2 class="section-title">${esc(cur)} <span class="count">${rows.length}</span></h2><div class="list">${rows.join('')}</div></section>`;
@@ -77,7 +106,7 @@ function listHTML() {
   for (const s of done) {
     const m = fmtMonthYear(new Date(s.startedAt));
     if (m !== cur) { flush(); cur = m; }
-    rows.push(rowHTML(s));
+    rows.push(rowHTML(s, marks && marks.get(s.id)));
   }
   flush();
   return out;
@@ -113,13 +142,6 @@ export function render(root) {
   };
 
   draw();
-  // Workouts in der Liste nach links wegwischen. Das letzte eines Monats nimmt die Ueberschrift mit
-  const swiper = swipeRows(root, {
-    row: '.sw-row', main: '.hist-row',
-    onDelete: (row) => { const { id } = row.dataset; return db.session(id) ? () => dropSession(id) : null; },
-    fold: (row) => { const m = row.closest('.hist-month'); return m && m.querySelectorAll('.sw-row').length === 1 ? m : row; },
-  });
-
   // Wischen ueber den Kalender: nach rechts = fruehere Monate
   let sw = null;
   const onDown = (e) => { if (e.target.closest('#cal')) sw = { x: e.clientX, y: e.clientY, pid: e.pointerId }; };
@@ -145,19 +167,14 @@ export function render(root) {
     if (a && c) c.textContent = fmtClock(sessionDuration(a));
   }, 1000);
 
-  /** Ein Workout von Hand nachtragen: erst die Vorlage, dann Datum, Dauer und Saetze (session-detail.js) */
-  async function addLate() {
-    const v = await actionSheet({
-      title: $t('Welches Workout nachtragen?'),
-      actions: [...db.state.templates.map((t) => ({ label: t.name, value: t.id, icon: 'dumbbell' })), { label: $t('Freies Workout'), value: 'free', icon: 'bolt' }],
-    });
-    if (!v) return;
-    prepareLate(v === 'free' ? null : db.template(v));
-    navigate('#/nachtragen');
-  }
-
   const offs = [
-    on(root, 'click', '[data-late]', addLate),
+    on(root, 'click', '[data-filter]', (e, b) => {
+      const x = root.querySelector('.hist-chips').scrollLeft;
+      filter = filter === b.dataset.filter ? '' : b.dataset.filter;
+      root.querySelector('#hist-list').innerHTML = listHTML();
+      root.querySelector('.hist-chips').scrollLeft = x;
+    }),
+    on(root, 'click', '[data-late]', () => startLate()),
     on(root, 'click', '[data-cal]', (e, b) => shift(Number(b.dataset.cal) * 3)),
     on(root, 'click', '[data-cup]', (e, b) => openEventSheet({ id: b.dataset.cup })),
     on(root, 'click', '[data-pause]', (e, b) => openPauseInfo(b.dataset.pause)),
@@ -170,10 +187,9 @@ export function render(root) {
       });
       if (id) navigate('#/verlauf/' + id);
     }),
-    db.subscribe(() => { swiper.forget(); draw(); }),
+    db.subscribe(draw),
   ];
   return () => {
-    swiper.destroy();
     offs.forEach((f) => f());
     clearInterval(clock);
     root.removeEventListener('pointerdown', onDown);

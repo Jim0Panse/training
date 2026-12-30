@@ -8,6 +8,9 @@
 //
 // Ein Doppeltipp auf „Uebungen“ oeffnet von jeder Seite aus die Uebungssuche (bindDoubleTap).
 //
+// Drueckt man auf einen Knopf der Leiste, wachsen Leiste und Play-Knopf gemeinsam ein Stueck, solange man drueckt (bindBig,
+// body.tabbar-big in app.css).
+//
 // Scrollt man nach unten, wird die Leiste samt Play-Knopf klein und verliert ihre Beschriftung; nach oben gescrollt
 // oder beruehrt ist sie wieder gross (bindShrink, body.tabbar-small in app.css).
 //
@@ -87,6 +90,24 @@ function bindShrink(nav, play) {
   [nav, play].forEach((n) => n.addEventListener('focusin', () => { if (isSmall()) setSmall(false); }));
 }
 
+// ---------- Gross beim Druecken ----------
+function bindBig(nav, play) {
+  let at = 0, timer = null;
+  const big = (is) => document.body.classList.toggle('tabbar-big', is);
+  window.addEventListener('pointerdown', (e) => {
+    if (e.button > 0 || !e.isPrimary || !(nav.contains(e.target) || play.contains(e.target)) || document.querySelector('.guide')) return;
+    clearTimeout(timer);
+    at = performance.now();
+    big(true);
+  }, true);
+  const up = () => {
+    if (!at) return;
+    timer = setTimeout(() => big(false), Math.max(0, MIN_PRESS - (performance.now() - at)));
+    at = 0;
+  };
+  ['pointerup', 'pointercancel'].forEach((t) => window.addEventListener(t, up, true));
+}
+
 /** Play-Knopf gehalten: das heutige Workout, ein laufendes geht vor */
 function startToday() {
   if (db.activeSession()) { navigate('#/workout'); return; }
@@ -129,7 +150,7 @@ function bindPlay(btn) {
   btn.addEventListener('dragstart', (e) => e.preventDefault());
 }
 
-const searchField = () => document.querySelector('.xd-head .search input');
+const searchField = () => document.querySelector('#view .xd-head .search input');
 /** Uebungssuche oeffnen, auch wenn ihre Seite noch gar nicht gezeichnet ist. iOS zeigt die Tastatur nur, wenn der Fokus
  *  im Tipp selbst gesetzt wird: Fehlt das Feld noch, nimmt ein unsichtbares ihn an und gibt ihn weiter. */
 function openExerciseSearch() {
@@ -200,6 +221,7 @@ export function renderTabbar(nav) {
     navigate('#/workout');
   });
   bindShrink(nav, nav.nextElementSibling);
+  bindBig(nav, nav.nextElementSibling);
   const tabs = [...nav.querySelectorAll('.tab')];
   bindDoubleTap(tabs[TABS.findIndex((t) => t.id === 'uebungen')]);
   nav.addEventListener('click', (e) => {
@@ -289,6 +311,28 @@ export function renderTabbar(nav) {
   document.addEventListener('touchmove', (e) => { if (drag && drag.on) e.preventDefault(); }, { passive: false });
 }
 
+/** Wischen zwischen den Hauptmenues (router.js): Die Linse steht bei k (1,5 = zwischen dem zweiten und dritten Tab); null = losgelassen,
+ *  dann gleitet sie unter den aktiven Tab */
+let track = null; // { tabs, at: Lage je Tab }
+export function lensAt(k) {
+  const bar = document.getElementById('tabbar');
+  if (k == null) {
+    if (!track) return;
+    track.tabs.forEach((t) => t.classList.remove('over'));
+    bar.classList.remove('swiping');
+    track = null;
+    return;
+  }
+  if (!track) {
+    const gap = parseFloat(getComputedStyle(bar).getPropertyValue('--tab-gap')) || 0, w = (bar.clientWidth - 10 - gap) / TABS.length;
+    track = { tabs: [...bar.querySelectorAll('.tab')], at: TABS.map((t, i) => i * w + (i >= TABS.length / 2 ? gap : 0)) };
+    bar.classList.add('swiping');
+  }
+  const i = Math.min(track.at.length - 2, Math.floor(k)), over = Math.round(k);
+  bar.style.setProperty('--lens-x', `${(track.at[i] + (track.at[i + 1] - track.at[i]) * (k - i)).toFixed(1)}px`);
+  track.tabs.forEach((t, j) => t.classList.toggle('over', j === over));
+}
+
 export function setActiveTab(id) {
   document.querySelectorAll('.tab').forEach((t) => {
     const on = t.dataset.tab === id;
@@ -303,7 +347,7 @@ export function setActiveTab(id) {
   // Wechselt der Tab, dehnt sich die Linse unterwegs wie ein Tropfen (app.css, lens-stretch).
   // Nicht nach dem Ziehen: Dort hat der Finger die Linse schon bewegt.
   const prev = bar.style.getPropertyValue('--tab-i');
-  if (i >= 0 && prev !== '' && +prev !== i && bar.classList.contains('ready') && !bar.classList.contains('dragging')) {
+  if (i >= 0 && prev !== '' && +prev !== i && bar.classList.contains('ready') && !bar.classList.contains('dragging') && !track) {
     bar.classList.remove('moving');
     void bar.offsetWidth; // Animation neu starten
     bar.classList.add('moving');

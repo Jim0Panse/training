@@ -18,11 +18,14 @@ import { WEEKDAYS, WEEKDAYS_SHORT, weekdayIdx } from '../lib/sport.js';
 import { on, esc, uid, toast } from '../lib/dom.js';
 import { undoBar } from '../components/undo.js';
 import { icon } from '../lib/icons.js';
+import { trial } from '../lib/trial.js';
+import { shortRange } from '../lib/shorten.js';
+import { openShort } from '../components/short-sheet.js';
 import { navigate, zoomNext } from '../router.js';
 import { swipeCard, swipeCards, dropTemplate } from './templates.js';
 import * as cy from '../lib/cycle.js';
 
-function card(t, kind, isToday) {
+function card(t, kind, isToday = false) {
   const last = lastSessionOfTemplate(t.id);
 
   const est = fmtEstimate(templateMinutes(t)); // voraussichtliche Dauer (lib/estimate.js)
@@ -65,7 +68,7 @@ function groupsHTML() {
     </section>` : '')
     + rest.map((g) => `<section class="tpl-group">
       ${named || top ? `<h2 class="kind-head ${g.kind ? `kind-${g.kind}` : ''}">${g.kind ? KIND_LABEL[g.kind] : top && !named ? $t('Weitere Workouts') : $t('Weitere')}</h2>` : ''}
-      <div class="stack">${g.list.map((t) => card(t, g.kind, false)).join('')}</div>
+      <div class="stack">${g.list.map((t) => card(t, g.kind)).join('')}</div>
     </section>`).join('');
 }
 
@@ -75,7 +78,6 @@ function noteSheet(t) {
     const s = openSheet({
       title: $t('Notiz'),
       body: `<textarea class="input" id="card-note" rows="3" maxlength="300" placeholder="${$t('z. B. Fokus: Beinpresse steigern')}" aria-label="${$t`Notiz zu ${esc(t.name)}`}">${esc(noteOf(t))}</textarea>
-        <p class="field-hint mt-8">${$t('Steht auf der Karte des Workouts und oben im Training.')}</p>
         <div class="btn-row start-more mt-16">
           <button class="btn btn-secondary" type="button" data-r="cancel">${$t('Abbrechen')}</button>
           <button class="btn" type="button" data-r="save">${$t('Speichern')}</button>
@@ -142,6 +144,7 @@ export function render(root) {
     const v = await actionSheet({
       title: t.name,
       actions: [
+        ...(trial('short') && !db.activeSession() && shortRange(t) ? [{ label: $t('Kürzer trainieren'), value: 'short', icon: 'timer' }] : []),
         { label: $t('Ansehen'), value: 'view', icon: 'list' },
         { label: noteOf(t) ? $t('Notiz ändern') : $t('Notiz hinzufügen'), value: 'note', icon: 'note' },
         { label: planDays(t).length ? $t('Wochentage ändern') : $t('Wochentage festlegen'), value: 'days', icon: 'calendar' },
@@ -158,6 +161,7 @@ export function render(root) {
         else undoBar($t('Notiz entfernt'), () => { const now = db.template(t.id); return now ? db.putTemplate({ ...now, note: t.note, cardNote: t.cardNote }) : false; });
       }
     }
+    if (v === 'short') openShort(t, { replace: true });
     if (v === 'view') navigate(`#/workouts/${t.id}`);
     if (v === 'days') openDaysSheet(t.id);
     if (v === 'edit') navigate(`#/vorlage/${t.id}`);

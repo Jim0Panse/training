@@ -14,19 +14,18 @@ import { exerciseSeries, exerciseRecords, exerciseTrend, setE1rm, setLoad, setLa
 import { fmtKg, fmtW, toW, wu, fmtNum, fmtInt, fmtDateShort, fmtDayMonthShort, fmtRelDay } from '../lib/format.js';
 import { on, esc, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
-import { MOBILITY } from '../data/mobility.js';
 import { canSeal, capsule, capsulesOf, targetText, goalText } from '../lib/capsules.js';
 import { goalState } from '../lib/ex-goal.js';
 import { editExerciseNote, addToTemplate, openSimilar, openGoalSheet, openRestSheet, restText } from '../components/exercise-actions.js';
+import { rollSwap } from '../lib/roll.js';
 import { swipeRows, delButton } from '../lib/swipe.js';
 import { undoBar } from '../components/undo.js';
 import { normalizeGroups } from '../lib/workout.js';
 import { openSealSheet, openCapsuleSheet, capsuleRows, capsuleMenu } from '../components/capsule.js';
 
-// So heissen die Uebungen in den Aufwaerm-Routinen; andere aka sind nur Suchbegriffe
-const WARMUP_NAMES = new Set(Object.values(MOBILITY).flatMap((r) => r.items.map((i) => i.name)));
-
 let chartMode = 'e1rm';
+// Zwei Ansichten, sobald die Uebung einmal trainiert ist: 'how' Ausfuehrung oder 'mine' eigene Werte; bleibt von Uebung zu Uebung stehen
+let side = 'how';
 
 const dateLabel = (d) => (d.getFullYear() === new Date().getFullYear() ? fmtDateShort(d) : `${fmtDateShort(d)} ${d.getFullYear()}`);
 /** In der Liste „Alle Einheiten“ reicht das Datum ohne Wochentag */
@@ -134,9 +133,10 @@ function chartSpec(ex, series) {
 export function render(root, { id, focus }, { isBack } = {}) {
   root.classList.add('has-topbar');
   let chart = null;
+  if (focus === 'chart' && !isBack) side = 'mine';
   const figure = exerciseFigure(id, { muscles: false }); // 3D-Muster, bleibt beim Neuzeichnen dasselbe Element
 
-  const draw = () => {
+  const draw = (again) => { // again: Das Diagramm zeichnet sich noch einmal (andere Kurve)
     if (chart) { chart.destroy(); chart = null; }
     const ex = db.exercise(id);
     if (!ex) {
@@ -149,6 +149,7 @@ export function render(root, { id, focus }, { isBack } = {}) {
     const lastPt = spec.pts[spec.pts.length - 1];
     const trend = spec.mode === 'e1rm' || isPlyo(ex) ? exerciseTrend(ex) : null;
     const classes = Object.fromEntries([...ex.primary.map((m) => [m, 'pri']), ...ex.secondary.filter((m) => !ex.primary.includes(m)).map((m) => [m, 'sec'])]);
+    const two = series.length > 0, how = !two || side === 'how', mine = !two || side === 'mine';
     const names = (arr, cls) => (arr.length ? `<ul class="ex-dots ${cls}">${arr.map((m) => `<li>${esc(muscleName(m))}</li>`).join('')}</ul>` : '<div class="mt-2">–</div>');
 
     root.innerHTML = `
@@ -161,11 +162,11 @@ export function render(root, { id, focus }, { isBack } = {}) {
           ${ex.archived ? '<span class="chip-sm chip-warn">' + $t('Archiviert') + '</span>' : ''}
         </div>
       </header>
-      ${figure ? '<div data-figure></div>' : ''}
+      ${two ? `<div class="seg mb-12" role="tablist" aria-label="${$t('Ansicht')}">${[['how', $t('Ausführung')], ['mine', $t('Deine Werte')]].map(([k, l]) => `<button type="button" data-side="${k}" class="${side === k ? 'on' : ''}" role="tab" aria-selected="${side === k}">${l}</button>`).join('')}</div>` : ''}
+      ${how ? `${figure ? '<div data-figure></div>' : ''}
 
       ${ex.effect ? `<section class="card ex-effect">
         <div class="field-label">${$t('Wirkung')}</div><p class="mt-2">${esc(ex.effect)}</p>
-        ${WARMUP_NAMES.has(ex.aka) ? `<div class="field-label mt-12">${$t('Im Aufwärmen')}</div><p class="mt-2">${esc(ex.aka)}</p>` : ''}
       </section>` : ''}
 
       <section class="card ex-muscles ${ex.effect ? 'mt-12' : ''}">
@@ -182,9 +183,9 @@ export function render(root, { id, focus }, { isBack } = {}) {
       </div>
 
       ${ex.archived || ex.category === 'stretching' || ex.category === 'cardio' ? '' : `<div class="list mt-12"><button class="row tile-row" type="button" data-rest>${icon('timer')}<span class="grow row-title">${$t('Pausenzeit')}</span>
-        <span class="row-value">${ex.restSec == null ? $t`Standard (${restText(ex)})` : esc(restText(ex))}</span>${icon('chevronRight', 'chev')}</button></div>`}
+        <span class="row-value">${ex.restSec == null ? $t`Standard (${restText(ex)})` : esc(restText(ex))}</span>${icon('chevronRight', 'chev')}</button></div>`}` : ''}
 
-      ${series.length ? `
+      ${!mine ? '' : series.length ? `
         <h2 class="section-title">${$t('Rekorde')}</h2>
         <div class="grid-2">${recordTiles(ex, rec, series)}</div>
 
@@ -196,12 +197,11 @@ export function render(root, { id, focus }, { isBack } = {}) {
             </div>` : ''}
           <div class="chart-head ${spec.mode ? 'mt-12' : ''}">
             <div class="card-sub">${esc(spec.label)}</div>
-            <div class="big-md mt-4">${lastPt ? esc(spec.fmt(lastPt.y)) : '–'}${spec.unit ? `<span class="unit">${esc(spec.unit)}</span>` : ''}</div>
+            <div class="big-md mt-4"><span data-roll="ex-now">${lastPt ? esc(spec.fmt(lastPt.y)) : '–'}</span>${spec.unit ? `<span class="unit">${esc(spec.unit)}</span>` : ''}</div>
             <div class="chart-meta">${lastPt ? $t`Letzte Einheit\u2003${esc(dateLabel(lastPt.x))}` : ''}
               ${trend != null ? `<span class="trend ${trend.value >= 0 ? 'up' : 'down'}">${$t`${icon(trend.value >= 0 ? 'arrowUp' : 'arrowDown')}${esc(trend.text)} in 4 Wochen`}</span>` : ''}</div>
           </div>
           <div class="chart-host mt-12" id="ex-chart"></div>
-          ${spec.mode === 'e1rm' ? '<p class="chart-foot">' + $t('e1RM = geschätztes Maximalgewicht für 1 Wiederholung (Epley), aus Sätzen mit 1–12 Wdh.') + '</p>' : ''}
         </section>
         ${goalSection(ex)}
 
@@ -230,6 +230,7 @@ export function render(root, { id, focus }, { isBack } = {}) {
         goal: ex.goal && canSeal(ex) && chartY(ex, spec, ex.goal.kg, ex.goal.reps, new Date().toISOString()) != null ? { y: chartY(ex, spec, ex.goal.kg, ex.goal.reps, new Date().toISOString()) } : null,
         marks: sealMarks(ex, spec), pickMark: (cid) => { const c = capsule(cid); if (c) openCapsuleSheet(c); },
         label: $t`${spec.label} über die Zeit`,
+        animate: again === true ? true : undefined,
       });
     }
   };
@@ -255,12 +256,13 @@ export function render(root, { id, focus }, { isBack } = {}) {
   const swiper = swipeRows(root, { row: '.sw-row', main: '.unit-row', onDelete: (row) => dropUnit(row.dataset.id) });
   const offs = [
     on(root, 'click', '[data-fav]', () => { const ex = db.exercise(id); db.putExercise({ ...ex, fav: !ex.fav }); toast(ex.fav ? $t('Kein Favorit mehr') : $t('Zu deinen Favoriten hinzugefügt')); }),
+    on(root, 'click', '[data-side]', (e, b) => { if (side === b.dataset.side) return; side = b.dataset.side; swiper.forget(); draw(); window.scrollTo(0, 0); }),
     on(root, 'click', '[data-note]', () => editExerciseNote(db.exercise(id))),
     on(root, 'click', '[data-similar]', () => openSimilar(db.exercise(id))),
     on(root, 'click', '[data-to-tpl]', () => addToTemplate(db.exercise(id))),
     on(root, 'click', '[data-rest]', () => openRestSheet(db.exercise(id))),
     on(root, 'click', '[data-goal]', () => openGoalSheet(db.exercise(id))),
-    on(root, 'click', '[data-mode]', (e, b) => { if (b.disabled) return; chartMode = b.dataset.mode; draw(); }),
+    on(root, 'click', '[data-mode]', (e, b) => { if (b.disabled) return; chartMode = b.dataset.mode; rollSwap(root, () => draw(true)); }),
     on(root, 'click', '[data-seal-new]', () => openSealSheet(db.exercise(id))),
     on(root, 'click', '[data-capsule]', (e, b) => { const c = capsule(b.dataset.capsule); if (c) openCapsuleSheet(c); }),
     on(root, 'click', '[data-capsule-more]', (e, b) => { const c = capsule(b.dataset.capsuleMore); if (c) capsuleMenu(c); }),

@@ -1,6 +1,6 @@
 // Service Worker: haelt die komplette App offline verfuegbar (Cache zuerst).
 // WICHTIG: Bei jeder Aenderung an App-Dateien CACHE_VERSION erhoehen!
-const CACHE_VERSION = 'training-v107-2';
+const CACHE_VERSION = 'training-v125';
 
 const FILES = [
   './',
@@ -14,6 +14,8 @@ const FILES = [
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
   'js/boot.js',
+  'js/tint.js',
+  'js/sky.js',
   'js/splash.js',
   'js/app.js',
   'js/version.js',
@@ -43,6 +45,12 @@ const FILES = [
   'js/lib/dom.js',
   'js/lib/icons.js',
   'js/lib/look.js',
+  'js/lib/trial.js',
+  'js/lib/next-step.js',
+  'js/components/summary-short.js',
+  'js/lib/shorten.js',
+  'js/components/short-sheet.js',
+  'js/components/missing-sheet.js',
   'js/lib/i18n.js',
   'js/lib/i18n-data.js',
   'js/lib/capsules.js',
@@ -90,9 +98,11 @@ const FILES = [
   'js/components/cycle-ring.js',
   'js/components/cycle-calendar.js',
   'js/components/cycle-sheet.js',
+  'js/components/feel.js',
   'js/components/body-map.js',
   'js/components/body-card.js',
   'js/components/chart.js',
+  'js/components/exercise-filter.js',
   'js/components/exercise-picker.js',
   'js/components/swap-sheet.js',
   'js/components/exercise-sheet.js',
@@ -106,6 +116,7 @@ const FILES = [
   'js/components/year-climb.js',
   'js/components/dot-gauge.js',
   'js/components/import-sheet.js',
+  'js/components/late-start.js',
   'js/components/news.js',
   'js/components/pause-sheet.js',
   'js/components/sloth-talk.js',
@@ -505,6 +516,9 @@ const FILES = [
   'js/views/appearance.js',
   'js/views/workout-select.js',
   'js/views/template-edit.js',
+  'js/views/routine-edit.js',
+  'js/components/warm-list.js',
+  'js/lib/routines.js',
   'js/views/active-workout.js',
   'js/views/summary.js',
   'js/views/history.js',
@@ -516,6 +530,7 @@ const FILES = [
   'js/views/sport-move.js',
   'js/views/plan.js',
   'js/views/plan-event.js',
+  'js/views/trial.js',
   'js/views/templates.js',
   'js/views/template-detail.js',
   'js/views/sandbox.js',

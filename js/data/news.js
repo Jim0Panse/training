@@ -4,18 +4,101 @@
 // steckt: Fuer die Tester faellt weg, was es dort nicht gibt. Hoechstens fuenf Punkte, je ein kurzer Satz.
 
 import { $t } from '../lib/i18n.js';
+import { TEST } from '../channel.js';
 
 export const NEWS = [
-  { v: '1.78.6', items: [
-    { icon: 'pause', title: $t('Uhr anhalten'), text: $t('Ein Tipp auf die Uhr im Workout hält sie an, der nächste lässt sie weiterlaufen.') },
-    { icon: 'sliders', title: $t('„Schon gemacht“'), text: $t('Im Filter der Übungen zeigst du nur die, die du schon trainiert hast.') },
-    { icon: 'check', title: $t('Woche geschafft'), text: $t('Aus dem Kalender wird ein Haken, der Rest der Karte bleibt ruhig.') },
-    { icon: 'scale', title: $t('Sofas statt Waschmaschinen'), text: $t('Dein Volumen wird jetzt auch in Sofas umgerechnet.') },
-    { icon: 'timer', title: $t('Workout starten aufgeräumt'), text: $t('Der Timer steht nur noch unten auf der Seite.') },
+  { v: '1.84.1', items: [
+    { icon: 'chart', title: $t('Linien etwas schneller'), text: $t('Der Verlauf deiner Übungen in der Statistik zeichnet sich jetzt zügiger.') },
+    { icon: 'calendar', title: $t('Zeitraum auf einen Blick'), text: $t('Unter „Übungen“ in der Statistik steht jetzt, für welchen Zeitraum die Linien gelten.') },
   ] },
-  { v: '1.78.5', items: [
-    { icon: 'sliders', title: $t('Einstellungen aufgeräumt'), text: $t('Weniger Überschriften, und was zusammengehört, steht beisammen.') },
+  { v: '1.84.0', items: [
+    { icon: 'chart', title: $t('Linien zeichnen sich'), text: $t('In der Statistik zeichnet sich der Verlauf jeder Übung, sobald du zu ihr scrollst.') },
+    { icon: 'flame', title: $t('Wischen in deiner Farbe'), text: $t('Machst du im Workout einen Satz zum Aufwärmsatz, bleibt der Hinweis in der Hauptfarbe.') },
+    ...(TEST ? [{ icon: 'sliders', title: $t('Muskelbalance und Hauptsport'), text: $t('Beides wird überarbeitet und ist vorerst aus. Unter „In Erprobung“ schaltest du es wieder ein, deine Einträge bleiben.') }] : []),
   ] },
+  { v: '1.83.1', items: [
+    { icon: 'biceps', title: $t('Hauptsport aufgeräumt'), text: $t('Muskeln und Belastung klappst du auf, wenn du sie brauchst. Der Intervalltimer öffnet sich gleich mit den Intervallen.') },
+    { icon: 'info', title: $t('Weniger Text'), text: $t('Beim Nachtragen, beim Hauptsport und in den Einstellungen stehen nur noch die nötigen Hinweise.') },
+    ...(TEST ? [{ icon: 'sliders', title: $t('Weniger in Erprobung'), text: $t('Fünf Versuche sind weg. An diesen Stellen ist die App wieder wie gewohnt.') }] : []),
+  ] },
+  { v: '1.83.0', items: [
+    { icon: 'grid', title: $t('Zwischen den Menüs wischen'), text: $t('Wische auf Start, Verlauf, Statistik und Übungen zur Seite, das nächste Menü kommt gleich mit herein.') },
+    { icon: 'flame', title: $t('Flamme auch abends hell'), text: $t('Solange deine Streak läuft, leuchtet sie zu jeder Tageszeit.') },
+  ] },
+  { v: '1.82.0', items: [
+    { icon: 'dumbbell', title: $t('Gewicht gleich eingetragen'), text: $t('Beim Bearbeiten eines Workouts steht dein letztes Gewicht schon da. Änderst du es, gilt es fürs nächste Mal.') },
+    { icon: 'flame', title: $t('Aufwärmen und Mobility in einem'), text: $t('Beides stellst du jetzt an einer Stelle zusammen, mit Notizen wie „5 min“.') },
+    { icon: 'pencil', title: $t('Deine eigenen Namen'), text: $t('Du weißt nicht, wie eine Übung heißt? Nenn sie beim Aufwärmen und bei der Mobility einfach, wie du willst.') },
+  ] },
+  { v: '1.81.1', items: [
+    { icon: 'check', title: $t('Aufwärmen ruhiger'), text: $t('Ist die Kachel grün, steht der Haken ohne eigenes Viereck da.') },
+    ...(TEST ? [{ icon: 'grid', title: $t('Wischen ohne Sprung'), text: $t('Kommst du beim Wischen bei „Übungen“ an, bleibt oben alles an seinem Platz.') }] : []),
+  ] },
+  { v: '1.81.0', items: [
+    { icon: 'flame', title: $t('Aufwärmen nach deiner Wahl'), text: $t('Wähle beim Bearbeiten eines Workouts Übungen aus der Datenbank zum Aufwärmen.') },
+    { icon: 'list', title: $t('Eigene Mobility-Routinen'), text: $t('Stell deine Routine selbst zusammen und nutze sie in mehreren Workouts.') },
+    { icon: 'pencil', title: $t('Workouts leichter bearbeiten'), text: $t('Jede Übung ist eine kurze Zeile, ein Tipp klappt sie auf. Dein letztes Gewicht steht schon da.') },
+  ] },
+  { v: '1.80.1', items: [
+    { icon: 'arrowUp', title: $t('Zeit für mehr Gewicht'), text: $t('Schaffst du die Zielwiederholungen, bei 6–8 also 8, rät dir die App zu mehr Gewicht. Wie viel, entscheidest du.') },
+    { icon: 'star', title: $t('Wie war dein Workout?'), text: $t('Statt eine Notiz zu schreiben, tippst du unten im Workout an, wie es war.') },
+    { icon: 'check', title: $t('Aufwärmen wird grün'), text: $t('Ist alles abgehakt, färbt sich die ganze Kachel wie bei einer fertigen Übung.') },
+    { icon: 'calendar', title: $t('Verlauf ohne Wischen'), text: $t('Ein Workout löschst du nur noch auf seiner Seite, damit es nicht aus Versehen passiert.') },
+    ...(TEST ? [{ icon: 'grid', title: $t('Flüssiger zwischen den Menüs'), text: $t('Die Seiten laufen weicher mit, und die Faultiere schwingen dabei.') }] : []),
+  ] },
+  { v: '1.80.0', items: [
+    { icon: 'sun', title: $t('Farben im Lauf des Tages'), text: $t('Unter „Darstellung und Sprache“ folgt der Hintergrund der Tageszeit, auf Wunsch auch der Ton deiner Hauptfarbe.') },
+    { icon: 'chart', title: $t('Graphen zeichnen sich'), text: $t('Der Verlauf einer Übung zeichnet sich vor deinen Augen, und beim Umschalten rollen die Zahlen.') },
+    { icon: 'plus', title: $t('Nur noch „+ Satz“'), text: $t('Wische einen Satz im Workout nach rechts, um ihn zum Aufwärmsatz zu machen.') },
+    ...(TEST ? [{ icon: 'grid', title: $t('Zwischen den Menüs wischen'), text: $t('Schalte es unter „In Erprobung“ ein. Das nächste Menü kommt gleich mit herein.') }] : []),
+  ] },
+  { v: '1.79.8', items: [
+    { icon: 'timer', title: $t('Pausenende sehen'), text: $t('Mit dem Signal leuchtet der Rand des Bildschirms einmal sanft auf.') },
+    { icon: 'clock', title: $t('Restzeit genauer'), text: $t('Ein Arbeitssatz im Supersatz zählt jetzt 2 statt 3 Minuten.') },
+    { icon: 'grid', title: $t('Startseite ruhiger'), text: $t('Den Timer findest du bei „Workout starten“, im Workout und bei deinem Hauptsport.') },
+    ...(TEST ? [
+      { icon: 'sun', title: $t('Deine Farbe, dein Tag'), text: $t('Unter „In Erprobung“ bleibt auf Wunsch deine Hauptfarbe, nur ihr Ton wandert mit der Tageszeit. Die Flamme geht mit.') },
+      { icon: 'layers', title: $t('Glas im Workout'), text: $t('Die Kanten der Karten leuchten nicht mehr so hell.') },
+    ] : []),
+  ] },
+  { v: '1.79.7', items: [
+    { icon: 'dumbbell', title: $t('Übungen in zwei Ansichten'), text: $t('Auf der Seite einer Übung wechselst du oben zwischen der Ausführung und deinen Werten.') },
+    { icon: 'info', title: $t('Muskeln aufgeräumt'), text: $t('Was effektive Sätze sind, steht jetzt hinter dem i neben der Überschrift.') },
+    ...(TEST ? [
+      { icon: 'layers', title: $t('Workout aus Glas'), text: $t('Mit „Hintergrund nach Tageszeit“ scheint der Himmel im Workout durch die Karten.') },
+      { icon: 'sun', title: $t('Wärmer am Abend'), text: $t('Das helle Design wird zum Abend hin und nachts deutlich wärmer.') },
+      { icon: 'flame', title: $t('Farbe der Flamme'), text: $t('Unter „In Erprobung“ folgt sie auf Wunsch der Hauptfarbe oder nimmt einen passenden Ton an.') },
+    ] : []),
+  ] },
+  ...(TEST ? [{ v: '1.79.6', items: [
+    { icon: 'sun', title: $t('Farben im Lauf des Tages'), text: $t('Mit „Hintergrund nach Tageszeit“ ändert sich auch die Hauptfarbe. Das helle Design ist dabei etwas wärmer.') },
+    { icon: 'star', title: $t('Icons ohne Kachel'), text: $t('Sie werfen kaum noch Schatten.') },
+  ] }] : []),
+  { v: '1.79.5', items: [
+    { icon: 'check', title: $t('Workout beenden'), text: $t('Der Knopf in der Nachfrage hat jetzt denselben grünen Rahmen wie der oben im Workout.') },
+  ] },
+  { v: '1.79.4', items: [
+    { icon: 'search', title: $t('Suche öffnet ruhiger'), text: $t('Ziehst du die Startseite herunter, kommt die Suche von unten, genau wie beim Tipp auf die Lupe.') },
+  ] },
+  { v: '1.79.3', items: [
+    { icon: 'sliders', title: $t('Alle Filter beim Hinzufügen'), text: $t('Fügst du im Workout eine Übung hinzu, öffnest du oben rechts dieselben Filter wie bei den Übungen.') },
+  ] },
+  { v: '1.79.2', items: [
+    { icon: 'dumbbell', title: $t('Zusammenfassung auf einen Blick'), text: $t('Kleinere Kacheln, und die Übungen klappst du bei Bedarf unten auf.') },
+    { icon: 'check', title: $t('Woche geschafft'), text: $t('„Diese Woche“ wird im Schriftzug grün und bekommt einen Haken. Die Kachel bleibt ruhig.') },
+    ...(TEST ? [
+      { icon: 'star', title: $t('Icons ohne Kachel'), text: $t('Kleiner und fast ohne Schatten.') },
+    ] : []),
+  ] },
+  { v: '1.79.1', items: [
+    { icon: 'pause', title: $t('Uhr anhalten'), text: $t('Tippe im Workout auf die Uhr, um sie anzuhalten. Der nächste Tipp lässt sie weiterlaufen.') },
+    { icon: 'check', title: $t('„Schon gemacht“ im Filter'), text: $t('Der Filter bei den Übungen zeigt dir auf Wunsch nur, was du schon trainiert hast.') },
+    { icon: 'sliders', title: $t('Einstellungen aufgeräumt'), text: $t('Fünf Gruppen statt vieler einzelner Überschriften.') },
+  ] },
+  // Bisher steckt alles aus 1.79.0 hinter Schaltern der Testversion
+  ...(TEST ? [{ v: '1.79.0', items: [
+    { icon: 'sliders', title: $t('Neue Bedienung ausprobieren'), text: $t('In den Einstellungen schaltest du unter „In Erprobung“ jede Änderung einzeln ein und aus.') },
+  ] }] : []),
   { v: '1.78.4', items: [
     { icon: 'motion', title: $t('Übungsfiguren genauer'), text: $t('Griffe, Seile und Bewegungen stimmen bei über 20 Übungen besser, zum Beispiel bei Konzentrationscurls und Crunches am Kabelzug.') },
     { icon: 'expand', title: $t('Neue Wadenmaschine'), text: $t('Beim Wadenheben im Sitzen siehst du jetzt, wie die Fersen das Gewicht heben.') },

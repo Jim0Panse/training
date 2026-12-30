@@ -1,8 +1,8 @@
 // Suche ueber alles: auf Start nach unten ziehen oder auf die Lupe tippen. Findet Uebungen, Vorlagen, Workouts aus dem
 // Verlauf (Name, Notiz, Datum) und Einstellungen. Rechtschreibung verzeiht sie wie die Uebungssuche (exercise-search.js).
 //
-// Beim Ziehen waechst die Lupe in der Luecke ueber der Begruessung, und um sie schliesst sich ein Ring. Ist er zu, fuellt sich die Scheibe:
-// Loslassen oeffnet die Suche. Die Scheibe wird dann selbst zum Suchfeld (grow), und darunter klappt das Blatt auf.
+// Beim Ziehen waechst die Lupe in der Luecke ueber der Begruessung, und um sie schliesst sich ein Ring. Ist er zu, nimmt die Lupe seine Farbe an:
+// Loslassen oeffnet die Suche. Das Blatt faehrt dann von unten herein wie beim Tipp auf die Lupe, die Scheibe zieht sich dahinter zurueck.
 
 import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
@@ -25,41 +25,9 @@ function sections(q, typos = false) {
     { key: 'tpl', title: $t('Vorlagen'), icon: 'layers', rows: findIn(db.state.templates, q, (t) => t.name, typos).map((t) => ({ href: `#/workouts/${t.id}`, title: t.name, sub: names(t.items) })) },
     { key: 'done', title: $t('Workouts'), icon: 'calendar', rows: findIn([...db.doneSessions()].reverse(), q, (s) => { const d = new Date(s.startedAt); return `${s.name} ${s.note || ''} ${fmtDateFull(d)} ${fmtMonthYear(d)}`; }, typos)
       .map((s) => ({ href: `#/verlauf/${s.id}`, title: s.name, sub: `${fmtDateShort(new Date(s.startedAt))} ${new Date(s.startedAt).getFullYear()}\u2003${sessionWorkSets(s)} ${sessionWorkSets(s) === 1 ? $t('Satz##Anzahl') : $t('Sätze##Anzahl')}` })) },
-    { key: 'set', title: $t('Einstellungen'), icon: 'gear', rows: findIn(SETTINGS_INDEX, q, (x) => `${x.title} ${x.words || ''}`, typos).map((x) => ({ href: x.href, at: x.at, title: x.title })) },
+    { key: 'set', title: $t('Einstellungen'), icon: 'gear', rows: findIn(SETTINGS_INDEX.filter((x) => !x.when || x.when()), q, (x) => `${x.title} ${x.words || ''}`, typos).map((x) => ({ href: x.href, at: x.at, title: x.title })) },
   ].filter((s) => s.rows.length);
   return list.length || typos ? list : sections(q, true);
-}
-
-/**
- * Aus der runden Scheibe (from: ihr Rechteck) wird das Suchfeld, danach oeffnet sich das Blatt von ihm aus nach unten.
- * Ihre Lupe fliegt nicht mit: Sie staende sonst kurz mitten im Blatt. Die des Suchfelds blendet an ihrem Platz ein.
- */
-function grow(sheet, wrap, from) {
-  const ease = 'cubic-bezier(.3, .9, .25, 1)', back = wrap.querySelector('.sheet-backdrop');
-  if (still()) {
-    [back, sheet].forEach((n) => n.animate && n.animate([{ opacity: 0 }, { opacity: 1 }], 180));
-    return;
-  }
-  const f = sheet.querySelector('.search').getBoundingClientRect(), s = sheet.getBoundingClientRect();
-  const R = parseFloat(getComputedStyle(sheet.querySelector('.search .input')).borderTopLeftRadius) || 16, rad = from.width / 2;
-  const fly = el(`<div class="ps-fly" aria-hidden="true" style="left:${f.left}px;top:${f.top}px;width:${f.width}px;height:${f.height}px"><i></i></div>`);
-  const mid = (r) => [r.left + r.width / 2, r.top + r.height / 2];
-  const [fx, fy] = mid(from), [cx, cy] = mid(f);
-  wrap.append(fly);
-  const o = { duration: 460, easing: ease };
-  fly.animate([
-    { transform: `translate(${fx - cx}px, ${fy - cy}px)`, clipPath: `inset(calc(50% - ${rad}px) calc(50% - ${rad}px) round ${rad}px)` },
-    { transform: 'none', clipPath: `inset(0px 0px round ${R}px)` }], o);
-  fly.querySelector('i').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, delay: 60, easing: 'ease-out', fill: 'both' });
-  back.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320 });
-  // Das Blatt: erst nur so gross wie das Feld, dann nach allen Seiten auf, vor allem nach unten
-  const open = { duration: 480, delay: 210, easing: ease, fill: 'backwards' };
-  sheet.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 130, delay: 210, fill: 'backwards' });
-  sheet.animate([
-    { clipPath: `inset(${f.top - s.top}px ${s.right - f.right}px calc(100% - ${f.bottom - s.top}px) ${f.left - s.left}px round ${R}px)` },
-    { clipPath: 'inset(-40px -20px 0px -20px round 50px)' }], open);
-  sheet.querySelector('[data-hits]').animate([{ opacity: 0, transform: 'translateY(-14px)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: 320, easing: ease, fill: 'backwards' });
-  fly.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, delay: 330, fill: 'both' }).onfinish = () => fly.remove();
 }
 
 /** Das Feld kommt erst noch von unten herein, und iOS schoebe die Seite zu ihm hin: Bis es da ist, haelt ein unsichtbares
@@ -77,12 +45,11 @@ function focusLater(s, inp) {
   }, still() ? 60 : 620);
 }
 
-/** from: Rechteck der gezogenen Scheibe, aus der das Suchfeld entsteht. Ohne (Tipp auf die Lupe) faehrt das Blatt von unten herein */
-export function openSearchAll(from = null) {
+export function openSearchAll() {
   const all = new Set(); // Abschnitte, die ganz gezeigt werden
   let q = '';
   const s = openSheet({
-    label: $t('Suche'), full: true, underKb: true, cls: 'sa-sheet', enter: from && ((sheet, wrap) => grow(sheet, wrap, from)),
+    label: $t('Suche'), full: true, underKb: true, cls: 'sa-sheet',
     body: `<label class="search">${icon('search')}<input class="input" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${$t('Alles durchsuchen')}" aria-label="${$t('Alles durchsuchen')}">
         <button class="search-clear hidden" type="button" aria-label="${$t('Suche leeren')}">${icon('close')}</button></label>
       <div data-hits aria-live="polite"></div>`,
@@ -105,7 +72,7 @@ export function openSearchAll(from = null) {
   on(s.body, 'click', '[data-go]', (e, b) => { s.close(); if (b.dataset.at) openSettingsAt(b.dataset.at); else navigate(b.dataset.go); });
   draw();
   // Der Fokus muss gleich aus der Geste kommen, sonst zeigt iOS keine Tastatur
-  if (from) inp.focus({ preventScroll: true }); else focusLater(s, inp);
+  focusLater(s, inp);
   return s;
 }
 
@@ -150,7 +117,7 @@ export function bindPullSearch(root, head, blocked = () => false) {
   };
   const show = () => {
     if (!disc) {
-      disc = el(`<div class="pull-search" aria-hidden="true"><svg class="ps-ring" viewBox="0 0 56 56"><circle cx="28" cy="28" r="25.5"/><circle class="on" cx="28" cy="28" r="25.5" pathLength="1"/></svg><i></i>${icon('search')}</div>`);
+      disc = el(`<div class="pull-search" aria-hidden="true"><svg class="ps-ring" viewBox="0 0 56 56"><circle cx="28" cy="28" r="25.5"/><circle class="on" cx="28" cy="28" r="25.5" pathLength="1"/></svg>${icon('search')}</div>`);
       ring = disc.querySelector('.on');
       document.body.append(disc);
       safe = parseFloat(getComputedStyle(disc).top) || 0;
@@ -183,10 +150,7 @@ export function bindPullSearch(root, head, blocked = () => false) {
   const onEnd = (e) => {
     const go = disc && g && g.ready && g.over >= PULL - 16 && e.type === 'touchend';
     g = null;
-    if (!go) return; // frame() laeuft weiter und raeumt auf
-    const from = disc.getBoundingClientRect();
-    clear();
-    openSearchAll(from);
+    if (go) openSearchAll(); // frame() laeuft weiter und raeumt auf
   };
   const events = [['touchstart', onStart], ['touchmove', onMove], ['touchend', onEnd], ['touchcancel', onEnd]];
   events.forEach(([t, f]) => root.addEventListener(t, f, { passive: true }));

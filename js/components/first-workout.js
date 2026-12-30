@@ -9,6 +9,7 @@ import { sloth } from './sloth.js';
 import { sessionMuscleSets } from '../lib/muscle-load.js';
 import { sessionWorkSets, sessionVolume } from '../lib/stats.js';
 import { analyzeBalance, waitText } from '../lib/balance.js';
+import { balanceOn } from '../lib/trial.js';
 import { streak } from '../lib/streak.js';
 import { fmtVolume } from '../lib/format.js';
 import { el, esc } from '../lib/dom.js';
@@ -36,8 +37,8 @@ function unlocked(s) {
     : st.week.ok ? $t('Du hast alle Workouts dieser Woche geschafft. Die Flamme brennt!')
       : left > 0 ? $t`Noch ${left} ${left === 1 ? $t('Workout##klein') : $t('Workouts##klein')} in dieser Woche, dann brennt die Flamme.`
         : $t('Schaffst du alle geplanten Workouts einer Woche, brennt die Flamme.')]);
-  const bal = analyzeBalance({ weeks: 4, trends: false });
-  list.push(['chart', $t('Verlauf und Statistik füllen sich'), bal.enough ? $t('Die Muskelbalance zeigt dir schon, welche Muskeln zu kurz kommen.') : $t`Als Nächstes kommt die Muskelbalance. ${waitText(bal)}`]);
+  const bal = balanceOn() && analyzeBalance({ weeks: 4, trends: false });
+  list.push(['chart', $t('Verlauf und Statistik füllen sich'), !bal ? $t('Mit jedem Workout siehst du dort besser, wie du dich steigerst.') : bal.enough ? $t('Die Muskelbalance zeigt dir schon, welche Muskeln zu kurz kommen.') : $t`Als Nächstes kommt die Muskelbalance. ${waitText(bal)}`]);
   return list;
 }
 

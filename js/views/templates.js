@@ -56,11 +56,12 @@ function card(t) {
 
 export function render(root) {
   root.classList.add('has-topbar');
+  const add = `<a class="icon-btn" href="#/vorlage/neu" aria-label="${$t('Neues Workout')}">${icon('plus')}</a>`;
   const draw = () => {
     const groups = templateGroups();
     const named = groups.some((g) => g.kind);
     root.innerHTML = `
-      ${topbar({ title: $t('Deine Workouts'), back: '#/wochenplan', right: `<a class="icon-btn" href="#/vorlage/neu" aria-label="${$t('Neues Workout')}">${icon('plus')}</a>` })}
+      ${topbar({ title: $t('Deine Workouts'), back: '#/wochenplan', right: add })}
       ${db.state.templates.length
         ? groups.map((g) => `<section class="tpl-group">
             ${named ? `<h2 class="kind-head ${g.kind ? `kind-${g.kind}` : ''}">${g.kind ? KIND_LABEL[g.kind] : $t('Weitere')}</h2>` : ''}

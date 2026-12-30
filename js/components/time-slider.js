@@ -6,7 +6,7 @@
 //
 // timeSliderHTML(v, o) liefert das Bild, bindTimeSlider(root, set, o) haengt die Bedienung einmal an die Seite.
 // o: min, max, step (Schritt des Werts), bar (ein Strich steht fuer so viel), unit, name, label(v), text(v), cls ('card' = eigene Karte, 'sm' = klein in einer Karte,
-// 'line' = flach), mark ([Wert, Name]: Markierung unter den Strichen, ein Tipp darauf stellt den Wert ein). Stehen mehrere auf einer Seite, braucht jeder eine id.
+// 'line' = flach), num(v) (Text statt der Zahl, z. B. eine Uhrzeit), mark ([Wert, Name]: Markierung unter den Strichen, ein Tipp darauf stellt den Wert ein). Stehen mehrere auf einer Seite, braucht jeder eine id.
 
 import { $t } from '../lib/i18n.js';
 import { rollOn } from '../lib/roll.js';
@@ -51,7 +51,7 @@ const height = (i, at) => 30 + 70 * Math.exp(-(((i - at) / 2.6) ** 2));
 
 export function timeSliderHTML(v, o = MINUTES) {
   const at = (v - o.min) / o.bar, n = bars(o);
-  const line = o.cls === 'line', num = `<div class="ts-num" aria-hidden="true"><span data-num>${v}</span><small>${o.unit}</small></div>`;
+  const line = o.cls === 'line', num = `<div class="ts-num" aria-hidden="true"><span data-num>${o.num ? o.num(v) : v}</span><small>${o.unit}</small></div>`;
   return `<div class="ts ${o.cls}">
       ${line ? `<div class="ts-head"><span class="row-title">${o.name}</span>${num}</div>` : num}
       <div class="ts-bars" data-ts="${o.id || ''}" role="slider" tabindex="0" aria-label="${o.name}" aria-valuemin="${o.min}" aria-valuemax="${o.max}" aria-valuenow="${v}" aria-valuetext="${o.label(v)}">
@@ -73,7 +73,7 @@ export function bindTimeSlider(root, set, o = MINUTES) {
     box.setAttribute('aria-valuenow', v);
     box.setAttribute('aria-valuetext', o.label(v));
     const card = box.closest('.ts');
-    rollOn(card.querySelector('[data-num]'), v);
+    rollOn(card.querySelector('[data-num]'), o.num ? o.num(v) : v);
     if (o.mark) card.querySelector('.ts-mark').classList.toggle('on', v === o.mark[0]);
     const p = card.querySelector('.ts-text'), text = p && o.text(v);
     if (p && p.textContent !== text) p.textContent = text;

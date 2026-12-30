@@ -1,6 +1,6 @@
-// Workout-Detail (aus dem Verlauf): alle Uebungen und Saetze, Notiz, Rekorde.
+// Workout-Detail (aus dem Verlauf): alle Uebungen und Saetze, Einschaetzung, Notiz, Rekorde.
 // Bearbeiten: Werte korrigieren, Saetze hinzufuegen/loeschen, Satzart wechseln, Uebungen
-// hinzufuegen/entfernen, Name und Notiz. Loeschen mit Bestaetigung. Beide Knoepfe stehen in der Kopfleiste,
+// hinzufuegen/entfernen, Name, Einschaetzung und Notiz. Loeschen mit Bestaetigung. Beide Knoepfe stehen in der Kopfleiste,
 // davor „Teilen“ (Bild des Workouts, components/share-sheet.js). Ein freies Workout laesst sich als Vorlage speichern.
 // Ohne ID (Route #/nachtragen) legt dieselbe Seite ein Workout nach: gleich im Bearbeiten, mit Datum, Beginn und Dauer
 // (lib/late-workout.js).
@@ -13,6 +13,7 @@ import { confirmSheet, actionSheet } from '../components/sheet.js';
 import { pickExercises } from '../components/exercise-picker.js';
 import { openShareSheet } from '../components/share-sheet.js';
 import { saveTemplateHTML, openSaveTemplate } from '../components/save-template.js';
+import { feelHTML, feelNoteHTML, bindFeel } from '../components/feel.js';
 import { sessionVolume, sessionWorkSets, sessionDuration, sessionRecords, setLabel, isPlyo } from '../lib/stats.js';
 import { groupInfo, newSet, sessionItem, normalizeGroups, takeItem } from '../lib/workout.js';
 import { takeLate, setTimes } from '../lib/late-workout.js';
@@ -21,6 +22,7 @@ import { dropSession } from './history.js';
 import { fmtDuration, fmtVolume, fmtDateFull, fmtTimeOf, fmtTimeSpan, dateKey, fromKey } from '../lib/format.js';
 import { on, esc, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
+import { trial } from '../lib/trial.js';
 import { goBack, navigate } from '../router.js';
 import { COLS, REQUIRED, fieldValue, fieldText, colLabel, parseField } from './active-workout.js';
 import { recordValue } from './summary.js';
@@ -28,6 +30,8 @@ import { recordValue } from './summary.js';
 // ‑ = geschuetzter Bindestrich, damit „Satz-Volumen“ nicht am Zeilenende getrennt wird
 // Bei Wiederholungen sagt es schon der Wert: „8 Wdh. bei 35 kg“
 const SHORT_LABEL = { weight: $t('Gewicht##Rekord'), e1rm: 'e1RM', volume: $t('Satz‑Volumen'), seconds: $t('Zeit'), km: $t('Distanz') };
+// Reihenfolge der Rekorde, der wichtigste zuerst
+const TOP = ['weight', 'reps', 'km', 'seconds', 'e1rm', 'volume'];
 const STUB = { id: '', name: $t('Gelöschte Übung'), tracking: 'gewicht_wdh', primary: [], secondary: [] };
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const isWarm = (x) => x.type === 'warmup';
@@ -93,7 +97,9 @@ export function render(root, { id }) {
         <h2 class="section-title">${$t('Rekorde')} <span class="count">${recEx.length}</span></h2>
         <div class="list">${recEx.map((exId) => {
           const ex = db.exercise(exId);
-          const mine = recs.filter((r) => r.exerciseId === exId);
+          let mine = recs.filter((r) => r.exerciseId === exId);
+          // In Erprobung („onerec“) nur der wichtigste Rekord: Mehr Gewicht heisst fast immer auch neues e1RM und Volumen. Alle zeigt der Verlauf der Übung
+          if (trial('onerec')) mine = mine.sort((a, b) => TOP.indexOf(a.type) - TOP.indexOf(b.type)).slice(0, 1);
           return `<a class="row rec-row" href="#/uebung/${esc(exId)}/diagramm"><span class="icon-disc gold">${icon('trophy')}</span>
             <span class="grow"><span class="row-title">${esc(ex ? ex.name : '–')}</span>
               <span class="row-sub">${mine.map((r) => esc([SHORT_LABEL[r.type], recordValue(r, ex)].filter(Boolean).join(' ').replaceAll(' ', '\u00a0'))).join('\u2003')}</span></span>${icon('chevronRight', 'chev')}</a>`;
@@ -117,6 +123,7 @@ export function render(root, { id }) {
             : `<div class="row sd-row">${inner}</div>`;
         }).join('')}
       </div>
+      ${feelNoteHTML(s.feel)}
       ${s.note ? `<h2 class="section-title">${$t('Notiz')}</h2><div class="card sd-note">${esc(s.note)}</div>` : ''}`;
   }
 
@@ -148,8 +155,8 @@ export function render(root, { id }) {
         <label class="field-label" for="sd-name">${$t('Name')}</label>
         <input class="input" id="sd-name" value="${esc(d.name)}" maxlength="60" autocomplete="off">
       </div>
-      ${isNew ? `<div class="mt-12">${whenHTML()}</div>${d.items.length ? `<p class="field-hint mt-12">${$t('Vorausgefüllt mit deinen letzten Werten. Ändere, was anders war, und lösche, was du nicht gemacht hast.')}</p>` : ''}` : ''}
-      <p class="field-hint mt-8">${$t('Satznummer antippen wechselt zwischen Arbeits- und Aufwärmsatz („A“).')}</p>
+      ${isNew ? `<div class="mt-12">${whenHTML()}</div>${d.items.length ? `<p class="field-hint mt-12">${$t('Vorausgefüllt mit deinen letzten Werten. Ändere, was anders war.')}</p>` : ''}` : ''}
+      <p class="field-hint mt-8">${$t('Satznummer antippen wechselt zwischen Arbeits- und Aufwärmsatz.')}</p>
       <div class="stack mt-12">
         ${d.items.map((it, ii) => {
           const ex = exOf(it);
@@ -167,6 +174,7 @@ export function render(root, { id }) {
         }).join('')}
       </div>
       <button class="btn btn-card mt-12" type="button" data-add-ex>${$t`${icon('plus')}Übung hinzufügen`}</button>
+      ${feelHTML(d.feel)}
       <div class="field mt-16">
         <label class="field-label" for="sd-note">${$t('Notiz')}</label>
         <textarea class="input" id="sd-note" rows="3" placeholder="${$t('z. B. wie es lief')}">${esc(d.note || '')}</textarea>
@@ -279,7 +287,7 @@ export function render(root, { id }) {
     if (!s) return;
     const ok = await confirmSheet({
       title: $t('Workout löschen?'),
-      message: $t`„${s.name}“ vom ${fmtDateFull(new Date(s.startedAt))} wird gelöscht. Statistiken und Rekorde werden neu berechnet.`,
+      message: $t`„${s.name}“ vom ${fmtDateFull(new Date(s.startedAt))} wird gelöscht. Statistiken werden neu berechnet.`,
       confirm: $t('Löschen'),
       danger: true,
     });
@@ -297,6 +305,7 @@ export function render(root, { id }) {
     on(root, 'input', '#sd-name', (e, inp) => { if (draft) draft.name = inp.value; }),
     on(root, 'input', '[data-when]', (e, inp) => { when[inp.dataset.when] = inp.value; }),
     on(root, 'input', '#sd-note', (e, inp) => { if (draft) draft.note = inp.value; }),
+    bindFeel(root, () => draft),
     on(root, 'input', '.set-in', (e, inp) => {
       const { set } = locate(inp);
       if (!set) return;

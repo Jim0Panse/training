@@ -36,7 +36,7 @@ export function weighIn(kg, id) {
 }
 
 // Reihenfolge des Wechsels: [Ding, kg, Einzahl, Mehrzahl]. Ungefaehre Gewichte: Elefant = grosser Bulle, Klavier ohne Fluegel,
-// Sofa = Dreisitzer
+// Sofa = Dreisitzer. Die Kachel ist schmal: Namen mit hoechstens zehn Buchstaben
 const AS = [
   ['faultier', THINGS.faultier.kg, $t('Faultier'), $t('Faultiere')],
   ['kleinwagen', THINGS.kleinwagen.kg, $t('Kleinwagen##eins'), $t('Kleinwagen')],

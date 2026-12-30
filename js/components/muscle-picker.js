@@ -1,5 +1,5 @@
-// Muskeln am grossen Koerper waehlen (Vollbild-Sheet): 1× tippen Haupt, 2× Neben, 3× entfernen.
-// Arbeitet direkt auf dem Zustand des Aufrufers (state/cycle), damit Editor und Vollbild gleich bleiben.
+// Muskeln am Koerper waehlen: 1× tippen Haupt, 2× Neben, 3× entfernen. Editor, Hauptsport und Vollbild teilen sich die
+// Regel (pickMuscle). openMusclePicker ist das Vollbild; es arbeitet direkt auf dem Zustand des Aufrufers (state/pick).
 
 import { $t } from '../lib/i18n.js';
 import { openSheet } from './sheet.js';
@@ -8,15 +8,30 @@ import { MUSCLES, MUSCLE, MUSCLE_GROUPS } from '../data/muscles.js';
 import { esc } from '../lib/dom.js';
 
 const ORDER = MUSCLE_GROUPS.flatMap((g) => g.muscles);
-const HINT = $t('1× tippen Haupt\u20032× Neben\u20033× entfernen');
+/** Kurze Anleitung; card: unter der Ueberschrift einer Karte, wo sie umbrechen darf */
+export const pickHint = (card = false) => (card ? $t('1× tippen Haupt\u20032×&nbsp;Neben\u20033×&nbsp;entfernen') : $t('1× tippen Haupt\u20032× Neben\u20033× entfernen'));
+
+/** Tipp auf einen Muskel -> { primary, secondary, status } */
+export function pickMuscle({ primary = [], secondary = [] }, m) {
+  const was = primary.includes(m) ? 'pri' : secondary.includes(m) ? 'sec' : '';
+  const now = { '': 'pri', pri: 'sec', sec: '' }[was];
+  const rest = (list) => list.filter((x) => x !== m);
+  return {
+    primary: now === 'pri' ? [...rest(primary), m] : rest(primary),
+    secondary: now === 'sec' ? [...rest(secondary), m] : rest(secondary),
+    status: `${MUSCLE[m].name}: ${now === 'pri' ? $t('Hauptmuskel') : now === 'sec' ? $t('Nebenmuskel') : $t('entfernt')}`,
+  };
+}
 
 /**
- * openMusclePicker({ state(m) -> 'pri' | 'sec' | '', cycle(m) -> Statustext, view: 'front' | 'back' })
- * -> Promise, erfuellt beim Schliessen mit der zuletzt gezeigten Ansicht. Jede Aenderung gilt sofort.
+ * openMusclePicker({ state(m) -> 'pri' | 'sec' | '', pick(m) -> Statustext, view: 'front' | 'back' })
+ * -> Promise, erfuellt beim Schliessen mit der zuletzt gezeigten Ansicht.
+ * Jede Aenderung gilt sofort.
  */
-export function openMusclePicker({ state, cycle, view = 'front' }) {
+export function openMusclePicker({ state, pick, view = 'front' }) {
   return new Promise((resolve) => {
     let cur = view === 'back' ? 'back' : 'front';
+    const fig = (v) => figureSVG(v, classes(), { hit: true });
     const classes = () => Object.fromEntries(MUSCLES.map((m) => [m.id, state(m.id)]));
     const chosen = () => {
       const sel = ORDER.filter((m) => state(m));
@@ -37,8 +52,8 @@ export function openMusclePicker({ state, cycle, view = 'front' }) {
           <button type="button" data-mpview="front" class="${cur === 'front' ? 'on' : ''}">${$t('Vorne')}</button>
           <button type="button" data-mpview="back" class="${cur === 'back' ? 'on' : ''}">${$t('Hinten')}</button>
         </div>
-        <div class="mp-fig no-sheet-drag">${figureSVG(cur, classes(), { hit: true })}</div>
-        <p class="mp-status" aria-live="polite">${HINT}</p>
+        <div class="mp-fig no-sheet-drag">${fig(cur)}</div>
+        <p class="mp-status" aria-live="polite">${pickHint()}</p>
         ${legendSelect()}
         <div class="chips mp-sel no-sheet-drag">${chosen()}</div>
       </div>`,
@@ -58,11 +73,11 @@ export function openMusclePicker({ state, cycle, view = 'front' }) {
         if (v.dataset.mpview === cur) return;
         cur = v.dataset.mpview;
         root.querySelectorAll('[data-mpview]').forEach((b) => b.classList.toggle('on', b === v));
-        root.querySelector('.mp-fig').innerHTML = figureSVG(cur, classes(), { hit: true });
+        root.querySelector('.mp-fig').innerHTML = fig(cur);
         return;
       }
       const t = e.target.closest('.mp-fig [data-muscle], [data-mpchip]');
-      if (t) refresh(cycle(t.dataset.muscle || t.dataset.mpchip));
+      if (t) refresh(pick(t.dataset.muscle || t.dataset.mpchip));
     });
   });
 }
