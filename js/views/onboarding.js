@@ -43,6 +43,7 @@ import { goBack, navigate } from '../router.js';
 
 const MIN_KG = 20, MAX_KG = 400; // wie im Blatt Koerpergewicht
 const LOAD_MS = 3000;            // so lange baut das Faultier am Plan (gerechnet ist er sofort)
+const DONE_MS = 1100;            // so lange steht danach der Haken
 
 export function render(root) {
   root.classList.add('ob');
@@ -293,6 +294,8 @@ export function render(root) {
   // 0: Begruessung, 1 … n: Fragen, PLAN: der fertige Plan (faellt ohne Plan weg), LAST: Uebersicht
   const PLAN = QUESTIONS.length + 1, LAST = PLAN + 1;
   let loading = 0; // Zeitgeber des Ladebildschirms
+  let built = '';  // Antworten, zu denen der Plan schon entstanden ist: Dann geht es ohne Ladebildschirm zu ihm
+  const planKey = () => JSON.stringify(planBasis(planAnswers()));
 
   // ---------- Zeichnen ----------
   function welcomeHTML() {
@@ -324,22 +327,30 @@ export function render(root) {
       <div class="ob-foot"><button class="btn" type="button" data-next ${q.ok() ? '' : 'disabled'}>${$t('Weiter')}</button></div>`;
   }
 
-  /** Der Plan entsteht: Ring und Zeilen laufen ab, danach geht es von selbst weiter */
+  /** Der Plan entsteht: Ring und Zeilen laufen ab, ein Haken loest das Faultier ab, danach geht es von selbst weiter */
   function build() {
     const steps = [$t('Ich schaue mir deine Ziele an'), $t('Ich wähle die Übungen aus'), $t('Ich verteile die Sätze auf die Woche'), $t('Ich rechne die Zeiten durch')];
-    root.innerHTML = `<div class="ob-page ob-in ob-build"><div class="ob-ring">${ringHTML()}${sloth('lift', { quotes: 'motivate' })}</div>
+    root.innerHTML = `<div class="ob-page ob-in ob-build"><div class="ob-ring">${ringHTML()}${sloth('lift', { quotes: 'motivate' })}<span class="ob-ready" aria-hidden="true">${icon('check')}</span></div>
         <h1 class="ob-title" tabindex="-1">${$t('Dein Trainingsplan entsteht')}</h1><p class="ob-lead" role="status"></p></div>`;
     window.scrollTo(0, 0);
     root.querySelector('.ob-title').focus({ preventScroll: true });
     const line = root.querySelector('.ob-lead'), t0 = Date.now();
+    let ready = 0; // seit wann der Haken steht
     const tick = () => {
-      const p = Math.min(1, (Date.now() - t0) / LOAD_MS);
-      setRing(root, p, true);
-      const text = steps[Math.min(steps.length - 1, Math.floor(p * steps.length))];
-      if (line.textContent !== text) line.textContent = text;
-      if (p < 1) return;
+      if (!ready) {
+        const p = Math.min(1, (Date.now() - t0) / LOAD_MS);
+        setRing(root, p, true);
+        const text = p < 1 ? steps[Math.floor(p * steps.length)] : '';
+        if (line.textContent !== text) line.textContent = text;
+        if (p < 1) return;
+        ready = Date.now();
+        root.querySelector('.ob-build').classList.add('ready');
+        root.querySelector('.ob-title').textContent = $t('Dein Trainingsplan ist fertig');
+      }
+      if (Date.now() - ready < DONE_MS) return;
       clearInterval(loading);
       loading = 0;
+      built = planKey();
       step = PLAN;
       draw(1);
     };
@@ -438,7 +449,7 @@ export function render(root) {
   }
 
   const go = (dir) => {
-    if (dir > 0 && step === PLAN - 1 && a.plan === 'yes') { build(); return; }
+    if (dir > 0 && step === PLAN - 1 && a.plan === 'yes' && built !== planKey()) { build(); return; }
     step = Math.max(0, Math.min(LAST, step + dir));
     if (step === PLAN && a.plan !== 'yes') step += dir; // ohne Plan gibt es seine Seite nicht
     draw(dir);

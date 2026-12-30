@@ -3239,6 +3239,19 @@ html[data-theme="light"] .body-defs { --good-glow: #74E392; }
 .ob-ring .tm-ring { position: absolute; inset: 0; width: 100%; }
 .ob-ring .sloth { width: 96px; height: 138px; }
 .ob-build .ob-lead { min-height: 2.8em; }
+.ob-build .ob-title { min-height: 2lh; } /* sonst rutscht der Ring, wenn die Zeile wechselt */
+/* Fertig: Das Faultier macht dem Haken Platz, der Ring wird gruen */
+.ob-ring > * { grid-area: 1 / 1; }
+.ob-ring .sloth { transition: opacity 200ms, scale 260ms var(--ease); }
+.ob-ready { display: grid; place-items: center; width: 104px; height: 104px; border-radius: 50%; background: var(--good); color: #fff; opacity: 0; }
+.ob-ready svg { width: 58px; height: 58px; --ic-w: 2.6; }
+.ob-build .tm-ring g, .ob-build .tm-ring-glow circle { transition: fill 320ms, stroke 320ms, opacity 260ms; }
+.ob-build.ready { --tm: var(--good); }
+.ob-build.ready .tm-ring g.head { fill: var(--good); }
+.ob-build.ready .sloth { opacity: 0; scale: .8; }
+.ob-build.ready .ob-ready { opacity: 1; animation: ob-ready 460ms var(--spring) 80ms both; }
+.ob-build.ready .ob-ready path { stroke-dasharray: 21; animation: check-draw 320ms cubic-bezier(.4, 0, .2, 1) 220ms both; }
+@keyframes ob-ready { from { opacity: 0; scale: .6; } to { opacity: 1; scale: 1; } }
 
 
 /* ---------- Rundgang (components/tour.js) ----------

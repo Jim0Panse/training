@@ -64,6 +64,7 @@ export const EN = {
   'Das Datum liegt schon in der Vergangenheit.': 'That date is already in the past.',
   'Dein Trainingsplan': 'Your training plan',
   'Dein Trainingsplan entsteht': 'Creating your training plan',
+  'Dein Trainingsplan ist fertig': 'Your training plan is ready',
   'Deine eigene oder von wem?': 'Your own, or whose?',
   'Der Sommer': 'Summer',
   'Die erste Übung ist schwerer, damit auch deine Kraft wächst.': 'The first exercise is heavier so you get stronger, too.',
