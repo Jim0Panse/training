@@ -3,7 +3,9 @@
 // settings.onboarding: 'survey' (Umfrage steht an), 'tour' (Umfrage fertig, Rundgang laeuft) oder null (fertig).
 // Nur eine neue Datenbank beginnt mit 'survey' (db.js, seed); bestehende Installationen haben das Feld nicht.
 // Dazu settings.goals (Ziele, Schluessel aus GOALS, das erste ist das Hauptziel), settings.level und settings.gear
-// (Erfahrung und Ausstattung), settings.minutes (gewuenschte Dauer eines Workouts), settings.weekGoal (Workouts pro
+// (Erfahrung und Ausstattung), settings.gearMore (dazu Bank oder Klimmzugstange), settings.focus (Schwerpunkt des Plans),
+// settings.why (worauf man hinarbeitet: { id, text, date }, zum Motivieren, ohne Einfluss auf den Plan),
+// settings.minutes (gewuenschte Dauer eines Workouts), settings.weekGoal (Workouts pro
 // Woche; zaehlt fuer die Streak, solange kein Workout feste Tage hat, lib/streak.js) und settings.trackWeight (Kachel
 // Koerpergewicht auf Start).
 //
@@ -15,7 +17,8 @@ import * as db from '../db.js';
 import { uid } from './dom.js';
 import { templateKind } from './workout.js';
 import { toLang } from './i18n-data.js';
-import { buildPlan, splitsFor, cleanAnswers, isStarter, DEFAULT_ANSWERS } from '../data/plans.js';
+import { fmtNum } from './format.js';
+import { buildPlan, splitsFor, cleanAnswers, profile, isStarter, DEFAULT_ANSWERS } from '../data/plans.js';
 
 export const GOALS = [
   { id: 'muskeln', name: $t('Muskeln aufbauen'), icon: 'dumbbell' },
@@ -28,12 +31,43 @@ export const GOALS = [
 export const LEVELS = [
   { id: 'neu', name: $t('Ich fange gerade an'), sub: $t('Oder ich steige nach einer langen Pause wieder ein'), icon: 'play' },
   { id: 'geuebt', name: $t('Ich trainiere schon länger'), sub: $t('Seit mindestens einem halben Jahr, die Grundübungen kenne ich'), icon: 'flame' },
+  { id: 'profi', name: $t('Ich bin sehr erfahren'), sub: $t('Seit mehr als zwei Jahren regelmäßig, ich vertrage viele Sätze'), icon: 'trophy' },
 ];
 export const GEAR = [
   { id: 'studio', name: $t('Fitnessstudio'), sub: $t('Maschinen, Kabelzüge und freie Gewichte'), icon: 'gym' },
   { id: 'kurzhanteln', name: $t('Nur Kurzhanteln'), sub: $t('Zum Beispiel zu Hause, auch ohne Bank'), icon: 'dumbbell' },
-  { id: 'koerper', name: $t('Nur mein Körper'), sub: $t('Für den Rücken brauchst du eine Klimmzugstange'), icon: 'body' },
+  { id: 'park', name: $t('Calisthenics-Park'), sub: $t('Klimmzugstangen, Barren und eine niedrige Stange'), icon: 'sun' },
+  { id: 'koerper', name: $t('Nur mein Körper'), sub: $t('Zu Hause, ohne Geräte'), icon: 'body' },
 ];
+/** Was man zu Hause noch haben kann (EXTRA_IDS in data/plans.js) */
+export const EXTRAS = {
+  bank: { name: $t('Hantelbank'), icon: 'gym' },
+  stange: { name: $t('Klimmzugstange'), icon: 'minus' },
+};
+export const FOCUS = [
+  { id: 'alle', name: $t('Ausgewogen') },
+  { id: 'ober', name: $t('Oberkörper') },
+  { id: 'po', name: $t('Po und Beine') },
+];
+
+/** Worauf man hinarbeitet. ask: Beispiel im Textfeld, date: Frage nach dem Datum, wo es eins gibt */
+export const WHYS = [
+  { id: 'wiedersehen', name: $t('Ein Wiedersehen'), icon: 'heart', ask: $t('Mit wem?'), date: $t('Wann seht ihr euch?') },
+  { id: 'treffen', name: $t('Klassentreffen'), icon: 'users', ask: $t('Zum Beispiel Jahrgangsfeier'), date: $t('Wann ist es so weit?') },
+  { id: 'hochzeit', name: $t('Hochzeit'), icon: 'rings', ask: $t('Deine eigene oder von wem?'), date: $t('Wann ist die Hochzeit?') },
+  { id: 'urlaub', name: $t('Urlaub'), icon: 'plane', ask: $t('Wohin geht es?'), date: $t('Wann geht es los?') },
+  { id: 'sommer', name: $t('Der Sommer'), icon: 'sun', ask: $t('Worauf freust du dich?'), date: $t('Bis wann?') },
+  { id: 'geburtstag', name: $t('Geburtstag'), icon: 'cake', ask: $t('Zum Beispiel mein 30.'), date: $t('Wann ist er?') },
+  { id: 'wettkampf', name: $t('Wettkampf oder Lauf'), icon: 'trophy', ask: $t('Welcher?'), date: $t('Wann findet er statt?') },
+  { id: 'test', name: $t('Sporttest'), icon: 'clock', ask: $t('Zum Beispiel Polizei oder Feuerwehr'), date: $t('Wann ist der Test?') },
+  { id: 'fotos', name: $t('Fotoshooting'), icon: 'camera', ask: $t('Was für Fotos?'), date: $t('Wann ist es?') },
+  { id: 'familie', name: $t('Meine Familie'), icon: 'home', ask: $t('Zum Beispiel mit den Kindern mithalten') },
+  { id: 'neustart', name: $t('Ein Neuanfang'), icon: 'repeat', ask: $t('Was soll anders werden?') },
+  { id: 'wohl', name: $t('Mich wohlfühlen'), icon: 'star', ask: $t('Woran merkst du es?') },
+];
+/** Eigener Eintrag: Hier ist der Text Pflicht */
+export const OWN_WHY = { id: 'eigenes', name: $t('Etwas anderes'), icon: 'pencil', ask: $t('Worauf arbeitest du hin?'), date: $t('Gibt es ein Datum?') };
+export const whyOf = (id) => (id === 'eigenes' ? OWN_WHY : WHYS.find((x) => x.id === id)) || null;
 
 /** Aufteilungen aus data/plans.js (SPLITS): Name und in einem Satz, was sie ausmacht */
 const SPLIT_INFO = {
@@ -46,6 +80,7 @@ const SPLIT_INFO = {
   fuenfer: { name: $t('Klassischer 5er-Split'), sub: $t('Brust, Rücken, Beine, Schultern, Arme: ein Tag je Muskelgruppe.') },
   ppl2: { name: $t('Push/Pull/Beine, zweimal'), sub: $t('Drücken, Ziehen, Beine: jeder Muskel zweimal pro Woche.') },
   ou3: { name: $t('Upper/Lower, dreimal'), sub: $t('Jeder Muskel ist dreimal dran, dafür mit weniger Sätzen je Workout.') },
+  oup: { name: $t('Upper/Lower mit Schwerpunkt'), sub: $t('Oberkörper und Unterkörper im Wechsel, dein Schwerpunkt ist dreimal dran.') },
   arnold: { name: $t('Arnold-Split'), sub: $t('Brust und Rücken, Schultern und Arme, Beine: alles zweimal pro Woche.') },
 };
 
@@ -87,10 +122,54 @@ export function distribute(days, seq = alternating()) {
 }
 
 // ---------- Startplaene ----------
-// answers: { goals, level, gear, minutes, split, days: [wochentage], count: Workouts pro Woche, wenn die Tage noch offen sind }
-const forPlan = ({ goals = [], days = [], count = 0, ...rest }) => ({ ...rest, goal: goals[0], days: Math.min(days.length || count, MAX_DAYS) || DEFAULT_ANSWERS.days });
+// answers: { goals, sex, level, gear, extras, focus, minutes, split, days: [wochentage], count: Workouts pro Woche, wenn die Tage noch offen sind }
+const forPlan = ({ days = [], count = 0, ...rest }) => ({ ...rest, days: Math.min(days.length || count, MAX_DAYS) || DEFAULT_ANSWERS.days });
 /** Aufteilungen zu den Antworten, die empfohlene zuerst -> [{ id, name, sub }] */
 export const splitsOf = (answers) => splitsFor(cleanAnswers(forPlan(answers))).map(({ id }) => ({ id, ...SPLIT_INFO[id] }));
+
+/** Was der Planbau daraus macht (Vorgaben ergaenzt, Aufteilung und Schwerpunkt entschieden) */
+export const planBasis = (answers) => cleanAnswers(forPlan(answers));
+
+/** Warum der Plan so aussieht -> [{ icon, title, text }]; list: die fertigen Vorlagen */
+export function planReasons(answers, list) {
+  const a = planBasis(answers), P = profile(a);
+  const studio = a.gear === 'studio', fresh = a.level === 'neu';
+  const goal = GOALS.find((g) => g.id === a.goals[0]);
+  const GOAL_TEXT = {
+    muskeln: ['park', 'koerper'].includes(a.gear) ? $t('Viele wirksame Sätze für jeden Muskel. Ohne Gewichte heißt das: so viele Wiederholungen, dass am Ende höchstens noch zwei gehen würden.') : $t('Viele wirksame Sätze für jeden Muskel, meist mit 6 bis 12 Wiederholungen.'),
+    kraft: !studio ? $t('Schwere Varianten mit wenigen Wiederholungen, so weit es ohne Langhantel geht.')
+      : fresh ? $t('Erst sitzt die Technik mit 6 bis 10 Wiederholungen, danach wird es schwerer.') : $t('Die großen Übungen schwer, mit 4 bis 6 Wiederholungen.'),
+    abnehmen: $t('Genug schwere Sätze, damit du Fett verlierst und keine Muskeln. Supersätze sparen Zeit.'),
+    rekomp: $t('Die großen Übungen in Ruhe, die kleinen als Supersatz. Am besten klappt beides zugleich am Anfang oder nach einer Pause. Iss dabei genug Eiweiß.'),
+    fit: $t('Alle großen Muskeln mit überschaubarem Umfang.'),
+    sport: P.jumps ? $t('Erst Schnellkraft mit Sprüngen oder Würfen, danach Kraft.') : $t('Kraft mit mittleren Wiederholungen. Für Sprünge plane mindestens 40 Minuten ein.'),
+  };
+  const out = [{ icon: goal.icon, title: P.id === 'rekomp' ? $t('Muskeln aufbauen und abnehmen') : goal.name, text: GOAL_TEXT[P.id] + (P.top ? ` ${$t('Die erste Übung ist schwerer, damit auch deine Kraft wächst.')}` : '') }];
+
+  const easy = a.sex === 'w' && a.level !== 'profi';
+  const gear = GEAR.find((g) => g.id === a.gear);
+  out.push({ icon: gear.icon, title: gear.name, text: a.gear === 'koerper' && !a.extras.includes('stange')
+    ? $t('Für den Rücken brauchst du einen stabilen Tisch. Mit einer Klimmzugstange ginge noch mehr.')
+    : fresh ? (studio ? $t('Vor allem Maschinen und Kabelzüge, dort lernst du die Bewegungen am schnellsten.') : $t('Einfache Varianten, die du nach und nach schwerer machst.'))
+      : easy && a.gear !== 'kurzhanteln' ? $t('Übungen für Geübte. Klimmzüge und Dips beginnen mit Varianten, bei denen du auf saubere Wiederholungen kommst.')
+        : $t('Übungen für Geübte, mit mehr Sätzen als am Anfang.') });
+
+  if (a.focus !== 'alle') {
+    out.push(a.focus === 'po' ? { icon: 'body', title: $t('Schwerpunkt Po und Beine'), text: $t('Sie bekommen mehr Sätze, der Oberkörper bleibt im Plan.') }
+      : { icon: 'biceps', title: $t('Schwerpunkt Oberkörper'), text: $t('Brust, Rücken, Schultern und Arme bekommen mehr Sätze, die Beine bleiben im Plan.') });
+  }
+
+  // Ausdauer pro Woche: bei mehr Tagen als Workouts kommen die ersten zweimal dran
+  const cardio = list.reduce((sum, t, i) => sum + (i < a.days - list.length ? 2 : 1) * t.items.reduce((x, it) => x + (db.exercise(it.exerciseId).category === 'cardio' ? it.seconds / 60 : 0), 0), 0);
+  const slim = a.goals.includes('abnehmen');
+  if (cardio) {
+    out.push({ icon: 'timer', title: $t`${fmtNum(cardio, 0)} Minuten Ausdauer pro Woche`, text: slim && cardio < 150
+      ? $t('Jeweils am Ende. Zum Abnehmen sind 150 Minuten ein gutes Ziel: Geh an freien Tagen zügig spazieren.') : $t('Jeweils am Ende, so zügig, dass du dich noch unterhalten kannst.') });
+  } else if (slim) {
+    out.push({ icon: 'timer', title: $t('Beweg dich auch an freien Tagen'), text: $t('Für Ausdauer reicht die Zeit im Workout nicht. Zum Abnehmen sind 150 Minuten pro Woche ein gutes Ziel, zum Beispiel zügiges Gehen.') });
+  }
+  return out;
+}
 
 /** Vorlagen zu den Antworten, mit Tagen, in der Sprache der App. tag: siehe buildPlan */
 export function starterPlan(answers, tag = '') {
@@ -107,6 +186,9 @@ export async function applyStarter(answers, withDays) {
   await db.swapTemplates(db.state.templates.filter((t) => isStarter(t.id)).map((t) => t.id), list);
   await db.saveSettings({ plan: { ...(db.state.settings.plan || {}), alt: [] } });
 }
+
+/** Erster Start ohne Plan: Der aus dem Seed geht, man stellt sich seine Workouts selbst zusammen */
+export const dropStarter = () => db.swapTemplates(db.state.templates.filter((t) => isStarter(t.id)).map((t) => t.id), []);
 
 /** Spaeter: den Plan zu den vorhandenen Workouts dazulegen, ohne Wochentage, damit der Wochenplan bleibt, wie er ist */
 export async function addStarter(answers) {
