@@ -13,7 +13,7 @@ import { confirmSheet, openSheet, actionSheet } from '../components/sheet.js';
 import { unlockAudio, beep, REST_TONES, restVolume } from '../components/stopwatch.js';
 import { isDark } from '../lib/theme.js';
 import { syncLook } from '../lib/look.js';
-import { exportBackup, readBackupFile, summaryText, REMIND } from '../lib/backup.js';
+import { exportBackup, readBackupFile, summaryText } from '../lib/backup.js';
 import { saveCopy, copyInfo, dropCopy, restoreCopy } from '../lib/safety-copy.js';
 import { forgetFigures } from '../components/figure-mesh.js';
 import { fmtDateNum, fmtRelDay } from '../lib/format.js';
@@ -119,7 +119,6 @@ export const SETTINGS_INDEX = [
   { at: 'help', title: $t('Gesundheit und Sicherheit'), words: $t('Hinweis Arzt Schmerzen Verletzung Warnung') },
   { at: 'data', title: $t('Backup exportieren'), words: $t('Sicherung sichern Daten iCloud') },
   { at: 'data', title: $t('Backup importieren'), words: $t('Sicherung wiederherstellen Daten') },
-  { at: 'data', title: $t('An Sicherung erinnern'), words: $t('Backup Erinnerung Abstand') },
   { at: 'data', title: $t('Alle Daten löschen'), words: $t('zurücksetzen') },
   { at: 'info', title: $t('Version'), words: $t('Info Update') },
   { at: 'info', title: $t('Was ist neu'), words: $t('Info Update') },
@@ -278,7 +277,6 @@ export function render(root) {
         <div class="info-note">${icon('share')}<span><strong>${$t('Backup:')}</strong> ${$t('eine Datei mit allen Daten. Auf dem iPhone im Teilen-Menü „In Dateien sichern“ wählen. Beim Import werden alle aktuellen Daten ersetzt.')}</span></div></div>`)}
       <div class="list">
         <div class="row"><span class="grow row-title">${$t('Letzte Sicherung')}</span><span class="row-value">${esc(lastBackupText())}</span></div>
-        <button class="row" type="button" data-remind><span class="grow row-title">${$t('An Sicherung erinnern')}</span><span class="row-value">${(REMIND.find(([v]) => v === st.backupEvery) || REMIND[1])[1]}</span>${icon('chevronRight', 'chev')}</button>
         ${copy ? `<button class="row" type="button" data-copy><span class="grow"><span class="row-title">${$t('Stand vor dem Import')}</span><span class="row-sub">${$t`${copyText()}. Bleibt 30 Tage auf diesem Gerät.`}</span></span>${icon('chevronRight', 'chev')}</button>` : ''}
       </div>
       <div class="stack-sm mt-12">
@@ -362,7 +360,7 @@ export function render(root) {
     if (!ok || !(await typedConfirm())) return;
     const st = db.state.settings;
     // onboarding: hier nicht noch einmal mit der Umfrage beginnen (sie steht unter „Hilfe“)
-    const keep = { onboarding: null, healthOk: st.healthOk, lang: st.lang, theme: st.theme, accent: st.accent, black: st.black, glow: st.glow, textSize: st.textSize, bareIcons: st.bareIcons, sky: st.sky, tone: st.tone, flame: st.flame, unit: st.unit, sex: st.sex, stopwatchIntervalSec: st.stopwatchIntervalSec, stopwatchAutoStart: st.stopwatchAutoStart, restTone: st.restTone, restVolume: st.restVolume, restRepeat: st.restRepeat, autoFinishMin: st.autoFinishMin, backupEvery: st.backupEvery };
+    const keep = { onboarding: null, healthOk: st.healthOk, lang: st.lang, theme: st.theme, accent: st.accent, black: st.black, glow: st.glow, textSize: st.textSize, bareIcons: st.bareIcons, sky: st.sky, tone: st.tone, flame: st.flame, unit: st.unit, sex: st.sex, stopwatchIntervalSec: st.stopwatchIntervalSec, stopwatchAutoStart: st.stopwatchAutoStart, restTone: st.restTone, restVolume: st.restVolume, restRepeat: st.restRepeat, autoFinishMin: st.autoFinishMin };
     await db.flushAll();
     const before = db.exportData();
     await db.wipeAll();
@@ -430,10 +428,6 @@ export function render(root) {
     on(root, 'click', '[data-export]', async () => {
       const r = await exportBackup(); // direkt aus dem Tipp heraus (iOS-Teilen-Menue)
       if (r.ok) toast(r.shared ? $t('Backup erstellt') : $t`Backup gespeichert: ${r.name}`);
-    }),
-    on(root, 'click', '[data-remind]', async () => {
-      const v = await actionSheet({ title: $t('Wann soll Start dich an die nächste Sicherung erinnern?'), actions: REMIND.map(([value, label]) => ({ value: String(value), label })) });
-      if (v != null) await db.saveSettings({ backupEvery: Number(v), backupSnoozeUntil: null });
     }),
     on(root, 'click', '[data-copy]', openCopy),
     on(root, 'change', '#import-file', (e, inp) => importFile(inp)),
