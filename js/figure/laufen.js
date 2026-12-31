@@ -104,7 +104,7 @@ function amOrt({ D, n, oben, weg = [], st = 0.8, h, w, arm, e, vorn, last, eilt 
   return { ...eigenerTakt({ ...atmen(T, 2), last: [[0, last], [T, last]] }), ...mitRuhe((t) => g.pose(t), { hueft: 30, knie: 45, heb: 40, form: 'locker' }), PLATZ, bewegt: () => [], geraet: () => ({ fest: new Mesh().done(), teile: [] }), KAMERA: { az: 30, el: 7, ziel: [0, 0.95, 0.03], breite: 2.0, hoehe: 2.15, ...KAMERA } };
 }
 // Der linke Arm ist genau dann vorn, wenn das rechte Knie oben ist, und umgekehrt
-export const kniehebelauf = () => amOrt({ D: 0.38, n: 12, oben: [0.1, 0.44, 0.33, 14], h: 0.93, w: 88, arm: [-34, -128], e: [96, 78], last: 0.9, eilt: 0.6, PLATZ: [1, 0] });
+export const kniehebelauf = (o) => amOrt({ D: 0.38, n: 12, oben: [0.1, 0.44, 0.33, 14], h: 0.93, w: 88, arm: [-34, -128], e: [96, 78], last: 0.9, eilt: 0.6, PLATZ: [1, 0], ...o });
 
 /** Vor dem Gewichtsschlitten (schlitten.js): schieben mit langen Armen oder rueckwaerts ziehen */
 const SCHIEBEN = gang(0.5, (t, z, a, b) => { const v = -0.06, H = (f) => z - v + 0.5 * f, y = 0.72; return [

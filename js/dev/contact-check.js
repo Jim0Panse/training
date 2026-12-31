@@ -154,3 +154,23 @@ export async function naehe(datei, { art = 'm', zeiten = [0], teile = /./, weit 
     return Object.fromEntries(Object.entries(je).map(([k, v]) => [k, Math.round(v * 1000) / 10]));
   });
 }
+/** Laeuft ein Band oder Seil durch den Koerper? Tastet die gestreckten Stuecke (strecke()) alle 8 mm ab und nennt je Stueck den kleinsten Abstand (cm) seiner
+ *  Oberflaeche zur Haut mit Koerperteil und Augenblick, negativ = steckt darin. dick: Radius, ohne: Koerperteile, die es umschliessen (Haende) */
+export async function strang(datei, { art = 'm', anteile = [0, 0.12, 0.25, 0.36, 0.46, 0.6, 0.75, 0.88], dick = 0.0085, ohne = /^hand/, ab = -0.6 } = {}) {
+  const U = await lade(datei), q = await ecken(datei, art, anteile.map((a) => a * U.DAUER)), Z = 0.03, je = {};
+  q.aus.forEach((e, nr) => {
+    const g = new Map(), key = (a, b, c) => (a + 500) * 1048576 + (b + 500) * 1024 + c + 500;
+    for (let i = 0; i < q.n; i++) { if (ohne.test(q.T[i])) continue; const k = key(...[0, 1, 2].map((s) => Math.floor(e.V[i * 6 + s] / Z))); if (!g.has(k)) g.set(k, []); g.get(k).push(i); }
+    U.bewegt(U.ablauf(e.t).k).forEach((m, teil) => {
+      const l = Math.hypot(m[4], m[5], m[6]); if (Math.abs(Math.hypot(m[0], m[1], m[2]) - 1) > 0.01 || Math.abs(l - 1) < 1e-6) return;
+      for (let s = 0, n = Math.max(1, Math.ceil(l / 0.008)); s <= n; s++) {
+        const p = [0, 1, 2].map((i) => m[12 + i] + m[4 + i] * s / n), z = p.map((v) => Math.floor(v / Z)); let d = 0.045, b = -1;
+        for (let a = -2; a < 3; a++) for (let c = -2; c < 3; c++) for (let f = -2; f < 3; f++) for (const i of g.get(key(z[0] + a, z[1] + c, z[2] + f)) || []) { const w = Math.hypot(e.V[i * 6] - p[0], e.V[i * 6 + 1] - p[1], e.V[i * 6 + 2] - p[2]); if (w < d) { d = w; b = i; } }
+        if (b < 0) continue;
+        const N = [3, 4, 5].map((i) => e.V[b * 6 + i]), h = N[0] * (p[0] - e.V[b * 6]) + N[1] * (p[1] - e.V[b * 6 + 1]) + N[2] * (p[2] - e.V[b * 6 + 2]) < 0 ? -d : d, cm = Math.round((h - dick) * 1000) / 10;
+        if (cm < (je[teil]?.[0] ?? ab)) je[teil] = [cm, q.T[b], `t${nr}`, `${Math.round(s / n * 100)} %`];
+      }
+    });
+  });
+  return Object.entries(je).map(([t, v]) => `${t}: ${v.join(' ')}`).join(' | ');
+}

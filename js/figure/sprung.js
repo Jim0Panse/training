@@ -239,13 +239,13 @@ function hinUndZurueck(halb, D, takt, o) {
   return sprung(liste, { T: 2 * D, luft: zwei(takt.luft), last: zwei(takt.last), phasen: [...takt.phasen, ...takt.phasen.map(([t, n]) => [t + D, n])] }, o);
 }
 /** Skatersprung: von einem Bein auf das andere, das freie Bein kreuzt hinten. Start auf dem rechten Bein (aussen rechts) */
-export function skater() {
+export function skater(o) {
   const M = 0.44, D = 1.7, frei = [-0.16, 0.12, -0.42, 40];
   const tief = { m: -M, hx: 0.07, h: [0.66, -0.12], w: 52, kipp: 5, dreh: -14, kopf: -16, re: [0.1, BODEN, 0, 0], li: frei, al: [-40, 50, 0.1, -0.35], ar: [-150, 30, 0.2, 0.05] };
   return hinUndZurueck([
     [0, tief], [0.42, { h: [0.62, -0.13] }], [0.8, { m: -M, hx: 0.28, h: [0.9, 0], w: 74, kipp: -12, dreh: 0, kopf: -6, re: [0.1, BODEN, 0, 46], li: [0.3, 0.12, -0.1, 30], al: [-70, 40, 0.4, 0.2], ar: [-80, 50, 0.3, 0.05] }],
     [1.05, { m: 0, hx: 0, h: [1.0, -0.02], w: 74, kipp: 0, re: [0.26, 0.2, -0.14, 44], li: [0.22, 0.17, 0, 26] }], [1.32, { m: M, hx: -0.12, h: [0.85, -0.04], w: 68, kipp: -6, li: [0.1, BODEN, 0, 14], re: [0.08, 0.16, -0.34, 44], al: [-120, 36, 0.24, 0.05], ar: [-56, 48, 0.14, -0.2] }],
-  ], D, { luft: [[0, 0.9], [0.42, 1], [1.05, 0.1], [D, 0.9]], last: [[0, 0.85], [0.6, 1], [1.05, 0.45], [1.35, 0.8], [D, 0.85]], phasen: [[0, 'ab'], [0.45, 'hoch'], [1.3, 'ab']] }, { PLATZ: [0, 1], KAMERA: { az: 66, ziel: [0, 0.9, 0], breite: 2.45, hoehe: 2.1 } });
+  ], D, { luft: [[0, 0.9], [0.42, 1], [1.05, 0.1], [D, 0.9]], last: [[0, 0.85], [0.6, 1], [1.05, 0.45], [1.35, 0.8], [D, 0.85]], phasen: [[0, 'ab'], [0.45, 'hoch'], [1.3, 'ab']] }, { PLATZ: [0, 1], KAMERA: { az: 66, ziel: [0, 0.9, 0], breite: 2.45, hoehe: 2.1 }, ...o });
 }
 /** Kleine schnelle Spruenge seitlich ueber eine Linie */
 export function linie() {
@@ -276,17 +276,17 @@ const weit = (t0, d, W, h = 0.2) => [
   [t0, { ...streckt(), h: [0.93, 0.27], w: 66, kopf: -14, ...arme([64, 14, 0.14, 0.03]), ...beide(BODEN, 0, 62) }], [t0 + d * 0.45, { h: [0.93 + h, 0.27 + W * 0.36], w: 70, kopf: -6, ...beide(0.42, W * 0.36 + 0.1, 40), ...arme([58, 20, 0.14, 0.03]) }],
   [t0 + d * 0.8, { h: [0.93 + h * 0.4, 0.14 + W * 0.72], w: 62, ...beide(0.2, W * 0.94, -4), ...arme([10, 24, 0.16, 0.02]) }], [t0 + d, { h: [0.72, W - 0.3], w: 56, kopf: -14, ...beide(BODEN, W, 0), ...arme([-30, 26, 0.18, 0.02]) }],
 ];
-/** Standweitsprung. serie: Landung ist gleich das naechste Ausholen */
-export function weitsprung(serie) {
-  const W = serie ? 1.35 : 1.5, d = 0.62, t1 = serie ? 0.45 : 1.0, ab = t1 + 0.34, an = ab + d, T = serie ? an + 0.36 : an + 1.9;
+/** Standweitsprung. serie: Landung ist gleich das naechste Ausholen. W: Weite, schnitt: am Ende ausblenden, wenn das Geraet nicht wieder am Anfang steht */
+export function weitsprung(serie, { W = serie ? 1.35 : 1.5, schnitt = false } = {}) {
+  const d = 0.62, t1 = serie ? 0.45 : 1.0, ab = t1 + 0.34, an = ab + d, T = serie ? an + 0.36 : an + 1.9;
   const anfang = serie ? { ...holt(0, 0, 0.57), w: 48 } : steht();
   const liste = serie ? [[0, { ...GRUND, ...anfang }], [t1 - 0.1, { h: [0.6, -0.12], w: 46 }], ...weit(ab, d, W), [T, vor(anfang, W)]]
     : [[0, { ...GRUND, ...steht() }], [0.25, {}], [t1, { ...holt(0, 0, 0.6), w: 46 }], ...weit(ab, d, W), [an + 0.3, vor({ ...federt(0, 0, 0.52), h: [0.52, -0.2], w: 50 }, W)], [an + 0.55, {}], [T - 0.1, vor(steht(), W)], [T, {}]];
   const fahrt = (t) => ruhig(t, serie ? [[0, 0], [ab, 0.27 + 0.14], [an, W - 0.16], [T, W]] : [[0, 0], [t1, -0.05], [ab, 0.2], [an, W - 0.2], [an + 0.5, W - 0.08], [T, W]]);
-  return sprung(liste, {
-    T, luft: serie ? [[0, 0.8], [t1, 1], [ab + 0.3, 0], [T, 0.8]] : [[0, 0.4], [t1, 1], [ab + 0.3, 0.1], [an + 0.4, 0.8], [T - 0.4, 0.1], [T, 0.4]],
+  return { fahrt, ...sprung(liste, {
+    T, ...(schnitt ? { schnitt } : {}), luft: serie ? [[0, 0.8], [t1, 1], [ab + 0.3, 0], [T, 0.8]] : [[0, 0.4], [t1, 1], [ab + 0.3, 0.1], [an + 0.4, 0.8], [T - 0.4, 0.1], [T, 0.4]],
     last: serie ? [[0, 0.95], [ab - 0.1, 1], [ab + 0.3, 0.5], [an, 0.7], [T, 0.95]] : kraft(T, ab, an), phasen: serie ? [[0, 'ab'], [t1 - 0.05, 'hoch'], [an - 0.04, 'landen']] : [[0, 'ab'], [t1, 'hoch'], [an - 0.05, 'landen']],
-  }, { fahrt, linien: bodenlinien(fahrt, W / 3, { start: 0.2 }), KAMERA: { az: 20, ziel: [0, 1.08, 0], breite: 2.6, hoehe: 2.6 } });
+  }, { fahrt, linien: bodenlinien(fahrt, W / 3, { start: 0.2 }), KAMERA: { az: 20, ziel: [0, 1.08, 0], breite: 2.6, hoehe: 2.6 } }) };
 }
 /** Auf dem linken Bein nach vorn springen. n = 1: ein Sprung mit fester Landung, 3: drei Spruenge am Stueck */
 export function einbeinWeit(n) {

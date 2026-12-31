@@ -32,7 +32,7 @@ const DATA_STORES = ['bodyweight', 'exercises', 'templates', 'sessions', 'capsul
 // 10: gestrichene Uebungen (REMOVED) verschwinden, wenn sie nie benutzt wurden
 // 11: Wandern verschwindet auch, wenn es benutzt oder veraendert wurde
 // 12: Band, Kettlebell, hintere und seitliche Schulter, Griffkraft (SEED_12); Aufrechtes Rudern ist wieder da
-// 13: die Handgelenk-Liegestuetze ist wieder weg
+// 13: mehr mit dem Widerstandsband (SEED_13); die Handgelenk-Liegestuetze ist wieder weg
 export const SEED_VERSION = 13;
 
 export const DEFAULT_SETTINGS = {

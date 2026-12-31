@@ -428,15 +428,48 @@ const SEED_12 = [
   withAka('Dip Bar Hang, Parallel Bar Hang', ex('barren-aushaengen', 'Aushängen am Barren', ['unterarme'], [], 'koerpergewicht', 'zeit')),
 ];
 
+/**
+ * Seed-Version 13: mehr mit dem Widerstandsband, fuer Kraft, Explosivitaet und zum Dehnen.
+ * - Liegestuetze gegen das Band bringen aehnlich viel wie schweres Bankdruecken (Calatayud et al. 2015).
+ * - Seitliche Schritte: Je tiefer am Bein das Band sitzt, desto mehr arbeitet das Gesaess (Cambridge et al. 2012).
+ * - Spruenge gegen ein Band erfassen wie alle Plyometrie ein Zusatzgewicht, leer = nur Koerpergewicht.
+ */
+const bandSprung = (id, name, aka, primary, secondary, note) => withAka(aka, { ...ex(id, name, primary, secondary, 'sonstiges', 'zusatzgewicht_wdh', 'plyometrie'), note });
+const BAND_SPRUNG_NOTE = 'Lass das Gewicht leer: Ein Band hat kein festes Gewicht. Schreib dir auf, welches Band du nimmst.';
+const SEED_13 = [
+  band('rudern-band', 'Rudern im Sitzen (Band)', 'Seated Band Row, Rudern mit Widerstandsband', ['latissimus'], ['trapez', 'schulter_hinten', 'bizeps']),
+  band('latzug-band', 'Latzug im Knien (Band)', 'Kneeling Band Lat Pulldown, Latziehen mit Widerstandsband', ['latissimus'], ['bizeps', 'trapez']),
+  band('klimmzuege-band', 'Klimmzüge mit Band', 'Band-Assisted Pull-up, unterstützte Klimmzüge mit Widerstandsband', ['latissimus'], ['bizeps', 'trapez', 'schulter_hinten', 'unterarme']),
+  band('liegestuetze-band', 'Liegestütze gegen das Band', 'Banded Push-up, Liegestütze mit Widerstandsband', ['brust'], ['trizeps', 'schulter_vorne']),
+  band('schulterdruecken-band', 'Schulterdrücken (Band)', 'Band Overhead Press, Schulterdrücken mit Widerstandsband', ['schulter_vorne'], ['schulter_seite', 'trizeps']),
+  band('rdl-band', 'Rumänisches Kreuzheben (Band)', 'Band Romanian Deadlift, RDL mit Widerstandsband', ['beinbeuger', 'gesaess'], ['unterer_ruecken']),
+  band('beckenheben-band', 'Beckenheben mit Band', 'Banded Glute Bridge, Glute Bridge mit Miniband', ['gesaess'], ['beinbeuger']),
+  band('seitschritte-band', 'Seitliche Schritte mit Band', 'Lateral Band Walk, Monster Walk, Seitgehen mit Miniband', ['gesaess'], ['quadrizeps']),
+  band('trizeps-band', 'Trizepsdrücken (Band)', 'Band Triceps Pushdown, Trizepsdrücken mit Widerstandsband', ['trizeps'], []),
+  { ...band('aussenrotation-band', 'Außenrotation (Band)', 'Band External Rotation, Rotatorenmanschette mit Widerstandsband', ['schulter_hinten'], []), note: `${CUFF_NOTE('hinteren')} ${BAND_NOTE}` },
+  bandSprung('weitsprung-band', 'Weitsprung gegen das Band', 'Band-Resisted Broad Jump, Standweitsprung mit Widerstandsband', ['quadrizeps', 'gesaess'], ['waden', 'beinbeuger'], BAND_SPRUNG_NOTE),
+  bandSprung('skatersprung-band', 'Skatersprünge gegen das Band', 'Band-Resisted Skater Jump, Lateral Bound mit Widerstandsband', ['gesaess', 'quadrizeps'], ['adduktoren', 'waden'], BAND_SPRUNG_NOTE),
+  bandSprung('kniehebelauf-band', 'Kniehebelauf gegen das Band', 'Band-Resisted High Knees, Kniehebelauf mit Widerstandsband', ['quadrizeps', 'gesaess'], ['waden', 'bauch_unten'], 'Jeder Schritt zählt als eine Wiederholung. Lass das Gewicht leer: Ein Band hat kein festes Gewicht.'),
+  bandSprung('rumpfdrehung-band', 'Rumpfdrehung (Band)', 'Explosive Band Rotation, Band Rotational Punch, Explosive Rumpfdrehung, Holzhacker mit Widerstandsband', ['seitl_bauch'], ['bauch_oben', 'bauch_unten'], BAND_SPRUNG_NOTE),
+  stretch('sprunggelenk-band', 'Sprunggelenk mobilisieren (Band)', 'Banded Ankle Mobilization, Fußgelenk mit Widerstandsband', ['waden'], [], 'wdh',
+    'Macht das Sprunggelenk für kurze Zeit beweglicher. Gut direkt vor Kniebeugen, Ausfallschritten und Sprüngen.', 'sonstiges'),
+  stretch('latdehnung-band', 'Latissimusdehnung mit Band', 'Banded Lat Stretch, Rücken dehnen mit Widerstandsband', ['latissimus'], ['trizeps', 'schulter_hinten'], 'zeit',
+    'Dehnt den breiten Rückenmuskel und die Rückseite der Schulter. Gut nach Klimmzügen und Rudern.', 'sonstiges'),
+  stretch('quad-dehnung-band', 'Oberschenkeldehnung (Band)', 'Prone Quad Stretch, Oberschenkel dehnen in Bauchlage, Quadrizeps dehnen mit Widerstandsband', ['quadrizeps'], [], 'zeit',
+    'Dehnt den vorderen Oberschenkel. Weil das Becken aufliegt, weicht es nicht ins Hohlkreuz aus.', 'sonstiges'),
+  stretch('adduktoren-dehnung-band', 'Innenschenkel dehnen (Band)', 'Supine Adductor Stretch, Innenseite der Oberschenkel dehnen, Adduktoren dehnen mit Widerstandsband', ['adduktoren'], ['beinbeuger'], 'zeit',
+    'Dehnt die Innenseite der Oberschenkel im Liegen. Das Band trägt das Bein, du kannst ganz loslassen.', 'sonstiges'),
+];
+
 /** Uebungen, deren eigentlicher Muskel in der App fehlt: Die Muskelbalance schlaegt sie nicht als passendste Uebung vor */
-export const STAND_INS = new Set(['aussenrotation-kabel', 'innenrotation-kabel', 'zehenheben']);
+export const STAND_INS = new Set(['aussenrotation-kabel', 'innenrotation-kabel', 'aussenrotation-band', 'zehenheben']);
 
 /** Nachtraege fuer bestehende Installationen: Seed-Version -> Uebungen, die mit ihr dazukamen (siehe upgradePlan in db.js) */
-export const SEED_ADDED = { 4: SEED_4, 5: SEED_5, 6: SEED_6, 7: SEED_7, 8: SEED_8, 12: SEED_12 };
+export const SEED_ADDED = { 4: SEED_4, 5: SEED_5, 6: SEED_6, 7: SEED_7, 8: SEED_8, 12: SEED_12, 13: SEED_13 };
 /** IDs aller Nachtraege */
 export const ADDED_IDS = new Set(Object.values(SEED_ADDED).flat().map((e) => e.id));
 /** Zuletzt dazugekommen: In der Testversion stehen sie in der Liste oben und tragen „Neu“ (isNew) */
-export const NEW_IDS = new Set(SEED_12.map((e) => e.id));
+export const NEW_IDS = new Set(SEED_13.map((e) => e.id));
 
 export const EXERCISES = [
   // ---- Aus dem Trainingsplan (Lower A/B, Upper A/B, „Allgemein“) ----
@@ -517,6 +550,9 @@ export const EXERCISES = [
 
   // ---- Band, Kettlebell, Schulter und Griffkraft (Seed-Version 12) ----
   ...SEED_12,
+
+  // ---- Mehr mit dem Widerstandsband (Seed-Version 13) ----
+  ...SEED_13,
 
   // ---- Stretching: aus dem Aufwaermen des Nutzers (Seed-Version 3) ----
   stretch('band-pass-through', 'Schulterkreisen mit Band', 'Schultermobilisation mit Band', ['schulter_vorne', 'brust'], ['schulter_hinten', 'latissimus'], 'wdh',
