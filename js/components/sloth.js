@@ -388,9 +388,11 @@ export function sloth(pose = 'hang', { cls = '', quotes = pose === 'lift' ? 'rew
   const p = POSES[pose] || POSES.hang;
   acc = wear || season();
   if (acc === 'xmas') acc = ''; // Design „Glut“: ohne Weihnachtsmuetze
+  // Partyhut und Hasenohren ragen ueber das Bild hinaus: oben Platz lassen (.sl-tall in app.css), sonst schneidet Safari sie ab
+  const tall = acc === 'newyear' || acc === 'easter' ? ' sl-tall' : '';
   const art = p.draw(true);
   acc = '';
-  return `<svg class="sloth sloth-${pose}${cls ? ` ${cls}` : ''}" viewBox="${p.box}" role="button" tabindex="0"
+  return `<svg class="sloth sloth-${pose}${tall}${cls ? ` ${cls}` : ''}" viewBox="${p.box}" role="button" tabindex="0"
     aria-label="${$t('Faultier – antippen für einen Spruch')}" data-sloth="${pose}" data-quotes="${quotes}">${art}</svg>`;
 }
 
@@ -427,9 +429,10 @@ export function slothHead(el) {
   const p = POSES[el.dataset.sloth];
   if (!p) return { x: b.left + b.width / 2, y: b.top + b.height / 2, r: b.width * 0.3, top: b.top };
   const [vx, vy, vw, vh] = p.box.split(' ').map(Number);
-  const k = Math.min(b.width / vw, b.height / vh); // viewBox mittig eingepasst (meet)
+  const hat = parseFloat(getComputedStyle(el).paddingTop) || 0, h = b.height - hat; // Platz fuer den Partyhut (.sl-tall)
+  const k = Math.min(b.width / vw, h / vh); // viewBox mittig eingepasst (meet)
   const ox = b.left + (b.width - vw * k) / 2;
-  const oy = b.top + (b.height - vh * k) / 2;
+  const oy = b.top + hat + (h - vh * k) / 2;
   return { x: ox + (p.head[0] - vx) * k, y: oy + (p.head[1] - vy) * k, r: 20 * k, top: oy + (p.top - vy) * k };
 }
 
