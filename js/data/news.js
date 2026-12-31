@@ -7,6 +7,14 @@ import { $t } from '../lib/i18n.js';
 import { TEST } from '../channel.js';
 
 export const NEWS = [
+  { v: '1.92.0', items: [
+    ...(TEST ? [
+      { icon: 'list', title: $t('Neuen Trainingsplan erstellen'), text: $t('Umfrage beantworten, den ganzen Plan ansehen und anpassen. Einschalten im Testbereich.') },
+      { icon: 'flask', title: $t('Alles im Testbereich'), text: $t('Er steht wieder ganz oben in den Einstellungen und enthält alles, was du gerade ausprobierst.') },
+    ] : []),
+    { icon: 'calendar', title: $t('Wochenplan wischen'), text: $t('Von der nächsten Woche kommst du jetzt auch mit einem Wisch wieder zurück.') },
+    { icon: 'download', title: $t('Jeden Monat sichern'), text: $t('Die App erinnert dich jetzt immer einmal im Monat an ein neues Backup.') },
+  ] },
   { v: '1.91.1', items: [
     { icon: 'check', title: $t('Weniger Abstürze'), text: $t('Die App braucht jetzt viel weniger Speicher, wenn du viele Übungen nacheinander öffnest.') },
     { icon: 'dumbbell', title: $t('Figuren sind schneller da'), text: $t('Die letzten 15 Übungen, die du dir angesehen hast, zeigen ihre Figur jetzt sofort.') },
