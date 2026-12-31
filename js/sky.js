@@ -133,7 +133,7 @@
    * wie diese, sonst saehe sie traurig aus, und wandert nur halb so weit ins Rote, das so hell blass waere
    */
   function flameAt(s, dark) {
-    var c = rgb(accent[dark ? 'dark' : 'light']), e = warmth(s), v = tone && toneAt(s);
+    var c = rgb(accentAt(s, dark)), e = warmth(s), v = tone && toneAt(s);
     if (v) c = window.tint.shade(rgb(chosen()), v[1] > 0 ? v[1] / 2 : v[1], Math.max(v[2], .02 * e), Math.max(v[3], 1));
     else if (e) c = window.tint.shade(c, 0, .04 * e, 1.1);
     return window.tint.toHex(dark ? mix(c, [255, 255, 255], .08) : c); // dunkel wie --gym in tint.js
@@ -142,21 +142,29 @@
     var k = between(keys, alt), a = k.a, b = k.b, t = k.t;
     return { top: mix(rgb(a[1]), rgb(b[1]), t), low: mix(rgb(a[2]), rgb(b[2]), t), glow: mix(rgb(a[3]), rgb(b[3]), t), k: a[4] + (b[4] - a[4]) * t };
   }
+  var MOON = [78, 4, 95, 42]; // nachts wandert der Schein als Mondlicht nach oben
   // Sterne: [links %, oben %, Radius, Helligkeit]
   var STARS = [[7, 9, .8, .5], [16, 21, .6, .32], [23, 5, .7, .42], [31, 14, 1, .6], [38, 27, .6, .3], [46, 7, .6, .36], [52, 18, .8, .46], [61, 4, .7, .4], [66, 24, .6, .3],
     [73, 12, 1.1, .66], [81, 20, .7, .38], [88, 6, .6, .42], [94, 15, .8, .46], [11, 36, .6, .28], [44, 41, .7, .26], [70, 38, .6, .24], [91, 33, .7, .3], [27, 49, .6, .2], [84, 52, .6, .2]];
 
-  function paint(dark, s) {
+  /** Himmel in Zahlen: Farben als [r, g, b], sun = Mitte und Halbachsen des Scheins in % */
+  function look(dark, s) {
     var set = KEYS[dark ? 'dark' : 'light'], am = colours(set.am, s.alt), pm = colours(set.pm, s.alt), noon = noonOf(s);
     var c = { top: mix(am.top, pm.top, noon), low: mix(am.low, pm.low, noon), glow: mix(am.glow, pm.glow, noon), k: am.k + (pm.k - am.k) * noon };
     if (!dark) {
       var e = warmth(s), to = mix(WARM[0], WARM[1], e), at = function (v) { return v[0] + (v[1] - v[0]) * e; };
       c = { top: mix(c.top, to, at(WARM_SKY)), low: mix(c.low, to, at(WARM_SKY)), glow: mix(c.glow, to, at(WARM_GLOW)), k: c.k };
     }
-    var side = Math.sin(s.h * RAD) * (s.south ? -1 : 1), up = Math.max(0, s.alt);
-    var night = Math.max(0, Math.min(1, (-s.alt - 7) / 8)); // 0 = Daemmerung, 1 = Nacht
-    // Nachts wandert der Schein als Mondlicht nach oben, sonst folgt er der Sonne
-    var x = 50 + 42 * side, y = 104 - 98 * (1 - Math.exp(-up / 17)), w = 92 + 46 * Math.exp(-up / 9), h = 40 + 8 * Math.exp(-up / 9);
+    var up = Math.max(0, s.alt);
+    c.mid = mix(c.top, c.low, .42);
+    c.side = Math.sin(s.h * RAD) * (s.south ? -1 : 1); // -1 = Sonne ganz links, 1 = ganz rechts
+    c.night = Math.max(0, Math.min(1, (-s.alt - 7) / 8)); // 0 = Daemmerung, 1 = Nacht
+    c.sun = [50 + 42 * c.side, 104 - 98 * (1 - Math.exp(-up / 17)), 92 + 46 * Math.exp(-up / 9), 40 + 8 * Math.exp(-up / 9)];
+    return c;
+  }
+
+  function paint(dark, s) {
+    var c = look(dark, s), night = c.night;
     var glow = function (at, k, size) {
       var one = function (m, a, z) {
         return 'radial-gradient(' + (size[0] * z).toFixed(1) + '% ' + (size[1] * z).toFixed(1) + '% at ' + at[0].toFixed(1) + '% ' + at[1].toFixed(1) + '%,'
@@ -171,8 +179,8 @@
       top: css(c.top),
       worst: lum(c.top) < lum(c.low) === dark ? c.low : c.top, // wo Schrift in der Hauptfarbe am schwersten zu lesen ist
       bg: css(mix(c.top, c.low, .5)).replace(/rgba\((.*),1\)/, 'rgb($1)'),
-      sky: [].concat(stars, glow([x, y], 1 - night, [w, h]), glow([78, 4], night, [95, 42]),
-        ['linear-gradient(180deg, ' + css(c.top) + ', ' + css(mix(c.top, c.low, .42)) + ' 52%, ' + css(c.low) + ')']).join(', '),
+      sky: [].concat(stars, glow(c.sun, 1 - night, c.sun.slice(2)), glow(MOON, night, MOON.slice(2)),
+        ['linear-gradient(180deg, ' + css(c.top) + ', ' + css(c.mid) + ' 52%, ' + css(c.low) + ')']).join(', '),
     };
   }
 
@@ -226,6 +234,16 @@
     peeking: function () { return peek; },
     /** Hauptfarbe der Tageszeit im gezeigten Modus (#RRGGBB), null = ausgeschaltet */
     accent: function () { return accent && accent[root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light']; },
+    /**
+     * Himmel zu einer anderen Zeit fuer die Bilder zum Teilen (lib/share-image.js), null = ausgeschaltet. Die Hauptfarbe ist hier
+     * die der Flamme: Auf einem Bild soll sie auch nachts leuchten
+     */
+    at: function (date, dark) {
+      if (!on) return null;
+      var s = sun(date), c = look(dark, s);
+      c.alt = s.alt; c.accent = flameAt(s, dark); c.moon = MOON; c.stars = STARS;
+      return c;
+    },
   };
   var saved = {};
   try { saved = JSON.parse(localStorage.getItem('training-look')) || {}; } catch (e) { /* privat-Modus */ }
