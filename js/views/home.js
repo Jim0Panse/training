@@ -98,9 +98,8 @@ function notesHTML() {
   return out;
 }
 
-/** Hinweise ueber den Kacheln oder, in Erprobung („Hinweise unten“), darunter */
-const bannersHTML = () => runHTML() + (trial('calm') ? '' : notesHTML());
-const lowNotesHTML = () => (trial('calm') ? notesHTML() : '');
+/** Hinweise ueber den Kacheln */
+const bannersHTML = () => runHTML() + notesHTML();
 
 /**
  * Woche geschafft: Alle Workouts, die der Wochenplan fuer diese Woche vorsieht, sind erledigt. Dann ist die Kachel
@@ -308,7 +307,6 @@ export function render(root) {
       <div class="contents" id="home-banners">${bannersHTML()}</div>
       <div class="home-grid" id="home-grid"></div>
       <div class="home-more" id="home-more"></div>
-      <div class="contents" id="home-notes">${lowNotesHTML()}</div>
       <div class="contents" id="home-new">${newHTML(active)}</div>
     </div>`;
 
@@ -366,7 +364,6 @@ export function render(root) {
     if (held) return;
     if (editing) { sort.change(() => { drawTiles(); drawMore(); }); return; }
     root.querySelector('#home-banners').innerHTML = bannersHTML();
-    root.querySelector('#home-notes').innerHTML = lowNotesHTML();
     drawTiles();
     drawMore();
     root.querySelector('#home-new').innerHTML = newHTML(db.activeSession());

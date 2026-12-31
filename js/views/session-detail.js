@@ -22,7 +22,6 @@ import { dropSession } from './history.js';
 import { fmtDuration, fmtVolume, fmtDateFull, fmtTimeOf, fmtTimeSpan, dateKey, fromKey } from '../lib/format.js';
 import { on, esc, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
-import { trial } from '../lib/trial.js';
 import { goBack, navigate } from '../router.js';
 import { COLS, REQUIRED, fieldValue, fieldText, colLabel, parseField } from './active-workout.js';
 import { recordValue } from './summary.js';
@@ -30,8 +29,6 @@ import { recordValue } from './summary.js';
 // ‑ = geschuetzter Bindestrich, damit „Satz-Volumen“ nicht am Zeilenende getrennt wird
 // Bei Wiederholungen sagt es schon der Wert: „8 Wdh. bei 35 kg“
 const SHORT_LABEL = { weight: $t('Gewicht##Rekord'), e1rm: 'e1RM', volume: $t('Satz‑Volumen'), seconds: $t('Zeit'), km: $t('Distanz') };
-// Reihenfolge der Rekorde, der wichtigste zuerst
-const TOP = ['weight', 'reps', 'km', 'seconds', 'e1rm', 'volume'];
 const STUB = { id: '', name: $t('Gelöschte Übung'), tracking: 'gewicht_wdh', primary: [], secondary: [] };
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const isWarm = (x) => x.type === 'warmup';
@@ -97,9 +94,7 @@ export function render(root, { id }) {
         <h2 class="section-title">${$t('Rekorde')} <span class="count">${recEx.length}</span></h2>
         <div class="list">${recEx.map((exId) => {
           const ex = db.exercise(exId);
-          let mine = recs.filter((r) => r.exerciseId === exId);
-          // In Erprobung („onerec“) nur der wichtigste Rekord: Mehr Gewicht heisst fast immer auch neues e1RM und Volumen. Alle zeigt der Verlauf der Übung
-          if (trial('onerec')) mine = mine.sort((a, b) => TOP.indexOf(a.type) - TOP.indexOf(b.type)).slice(0, 1);
+          const mine = recs.filter((r) => r.exerciseId === exId);
           return `<a class="row rec-row" href="#/uebung/${esc(exId)}/diagramm"><span class="icon-disc gold">${icon('trophy')}</span>
             <span class="grow"><span class="row-title">${esc(ex ? ex.name : '–')}</span>
               <span class="row-sub">${mine.map((r) => esc([SHORT_LABEL[r.type], recordValue(r, ex)].filter(Boolean).join(' ').replaceAll(' ', '\u00a0'))).join('\u2003')}</span></span>${icon('chevronRight', 'chev')}</a>`;
