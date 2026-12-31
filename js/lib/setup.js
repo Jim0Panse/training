@@ -58,6 +58,7 @@ export const EXTRAS = {
   barren: { name: $t('Dip-Barren') },
   kabel: { name: $t('Kabelzug mit Latzug') },
   beine: { name: $t('Beinstrecker und Beinbeuger') },
+  band: { name: $t('Widerstandsband'), icon: 'band' },
   roller: { name: $t('Bauchroller') },
   laufband: { name: $t('Laufband') },
   rad: { name: $t('Fahrradergometer') },
@@ -67,7 +68,7 @@ export const EXTRAS = {
 /** Die Geraete des Homegyms fuer die Frage danach, in Gruppen */
 export const HOME_KIT = [
   { name: $t('Gewichte'), ids: ['kh', 'lh', 'sz', 'kb'] },
-  { name: $t('Kraftgeräte'), ids: ['bank', 'rack', 'stange', 'barren', 'kabel', 'beine', 'roller'] },
+  { name: $t('Kraftgeräte'), ids: ['bank', 'rack', 'stange', 'barren', 'kabel', 'beine', 'band', 'roller'] },
   { name: $t('Ausdauergeräte'), ids: ['laufband', 'rad', 'crosstrainer', 'rudergeraet'] },
 ];
 export const FOCUS = [
@@ -272,7 +273,8 @@ export function planReasons(answers, list) {
     ? $t('Jedes Workout ist für eins davon gebaut, für welches, steht im Namen. Zusammen bekommt jeder Muskel in der Woche, was er braucht.')
     : one === 'homegym' ? $t`Nur Übungen, für die deine Geräte reichen: ${nameList(EXTRA_IDS.homegym.filter((x) => a.extras.includes(x)).map((x) => EXTRAS[x].name))}.`
     : one === 'koerper' && !a.extras.includes('stange')
-    ? $t('Für den Rücken brauchst du einen stabilen Tisch. Mit einer Klimmzugstange ginge noch mehr.')
+    ? a.extras.includes('band') ? $t('Für den Rücken brauchst du einen stabilen Tisch, das Band übernimmt Schultern und Bizeps. Mit einer Klimmzugstange ginge noch mehr.')
+      : $t('Für den Rücken brauchst du einen stabilen Tisch. Mit einer Klimmzugstange ginge noch mehr.')
     : fresh ? (studio ? $t('Vor allem Maschinen und Kabelzüge, dort lernst du die Bewegungen am schnellsten.') : $t('Einfache Varianten, die du nach und nach schwerer machst.'))
       : easy && one !== 'kurzhanteln' ? $t('Übungen für Geübte. Klimmzüge und Dips beginnen mit Varianten, bei denen du auf saubere Wiederholungen kommst.')
         : $t('Übungen für Geübte, mit mehr Sätzen als am Anfang.') });

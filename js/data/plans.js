@@ -63,8 +63,8 @@ const PLACE = { studio: '(Studio)', homegym: '(Homegym)', kurzhanteln: '(Hanteln
 export const splitPlace = (name) => { const m = /^(.+) (\([^()]+\))$/.exec(name); return m ? [m[1], m[2]] : [name, '']; };
 /** Was man zusaetzlich haben kann, je Ausstattung. Beim Homegym ist es alles, was dort steht (Namen: EXTRAS in lib/setup.js) */
 export const EXTRA_IDS = {
-  homegym: ['kh', 'lh', 'sz', 'kb', 'bank', 'rack', 'stange', 'barren', 'kabel', 'beine', 'roller', 'laufband', 'rad', 'crosstrainer', 'rudergeraet'],
-  kurzhanteln: ['bank', 'stange'], koerper: ['stange'],
+  homegym: ['kh', 'lh', 'sz', 'kb', 'bank', 'rack', 'stange', 'barren', 'kabel', 'beine', 'band', 'roller', 'laufband', 'rad', 'crosstrainer', 'rudergeraet'],
+  kurzhanteln: ['bank', 'stange', 'band'], park: ['band'], koerper: ['stange', 'band'],
 };
 /**
  * Mit welcher Ausstattung laesst sich etwas vergleichen? Nur beim Homegym etwas anderes als es selbst: Danach richtet sich, welche
@@ -87,36 +87,37 @@ export const DEFAULT_ANSWERS = { goals: ['fit'], sex: '', level: 'neu', gear: ['
 const EX = new Map(EXERCISES.map((e) => [e.id, e]));
 
 // ---------- Workouts ----------
-// Ein Platz: Art.Bewegung.Variante. Arten: h Hauptuebung (immer dabei), n Nebenuebung, i Isolation, r Rumpf.
+// Ein Platz: Art.Bewegung.Variante. „griff“ steht zuletzt, sonst fehlt der Griff beim Ziehen; es gibt ihn nur, wo er sonst zu kurz kaeme.
+// Arten: h Hauptuebung (immer dabei), n Nebenuebung, i Isolation, r Rumpf.
 // Die Variante waehlt aus der Liste in POOL; ist die Uebung im selben Workout schon da, kommt die naechste.
 // „po“ gibt es nur beim Schwerpunkt Po und Beine.
 const W = {
-  vollA: 'h.knie.0 h.druck.0 h.rudern.0 n.huefte.1 n.schulter.0 n.zug.0 i.po.0 i.beinbeuger.0 i.seite.0 i.hinten.0 i.bizeps.0 i.trizeps.0 i.waden.0 r.bauch.0 r.seitlich.0',
+  vollA: 'h.knie.0 h.druck.0 h.rudern.0 n.huefte.1 n.schulter.0 n.zug.0 i.po.0 i.beinbeuger.0 i.seite.0 i.hinten.0 i.bizeps.0 i.trizeps.0 i.waden.0 r.bauch.0 r.seitlich.0 r.griff.0',
   vollB: 'h.huefte.0 h.zug.0 h.druck.1 n.einbein.0 n.rudern.1 i.po.1 i.strecker.0 i.seite.1 i.hinten.1 i.trizeps.1 i.bizeps.1 i.waden.1 r.ruecken.0 r.seitlich.0 r.bauch.1',
-  vollC: 'h.knie.1 h.rudern.1 h.schulter.0 n.druck.2 n.zug.1 n.huefte.1 i.po.0 i.beinbeuger.1 i.brust.0 i.hinten.0 i.seite.0 i.bizeps.0 i.trizeps.0 i.waden.0 r.bauch.1 r.ruecken.0',
+  vollC: 'h.knie.1 h.rudern.1 h.schulter.0 n.druck.2 n.zug.1 n.huefte.1 i.po.0 i.beinbeuger.1 i.brust.0 i.hinten.0 i.seite.0 i.bizeps.0 i.trizeps.0 i.waden.0 r.bauch.1 r.ruecken.0 r.griff.0',
   vollD: 'h.huefte.1 h.druck.2 h.zug.1 n.knie.2 n.schulter.1 n.rudern.2 i.po.1 i.strecker.0 i.beinbeuger.0 i.seite.1 i.hinten.1 i.trizeps.1 i.bizeps.1 i.waden.1 r.seitlich.1 r.bauch.0',
-  oberA: 'h.druck.0 h.rudern.0 n.schulter.0 n.zug.0 i.brust.0 i.seite.0 i.hinten.0 i.bizeps.0 i.trizeps.0 r.bauch.0',
-  oberB: 'h.zug.1 h.druck.1 n.rudern.1 n.schulter.1 i.brust.1 i.hinten.1 i.seite.1 i.trizeps.1 i.bizeps.1 r.seitlich.0',
-  oberC: 'h.druck.2 h.rudern.2 n.zug.0 n.schulter.0 i.brust.0 i.seite.0 i.hinten.0 i.bizeps.0 i.trizeps.0 r.bauch.1',
+  oberA: 'h.druck.0 h.rudern.0 n.schulter.0 n.zug.0 i.brust.0 i.seite.0 i.hinten.0 i.bizeps.0 i.trizeps.0 r.bauch.0 r.griff.0',
+  oberB: 'h.zug.1 h.druck.1 n.rudern.1 n.schulter.1 i.brust.1 i.hinten.1 i.seite.1 i.trizeps.1 i.bizeps.1 r.seitlich.0 r.griff.0',
+  oberC: 'h.druck.2 h.rudern.2 n.zug.0 n.schulter.0 i.brust.0 i.seite.0 i.hinten.0 i.bizeps.0 i.trizeps.0 r.bauch.1 r.griff.0',
   unterA: 'h.knie.0 h.huefte.0 n.einbein.0 i.po.0 i.beinbeuger.0 i.strecker.0 i.adduktoren.0 i.waden.0 i.waden.1 r.ruecken.0 r.bauch.0 r.seitlich.0',
   unterB: 'h.huefte.1 h.knie.1 n.einbein.1 i.po.1 i.beinbeuger.1 i.strecker.0 i.adduktoren.0 i.waden.1 r.ruecken.0 r.seitlich.1 r.bauch.1',
   unterC: 'h.knie.2 h.beinbeuger.0 n.huefte.0 n.einbein.0 i.po.0 i.strecker.0 i.adduktoren.0 i.waden.0 r.bauch.0 r.seitlich.0',
   pushA: 'h.druck.0 h.schulter.0 n.druck.1 i.brust.0 i.seite.0 i.trizeps.0 i.trizeps.1 r.bauch.0 r.seitlich.0',
-  pullA: 'h.zug.0 h.rudern.0 n.zug.1 n.rudern.1 i.hinten.0 i.bizeps.0 i.bizeps.1 r.ruecken.0',
+  pullA: 'h.zug.0 h.rudern.0 n.zug.1 n.rudern.1 i.hinten.0 i.bizeps.0 i.bizeps.1 r.ruecken.0 r.griff.0',
   beinA: 'h.knie.0 h.huefte.0 n.einbein.0 i.po.0 i.beinbeuger.0 i.strecker.0 i.adduktoren.0 i.waden.0 i.waden.1 r.seitlich.0 r.bauch.1',
   pushB: 'h.druck.1 h.druck.2 n.schulter.1 i.brust.1 i.seite.1 i.trizeps.1 i.trizeps.0 r.bauch.1 r.seitlich.1',
-  pullB: 'h.rudern.1 h.zug.1 n.rudern.2 i.hinten.1 i.bizeps.1 i.bizeps.0 r.ruecken.0',
+  pullB: 'h.rudern.1 h.zug.1 n.rudern.2 i.hinten.1 i.bizeps.1 i.bizeps.0 r.ruecken.0 r.griff.0',
   beinB: 'h.huefte.1 h.knie.1 n.einbein.1 i.po.1 i.beinbeuger.1 i.strecker.0 i.adduktoren.0 i.waden.1 r.seitlich.1 r.bauch.0',
-  torsoA: 'h.druck.0 h.rudern.0 h.zug.0 n.schulter.0 i.brust.0 i.seite.0 i.hinten.0 r.bauch.0',
+  torsoA: 'h.druck.0 h.rudern.0 h.zug.0 n.schulter.0 i.brust.0 i.seite.0 i.hinten.0 r.bauch.0 r.griff.0',
   torsoB: 'h.zug.1 h.druck.1 h.rudern.1 n.schulter.1 i.brust.1 i.hinten.1 i.seite.1 r.seitlich.0',
-  gliedA: 'h.knie.0 h.huefte.0 i.po.0 i.beinbeuger.0 i.bizeps.0 i.trizeps.0 i.strecker.0 i.waden.0 i.bizeps.1 i.trizeps.1 r.ruecken.0',
+  gliedA: 'h.knie.0 h.huefte.0 i.po.0 i.beinbeuger.0 i.bizeps.0 i.trizeps.0 i.strecker.0 i.waden.0 i.bizeps.1 i.trizeps.1 r.ruecken.0 r.griff.0',
   gliedB: 'h.huefte.1 h.knie.1 i.po.1 i.beinbeuger.1 i.trizeps.1 i.bizeps.1 i.strecker.0 i.waden.1 i.trizeps.0 i.bizeps.0 i.adduktoren.0',
   brueA: 'h.druck.0 h.zug.0 n.druck.1 n.rudern.0 i.brust.0 n.zug.2 r.bauch.0',
   brueB: 'h.rudern.1 h.druck.1 n.zug.1 n.druck.2 i.brust.1 n.rudern.2 r.seitlich.0',
-  armA: 'h.schulter.0 i.seite.0 i.hinten.0 i.bizeps.0 i.trizeps.0 i.bizeps.1 i.trizeps.1',
+  armA: 'h.schulter.0 i.seite.0 i.hinten.0 i.bizeps.0 i.trizeps.0 i.bizeps.1 i.trizeps.1 r.griff.0',
   armB: 'h.schulter.1 i.hinten.1 i.seite.1 i.trizeps.1 i.bizeps.1 i.trizeps.0 i.bizeps.0',
   brust: 'h.druck.0 h.druck.1 n.druck.2 i.brust.0 i.brust.1 r.bauch.0',
-  ruecken: 'h.zug.0 h.rudern.0 n.zug.1 n.rudern.1 n.rudern.2 r.ruecken.0',
+  ruecken: 'h.zug.0 h.rudern.0 n.zug.1 n.rudern.1 n.rudern.2 r.ruecken.0 r.griff.0',
   schulter: 'h.schulter.0 i.seite.0 i.hinten.0 i.seite.1 i.hinten.1 r.seitlich.0',
   arme: 'h.trizeps.2 h.bizeps.0 i.trizeps.0 i.bizeps.1 i.trizeps.1 i.bizeps.2 r.bauch.1',
 };
@@ -233,7 +234,9 @@ const POOL = {
     huefte: { neu: ['beckenheben', 'beckenheben-einbeinig'], geuebt: ['beckenheben-einbeinig', 'nordic-curls'] },
     beinbeuger: { neu: ['beckenheben-einbeinig'], geuebt: ['nordic-curls'] },
     po: { neu: ['beckenheben-einbeinig'], geuebt: ['beckenheben-einbeinig'] },
-    strecker: {}, adduktoren: {}, seite: {}, brust: {}, hinten: {},
+    strecker: {}, adduktoren: {}, seite: {}, brust: {},
+    hinten: { alle: ['face-pulls-stange'] },
+    griff: { alle: ['barren-aushaengen'] },
     waden: { alle: ['wadenheben-einbeinig'] },
     druck: { neu: ['liegestuetze-haende-erhoeht', 'liegestuetze-knie'], geuebt: ['dips', 'liegestuetze', 'liegestuetze-fuesse-erhoeht'], profi: ['dips', 'liegestuetze-fuesse-erhoeht', 'liegestuetze-eng'] },
     schulter: { neu: ['liegestuetze-pike'], geuebt: ['liegestuetze-pike'], profi: ['liegestuetze-handstand', 'liegestuetze-pike'] },
@@ -273,7 +276,7 @@ const POOL = {
 // steht, geht immer. Darum endet jede wichtige Liste mit einer Uebung ohne Geraet.
 const HOMEGYM = {
   knie: { neu: ['goblet-squat', 'kniebeuge', 'ausfallschritte', 'step-ups', 'kniebeuge-ohne-gewicht'], geuebt: ['kniebeuge', 'bulgarian-split-squats', 'frontkniebeuge', 'goblet-squat', 'step-ups', 'pistol-squat'], kraft: ['kniebeuge', 'frontkniebeuge', 'bulgarian-split-squats', 'goblet-squat', 'step-ups', 'pistol-squat'] },
-  einbein: { neu: ['step-ups', 'ausfallschritte-rueckwaerts'], geuebt: ['bulgarian-split-squats', 'ausfallschritte-gehend', 'ausfallschritte-rueckwaerts', 'step-ups', 'pistol-squat'] },
+  einbein: { neu: ['step-ups', 'ausfallschritte-rueckwaerts', 'kb-ausfallschritte'], geuebt: ['bulgarian-split-squats', 'ausfallschritte-gehend', 'ausfallschritte-rueckwaerts', 'kb-ausfallschritte', 'step-ups', 'pistol-squat'] },
   huefte: { neu: ['rdl-kh', 'hip-thrust', 'rdl', 'beckenheben', 'beckenheben-einbeinig'], geuebt: ['rdl', 'hip-thrust', 'rdl-kh', 'rdl-einbeinig', 'beckenheben-einbeinig', 'nordic-curls'], kraft: ['kreuzheben', 'rdl', 'hip-thrust', 'rdl-kh', 'rdl-einbeinig', 'beckenheben-einbeinig', 'nordic-curls'] },
   beinbeuger: { neu: ['leg-curl-liegend', 'beckenheben', 'rdl-kh', 'beckenheben-einbeinig'], geuebt: ['leg-curl-liegend', 'rdl-einbeinig', 'nordic-curls'] },
   strecker: { alle: ['leg-extension'] },
@@ -283,17 +286,18 @@ const HOMEGYM = {
   druck: { neu: ['kh-bankdruecken', 'schraegbank-kh', 'bankdruecken-lh', 'bodendruecken-kh', 'liegestuetze-haende-erhoeht', 'liegestuetze-knie'], geuebt: ['bankdruecken-lh', 'schraegbank-kh', 'dips', 'kh-bankdruecken', 'schraegbank-lh', 'bodendruecken-kh', 'liegestuetze', 'liegestuetze-fuesse-erhoeht'],
     kraft: ['bankdruecken-lh', 'schraegbank-lh', 'kh-bankdruecken', 'schraegbank-kh', 'dips', 'bodendruecken-kh', 'liegestuetze-fuesse-erhoeht', 'liegestuetze'] },
   brust: { neu: ['fliegende-kh', 'fliegende-schraeg-kh'], geuebt: ['fliegende-kh', 'fliegende-schraeg-kh', 'liegestuetze-eng'] },
-  schulter: { neu: ['schulterdruecken-kh', 'schulterdruecken-lh', 'arnold-press', 'liegestuetze-pike'], geuebt: ['schulterdruecken-kh', 'schulterdruecken-lh', 'arnold-press', 'liegestuetze-pike'], kraft: ['schulterdruecken-lh', 'schulterdruecken-kh', 'arnold-press', 'liegestuetze-pike'] },
-  seite: { neu: ['seitheben', 'seitheben-kabel'], geuebt: ['seitheben-kabel', 'seitheben'] },
-  hinten: { alle: ['seitheben-vorgebeugt', 'face-pulls'] },
-  rudern: { neu: ['kh-rudern-einarmig', 'rudern-eng', 'rudern-brustgestuetzt', 'langhantelrudern', 'rudern-umgekehrt'], geuebt: ['langhantelrudern', 'kh-rudern-einarmig', 'rudern-eng', 'rudern-brustgestuetzt', 'rudern-umgekehrt', 'klimmzuege-untergriff'] },
-  zug: { neu: ['latzug', 'latzug-eng', 'klimmzuege-negativ', 'rudern-brustgestuetzt', 'kh-rudern-einarmig', 'rudern-umgekehrt'], geuebt: ['klimmzuege', 'latzug', 'klimmzuege-untergriff', 'latzug-eng', 'klimmzuege-neutral', 'rudern-brustgestuetzt', 'kh-rudern-einarmig', 'rudern-umgekehrt'] },
-  bizeps: { neu: ['bizepscurls', 'sz-curls', 'bizepscurls-kabel', 'hammercurls', 'langhantel-curls'], geuebt: ['schraegbank-curls', 'hammercurls', 'sz-curls', 'bizepscurls-kabel', 'bizepscurls', 'langhantel-curls', 'klimmzuege-untergriff'] },
+  schulter: { neu: ['schulterdruecken-kh', 'schulterdruecken-lh', 'arnold-press', 'kb-druecken', 'liegestuetze-pike'], geuebt: ['schulterdruecken-kh', 'schulterdruecken-lh', 'arnold-press', 'kb-druecken', 'liegestuetze-pike'], kraft: ['schulterdruecken-lh', 'schulterdruecken-kh', 'arnold-press', 'kb-druecken', 'liegestuetze-pike'] },
+  seite: { neu: ['seitheben', 'seitheben-kabel', 'seitheben-band', 'rudern-aufrecht'], geuebt: ['seitheben-kabel', 'seitheben', 'rudern-aufrecht', 'seitheben-band'] },
+  hinten: { alle: ['seitheben-vorgebeugt', 'face-pulls', 'face-pulls-band', 'band-auseinanderziehen', 'face-pulls-stange'] },
+  rudern: { neu: ['kh-rudern-einarmig', 'rudern-eng', 'rudern-brustgestuetzt', 'langhantelrudern', 'kb-rudern', 'rudern-umgekehrt'], geuebt: ['langhantelrudern', 'kh-rudern-einarmig', 'rudern-eng', 'rudern-brustgestuetzt', 'kb-rudern', 'rudern-umgekehrt', 'klimmzuege-untergriff'] },
+  zug: { neu: ['latzug', 'latzug-eng', 'klimmzuege-negativ', 'rudern-brustgestuetzt', 'kh-rudern-einarmig', 'kb-rudern', 'rudern-umgekehrt'], geuebt: ['klimmzuege', 'latzug', 'klimmzuege-untergriff', 'latzug-eng', 'klimmzuege-neutral', 'rudern-brustgestuetzt', 'kh-rudern-einarmig', 'kb-rudern', 'rudern-umgekehrt'] },
+  bizeps: { neu: ['bizepscurls', 'sz-curls', 'bizepscurls-kabel', 'hammercurls', 'langhantel-curls', 'curls-band'], geuebt: ['schraegbank-curls', 'hammercurls', 'sz-curls', 'bizepscurls-kabel', 'bizepscurls', 'langhantel-curls', 'curls-band', 'klimmzuege-untergriff'] },
   trizeps: { neu: ['trizeps-pressdown-seil', 'overhead-trizeps-kh', 'sz-stirndruecken', 'trizeps-kickback', 'bank-dips'], geuebt: ['overhead-trizeps', 'sz-stirndruecken', 'overhead-trizeps-kh', 'trizeps-pressdown-seil', 'bankdruecken-eng', 'trizeps-kickback', 'dips-trizeps', 'liegestuetze-eng', 'bank-dips'] },
   bauch: { neu: ['crunches', 'dead-bug'], geuebt: ['crunches-kabel', 'bauchroller', 'knieheben-haengend', 'beinheben-liegend', 'reverse-crunches'], profi: ['crunches-kabel', 'bauchroller', 'beinheben-haengend', 'beinheben-liegend', 'hollow-hold'] },
   seitlich: { neu: ['pallof-press', 'seitstuetz', 'fahrrad-crunches'], geuebt: ['pallof-press', 'kabelrotation', 'russian-twists', 'seitstuetz'] },
   ruecken: { neu: ['bird-dog'], geuebt: ['superman'] },
-  sprungU: { neu: ['strecksprung', 'skatersprung'], geuebt: ['squat-jumps-kh', 'skatersprung', 'squat-jumps'] },
+  sprungU: { neu: ['strecksprung', 'skatersprung'], geuebt: ['squat-jumps-kh', 'kettlebell-swings', 'skatersprung', 'squat-jumps'] },
+  griff: { alle: ['kb-kopfueber-halten', 'barren-aushaengen'] },
   sprungO: { neu: ['push-press-kh'], geuebt: ['push-press-kh', 'explosive-liegestuetze'] },
   sprungW: { alle: ['pogo-jumps'] },
 };
@@ -303,14 +307,19 @@ export const NEEDS = Object.fromEntries(Object.entries({
     'kh-rudern-einarmig', 'bizepscurls', 'hammercurls', 'overhead-trizeps-kh', 'trizeps-kickback', 'squat-jumps-kh', 'push-press-kh'],
   'kh|kb': ['goblet-squat'],
   'kh bank': ['kh-bankdruecken', 'schraegbank-kh', 'fliegende-kh', 'fliegende-schraeg-kh', 'rudern-brustgestuetzt', 'schraegbank-curls'],
-  lh: ['rdl', 'kreuzheben', 'langhantelrudern', 'langhantel-curls'],
+  kb: ['kb-ausfallschritte', 'kb-druecken', 'kb-rudern', 'kb-kopfueber-halten', 'kettlebell-swings'],
+  lh: ['rdl', 'kreuzheben', 'langhantelrudern', 'langhantel-curls', 'rudern-aufrecht'],
   'lh rack': ['kniebeuge', 'frontkniebeuge', 'schulterdruecken-lh'],
   'lh bank': ['hip-thrust'],
   'lh rack bank': ['bankdruecken-lh', 'schraegbank-lh', 'bankdruecken-eng'],
   sz: ['sz-curls'],
   'sz bank': ['sz-stirndruecken'],
   stange: ['klimmzuege', 'klimmzuege-untergriff', 'klimmzuege-neutral', 'klimmzuege-negativ', 'knieheben-haengend', 'beinheben-haengend'],
-  barren: ['dips', 'dips-trizeps'],
+  barren: ['dips', 'dips-trizeps', 'barren-aushaengen'],
+  'rack|niedrig': ['face-pulls-stange'], // niedrig: die Stange im Park
+  band: ['seitheben-band', 'face-pulls-band', 'curls-band', 'band-auseinanderziehen', 'rudern-band', 'latzug-band', 'liegestuetze-band', 'schulterdruecken-band', 'rdl-band', 'beckenheben-band', 'seitschritte-band', 'trizeps-band', 'aussenrotation-band',
+    'weitsprung-band', 'skatersprung-band', 'kniehebelauf-band', 'rumpfdrehung-band', 'sprunggelenk-band', 'latdehnung-band', 'quad-dehnung-band', 'adduktoren-dehnung-band'],
+  'band stange': ['klimmzuege-band'],
   kabel: ['kickback-kabel', 'seitheben-kabel', 'face-pulls', 'rudern-eng', 'latzug', 'latzug-eng', 'bizepscurls-kabel', 'trizeps-pressdown-seil', 'overhead-trizeps', 'crunches-kabel', 'pallof-press', 'kabelrotation'],
   beine: ['leg-extension', 'leg-curl-liegend'],
   roller: ['bauchroller'],
@@ -341,6 +350,9 @@ const EXTRA = {
     },
   },
 };
+// Ein Widerstandsband kann man ueberall dabeihaben. Es ergaenzt, was dem Ort fehlt, vor allem seitliche und hintere Schulter.
+// Die Uebungen aus SEED_13 kommen erst dazu, wenn der Nutzer sie freigegeben hat (NEW_IDS)
+const BAND = { seite: ['seitheben-band'], hinten: ['face-pulls-band', 'band-auseinanderziehen'], bizeps: ['curls-band'] };
 // Der Unterschied in der Kraft ist im Oberkoerper am groessten. Frauen ohne jahrelange Erfahrung bekommen dort die Variante, mit
 // der sie auf genug saubere Wiederholungen kommen; der Weg fuehrt zur schweren
 const EASY = {
@@ -402,11 +414,11 @@ const REPS = {
   'rudern-umgekehrt': [6, 12], 'kniebeuge-ohne-gewicht': [15, 25], beckenheben: [12, 20], 'beinheben-haengend': [6, 12], bauchroller: [6, 12],
 };
 // Gehaltene Uebungen: Sekunden je Satz
-const HOLD = { plank: { neu: 30, geuebt: 45, profi: 60 }, seitstuetz: { neu: 20, geuebt: 30, profi: 45 }, 'hollow-hold': { neu: 15, geuebt: 25, profi: 40 } };
+const HOLD = { plank: { neu: 30, geuebt: 45, profi: 60 }, seitstuetz: { neu: 20, geuebt: 30, profi: 45 }, 'hollow-hold': { neu: 15, geuebt: 25, profi: 40 }, 'barren-aushaengen': { neu: 20, geuebt: 30, profi: 45 }, 'kb-kopfueber-halten': { neu: 15, geuebt: 20, profi: 30 } };
 // Hinweise, ohne die eine Uebung am Ort nicht klappt (Uebersetzung: SEED_TEXTS)
 const HINT = {
-  park: { 'rudern-umgekehrt': 'An einer niedrigen Stange. Je aufrechter du stehst, desto leichter.', 'liegestuetze-haende-erhoeht': 'Hände auf Bank oder Stange. Je höher, desto leichter.' },
-  sonst: { 'rudern-umgekehrt': 'Geht zu Hause unter einem stabilen Tisch.', 'liegestuetze-haende-erhoeht': 'Hände auf Tisch oder Sofa. Je höher, desto leichter.' },
+  park: { 'face-pulls-stange': 'An einer niedrigen Stange. Je aufrechter du stehst, desto leichter.', 'rudern-umgekehrt': 'An einer niedrigen Stange. Je aufrechter du stehst, desto leichter.', 'liegestuetze-haende-erhoeht': 'Hände auf Bank oder Stange. Je höher, desto leichter.', 'face-pulls-band': 'Das Band auf Kopfhöhe um einen Pfosten legen.' },
+  sonst: { 'rudern-umgekehrt': 'Geht zu Hause unter einem stabilen Tisch.', 'liegestuetze-haende-erhoeht': 'Hände auf Tisch oder Sofa. Je höher, desto leichter.', 'face-pulls-band': 'Das Band auf Kopfhöhe befestigen, zum Beispiel mit einem Türanker.' },
   alle: { 'pistol-squat': 'Halt dich fest, solange es noch schwer ist.', 'step-ups': 'Eine Treppenstufe oder ein stabiler Stuhl reicht.' },
 };
 const PACE = 'So zügig, dass du dich noch unterhalten kannst.';
@@ -460,14 +472,16 @@ const tier = (m) => MUSCLE[m].tier;
 /** Uebungen, die zu Ausstattung, Erfahrung und Koerper passen -> pick(bewegung, variante, schon benutzt) */
 function picker({ level, sex, extras, focus, gear: places }, gear, heavy) {
   const home = gear === 'homegym';
-  if (!home && places.includes('homegym')) extras = []; // Bank und Klimmzugstange stehen dann im Homegym, nicht am anderen Ort
+  if (!home && places.includes('homegym')) extras = extras.filter((x) => x === 'band'); // Bank und Klimmzugstange stehen dann im Homegym, nicht am anderen Ort; das Band kommt mit
   const bare = home && gearKind(gear, extras) === 'koerper';
   const listOf = (p = {}) => (heavy && p.kraft) || p[level] || (level === 'profi' && p.geuebt) || p.alle;
   const pool = home ? HOMEGYM : Object.assign({}, POOL[gear], ...extras.map((x) => (EXTRA[gear] || {})[x]));
   const easy = sex === 'w' && level !== 'profi' ? EASY[gear] || EASY.sonst : {};
   const lists = {};
+  const band = !home && gear !== 'studio' && extras.includes('band');
   for (const move in pool) {
     let list = listOf(pool[move]);
+    if (band && BAND[move]) list = [...(list || []), ...BAND[move]];
     if (list && home) list = list.filter((id) => canDo(id, extras));
     // Kaum etwas da, z. B. nur eine Kettlebell: der Plan ohne Geraete, davor, was damit geht
     if (bare) list = [...new Set([...(list || []).filter((id) => NEEDS[id]), ...(listOf(POOL.koerper[move]) || [])])];
@@ -675,7 +689,7 @@ function targetFor({ id, kind, move }, gear, level, P, first) {
   return { repsMin, repsMax };
 }
 function repsFor({ id, kind, move }, gear, level, P, first) {
-  if (kind === 's') return id === 'pogo-jumps' ? [8, 12] : GOAL.sport.s;
+  if (kind === 's') return id === 'pogo-jumps' ? [8, 12] : id === 'kettlebell-swings' ? [10, 15] : GOAL.sport.s;
   if (REPS[id]) return REPS[id];
   if (move === 'waden') return WADEN;
   // Ohne Gewicht wird nur ueber Wiederholungen gesteigert, da braucht der Bereich mehr Platz nach oben

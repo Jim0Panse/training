@@ -25,6 +25,7 @@ const P = {
   gear: `<path d="${gearPath()}"/><circle cx="12" cy="12" r="2.8"/>`,
   plus: '<path d="M12 5v14M5 12h14"/>',
   minus: '<path d="M5 12h14"/>',
+  band: '<rect x="2.6" y="8.2" width="18.8" height="7.6" rx="3.8" transform="rotate(-35 12 12)"/>',
   chevronLeft: '<path d="M14.5 5.5L8 12l6.5 6.5"/>',
   chevronRight: '<path d="M9.5 5.5L16 12l-6.5 6.5"/>',
   chevronDown: '<path d="M5.5 9.5L12 16l6.5-6.5"/>',

@@ -123,7 +123,7 @@ export function canUse(ex) {
   if (!gear.length || gear.includes('studio') || exerciseUseCount(ex.id)) return true;
   const more = db.state.settings.gearMore || [], need = NEEDS[ex.id];
   const byKit = (kit) => (need ? need.every((x) => x.split('|').some((y) => kit.includes(y))) : ex.equipment === 'koerpergewicht');
-  return gear.some((g) => byKit(g === 'homegym' ? more : g === 'kurzhanteln' ? ['kh', ...more] : g === 'park' ? ['stange', 'barren'] : more));
+  return gear.some((g) => byKit(g === 'homegym' ? more : g === 'kurzhanteln' ? ['kh', ...more] : g === 'park' ? ['stange', 'barren', 'niedrig', ...more] : more));
 }
 /** Uebungen fuer einen Baustein: bekannte zuerst, dann die Empfehlungen in ihrer Reihenfolge, fuer Einsteiger die leichteren */
 export function blockExercises(id, max = 5) {

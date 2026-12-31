@@ -428,6 +428,8 @@ export const SEED_TEXTS = {
   '5 min lockeres Cardio, bis du leicht schwitzt': '5 min easy cardio until you break a light sweat',
   '3–5 min Hampelmänner oder Laufen auf der Stelle, bis du leicht schwitzt': '3–5 min jumping jacks or running in place until you break a light sweat',
   'An einer niedrigen Stange. Je aufrechter du stehst, desto leichter.': 'Use a low bar. The more upright you stand, the easier it gets.',
+  'Das Band auf Kopfhöhe um einen Pfosten legen.': 'Loop the band around a post at head height.',
+  'Das Band auf Kopfhöhe befestigen, zum Beispiel mit einem Türanker.': 'Anchor the band at head height, for example with a door anchor.',
   'Hände auf Bank oder Stange. Je höher, desto leichter.': 'Hands on a bench or bar. The higher, the easier.',
   'Geht zu Hause unter einem stabilen Tisch.': 'At home, use the edge of a sturdy table.',
   'Hände auf Tisch oder Sofa. Je höher, desto leichter.': 'Hands on a table or couch. The higher, the easier.',

@@ -14,12 +14,13 @@ const GOAL_SETS = [['muskeln'], ['kraft'], ['abnehmen'], ['fit'], ['sport'], ['m
 const BODIES = [['m', 'alle'], ['w', 'alle'], ['m', 'ober'], ['w', 'po']]; // Koerper und Schwerpunkt
 // Ausstattung, danach die Extras. Mehreres zugleich steht als Liste, in der Kennung mit &: "studio&kurzhanteln"
 const GEAR_SETS = [['studio'], ['kurzhanteln'], ['kurzhanteln', 'bank'], ['kurzhanteln', 'bank', 'stange'], ['park'], ['koerper'], ['koerper', 'stange'],
+  ['kurzhanteln', 'band'], ['park', 'band'], ['koerper', 'band'], ['koerper', 'stange', 'band'], [['studio', 'koerper'], 'band'],
   [['studio', 'kurzhanteln']], [['studio', 'kurzhanteln'], 'bank'], [['studio', 'park']], [['studio', 'koerper']], [['kurzhanteln', 'park']], [['kurzhanteln', 'koerper']], [['park', 'koerper']],
   [['studio', 'kurzhanteln', 'park']], [['studio', 'kurzhanteln', 'park', 'koerper'], 'bank', 'stange'],
   // Homegym: von einem einzelnen Geraet bis zum vollen Raum
-  ...['kh', 'lh', 'kb', 'stange', 'barren', 'kabel', 'laufband', 'kh bank', 'kh stange', 'lh rack', 'lh rack bank', 'lh rack bank stange', 'kh lh bank rack', 'kh bank stange barren rad', 'kabel beine bank', 'kh kb roller rudergeraet',
-    'kh lh sz bank rack stange barren kabel beine roller laufband'].map((kit) => ['homegym', ...kit.split(' ')]),
-  [['studio', 'homegym'], 'kh', 'bank'], [['homegym', 'park'], 'lh', 'rack', 'bank']];
+  ...['kh', 'lh', 'kb', 'stange', 'barren', 'kabel', 'laufband', 'kh bank', 'kh stange', 'lh rack', 'lh rack bank', 'lh rack bank stange', 'kh lh bank rack', 'kh bank stange barren rad', 'kabel beine bank', 'kh kb roller rudergeraet', 'band', 'kb band', 'lh band', 'lh kb barren band', 'kh bank stange band',
+    'kh lh sz bank rack stange barren kabel beine band kb roller laufband'].map((kit) => ['homegym', ...kit.split(' ')]),
+  [['studio', 'homegym'], 'kh', 'bank'], [['homegym', 'park'], 'lh', 'rack', 'bank', 'band']];
 const kitName = (gear, extras) => [[].concat(gear).join('&'), ...extras].join('+');
 
 /**
