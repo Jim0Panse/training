@@ -144,6 +144,13 @@ export function facePull() {
   });
   return { ...O, pose, ...amTurm(T, zugtau(pose, T.quelle, 1, 0.29)), KAMERA: { az: -36, el: 9, ziel: [0, 1.04, 0.24], breite: 2.4, hoehe: 2.35, schwenk: 10 } };
 }
+/** Aufrechtes Rudern mit der Langhantel, breit gegriffen: Die Ellbogen fuehren und gehen nur bis auf Schulterhoehe */
+export function rudernAufrecht() {
+  const H = [0, STEH, -0.03], S = amRumpf(H, 88, RUMPF), x = 0.37;
+  const mitte = (k) => [0, mix(S[1] - 0.538, S[1] - 0.255, k), S[2] + mix(0.125, 0.165, k)];
+  const pose = (k) => figur({ huefte: H, rumpf: 88, kopf: -2, bein: stand(-0.01), arm: { griff: [x, ...mitte(k).slice(1)], achse: [-1, 0, 0], pol: [1, mix(0.1, 0.35, k), mix(-0.5, -0.1, k)], fest: true } });
+  return mitStange({ ...O, pose, PLATZ: [2, 0], KAMERA: { ...STEHKAMERA, az: 46, breite: 2.3 } }, mitte);
+}
 /** Rotation am Kabel, der Ellbogen bleibt an der Seite. aussen: Turm auf der anderen Seite */
 export function rotation(aussen) {
   const H = [0, STEH, -0.02], w = 89, S = amRumpf(H, w, RUMPF);

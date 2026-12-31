@@ -31,7 +31,8 @@ const DATA_STORES = ['bodyweight', 'exercises', 'templates', 'sessions', 'capsul
 // 9: deutsche Namen fuer Uebungen, die englisch hiessen (RENAMED); keine Tipps fuer alle, die die App schon kennen
 // 10: gestrichene Uebungen (REMOVED) verschwinden, wenn sie nie benutzt wurden
 // 11: Wandern verschwindet auch, wenn es benutzt oder veraendert wurde
-export const SEED_VERSION = 11;
+// 12: Band, Kettlebell, hintere und seitliche Schulter, Griffkraft (SEED_12); Aufrechtes Rudern ist wieder da
+export const SEED_VERSION = 12;
 
 export const DEFAULT_SETTINGS = {
   theme: 'system',

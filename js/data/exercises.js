@@ -409,13 +409,35 @@ const SEED_8 = [
   cardio('boxsack', 'Boxsack-Training', 'Heavy Bag Training', ['schulter_vorne', 'seitl_bauch'], ['brust', 'trizeps', 'unterarme', 'waden'], 'sonstiges', 'zeit'),
 ];
 
+/** Seed-Version 12: Uebungen mit Widerstandsband und Kettlebell, hintere und seitliche Schulter, Griffkraft ohne Klimmzugstange */
+const BAND_NOTE = 'Ein Band hat kein festes Gewicht, darum zählt die App hier nur Wiederholungen. Schreib dir auf, welches Band du nimmst.';
+const band = (id, name, aka, primary, secondary) => withAka(aka, { ...ex(id, name, primary, secondary, 'sonstiges', 'wdh'), note: BAND_NOTE });
+const glocke = (id, name, aka, primary, secondary) => withAka(aka, ex(id, name, primary, secondary, 'sonstiges', 'gewicht_wdh', 'kraft', 4));
+const SEED_12 = [
+  band('seitheben-band', 'Seitheben (Band)', 'Band Lateral Raise, Seitheben mit Widerstandsband', ['schulter_seite'], ['trapez']),
+  band('face-pulls-band', 'Face Pulls (Band)', 'Band Face Pull, Face Pulls mit Widerstandsband', ['schulter_hinten'], ['trapez']),
+  band('curls-band', 'Bizepscurls (Band)', 'Band Curl, Bizepscurls mit Widerstandsband', ['bizeps'], ['unterarme']),
+  band('band-auseinanderziehen', 'Band auseinanderziehen', 'Band Pull-Apart, Widerstandsband auseinanderziehen', ['schulter_hinten'], ['trapez']),
+  glocke('kb-druecken', 'Einarmiges Kettlebell-Drücken', 'Kettlebell Press, Kettlebell Schulterdrücken, Kugelhantel drücken', ['schulter_vorne'], ['schulter_seite', 'trizeps']),
+  glocke('kb-rudern', 'Einarmiges Kettlebell-Rudern', 'Kettlebell Row, Kugelhantel rudern', ['latissimus'], ['trapez', 'schulter_hinten', 'bizeps']),
+  glocke('kb-ausfallschritte', 'Ausfallschritte rückwärts (Kettlebell)', 'Kettlebell Reverse Lunge, Goblet Reverse Lunge', ['quadrizeps', 'gesaess'], ['adduktoren', 'beinbeuger']),
+  withAka('Inverted Row Face Pull, Bodyweight Face Pull, Face Pulls mit dem eigenen Körpergewicht', ex('face-pulls-stange', 'Face Pulls an der niedrigen Stange', ['schulter_hinten'], ['trapez', 'bizeps'], 'koerpergewicht', 'wdh')),
+  // Stand schon in Seed-Version 4 und war mit 10 gestrichen; jetzt breit gegriffen mit der Langhantel (die ID ist dieselbe)
+  withAka('Upright Row', ex('rudern-aufrecht', 'Aufrechtes Rudern', ['schulter_seite', 'trapez'], ['bizeps'], 'langhantel')),
+  withAka('Wrist Push-up', ex('handgelenk-liegestuetze', 'Handgelenk-Liegestütze', ['unterarme'], [], 'koerpergewicht', 'wdh')),
+  withAka('Bottoms-up Kettlebell Hold', { ...ex('kb-kopfueber-halten', 'Kettlebell kopfüber halten', ['unterarme'], [], 'sonstiges', 'zeit'), note: 'Die App misst hier nur die Zeit. Mit einer schwereren Kettlebell wird die Übung schwerer.' }),
+  withAka('Dip Bar Hang, Parallel Bar Hang', ex('barren-aushaengen', 'Aushängen am Barren', ['unterarme'], [], 'koerpergewicht', 'zeit')),
+];
+
 /** Uebungen, deren eigentlicher Muskel in der App fehlt: Die Muskelbalance schlaegt sie nicht als passendste Uebung vor */
 export const STAND_INS = new Set(['aussenrotation-kabel', 'innenrotation-kabel', 'zehenheben']);
 
 /** Nachtraege fuer bestehende Installationen: Seed-Version -> Uebungen, die mit ihr dazukamen (siehe upgradePlan in db.js) */
-export const SEED_ADDED = { 4: SEED_4, 5: SEED_5, 6: SEED_6, 7: SEED_7, 8: SEED_8 };
+export const SEED_ADDED = { 4: SEED_4, 5: SEED_5, 6: SEED_6, 7: SEED_7, 8: SEED_8, 12: SEED_12 };
 /** IDs aller Nachtraege */
 export const ADDED_IDS = new Set(Object.values(SEED_ADDED).flat().map((e) => e.id));
+/** Zuletzt dazugekommen: In der Testversion stehen sie in der Liste oben und tragen „Neu“ (isNew) */
+export const NEW_IDS = new Set(SEED_12.map((e) => e.id));
 
 export const EXERCISES = [
   // ---- Aus dem Trainingsplan (Lower A/B, Upper A/B, „Allgemein“) ----
@@ -494,6 +516,9 @@ export const EXERCISES = [
   ...SEED_7,
   ...SEED_8,
 
+  // ---- Band, Kettlebell, Schulter und Griffkraft (Seed-Version 12) ----
+  ...SEED_12,
+
   // ---- Stretching: aus dem Aufwaermen des Nutzers (Seed-Version 3) ----
   stretch('band-pass-through', 'Schulterkreisen mit Band', 'Schultermobilisation mit Band', ['schulter_vorne', 'brust'], ['schulter_hinten', 'latissimus'], 'wdh',
     'Macht die Schultern beweglicher und dehnt Brust und vordere Schulter. Bereitet auf Drücken und Arbeit über Kopf vor.', 'sonstiges'),
@@ -532,7 +557,6 @@ export const EXERCISES = [
  * Ohne Namen verschwinden sie immer. Stehen sie in einem Workout oder einer Vorlage, werden sie archiviert, damit der Verlauf stimmt.
  */
 export const REMOVED = { 10: [
-  ['rudern-aufrecht', 'Aufrechtes Rudern'],
   ['beinpendel-seitlich', 'Beinpendel seitlich', 'Dehnt die Innenseite der Oberschenkel in der Bewegung und bereitet auf seitliche Schritte vor.'],
   ['pull-through', 'Kabelzug durch die Beine'],
   ['kinn-zurueckziehen', 'Kinn zurückziehen', 'Aktiviert die tiefen Muskeln vorne am Hals und streckt den Nacken. Ein Ausgleich, wenn der Kopf oft nach vorne geschoben ist.'],

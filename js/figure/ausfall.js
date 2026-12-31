@@ -1,11 +1,13 @@
 // Schritte und einbeinige Kniebeugen: Ausfallschritte gehend, rueckwaerts und seitlich, Bulgarian Split Squats, Step-ups.
 // Das linke Bein steht vorn und arbeitet, nur beim Gehen wechseln die Beine.
-import { add, mix, smooth, clamp } from './mathe.js';
+import { add, mul, mix, smooth, clamp, dirDeg } from './mathe.js';
 import { figur, amRumpf, ballen, RUMPF, lage, X } from './haltung.js';
 import { J } from './koerper.js';
 import { senken, ziehen } from './uebung.js';
-import { kasten, querbank, BANK } from './geraete.js';
+import { kasten, querbank, kettlebell, BANK } from './geraete.js';
 import { mitHanteln, STEH } from './frei.js';
+import { schiebe } from './maschine.js';
+import { Mesh } from './formen.js';
 
 const O = { REST: 0.4, ablauf: senken, PLATZ: [1, 0] }, Z = [0, 0, 1];
 /** Kurzhanteln haengen neben dem Koerper */
@@ -25,14 +27,16 @@ export function bulgarisch() {
   const pose = (k) => figur({ huefte: H(k), rumpf: w(k), kopf: mix(-4, -10, k), bein: vorn(0.24), beinRe: aufBank(H(k)[1], ZB), arm: haengend(H(k), w(k)), einseitig: true });
   return mitHanteln({ ...O, pose, KAMERA: { ...KAMERA, ziel: [0, 0.82, -0.12], breite: 2.2 } }, { dazu: (m) => querbank(m, ZB - 0.15) });
 }
-/** Rueckwaerts: der linke Fuss bleibt stehen, der rechte geht nach hinten und kommt wieder */
-export function rueckwaerts() {
+/** Rueckwaerts: der linke Fuss bleibt stehen, der rechte geht nach hinten und kommt wieder. goblet: eine Kettlebell mit beiden Haenden vor der Brust statt der Kurzhanteln */
+export function rueckwaerts({ goblet = false } = {}) {
+  const kugel = (k) => amRumpf(H(k), w(k), 0.45, 0.235), halt = (k) => ({ griff: add(kugel(k), [0.068, -0.022, 0]), achse: [0, 1, 0], pol: add([0.45, 0, 0], mul(dirDeg(w(k)), -1)) });
   const ZV = 0.24, H = (k) => [0, mix(STEH, 0.51, smooth(0.25, 1, k)), mix(ZV - 0.01, -0.125, k)], w = (k) => mix(88, 80, k);
   const pose = (k) => {
     const s = smooth(0, 0.62, k), l = Math.sin(Math.PI * s), z = mix(ZV + 0.115, -0.5, s);
     const g = mix(0, 62, smooth(0.05, 0.6, s)) + 8 * smooth(0.6, 1, k), f = fuss(0.1, 0.05 * l, z, g, Math.max(0, g - 25) * l);
-    return figur({ huefte: H(k), rumpf: w(k), kopf: mix(-2, -6, k), bein: vorn(ZV), beinRe: { knoechel: f.knoechel, vorn: [0.05, -0.2, 1], fuss: f.fuss, zehen: f.zehen }, arm: haengend(H(k), w(k)), einseitig: true });
+    return figur({ huefte: H(k), rumpf: w(k), kopf: mix(-2, -6, k), bein: vorn(ZV), beinRe: { knoechel: f.knoechel, vorn: [0.05, -0.2, 1], fuss: f.fuss, zehen: f.zehen }, arm: goblet ? halt(k) : haengend(H(k), w(k)), einseitig: true });
   };
+  if (goblet) return { ...O, REST: 0, pose, bewegt: (k) => [schiebe(add(kugel(k), [0, 0.022, 0]))], geraet: () => ({ fest: new Mesh().done(), teile: [kettlebell().done()] }), KAMERA };
   return mitHanteln({ ...O, REST: 0, pose, KAMERA });
 }
 

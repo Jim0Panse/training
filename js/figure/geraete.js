@@ -123,6 +123,23 @@ export function stange(m, halb, seite = 1) {
   m.cyl([-halb, STANGE, 0], [halb, STANGE, 0], 0.016, 1);
   for (const s of SEITEN) { m.cyl([NEUTRAL_X * s, STANGE, 0], [NEUTRAL_X * s, STANGE, 0.3 * seite], 0.014, 1); m.cyl([NEUTRAL_X * s, STANGE, 0.12 * seite], [NEUTRAL_X * s, STANGE, 0.3 * seite], 0.0165, 5); }
 }
+/** Niedrige Stange zwischen zwei Pfosten, wie sie in Parks steht. hoehe: Mitte der Stange */
+export function niedrigestange(m, hoehe, z) {
+  for (const s of SEITEN) {
+    const x = 0.66 * s;
+    m.box([x, (hoehe + 0.05) / 2, z], [0.03, (hoehe + 0.05) / 2, 0.03], 0.01, [X, Y, Z], 0);
+    m.box([x, 0.036, z], [0.032, 0.03, 0.34], 0.012, [X, Y, Z], 0);
+    for (const q of [-0.3, 0.3]) m.box([x, 0.006, z + q], [0.045, 0.006, 0.045], 0.004, [X, Y, Z], 5);
+  }
+  m.cyl([-0.645, hoehe, z], [0.645, hoehe, z], 0.016, 1);
+}
+/** Pfosten, um den ein Widerstandsband liegt. PFOSTEN: halbe Breite */
+export const PFOSTEN = 0.03;
+export function bandpfosten(m, z) {
+  m.box([0, 1.1, z], [PFOSTEN, 1.1, PFOSTEN], 0.008, [X, Y, Z], 0);
+  m.box([0, 0.036, z], [0.36, 0.03, 0.032], 0.012, [X, Y, Z], 0); m.box([0, 0.036, z + 0.12], [0.032, 0.03, 0.3], 0.012, [X, Y, Z], 0);
+  for (const [x, q] of [[0.32, 0], [-0.32, 0], [0, 0.38]]) m.box([x, 0.006, z + q], [0.045, 0.006, 0.045], 0.004, [X, Y, Z], 5);
+}
 /** Ein Holm zum Stuetzen */
 export function holm(m, s, von, bis) {
   m.cyl([HOLM_X * s, HOLM, von], [HOLM_X * s, HOLM, bis], 0.017, 1);

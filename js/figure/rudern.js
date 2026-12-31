@@ -4,7 +4,7 @@ import { Mesh } from './formen.js';
 import { dreh } from './maschine.js';
 import { figur, amRumpf, aufSchenkel, RUMPF, lage, umgedreht, X, Y, Z } from './haltung.js';
 import { ziehen } from './uebung.js';
-import { bank, multipresse, multistange, landminestange, landminefuss, LANDMINE, BANK, polster } from './geraete.js';
+import { bank, multipresse, multistange, landminestange, landminefuss, LANDMINE, BANK, polster, niedrigestange } from './geraete.js';
 import { mitHanteln, mitStange, stand } from './frei.js';
 import { schiebe } from './maschine.js';
 import { mitRuhe } from './rumpf.js';
@@ -114,4 +114,13 @@ export function umgekehrt() {
     geraet: () => { const m = new Mesh(); multipresse(m, bar[2]); return { fest: m.done(), teile: [multistange(true).done()] }; },
     KAMERA: { az: 34, el: 11, ziel: [0, 0.82, 0.05], breite: 2.5, hoehe: 2.3 },
   };
+}
+
+/** Face Pull unter der niedrigen Stange: der Koerper bleibt eine Linie, die Ellbogen gehen hoch und weit nach aussen, die Stange kommt zum Gesicht */
+export function facePullStange() {
+  const A = [0, 0.087, 0.8], hier = (w) => add(A, mul(dirDeg(180 - w), 0.853)), W1 = 47, bar = amRumpf(hier(W1), 180 - W1, RUMPF + 0.165, 0.175), WEIT = 0.576;
+  const abstand = (w) => { const S = amRumpf(hier(w), 180 - w, RUMPF); return Math.hypot(bar[1] - S[1], bar[2] - S[2]); };
+  let W0 = 20, b = W1; for (let i = 0; i < 26; i++) { const m = (W0 + b) / 2; if (abstand(m) > WEIT) W0 = m; else b = m; } // so schraeg haengt der Koerper, wenn die Arme lang sind
+  const pose = (k) => { const w = mix(W0, W1, k); return figur({ huefte: hier(w), rumpf: 180 - w, kopf: mix(4, 0, k), bein: { winkel: [-w, -w, 12] }, arm: { griff: [0.33, bar[1], bar[2]], achse: [-1, 0, 0], pol: add([mix(0.9, 1, k), 0, 0], mul(dirDeg(180 - w), mix(-0.35, 0.05, k))), fest: true, blatt: true } }); };
+  return { ...O, PLATZ: 0, pose, bewegt: () => [], geraet: () => { const m = new Mesh(); niedrigestange(m, bar[1], bar[2]); return { fest: m.done(), teile: [] }; }, KAMERA: { az: -58, el: 10, ziel: [0, 0.76, 0.12], breite: 2.4, hoehe: 1.95 } };
 }

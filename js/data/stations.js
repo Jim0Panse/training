@@ -19,7 +19,7 @@ const STATIONS = {
     'kickback-kabel', 'crunches-kabel', 'kabelholzhacker', 'kabelrotation', 'pallof-press',
   ],
   klimmzugstange: ['klimmzuege', 'klimmzuege-untergriff', 'klimmzuege-neutral', 'klimmzuege-negativ', 'aushaengen', 'beinheben-haengend', 'knieheben-haengend'],
-  dipbarren: ['dips', 'dips-trizeps'],
+  dipbarren: ['dips', 'dips-trizeps', 'barren-aushaengen'],
   hilfsmaschine: ['dips-unterstuetzt', 'klimmzuege-unterstuetzt'],
   landmine: ['landmine-press', 'meadows-rudern'],
   trapbar: ['kreuzheben-trapbar', 'hexbar-jumps'],

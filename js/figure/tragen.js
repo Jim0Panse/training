@@ -32,7 +32,7 @@ export function farmer() {
 }
 /** Freier Arm schwingt gegen das Bein seiner Seite */
 const frei = (k) => { const s = Math.cos(4 * Math.PI * k); return { ort: [0.29, 0.955 + 0.015 * Math.abs(s), 0.02 + 0.13 * s], oben: [1, 0.1, 0], finger: [0, -1, 0.15 + 0.2 * s], pol: [0.3, 0, -1] }; };
-const glocke = (f, y) => { const x = norm(cross(y, cross(f.Z, y))); return lage(x, y, cross(x, y), add(f.o, mul(f.Y, J.faust[1] - J.handgelenk[1]))); };
+export const glocke = (f, y) => { const x = norm(cross(y, cross(f.Z, y))); return lage(x, y, cross(x, y), add(f.o, mul(f.Y, J.faust[1] - J.handgelenk[1]))); };
 /** Kettlebell in der linken Hand: haengend an der Seite (einseitig) oder gestreckt ueber dem Kopf */
 export function kettlebellTragen(oben) {
   const pose = (k) => {
