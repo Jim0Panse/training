@@ -551,6 +551,7 @@ const FILES = [
   'js/views/trial.js',
   'js/views/templates.js',
   'js/views/template-detail.js',
+  'js/views/lab.js',
   'js/views/sandbox.js',
   'js/views/streak.js',
   'js/views/cycle.js',

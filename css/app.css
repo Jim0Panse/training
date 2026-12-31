@@ -4234,4 +4234,3 @@ html:root[data-sky]:is([data-theme="light"], :not([data-black])) .wk-view .ex-ca
 .sky-list .info-fold-in > :first-child { margin-bottom: 0; }
 .sky-try { padding: 4px 16px 14px; }
 .sky-try .field-hint { margin-top: 6px; }
-#flame-row[hidden] { display: none; }

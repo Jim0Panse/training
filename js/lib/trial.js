@@ -1,6 +1,6 @@
 // Neue Bedienung in Erprobung (nur Testversion): Jede Aenderung hat einen eigenen Schalter auf #/erprobung
 // (views/trial.js). Alle sind ab Werk aus. Gefragt wird mit trial('id'), in freigegebenen Versionen immer false.
-// Der Stand liegt in settings.trial und faehrt im Backup mit; der Testbereich uebernimmt ihn von einer Kopie in localStorage.
+// Der Stand liegt in settings.trial und faehrt im Backup mit; mit den Beispieldaten uebernimmt die App ihn von einer Kopie in localStorage.
 
 import { $t } from './i18n.js';
 import * as db from '../db.js';
@@ -29,7 +29,7 @@ function flags() {
 /** Ist die Aenderung eingeschaltet? */
 export const trial = (id) => TEST && flags()[id] === true;
 
-// Ganze Bereiche mit eigenem Schalter in den Einstellungen unter „In Erprobung“ beim Zyklus: Muskelbalance und Hauptsport, die der
+// Ganze Bereiche mit eigenem Schalter im Testbereich (views/lab.js): Muskelbalance und Hauptsport, die der
 // Nutzer noch einmal ueberarbeiten will, Jahresrueckblick und Jahresvorsaetze. Ausgeschaltet fehlen sie ueberall, gespeichert bleibt alles.
 const AREAS = { balance: 'areaBalance', sport: 'areaSport', system: 'areaSystem', year: 'areaYear', vows: 'areaVows' };
 /**

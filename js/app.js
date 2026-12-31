@@ -48,6 +48,7 @@ import * as planEvent from './views/plan-event.js';
 import * as templates from './views/templates.js';
 import * as trialView from './views/trial.js';
 import * as templateDetail from './views/template-detail.js';
+import * as lab from './views/lab.js';
 import * as sandbox from './views/sandbox.js';
 import * as streakView from './views/streak.js';
 import * as cycleView from './views/cycle.js';
@@ -91,7 +92,8 @@ defineRoutes([
   { pattern: '/wochenplan/turnier', view: area(sportOn, planEvent), tab: 'start' },
   { pattern: '/workouts', view: templates, tab: 'start' },
   { pattern: '/workouts/:id', view: templateDetail, tab: 'start' },
-  { pattern: '/testbereich', view: sandbox, tab: 'start' },
+  { pattern: '/testbereich', view: lab, tab: 'start' },
+  { pattern: '/testbereich/daten', view: sandbox, tab: 'start' },
   { pattern: '/serie', view: streakView, tab: 'start' },
   { pattern: '/zyklus', view: cycleView, tab: 'start' },
   { pattern: '/zyklus/einstellungen', view: { render: cycleView.renderSettings }, tab: 'start' },

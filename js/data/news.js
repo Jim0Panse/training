@@ -16,7 +16,7 @@ export const NEWS = [
     { icon: 'sun', title: $t('Dein Himmel auf dem Bild'), text: $t('Alle Bilder zum Teilen zeigen den Himmel zu der Uhrzeit, zu der du trainiert hast.') },
   ] },
   ...(TEST ? [{ v: '1.90.0', items: [
-    { icon: 'calendar', title: $t('Plan, Sport und Balance'), text: $t('Wochenplan, Hauptsport und Muskelbalance arbeiten jetzt zusammen. Einschalten unter „In Erprobung“.') },
+    { icon: 'calendar', title: $t('Plan, Sport und Balance'), text: $t('Wochenplan, Hauptsport und Muskelbalance arbeiten jetzt zusammen. Einschalten im Testbereich.') },
     { icon: 'check', title: $t('Der Wochenplan zeigt, was war'), text: $t('Jedes Workout steht an dem Tag, an dem du es gemacht hast. Verpasstes legst du mit einem Tipp auf einen passenden Tag.') },
     { icon: 'sport', title: $t('Kraft für deinen Sport'), text: $t('Sieh, was deinem Sport hilft und was in deinem Plan noch fehlt. Ein Plus trägt es ein.') },
     { icon: 'scale', title: $t('Was du verbessern kannst'), text: $t('Die neue Muskelbalance prüft deinen Plan und dein Training und zeigt, welche Seite zurückhängt.') },
@@ -31,8 +31,8 @@ export const NEWS = [
     { icon: 'heart', title: $t('Gesundheit und Sicherheit'), text: $t('Was du vor dem Training wissen solltest, steht jetzt auch in den Einstellungen unter „Hilfe und Info“.') },
   ] },
   ...(TEST ? [{ v: '1.86.0', items: [
-    { icon: 'flag', title: $t('Jahresvorsätze'), text: $t('Nimm dir Workouts, ein Gewicht oder etwas Eigenes vor und sieh auf Start, wie weit du bist. Einschalten unter „In Erprobung“.') },
-    { icon: 'star', title: $t('Jahresrückblick'), text: $t('Er ist vorerst aus. Unter „In Erprobung“ schaltest du ihn wieder ein.') },
+    { icon: 'flag', title: $t('Jahresvorsätze'), text: $t('Nimm dir Workouts, ein Gewicht oder etwas Eigenes vor und sieh auf Start, wie weit du bist. Einschalten im Testbereich.') },
+    { icon: 'star', title: $t('Jahresrückblick'), text: $t('Er ist vorerst aus. Im Testbereich schaltest du ihn wieder ein.') },
   ] }] : []),
   { v: '1.85.1', items: [
     { icon: 'calendar', title: $t('Der Plan kennt deine Tage'), text: $t('Trainierst du an Tagen hintereinander, bekommst du in der Einrichtung einen Split, bei dem sich jeder Muskel erholt.') },
@@ -51,7 +51,7 @@ export const NEWS = [
   { v: '1.84.0', items: [
     { icon: 'chart', title: $t('Linien zeichnen sich'), text: $t('In der Statistik zeichnet sich der Verlauf jeder Übung, sobald du zu ihr scrollst.') },
     { icon: 'flame', title: $t('Wischen in deiner Farbe'), text: $t('Machst du im Workout einen Satz zum Aufwärmsatz, bleibt der Hinweis in der Hauptfarbe.') },
-    ...(TEST ? [{ icon: 'sliders', title: $t('Muskelbalance und Hauptsport'), text: $t('Beides wird überarbeitet und ist vorerst aus. Unter „In Erprobung“ schaltest du es wieder ein, deine Einträge bleiben.') }] : []),
+    ...(TEST ? [{ icon: 'sliders', title: $t('Muskelbalance und Hauptsport'), text: $t('Beides wird überarbeitet und ist vorerst aus. Im Testbereich schaltest du es wieder ein, deine Einträge bleiben.') }] : []),
   ] },
   { v: '1.83.1', items: [
     ...(TEST ? [{ icon: 'biceps', title: $t('Hauptsport aufgeräumt'), text: $t('Muskeln und Belastung klappst du auf, wenn du sie brauchst. Der Intervalltimer öffnet sich gleich mit den Intervallen.') }] : []),
@@ -87,14 +87,14 @@ export const NEWS = [
     { icon: 'sun', title: $t('Farben im Lauf des Tages'), text: $t('Unter „Darstellung und Sprache“ folgt der Hintergrund der Tageszeit, auf Wunsch auch der Ton deiner Hauptfarbe.') },
     { icon: 'chart', title: $t('Graphen zeichnen sich'), text: $t('Der Verlauf einer Übung zeichnet sich vor deinen Augen, und beim Umschalten rollen die Zahlen.') },
     { icon: 'plus', title: $t('Nur noch „+ Satz“'), text: $t('Wische einen Satz im Workout nach rechts, um ihn zum Aufwärmsatz zu machen.') },
-    ...(TEST ? [{ icon: 'grid', title: $t('Zwischen den Menüs wischen'), text: $t('Schalte es unter „In Erprobung“ ein. Das nächste Menü kommt gleich mit herein.') }] : []),
+    ...(TEST ? [{ icon: 'grid', title: $t('Zwischen den Menüs wischen'), text: $t('Schalte es im Testbereich ein. Das nächste Menü kommt gleich mit herein.') }] : []),
   ] },
   { v: '1.79.8', items: [
     { icon: 'timer', title: $t('Pausenende sehen'), text: $t('Mit dem Signal leuchtet der Rand des Bildschirms einmal sanft auf.') },
     { icon: 'clock', title: $t('Restzeit genauer'), text: $t('Ein Arbeitssatz im Supersatz zählt jetzt 2 statt 3 Minuten.') },
     { icon: 'grid', title: $t('Startseite ruhiger'), text: TEST ? $t('Den Timer findest du bei „Workout starten“, im Workout und bei deinem Hauptsport.') : $t('Den Timer findest du bei „Workout starten“ und im Workout.') },
     ...(TEST ? [
-      { icon: 'sun', title: $t('Deine Farbe, dein Tag'), text: $t('Unter „In Erprobung“ bleibt auf Wunsch deine Hauptfarbe, nur ihr Ton wandert mit der Tageszeit. Die Flamme geht mit.') },
+      { icon: 'sun', title: $t('Deine Farbe, dein Tag'), text: $t('Im Testbereich bleibt auf Wunsch deine Hauptfarbe, nur ihr Ton wandert mit der Tageszeit. Die Flamme geht mit.') },
       { icon: 'layers', title: $t('Glas im Workout'), text: $t('Die Kanten der Karten leuchten nicht mehr so hell.') },
     ] : []),
   ] },
@@ -104,7 +104,7 @@ export const NEWS = [
     ...(TEST ? [
       { icon: 'layers', title: $t('Workout aus Glas'), text: $t('Mit „Hintergrund nach Tageszeit“ scheint der Himmel im Workout durch die Karten.') },
       { icon: 'sun', title: $t('Wärmer am Abend'), text: $t('Das helle Design wird zum Abend hin und nachts deutlich wärmer.') },
-      { icon: 'flame', title: $t('Farbe der Flamme'), text: $t('Unter „In Erprobung“ folgt sie auf Wunsch der Hauptfarbe oder nimmt einen passenden Ton an.') },
+      { icon: 'flame', title: $t('Farbe der Flamme'), text: $t('Im Testbereich folgt sie auf Wunsch der Hauptfarbe oder nimmt einen passenden Ton an.') },
     ] : []),
   ] },
   ...(TEST ? [{ v: '1.79.6', items: [
@@ -134,7 +134,7 @@ export const NEWS = [
   ] },
   // Bisher steckt alles aus 1.79.0 hinter Schaltern der Testversion
   ...(TEST ? [{ v: '1.79.0', items: [
-    { icon: 'sliders', title: $t('Neue Bedienung ausprobieren'), text: $t('In den Einstellungen schaltest du unter „In Erprobung“ jede Änderung einzeln ein und aus.') },
+    { icon: 'sliders', title: $t('Neue Bedienung ausprobieren'), text: $t('Im Testbereich schaltest du jede Änderung einzeln ein und aus.') },
   ] }] : []),
   { v: '1.78.4', items: [
     { icon: 'motion', title: $t('Übungsfiguren genauer'), text: $t('Griffe, Seile und Bewegungen stimmen bei über 20 Übungen besser, zum Beispiel bei Konzentrationscurls und Crunches am Kabelzug.') },

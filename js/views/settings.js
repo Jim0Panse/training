@@ -1,9 +1,8 @@
-// Einstellungen, geordnet danach, wie oft man sie braucht: erst das Training (Pausen-Stoppuhr, Ziele, Hauptsport ->
-// eigene Seite, Koerpergewicht), dann was man einmal einstellt (Darstellung und Sprache -> eigene Seite,
-// views/appearance.js), dann Daten (Backup, alles loeschen), Hilfe (Rundgang, Einrichtung wiederholen, Gesundheitshinweis)
-// und Info. Ganz unten, nur in der Testversion (channel.js), was vielleicht spaeter kommt: Icons ohne Kachel, Zyklus (-> eigene Seite),
-// vergessene Workouts beenden, Muskelbalance, Hauptsport, Jahresrueckblick, Jahresvorsaetze, Export als Tabelle, Import aus Strong und Hevy, dazu der Testbereich (views/sandbox.js),
-// mit ?dev=1 auch Testdaten.
+// Einstellungen. Ganz oben, nur in der Testversion (channel.js), der Testbereich mit allem, was noch erprobt wird (views/lab.js).
+// Danach geordnet danach, wie oft man sie braucht: erst das Training (Pausen-Stoppuhr, Ziele, Hauptsport -> eigene Seite,
+// Koerpergewicht), dann was man einmal einstellt (Darstellung und Sprache -> eigene Seite, views/appearance.js), dann Daten
+// (Backup, alles loeschen), Hilfe (Rundgang, Einrichtung wiederholen, Gesundheitshinweis) und Info. Mit ?dev=1 kommen ganz
+// unten Testdaten dazu.
 // Erklaertexte stehen hinter einem ⓘ rechts neben der Ueberschrift und klappen darunter auf.
 // Wenige Gruppen: Eine einzelne Zeile bekommt keine eigene Ueberschrift.
 
@@ -13,31 +12,26 @@ import { topbar } from '../components/header.js';
 import { confirmSheet, openSheet, actionSheet } from '../components/sheet.js';
 import { unlockAudio, beep, REST_TONES, restVolume } from '../components/stopwatch.js';
 import { isDark } from '../lib/theme.js';
-import { look, saveLook, syncLook } from '../lib/look.js';
+import { syncLook } from '../lib/look.js';
 import { exportBackup, readBackupFile, summaryText, REMIND } from '../lib/backup.js';
 import { saveCopy, copyInfo, dropCopy, restoreCopy } from '../lib/safety-copy.js';
 import { forgetFigures } from '../components/figure-mesh.js';
-import { exportWorkouts, exportWeights } from '../lib/csv.js';
-import { openImport } from '../components/import-sheet.js';
 import { fmtDateNum, fmtRelDay } from '../lib/format.js';
 import { on, esc, toast, debounce, clamp } from '../lib/dom.js';
 import { undoBar } from '../components/undo.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
-import { enter as enterSandbox } from './sandbox.js';
 import { TEST } from '../channel.js';
-import { trials, trialCount, balanceOn, sportOn, yearOn, vowsOn, systemOn, setArea } from '../lib/trial.js';
+import { sportOn, vowsOn } from '../lib/trial.js';
 import { APP_VERSION } from '../version.js';
-import { lastReview } from '../lib/year-review.js';
 import { sport, sports, sportIcon } from '../lib/sport.js';
-import { AUTO_END } from '../lib/workout.js';
 import { openLookAt } from './appearance.js';
+import { openLabAt } from './lab.js';
 import { startTour } from '../components/tour.js';
 import { openNews } from '../components/news.js';
 import { openHealth } from '../components/health-note.js';
 import { tracksWeight, GOALS } from '../lib/setup.js';
 import { timeSliderHTML, bindTimeSlider, REST, VOLUME } from '../components/time-slider.js';
-import { isOn as cycleOn, cycleDay } from '../lib/cycle.js';
 
 /** Entwicklungsmodus: einmal mit ?dev=1 aufrufen (bleibt gemerkt), ?dev=0 schaltet ab. */
 function devMode() {
@@ -106,18 +100,19 @@ export const SETTINGS_INDEX = [
   { at: 'sw', title: $t('Pausen-Stoppuhr'), words: $t('Pause Pausenzeit Ton Signalton Lautstärke laut leise automatisch') },
   { at: 'weight', title: $t('Körpergewicht'), words: $t('Gewicht Waage') },
   ...(TEST ? [
-    { at: 'trial', title: $t('Neue Bedienung'), words: $t('Schalter Ideen ausprobieren'), href: '#/erprobung' },
-    { at: 'trial', title: $t('Icons ohne Kachel'), words: $t('Aussehen Symbole Design') },
-    { at: 'trial', title: $t('Zyklus und Training'), words: $t('Periode'), href: '#/zyklus' },
-    { at: 'trial', title: $t('Plan, Sport und Balance'), words: $t('Wochenplan Hauptsport Muskelbalance Schalter Ideen ausprobieren') },
-    { at: 'trial', title: $t('Muskelbalance'), words: $t('Schalter Ideen ausprobieren') },
-    { at: 'trial', title: $t('Hauptsport'), words: $t('Sportart Trainingszeiten Turnier'), when: () => !sportOn() },
-    { at: 'trial', title: $t('Jahresrückblick'), words: $t('Schalter Ideen ausprobieren') },
-    { at: 'trial', title: $t('Jahresvorsätze'), words: $t('Neujahr Ziele vornehmen'), href: '#/vorsaetze', when: vowsOn },
-    { at: 'trial', title: $t('Jahresvorsätze'), words: $t('Neujahr Ziele vornehmen'), when: () => !vowsOn() },
-    { at: 'trial', title: $t('Vergessene Workouts beenden'), words: $t('automatisches Ende Stunden') },
-    { at: 'trial', title: $t('Als Tabelle exportieren'), words: 'CSV Excel Numbers' },
-    { at: 'trial', title: $t('Aus Strong oder Hevy importieren'), words: $t('CSV andere App übernehmen umziehen') },
+    { title: $t('Testbereich'), words: $t('In Erprobung Beispieldaten ausprobieren'), href: '#/testbereich' },
+    { title: $t('Neue Bedienung'), words: $t('Schalter Ideen ausprobieren'), href: '#/erprobung' },
+    { title: $t('Zyklus und Training'), words: $t('Periode'), href: '#/zyklus' },
+    { at: 'try-plan', title: $t('Plan, Sport und Balance'), words: $t('Wochenplan Hauptsport Muskelbalance Schalter Ideen ausprobieren') },
+    { at: 'try-plan', title: $t('Muskelbalance'), words: $t('Schalter Ideen ausprobieren') },
+    { at: 'try-plan', title: $t('Hauptsport'), words: $t('Sportart Trainingszeiten Turnier'), when: () => !sportOn() },
+    { at: 'try-new', title: $t('Jahresrückblick'), words: $t('Schalter Ideen ausprobieren') },
+    { title: $t('Jahresvorsätze'), words: $t('Neujahr Ziele vornehmen'), href: '#/vorsaetze', when: vowsOn },
+    { at: 'try-new', title: $t('Jahresvorsätze'), words: $t('Neujahr Ziele vornehmen'), when: () => !vowsOn() },
+    { at: 'try-look', title: $t('Icons ohne Kachel'), words: $t('Aussehen Symbole Design') },
+    { at: 'try-data', title: $t('Vergessene Workouts beenden'), words: $t('automatisches Ende Stunden') },
+    { at: 'try-data', title: $t('Als Tabelle exportieren'), words: 'CSV Excel Numbers' },
+    { at: 'try-data', title: $t('Aus Strong oder Hevy importieren'), words: $t('CSV andere App übernehmen umziehen') },
   ] : []),
   { at: 'help', title: $t('Rundgang'), words: $t('Hilfe') },
   { at: 'help', title: $t('Einrichtung wiederholen'), words: $t('Hilfe'), href: '#/einrichtung' },
@@ -136,6 +131,7 @@ let jumpTo = null;
 /** Einstellungen oeffnen und zu einem Abschnitt scrollen */
 export function openSettingsAt(at) {
   if (ON_LOOK.includes(at)) { openLookAt(at); return; }
+  if (at.startsWith('try-')) { openLabAt(at); return; } // im Testbereich
   jumpTo = at;
   navigate('#/einstellungen');
 }
@@ -223,30 +219,6 @@ export function render(root) {
     if (v) await loadCopy();
   }
 
-  /** Zwei Tabellen zur Wahl. Der Tipp gibt die Datei gleich heraus, sonst oeffnet iOS das Teilen-Menue nicht */
-  function openCsv() {
-    const s = openSheet({
-      title: $t('Als Tabelle exportieren'),
-      body: `<div class="list">
-        <button class="row tile-row" type="button" data-c="w">${icon('dumbbell')}<span class="grow"><span class="row-title">${$t('Workouts')}</span><span class="row-sub">${$t('Eine Zeile für jeden Satz')}</span></span></button>
-        <button class="row tile-row" type="button" data-c="b">${icon('scale')}<span class="grow row-title">${$t('Körpergewicht')}</span></button></div>
-        <p class="field-hint mt-12">${$t('Zum Ansehen und Auswerten. Um deine Daten zu sichern, exportiere ein Backup.')}</p>`,
-    });
-    on(s.body, 'click', '[data-c]', async (e, b) => {
-      const r = await (b.dataset.c === 'w' ? exportWorkouts() : exportWeights());
-      if (r.cancelled) return;
-      s.close();
-      toast($t('Tabelle erstellt'));
-    });
-  }
-
-  /** In Erprobung: ein ganzer Bereich zum Ein- und Ausschalten (lib/trial.js); href: wo man ihn eingeschaltet sieht */
-  const areaRow = (id, ic, name, sub, isOn, href = '') => `<div class="row tr-row"><span class="icon-disc${id === 'sport' ? ' sport' : ''} sm">${icon(ic)}</span><span class="grow"><label for="area-${id}"><span class="row-title">${name}</span><span class="row-sub">${sub}</span></label>
-          ${isOn && href ? `<a class="link-btn" href="${href}" aria-label="${$t`${name}: ansehen`}">${$t('Ansehen')}</a>` : ''}</span>
-          <label class="switch"><input type="checkbox" id="area-${id}" data-area="${id}" ${isOn ? 'checked' : ''}><span></span></label></div>`;
-
-  const endSub = () => { const x = AUTO_END.find(([v]) => v === db.state.settings.autoFinishMin); return x && x[0] ? $t`Nach ${x[1]} ohne Eingabe` : $t('Aus##Vergessene Workouts'); };
-
   /** Signalton: Der Tipp auf ein Feld spielt ihn gleich vor */
   const toneSeg = (key, name, list) => `<div class="set-line set-seg"><span class="row-title">${name}</span>
       <div class="seg sm" role="tablist" aria-label="${name}">${list.map(([v, l]) => { const is = db.state.settings[key] === v; return `<button type="button" data-again data-tone="${key}" data-v="${v}" class="${is ? 'on' : ''}" role="tab" aria-selected="${is}">${l}</button>`; }).join('')}</div></div>`;
@@ -258,6 +230,8 @@ export function render(root) {
     const sp = sport();
     root.innerHTML = `
       ${topbar({ title: $t('Einstellungen'), back: '#/start' })}
+      ${TEST ? `<div class="list mt-12"><a class="row" href="#/testbereich" id="set-lab"><span class="icon-disc sm">${icon('flask')}</span>
+        <span class="grow"><span class="row-title">${$t('Testbereich')}</span><span class="row-sub">${db.inSandbox ? $t('Aktiv: Beispieldaten statt deiner Daten') : $t('Neues ausprobieren, bevor es fest in die App kommt')}</span></span>${icon('chevronRight', 'chev')}</a></div>` : ''}
 
       <h2 class="section-title" id="set-sw">${$t('Training##Einstellungen')}</h2>
       <div class="card rest-set">
@@ -326,38 +300,6 @@ export function render(root) {
             role="button" tabindex="0" aria-label="${$t('Faultier – antippen für einen Spruch')}" data-sloth="logo" data-quotes="motivate">
           <span class="grow"><span class="row-title">SlothyCoach</span><span class="row-sub">${$t`Version ${esc(APP_VERSION)}`}</span></span></div>
       </div>
-
-      ${TEST ? `<h2 class="section-title" id="set-trial">${$t('In Erprobung')}</h2>
-      <div class="list mb-12"><a class="row" href="#/erprobung"><span class="icon-disc sm">${icon('sliders')}</span>
-        <span class="grow"><span class="row-title">${$t('Neue Bedienung')}</span><span class="row-sub">${trialCount() ? $t`${trialCount()} von ${trials().length} eingeschaltet` : $t('Größere Änderungen einzeln ausprobieren')}</span></span>${icon('chevronRight', 'chev')}</a></div>
-      <div class="list mb-12">${areaRow('system', 'calendar', $t('Plan, Sport und Balance'), $t('Neu gebaut, damit alle drei zusammenarbeiten'), systemOn(), '#/wochenplan')}</div>
-      ${/* Erinnerung fuer den Nutzer: der Hinweis ist fest eingebaut, soll aber noch durchgesehen werden. Danach faellt die Zeile weg */''}
-      <div class="list mb-12"><button class="row" type="button" data-health="first"><span class="icon-disc sm">${icon('heart')}</span>
-        <span class="grow"><span class="row-title">${$t('Gesundheitshinweis')}</span><span class="row-sub">${$t('Noch prüfen: So sehen ihn neue Nutzer beim ersten Start')}</span></span>${icon('chevronRight', 'chev')}</button></div>
-      <div class="list">
-        <div class="row"><span class="icon-disc sm">${icon('star')}</span><label class="grow" for="try-bare"><span class="row-title">${$t('Icons ohne Kachel')}</span><span class="row-sub">${$t('Größer und frei auf dem Grund')}</span></label>
-          <label class="switch"><input type="checkbox" id="try-bare" ${look().bareIcons ? 'checked' : ''}><span></span></label></div>
-        <div class="row" id="flame-row" ${/* wandert nur der Ton, hat die Flamme immer die Hauptfarbe */ look().sky && look().tone ? 'hidden' : ''}><span class="icon-disc sm">${icon('flame')}</span><label class="grow" for="try-flame"><span class="row-title">${$t('Flamme in der Hauptfarbe')}</span><span class="row-sub">${$t('Die Flamme deiner Streak hat genau dieselbe Farbe')}</span></label>
-          <label class="switch"><input type="checkbox" id="try-flame" ${look().flame ? 'checked' : ''}><span></span></label></div>
-      </div>
-      <div class="list mt-12">
-        <a class="row" href="#/zyklus" data-zoom="zyklus"><span class="icon-disc sm">${icon('drop')}</span>
-          <span class="grow"><span class="row-title">${$t('Zyklus und Training')}</span>
-            <span class="row-sub">${!cycleOn() ? $t('Periode eintragen, Empfehlungen fürs Training') : cycleDay() ? $t`Tag ${cycleDay()} des Zyklus` : $t('Noch keine Periode eingetragen')}</span></span>${icon('chevronRight', 'chev')}</a>
-        ${/* mit dem neuen System gehoeren beide dazu */ systemOn() ? '' : `${areaRow('balance', 'body', $t('Muskelbalance'), $t('Welche Muskeln kommen zu kurz?'), balanceOn())}
-        ${areaRow('sport', 'sp_eigene', $t('Hauptsport'), $t('Trainings, Spiele und Turniere'), sportOn())}`}
-        ${areaRow('year', 'star', $t('Jahresrückblick'), $t('Dein Faultier klettert durch deine Erfolge'), yearOn(), lastReview() ? `#/rueckblick/${lastReview()}` : '')}
-        ${areaRow('vows', 'flag', $t('Jahresvorsätze'), $t('Nimm dir etwas vor und sieh auf Start, wie weit du bist'), vowsOn(), '#/vorsaetze')}
-        <button class="row" type="button" data-auto-end><span class="icon-disc sm">${icon('timer')}</span>
-          <span class="grow"><span class="row-title">${$t('Vergessene Workouts beenden')}</span><span class="row-sub">${endSub()}</span></span>${icon('chevronRight', 'chev')}</button>
-        <button class="row" type="button" data-csv><span class="icon-disc sm">${icon('list')}</span>
-          <span class="grow"><span class="row-title">${$t('Als Tabelle exportieren')}</span><span class="row-sub">${$t('CSV für Excel oder Numbers')}</span></span>${icon('chevronRight', 'chev')}</button>
-        <label class="row" for="csv-file"><span class="icon-disc sm">${icon('download')}</span>
-          <span class="grow"><span class="row-title">${$t('Aus Strong oder Hevy importieren')}</span><span class="row-sub">${$t('Workouts aus deren CSV-Export')}</span></span>${icon('chevronRight', 'chev')}</label>
-        <button class="row" type="button" data-sandbox><span class="icon-disc sm">${icon('flask')}</span>
-          <span class="grow"><span class="row-title">${$t('Testbereich')}</span><span class="row-sub">${db.inSandbox ? $t('Aktiv: Beispieldaten statt deiner Daten') : $t('Beispieldaten ausprobieren')}</span></span>${icon('chevronRight', 'chev')}</button>
-      </div>
-      <input class="file-input" type="file" id="csv-file" accept=".csv,text/csv,text/comma-separated-values,text/plain">` : ''}
 
       ${dev ? `
         <h2 class="section-title">${$t('Entwicklung')}</h2>
@@ -444,27 +386,8 @@ export function render(root) {
   jumpTo = null;
   const offs = [
     on(root, 'click', '[data-goals]', openGoals),
-    on(root, 'click', '[data-sandbox]', () => (db.inSandbox ? navigate('#/testbereich') : enterSandbox())),
-    on(root, 'click', '[data-auto-end]', async () => {
-      const v = await actionSheet({ title: $t('Wie lange ohne Eingabe? Das Workout endet dann beim letzten abgehakten Satz, pausierte bleiben offen.'), actions: AUTO_END.map(([value, label]) => ({ label, value: String(value) })) });
-      if (v != null) db.saveSettings({ autoFinishMin: Number(v) });
-    }),
     bindTimeSlider(root, (v) => { restSec = v; drawRestSub(); saveRest(); }, REST),
     bindTimeSlider(root, (v) => { vol = v; saveVol(); }, VOLUME),
-    on(root, 'change', '#try-bare', async (e, inp) => { quiet = true; await saveLook({ bareIcons: inp.checked }); quiet = false; }),
-    on(root, 'change', '#try-flame', async (e, inp) => { quiet = true; await saveLook({ flame: inp.checked ? 'same' : '' }); quiet = false; }),
-    // Der Schalter gleitet erst hinueber, dann zeichnet die Seite neu. Oben kommt oder geht die Zeile „Hauptsport“, der Schalter bleibt unter dem Finger
-    on(root, 'change', '[data-area]', async (e, inp) => {
-      quiet = true;
-      await setArea(inp.dataset.area, inp.checked);
-      quiet = false;
-      setTimeout(() => {
-        if (!root.isConnected || !inp.isConnected) return;
-        const was = inp.getBoundingClientRect().top;
-        draw();
-        window.scrollBy(0, root.querySelector(`#${inp.id}`).getBoundingClientRect().top - was);
-      }, 260);
-    }),
     on(root, 'pointerup', '.ts-bars[data-ts="volume"]', () => { unlockAudio(); beep(volNow()); }),
     // Ohne Neuzeichnen, sonst waere der Schalter ausgetauscht, bevor sein Knopf drueben ist
     on(root, 'change', '#sw-auto', async (e, inp) => { quiet = true; await db.saveSettings({ stopwatchAutoStart: inp.checked }); quiet = false; drawRestSub(); }),
@@ -491,7 +414,7 @@ export function render(root) {
       quiet = false;
     }),
     on(root, 'click', '[data-news]', () => openNews()),
-    on(root, 'click', '[data-health]', (e, b) => openHealth({ first: b.dataset.health === 'first' })),
+    on(root, 'click', '[data-health]', () => openHealth()),
     on(root, 'click', '[data-tour]', () => startTour()),
     on(root, 'click', '[data-info]', (e, b) => {
       const key = b.dataset.info;
@@ -514,8 +437,6 @@ export function render(root) {
     }),
     on(root, 'click', '[data-copy]', openCopy),
     on(root, 'change', '#import-file', (e, inp) => importFile(inp)),
-    on(root, 'click', '[data-csv]', openCsv),
-    on(root, 'change', '#csv-file', (e, inp) => { const f = inp.files && inp.files[0]; inp.value = ''; if (f) openImport(f); }),
     on(root, 'click', '[data-wipe]', wipe),
     on(root, 'click', '[data-dev-gen]', async () => {
       const t = await import('../dev/testdata.js');

@@ -1,7 +1,7 @@
-// Testbereich (#/testbereich, aus den Einstellungen): Funktionen ausprobieren, die Daten brauchen, ohne die
-// echten anzufassen. Die App oeffnet dann eine eigene Datenbank (db.inSandbox). Ein Tipp in den Einstellungen
-// oeffnet ihn, ein Tipp auf „Verlassen“ schliesst ihn, beides ohne Rueckfrage. Wechseln laedt die App neu.
-// Dass er aktiv ist, steht nur in den Einstellungen, sonst sieht alles aus wie in der echten App.
+// Beispieldaten (#/testbereich/daten, aus dem Testbereich, views/lab.js): Funktionen ausprobieren, die Daten brauchen, ohne die
+// echten anzufassen. Die App oeffnet dann eine eigene Datenbank (db.inSandbox). Ein Tipp im Testbereich
+// oeffnet sie, ein Tipp auf „Verlassen“ schliesst sie, beides ohne Rueckfrage. Wechseln laedt die App neu.
+// Dass sie offen sind, steht nur in den Einstellungen und im Testbereich, sonst sieht alles aus wie in der echten App.
 // Voreinstellungen ersetzen jeweils alle Testdaten:
 // - „Viel trainiert“: 12 Wochen Workouts und Gewicht (dev/testdata.js), Badminton mit Trainingszeiten und
 //   Trainings, Wochenplan, ein Turnier in elf Tagen (Statistik, Diagramme, Erholung, Balance, Kalender)
@@ -39,7 +39,7 @@ export function applySandboxSeason() {
 }
 
 // ---------- Wechseln ----------
-/** Neu laden mit frischem Stapel: Start unten, darueber die Einstellungen und ggf. der Testbereich */
+/** Neu laden mit frischem Stapel: Start unten, darueber die Einstellungen, der Testbereich und ggf. die Beispieldaten */
 function restart(...pages) {
   const hash = pages[pages.length - 1];
   try {
@@ -50,11 +50,11 @@ function restart(...pages) {
   location.reload();
 }
 
-/** Testbereich oeffnen (Einstellungen) */
+/** Beispieldaten oeffnen (Testbereich) */
 export async function enter() {
   await db.flushAll();
   localStorage.setItem(db.SANDBOX_KEY, '1');
-  restart('#/einstellungen', '#/testbereich');
+  restart('#/einstellungen', '#/testbereich', '#/testbereich/daten');
 }
 
 async function leave() {
@@ -68,7 +68,7 @@ async function leave() {
     setTimeout(resolve, 1500);
   });
   [db.SANDBOX_KEY, SEASON_KEY, db.localKey('training-week-done')].forEach((k) => localStorage.removeItem(k));
-  restart('#/einstellungen');
+  restart('#/einstellungen', '#/testbereich');
 }
 
 // ---------- Voreinstellungen ----------
@@ -246,7 +246,7 @@ function insideHTML() {
       <div class="sb-sloths">${sloth('sit')}${sloth('lift', { quotes: 'motivate' })}${sloth('sleep')}</div>
     </div>
 
-    <button class="btn btn-danger mt-24" type="button" data-leave>${$t`${icon('close')}Testbereich verlassen`}</button>
+    <button class="btn btn-danger mt-24" type="button" data-leave>${$t`${icon('close')}Beispieldaten verlassen`}</button>
     <p class="field-hint center mt-8">${$t('Löscht alle Testdaten und öffnet wieder deine eigenen.')}</p>`;
 }
 
@@ -255,7 +255,7 @@ export function render(root) {
   root.classList.add('has-topbar');
   let busy = false;
   const draw = () => {
-    root.innerHTML = `${topbar({ title: $t('Testbereich'), back: '#/einstellungen' })}<h2 class="section-title">${$t('Beispieldaten')}</h2>${insideHTML()}`;
+    root.innerHTML = `${topbar({ title: $t('Beispieldaten'), back: '#/testbereich' })}${insideHTML()}`;
   };
   draw();
 
