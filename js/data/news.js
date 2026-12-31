@@ -7,6 +7,10 @@ import { $t } from '../lib/i18n.js';
 import { TEST } from '../channel.js';
 
 export const NEWS = [
+  { v: '1.91.1', items: [
+    { icon: 'check', title: $t('Weniger Abstürze'), text: $t('Die App braucht jetzt viel weniger Speicher, wenn du viele Übungen nacheinander öffnest.') },
+    { icon: 'dumbbell', title: $t('Figuren sind schneller da'), text: $t('Die letzten 15 Übungen, die du dir angesehen hast, zeigen ihre Figur jetzt sofort.') },
+  ] },
   { v: '1.91.0', items: [
     { icon: 'share', title: $t('Zwei neue Bilder zum Teilen'), text: $t('Der Ring zeigt jeden Satz als Strahl, der Bon rechnet dein Workout ab wie an der Kasse.') },
     { icon: 'sun', title: $t('Dein Himmel auf dem Bild'), text: $t('Alle Bilder zum Teilen zeigen den Himmel zu der Uhrzeit, zu der du trainiert hast.') },
