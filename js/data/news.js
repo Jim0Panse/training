@@ -7,6 +7,10 @@ import { $t } from '../lib/i18n.js';
 import { TEST } from '../channel.js';
 
 export const NEWS = [
+  { v: '1.93.0', items: [
+    { icon: 'star', title: $t('Icons ohne Kachel'), text: $t('Die Symbole stehen jetzt überall frei und sind etwas größer.') },
+    { icon: 'heart', title: $t('Gesundheit und Sicherheit'), text: $t('Der Hinweis nennt jetzt auch, wie du schwere Gewichte absicherst.') },
+  ] },
   { v: '1.92.0', items: [
     ...(TEST ? [
       { icon: 'list', title: $t('Neuen Trainingsplan erstellen'), text: $t('Umfrage beantworten, den ganzen Plan ansehen und anpassen. Einschalten im Testbereich.') },
