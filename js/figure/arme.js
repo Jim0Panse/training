@@ -1,17 +1,17 @@
 // Arme und Griffkraft: Curls in allen Varianten, Trizepsdruecken am Kabel, Handgelenkcurls und Halten auf Zeit.
 import { add, sub, mix, mul, norm, dirDeg, smooth } from './mathe.js';
 import { Mesh } from './formen.js';
-import { J, L } from './koerper.js';
+import { J } from './koerper.js';
 import { blockturm, dreh, schiebe, KOPF } from './maschine.js';
 import { figur, amRumpf, aufSchenkel, RUMPF, lage, X, Y, Z } from './haltung.js';
 import { ziehen, halten } from './uebung.js';
-import { bank, SZ, kurzstange, klimmzugstange, scheibenpaar, STANGE, dipbarren, HOLM, HOLM_X, KNIE_Y, MATTE, SPANN } from './geraete.js';
+import { bank, SZ, kurzstange, klimmzugstange, scheibenpaar, STANGE, dipbarren, HOLM, HOLM_X } from './geraete.js';
 import { mitHanteln, mitStange, mitSZ, stand, STEH } from './frei.js';
 import { kabelturm, amTurm, einhand, zugtau, zugstange } from './kabelturm.js';
 import { sitzpolster, quer } from './rudersitz.js';
 import { baeuchlings } from './rudern.js';
 import { locker } from './schulter.js';
-import { mitRuhe, matteVon } from './rumpf.js';
+import { mitRuhe } from './rumpf.js';
 
 const O = { REST: 0.5, ablauf: ziehen, PLATZ: 0 };
 const OA = 0.285, UA = 0.303; // Oberarm, Unterarm bis zur Faust
@@ -166,14 +166,4 @@ export function pinzette() {
 export function barrenhang() {
   const pose = (k) => figur({ huefte: [0, mix(0.176, 0.183, k), 0.195], rumpf: 115, kopf: 16, bein: { knoechel: [0.13, 0.075, 0.64], vorn: [0.08, 1, 0.3], spitze: [0.12, 0, 1] }, arm: { griff: [HOLM_X, HOLM, 0], achse: [0, 0, -1], pol: [1, -0.3, -0.4], fest: true } });
   return { ...mitRuhe(pose, { hueft: 60, knie: 50, heb: 140, flach: false }), ablauf: halten, PLATZ: 0, bewegt: () => [], geraet: () => { const m = new Mesh(); dipbarren(m); return { fest: m.done(), teile: [] }; }, KAMERA: { az: 28, el: 9, ziel: [0, 0.66, 0.12], breite: 2.0, hoehe: 1.75 } };
-}
-/** Handgelenk-Liegestuetze auf den Knien: vom Handruecken (k 0) auf die Faust (k 1) rollen. Die Daumen zeigen nach vorn, die Knoechel bleiben am Ort */
-export function handgelenkStuetz() {
-  const H = [0, KNIE_Y + L.oberschenkel, -0.22], A = 0.1, B = 0.021, R = 0.012, XK = 0.13; // Knoechel vor dem Handgelenk, Dicke bis zum Handruecken, Rundung der Kante
-  const hand = (k) => { const g = mix(82, 0, k) * Math.PI / 180, s = Math.sin(g), c = Math.cos(g); return { s, c, x: XK + s * (A - R) - c * (B - R), y: MATTE + (A - R) * c + (B - R) * s + R }; };
-  const pose = (k) => {
-    const h = hand(k), Sy = h.y + mix(0.488, 0.508, k), w = Math.asin((Sy - H[1]) / RUMPF) * 180 / Math.PI, S = amRumpf(H, w, RUMPF);
-    return figur({ huefte: H, rumpf: w, kopf: -4, bein: { winkel: [-90, 180, SPANN] }, arm: { gelenk: [h.x, h.y, S[2] - 0.005], achse: Z, quer: [h.s, h.c, 0], pol: [1, 0.1, -0.35], form: 'box' } });
-  };
-  return { ...mitRuhe(pose, { hueft: 45, knie: 40, heb: 60, flach: false, form: 'box' }), ablauf: ziehen, PLATZ: 0, bewegt: () => [], geraet: matteVon(-0.85, 0.72), KAMERA: { az: 30, el: 12, ziel: [0, 0.34, 0], breite: 1.75, hoehe: 1.2 } };
 }

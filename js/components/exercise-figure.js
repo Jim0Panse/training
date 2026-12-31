@@ -42,7 +42,7 @@ for (const id of [
   'taube', 'figure-four-stretch', 'neunzig-neunzig-dehnung', 'neunzig-neunzig-wechsel', 'butterfly-stretch', 'frosch-dehnung', 'happy-baby', 'worlds-greatest-stretch', 'tiefe-hocke', 'huefte-cars',
   'hueftkreisen-vierfuessler', 'leg-swings', 'cossack-squat', 'adduktoren-rockback', 'graetsche-sitzend',
   'beinbeugerdehnung-stehend', 'vorbeuge-sitzend', 'beinrueckseite-band', 'jefferson-curl', 'quad-stretch', 'quad-dehnung-seitenlage', 'oberschenkel-aussen',
-  'seitheben-band', 'face-pulls-band', 'curls-band', 'band-auseinanderziehen', 'kb-druecken', 'kb-rudern', 'kb-ausfallschritte', 'face-pulls-stange', 'rudern-aufrecht', 'handgelenk-liegestuetze', 'kb-kopfueber-halten', 'barren-aushaengen',
+  'seitheben-band', 'face-pulls-band', 'curls-band', 'band-auseinanderziehen', 'kb-druecken', 'kb-rudern', 'kb-ausfallschritte', 'face-pulls-stange', 'rudern-aufrecht', 'kb-kopfueber-halten', 'barren-aushaengen',
   'wall-calf-stretch', 'knie-zur-wand', 'fuss-kreisen', 'fuss-sohle', 'herabschauender-hund', 'inchworm',
   'box-jumps', 'box-jumps-sitzend', 'box-jumps-seitlich', 'box-jumps-einbeinig', 'drop-jumps', 'box-landung', 'strecksprung', 'squat-jumps', 'hocksprung',
   'weitsprung', 'weitsprung-serie', 'weitsprung-einbeinig', 'dreifachsprung-einbeinig', 'jump-lunges', 'skatersprung', 'liniensprung-seitlich',

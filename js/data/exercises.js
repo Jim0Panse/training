@@ -424,7 +424,6 @@ const SEED_12 = [
   withAka('Inverted Row Face Pull, Bodyweight Face Pull, Face Pulls mit dem eigenen Körpergewicht', ex('face-pulls-stange', 'Face Pulls an der niedrigen Stange', ['schulter_hinten'], ['trapez', 'bizeps'], 'koerpergewicht', 'wdh')),
   // Stand schon in Seed-Version 4 und war mit 10 gestrichen; jetzt breit gegriffen mit der Langhantel (die ID ist dieselbe)
   withAka('Upright Row', ex('rudern-aufrecht', 'Aufrechtes Rudern', ['schulter_seite', 'trapez'], ['bizeps'], 'langhantel')),
-  withAka('Wrist Push-up', ex('handgelenk-liegestuetze', 'Handgelenk-Liegestütze', ['unterarme'], [], 'koerpergewicht', 'wdh')),
   withAka('Bottoms-up Kettlebell Hold', { ...ex('kb-kopfueber-halten', 'Kettlebell kopfüber halten', ['unterarme'], [], 'sonstiges', 'zeit'), note: 'Die App misst hier nur die Zeit. Mit einer schwereren Kettlebell wird die Übung schwerer.' }),
   withAka('Dip Bar Hang, Parallel Bar Hang', ex('barren-aushaengen', 'Aushängen am Barren', ['unterarme'], [], 'koerpergewicht', 'zeit')),
 ];
@@ -563,7 +562,7 @@ export const REMOVED = { 10: [
   ['medball-rueckwaertswurf', 'Medizinball-Rückwärtswurf über Kopf'],
   ['wadendehnung-gebeugt', 'Wadendehnung mit gebeugtem Knie', 'Dehnt den tiefen Wadenmuskel (Schollenmuskel), den die Dehnung mit gestrecktem Bein kaum erreicht.'],
   ['wandern', 'Wandern'],
-], 11: [['wandern']] };
+], 11: [['wandern']], 13: [['handgelenk-liegestuetze']] };
 
 /**
  * Umbenennungen fuer bestehende Installationen: Seed-Version -> [ID, alter Name]. Der neue Name ist der aus der Liste oben.

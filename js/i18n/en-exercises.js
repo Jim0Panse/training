@@ -77,7 +77,6 @@ export const EX_NAMES = {
   'kb-rudern': 'Single-Arm Kettlebell Row',
   'kb-ausfallschritte': 'Kettlebell Reverse Lunge',
   'face-pulls-stange': 'Low Bar Face Pull',
-  'handgelenk-liegestuetze': 'Wrist Push-up',
   'kb-kopfueber-halten': 'Bottoms-up Kettlebell Hold',
   'barren-aushaengen': 'Parallel Bar Hang',
   'trizeps-pressdown-seil': 'Rope Triceps Pushdown',

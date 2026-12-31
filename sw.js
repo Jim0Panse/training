@@ -535,7 +535,6 @@ const FILES = [
   'js/figure/uebungen/kb-ausfallschritte.js',
   'js/figure/uebungen/face-pulls-stange.js',
   'js/figure/uebungen/rudern-aufrecht.js',
-  'js/figure/uebungen/handgelenk-liegestuetze.js',
   'js/figure/uebungen/kb-kopfueber-halten.js',
   'js/figure/uebungen/barren-aushaengen.js',
   'js/figure/worker.js',
