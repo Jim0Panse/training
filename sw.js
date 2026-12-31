@@ -147,6 +147,7 @@ const FILES = [
   'js/components/event-sheet.js',
   'js/components/share-sheet.js',
   'js/components/exercise-figure.js',
+  'js/components/figure-mesh.js',
   'js/components/sport-move.js',
   'js/components/capsule.js',
   'js/components/tour.js',

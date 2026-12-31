@@ -14,6 +14,7 @@ import * as db from '../db.js';
 import { isDark } from '../lib/theme.js';
 import { isEn } from '../lib/i18n.js';
 import { accent, toRGB, toHex, mix, DEFAULT_ACCENT } from '../lib/skin.js';
+import { mesh, imBild } from './figure-mesh.js';
 
 const MODULES = {}; // Uebung (oder Weg) -> Datei in js/figure/, ohne .js
 for (const id of ['beinpresse', 'hack-squat', 'leg-extension', 'leg-curl', 'hip-abduction', 'hip-adduction', 'wadenheben-stehend', 'wadenheben-presse']) MODULES[id] = id;
@@ -75,20 +76,6 @@ export function palette() {
   if (a === DEFAULT_ACCENT) return { ...p, stufen: ['#EFC4A2', '#FFA25E', '#FF6212', '#D92B00'], spur: '#FF8A3D' };
   const c = toRGB(a), w = [255, 255, 255];
   return { ...p, haupt: toHex(c), neben: toHex(mix(c, w, 0.35)), ruhe: toHex(mix(c, w, 0.45)), stufen: [toHex(mix(c, w, 0.6)), toHex(mix(c, w, 0.35)), toHex(c), toHex(mix(c, [0, 0, 0], 0.35))], spur: toHex(mix(c, w, 0.2)) };
-}
-
-const cache = {}; // Netz je Datei und Koerper
-/** Netz der Figur zu einer Datei in js/figure/, gerechnet im Worker */
-export function mesh(datei, art) {
-  const key = `${datei} ${art}`;
-  cache[key] = cache[key] || new Promise((ok, fail) => {
-    const w = new Worker(new URL('../figure/worker.js', import.meta.url), { type: 'module' });
-    w.onmessage = ({ data }) => { w.terminate(); if (data.fehler) fail(new Error(data.fehler)); else ok(data.koerper); };
-    w.onerror = (e) => { w.terminate(); fail(new Error(e.message || 'Worker')); };
-    w.postMessage({ datei, art });
-  });
-  cache[key].catch(() => { delete cache[key]; });
-  return cache[key];
 }
 
 /** Waagerecht ziehen dreht die Figur, senkrecht scrollt die Seite (touch-action: pan-y). s: { turn, tilt, dirty }, hoehe(): Winkel der Kamera von oben */
@@ -183,7 +170,7 @@ function figure(id, { howto: offen = false, muscles = true } = {}) {
   const title = $('.exfig-head strong'), text = $('.exfig-text'), seek = $('.exfig-seek'), knob = $('.exfig-seek i'), breath = $('.exfig-breath span'), lung = $('.exfig-breath i');
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const s = { t: reduced ? 1.9 : 0, run: !reduced, seen: false, dirty: true, turn: 0, tilt: null, time: 0, phase: '', dead: false };
-  let U, stageGL, daten, labels = [], raf = 0, last = 0;
+  let U, stageGL, daten, netz, labels = [], raf = 0, last = 0;
 
   const showPlay = () => { play.innerHTML = icon(s.run ? 'pause' : 'play'); play.setAttribute('aria-label', s.run ? $t('Anhalten') : $t('Abspielen')); };
   let auf = offen || howto;
@@ -230,13 +217,13 @@ function figure(id, { howto: offen = false, muscles = true } = {}) {
   };
   spulbar(seek, seekTo, () => (U ? U.ablauf(s.t).anteil : 0));
   // iOS nimmt WebGL im Hintergrund manchmal weg: danach neu aufbauen
-  canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
+  canvas.addEventListener('webglcontextlost', (e) => { if (!s.dead) e.preventDefault(); });
   canvas.addEventListener('webglcontextrestored', () => { if (!s.dead && daten) { open(); s.dirty = true; } });
   canvas.addEventListener('abzug', () => { s.dirty = true; paint(0); }); // router.js kopiert das Bild fuer das Zurueckwischen
-  const seen = new IntersectionObserver((l) => { s.seen = l[l.length - 1].isIntersecting; s.dirty = true; });
+  const seenEnd = imBild(stage, (an) => { s.seen = an; s.dirty = true; });
   const redraw = () => { s.dirty = true; };
   const size = new ResizeObserver(redraw), theme = new MutationObserver(redraw);
-  seen.observe(stage); size.observe(stage); theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-sky'] });
+  size.observe(stage); theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-sky'] });
 
   (async () => {
     try {
@@ -249,7 +236,9 @@ function figure(id, { howto: offen = false, muscles = true } = {}) {
       else $('.exfig-muscles').innerHTML = U.MUSKELN.map((m) => `<li class="${m.art === 'Nebenmuskel' ? 'sec' : ''}" aria-label="${esc(m.name)}, ${ART[m.art] || esc(m.art)}">${esc(m.name)}</li>`).join('');
       $('.exfig-gear').textContent = U.GERAET;
       showPhase(U.ablauf(s.t).phase);
-      const [{ Buehne, ruheVon }, { FAULTIER }, koerper] = await Promise.all([import('../figure/render.js'), import('../figure/faultier.js'), mesh(MODULES[id], art)]);
+      if (s.dead) return;
+      netz = mesh(MODULES[id], art);
+      const [{ Buehne, ruheVon }, { FAULTIER }, koerper] = await Promise.all([import('../figure/render.js'), import('../figure/faultier.js'), netz.koerper]);
       if (s.dead) return;
       daten = { Buehne, koerper, geraet: U.geraet(), ruhe: ruheVon(U), pose: U.pose, bewegt: U.bewegt, wasser: U.WASSER, logo: U.LOGO && { ...U.LOGO, bild: FAULTIER }, neu: () => { s.dirty = true; } };
       open();
@@ -274,8 +263,10 @@ function figure(id, { howto: offen = false, muscles = true } = {}) {
     destroy() {
       s.dead = true;
       cancelAnimationFrame(raf);
-      seen.disconnect(); size.disconnect(); theme.disconnect();
-      if (stageGL) { const x = stageGL.gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); }
+      seenEnd(); size.disconnect(); theme.disconnect();
+      if (netz) netz.lassen();
+      if (stageGL) stageGL.frei();
+      stageGL = daten = null;
     },
   };
 }

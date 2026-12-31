@@ -2,13 +2,14 @@
 // Muskel so stark, wie er gerade arbeitet. Ein Tipp auf eine Phase haelt sie in Zeitlupe fest; darunter stehen dann ihre
 // Muskeln und die Uebungen, die sie staerker machen, mit dem eigenen Stand. Bewegungen: data/sport-moves.js, js/figure/sport/.
 //
-// sportMoveFigure(id) -> { node, destroy } oder null. Buehne, Farben und Netz kommen aus exercise-figure.js.
+// sportMoveFigure(id) -> { node, destroy } oder null. Farben und Bedienung kommen aus exercise-figure.js, das Netz aus figure-mesh.js.
 
 import { $t, isEn } from '../lib/i18n.js';
 import { el, esc } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { bodySex } from './body-map.js';
-import { palette, mesh, drehbar, spulbar } from './exercise-figure.js';
+import { palette, drehbar, spulbar } from './exercise-figure.js';
+import { mesh, imBild } from './figure-mesh.js';
 import { sportMove } from '../data/sport-moves.js';
 import { muscleName } from '../data/muscles.js';
 import { exercisesFor } from '../lib/sport-moves.js';
@@ -60,7 +61,7 @@ export function sportMoveFigure(id) {
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   // fest: Nummer der festgehaltenen Phase oder -1, runde: gezaehlte Durchgaenge, halt: Rest der Pause am Ende einer Phase
   const s = { t: 0, run: !reduced, seen: false, dirty: true, turn: 0, tilt: null, time: 0, fest: -1, runde: 0, halt: 0, jetzt: -1, dead: false };
-  let U, stageGL, daten, farben = palette().stufen, raf = 0, last = 0, arten = [];
+  let U, stageGL, daten, netz, farben = palette().stufen, raf = 0, last = 0, arten = [];
 
   const showPlay = () => { play.innerHTML = icon(s.run ? 'pause' : 'play'); play.setAttribute('aria-label', s.run ? $t('Anhalten') : $t('Abspielen')); };
   showPlay();
@@ -140,13 +141,13 @@ export function sportMoveFigure(id) {
     seek.setAttribute('aria-valuenow', Math.round(s.t / U.DAUER * 100));
   }, () => (U ? U.ablauf(s.t).anteil : 0));
   // iOS nimmt WebGL im Hintergrund manchmal weg: danach neu aufbauen
-  canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
+  canvas.addEventListener('webglcontextlost', (e) => { if (!s.dead) e.preventDefault(); });
   canvas.addEventListener('webglcontextrestored', () => { if (!s.dead && daten) { open(); s.dirty = true; } });
   canvas.addEventListener('abzug', () => { s.dirty = true; paint(0); }); // router.js kopiert das Bild fuer das Zurueckwischen
-  const seen = new IntersectionObserver((l) => { s.seen = l[l.length - 1].isIntersecting; s.dirty = true; });
+  const seenEnd = imBild(stage, (an) => { s.seen = an; s.dirty = true; });
   const redraw = () => { s.dirty = true; };
   const size = new ResizeObserver(redraw), theme = new MutationObserver(redraw);
-  seen.observe(stage); size.observe(stage); theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-sky'] });
+  size.observe(stage); theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-sky'] });
 
   (async () => {
     try {
@@ -159,7 +160,8 @@ export function sportMoveFigure(id) {
       chips.innerHTML = arten.map((i) => `<button type="button" data-phase="${i}" aria-pressed="false">${esc(U.PHASEN[i].titel)}</button>`).join('');
       marks.innerHTML = U.PHASEN.map((p) => (p.ab > 0.01 ? `<u style="left:${(p.ab / U.DAUER) * 100}%"></u>` : '')).join('');
       showInfo();
-      const [{ Buehne, ruheVon }, koerper] = await Promise.all([import('../figure/render.js'), mesh(datei, art)]);
+      netz = mesh(datei, art);
+      const [{ Buehne, ruheVon }, koerper] = await Promise.all([import('../figure/render.js'), netz.koerper]);
       if (s.dead) return;
       daten = { Buehne, koerper, geraet: U.geraet(), ruhe: ruheVon(U), pose: U.pose, bewegt: U.bewegt, wasser: U.WASSER, karte: true, spur: U.SPUR };
       open();
@@ -180,8 +182,10 @@ export function sportMoveFigure(id) {
     destroy() {
       s.dead = true;
       cancelAnimationFrame(raf);
-      seen.disconnect(); size.disconnect(); theme.disconnect();
-      if (stageGL) { const x = stageGL.gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); }
+      seenEnd(); size.disconnect(); theme.disconnect();
+      if (netz) netz.lassen();
+      if (stageGL) stageGL.frei();
+      stageGL = daten = null;
     },
   };
 }

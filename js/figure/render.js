@@ -139,12 +139,14 @@ export class Buehne {
     this.c = canvas; this.d = daten = { ...daten, ruhe: netzhaltung(daten.ruhe) }; this.az = daten.kamera.az; this.el = daten.kamera.el;
     const gl = this.gl = canvas.getContext('webgl2', { antialias: true, alpha: true, stencil: true, premultipliedAlpha: true });
     if (!gl) throw new Error('WebGL 2 fehlt');
+    this.zeug = []; // alles, was Grafikspeicher belegt, fuer frei()
+    const neu = (art) => { const x = gl[`create${art}`](); this.zeug.push([art, x]); return x; };
     const prog = (v, f) => {
-      const p = gl.createProgram();
+      const p = neu('Program');
       for (const [t, q] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) {
         const o = gl.createShader(t); gl.shaderSource(o, q); gl.compileShader(o);
         if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o));
-        gl.attachShader(p, o);
+        gl.attachShader(p, o); gl.deleteShader(o); // lebt weiter, solange das Programm es tut
       }
       gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
       const u = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name.replace('[0]', ''); u[n] = gl.getUniformLocation(p, n); }
@@ -155,22 +157,22 @@ export class Buehne {
     if (daten.wasser) this.pW = prog(VS_WASSER, FS_WASSER);
     this.tK = prog(VS_KOERPER, FS_TIEFE); this.tG = prog(VS_GERAET, FS_TIEFE);
     const vao = (m, sizes) => {
-      const a = gl.createVertexArray(); gl.bindVertexArray(a);
-      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, m.V, gl.STATIC_DRAW);
+      const a = neu('VertexArray'); gl.bindVertexArray(a);
+      gl.bindBuffer(gl.ARRAY_BUFFER, neu('Buffer')); gl.bufferData(gl.ARRAY_BUFFER, m.V, gl.STATIC_DRAW);
       let o = 0; sizes.forEach((n, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, m.stride * 4, o * 4); o += n; });
-      if (m.I) { gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.I, gl.STATIC_DRAW); }
+      if (m.I) { gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, neu('Buffer')); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.I, gl.STATIC_DRAW); }
       return { a, n: m.I ? m.I.length : 0 };
     };
     this.vK = vao(daten.koerper, [3, 3, 3, 1, 3, 3, 4, ...(daten.karte ? [4] : [])]);
     if (daten.spur) { // Schweif von Schlaeger, Fuss oder Ball: ein Band, das jeden Augenblick neu entsteht
-      this.pS = prog(VS_SPUR, FS_SPUR); this.vS = gl.createVertexArray(); this.bS = gl.createBuffer(); gl.bindVertexArray(this.vS); gl.bindBuffer(gl.ARRAY_BUFFER, this.bS);
+      this.pS = prog(VS_SPUR, FS_SPUR); this.vS = neu('VertexArray'); this.bS = neu('Buffer'); gl.bindVertexArray(this.vS); gl.bindBuffer(gl.ARRAY_BUFFER, this.bS);
       gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
     }
     this.vF = vao(daten.geraet.fest, [3, 3, 1]); this.vT = daten.geraet.teile.map((m) => vao(m, [3, 3, 1]));
     this.vB = vao({ V: new Float32Array([-2.5, -2.5, 2.5, -2.5, -2.5, 2.5, 2.5, 2.5]), stride: 2 }, [2]);
     gl.bindVertexArray(null);
     // Logo (Bild kommt nach; bis dahin durchsichtig)
-    this.logo = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.logo);
+    this.logo = neu('Texture'); gl.bindTexture(gl.TEXTURE_2D, this.logo);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
     if (daten.logo) {
       const bild = new Image(512, 512);
@@ -186,12 +188,21 @@ export class Buehne {
       bild.src = daten.logo.bild;
     }
     // Schattenkarte
-    const S = this.S = 1536; this.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.tex);
+    const S = this.S = 1536; this.tex = neu('Texture'); gl.bindTexture(gl.TEXTURE_2D, this.tex);
     gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, S, S);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
-    this.fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb);
+    this.fb = neu('Framebuffer'); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, this.tex, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+
+  /** Den Grafikspeicher sofort hergeben. loseContext() allein genuegt nicht: Safari behaelt ihn sonst, bis irgendwann aufgeraeumt wird */
+  frei() {
+    const gl = this.gl, x = gl.getExtension('WEBGL_lose_context');
+    if (!gl.isContextLost()) for (const [art, y] of this.zeug) gl[`delete${art}`](y);
+    this.zeug = []; this.d = null;
+    this.c.width = this.c.height = 1; // gibt auch die Bildflaeche frei
+    if (x) x.loseContext();
   }
 
   knochen(pose) {
