@@ -7,8 +7,13 @@ import { $t } from '../lib/i18n.js';
 import { TEST } from '../channel.js';
 
 export const NEWS = [
+  { v: '1.95.0', items: [
+    { icon: 'band', title: $t('18 neue Übungen mit dem Band'), text: $t('Für Kraft, Explosivität und zum Dehnen, alle mit Figur und Anleitung.') },
+    { icon: 'calendar', title: $t('Band und Kettlebell im Trainingsplan'), text: $t('In der Einrichtung kannst du ein Widerstandsband angeben. Neue Pläne nutzen auch deine Kettlebell besser.') },
+    ...(TEST ? [{ icon: 'flask', title: $t('Neue Übungen auf einen Blick'), text: $t('Sie stehen auf der Seite „Übungen“ ganz oben und tragen „Neu“.') }] : []),
+  ] },
   { v: '1.94.0', items: [
-    { icon: 'dumbbell', title: $t('Zwölf neue Übungen'), text: $t('Mit Widerstandsband und Kettlebell, für die Schultern und für die Griffkraft, alle mit Figur und Anleitung.') },
+    { icon: 'dumbbell', title: $t('Elf neue Übungen'), text: $t('Mit Widerstandsband und Kettlebell, für die Schultern und für die Griffkraft, alle mit Figur und Anleitung.') },
     ...(TEST ? [{ icon: 'flask', title: $t('Neue Übungen auf einen Blick'), text: $t('Sie stehen auf der Seite „Übungen“ ganz oben und tragen „Neu“.') }] : []),
   ] },
   { v: '1.93.0', items: [
