@@ -4139,31 +4139,30 @@ html:root .vow-more { margin-top: 12px; }
 .eq-rows .bal-row + .bal-row::before { left: 16px; }
 .bal-info-head[data-fold][aria-expanded="true"] .chev { transform: rotate(180deg); }
 
+/* ---------- Icons ohne Kachel ----------
+   Das Symbol steht frei: etwas groesser als auf der Kachel, die geschlossenen Formen zart mit der Hauptfarbe gefuellt, darunter
+   nur ein Hauch Schatten, der direkt am Strich liegt. Frueher waren sie groesser und kraeftiger, das wirkte aufdringlich.
+   Knoepfe und Haken zum Antippen bleiben, wie sie sind. */
+html:root :is(.icon-disc, .pbox, .sport-check) { --tone: var(--gym); background: none; border-radius: 0; }
+html:root :is(.icon-disc.sport, .pbox.sport, .pbox.event) { --tone: currentColor; }
+html:root :is(.pbox.done, .sport-check) { --tone: var(--good); }
+html:root :is(.icon-disc.gold, .pbox.warn) { --tone: var(--warn); }
+html:root .pbox.ghost { border: 0; }
+html:root :is(.icon-disc, .pbox, .sport-check) svg { filter: drop-shadow(0 .5px .5px rgba(70, 35, 10, .05)); }
+html:root[data-theme="dark"] :is(.icon-disc, .pbox, .sport-check) svg { filter: drop-shadow(0 .5px .5px rgba(0, 0, 0, .18)); }
+html:root :is(.icon-disc, .pbox) svg :is(rect, circle, path[d$="z" i]):not([fill]) { fill: color-mix(in srgb, var(--tone) 17%, transparent); }
+html:root .icon-disc { width: 36px; }
+html:root .icon-disc svg { width: 27px; height: 27px; --ic-w: 2; }
+html:root :is(.icon-disc.sm, .icon-disc.gold, .bal-head .icon-disc) { width: 26px; height: 36px; }
+html:root :is(.icon-disc.sm, .icon-disc.gold, .bal-head .icon-disc) svg { width: 23px; height: 23px; --ic-w: 2.2; }
+html:root .st-tile-head .icon-disc { width: auto; height: auto; }
+html:root .st-tile-head .icon-disc svg { width: 18px; height: 18px; --ic-w: 2.5; filter: none; }
+html:root .pbox svg, html:root .pbox.sport svg, html:root .sport-check svg { width: 22px; height: 22px; --ic-w: 2.2; }
+html:root .pbox.event { color: var(--sport-ink); }
 
 /* =========================================================
    In Erprobung (Einstellungen › In Erprobung, lib/look.js)
    ========================================================= */
-
-/* ---------- Icons ohne Kachel (html[data-bare]) ----------
-   Das Symbol steht frei: etwas groesser als auf der Kachel, die geschlossenen Formen zart mit der Hauptfarbe gefuellt, darunter
-   nur ein Hauch Schatten, der direkt am Strich liegt. Frueher waren sie groesser und kraeftiger, das wirkte aufdringlich.
-   Knoepfe und Haken zum Antippen bleiben, wie sie sind. */
-html[data-bare] :is(.icon-disc, .pbox, .sport-check) { --tone: var(--gym); background: none; border-radius: 0; }
-html[data-bare] :is(.icon-disc.sport, .pbox.sport, .pbox.event) { --tone: currentColor; }
-html[data-bare] :is(.pbox.done, .sport-check) { --tone: var(--good); }
-html[data-bare] :is(.icon-disc.gold, .pbox.warn) { --tone: var(--warn); }
-html[data-bare] .pbox.ghost { border: 0; }
-html[data-bare] :is(.icon-disc, .pbox, .sport-check) svg { filter: drop-shadow(0 .5px .5px rgba(70, 35, 10, .05)); }
-html[data-bare][data-theme="dark"] :is(.icon-disc, .pbox, .sport-check) svg { filter: drop-shadow(0 .5px .5px rgba(0, 0, 0, .18)); }
-html[data-bare] :is(.icon-disc, .pbox) svg :is(rect, circle, path[d$="z" i]):not([fill]) { fill: color-mix(in srgb, var(--tone) 17%, transparent); }
-html[data-bare] .icon-disc { width: 36px; }
-html[data-bare] .icon-disc svg { width: 27px; height: 27px; --ic-w: 2; }
-html[data-bare] :is(.icon-disc.sm, .icon-disc.gold, .bal-head .icon-disc) { width: 26px; height: 36px; }
-html[data-bare] :is(.icon-disc.sm, .icon-disc.gold, .bal-head .icon-disc) svg { width: 23px; height: 23px; --ic-w: 2.2; }
-html[data-bare] .st-tile-head .icon-disc { width: auto; height: auto; }
-html[data-bare] .st-tile-head .icon-disc svg { width: 18px; height: 18px; --ic-w: 2.5; filter: none; }
-html[data-bare] .pbox svg, html[data-bare] .pbox.sport svg, html[data-bare] .sport-check svg { width: 22px; height: 22px; --ic-w: 2.2; }
-html[data-bare] .pbox.event { color: var(--sport-ink); }
 
 /* ---------- Hintergrund nach der Tageszeit (html[data-sky], js/sky.js) ----------
    Das Skript liefert Verlauf und Grundfarbe fuer hell und dunkel. Was bis an den Rand reicht (Kopfleisten, Blaetter mit --bg),

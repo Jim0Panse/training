@@ -44,7 +44,6 @@ export const DEFAULT_SETTINGS = {
   // Hintergrund nach der Tageszeit (js/sky.js); tone: Die Hauptfarbe bleibt dabei die gewaehlte, nur ihr Ton wandert. Beides ist an, solange man es nicht ausschaltet (lib/look.js)
   sky: null,
   tone: null,
-  bareIcons: null, // in Erprobung (nur Testversion): Symbole ohne Kachel
   trial: null, // neue Bedienung { id: true } (lib/trial.js)
   lang: 'system', // Sprache: 'system', 'de' oder 'en'. Es gilt localStorage (lib/i18n.js), hier faehrt sie im Backup mit
   unit: 'kg', // Anzeige und Eingabe aller Gewichte: 'kg' oder 'lb' (gespeichert wird immer in kg, lib/format.js)

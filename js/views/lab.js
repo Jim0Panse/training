@@ -76,8 +76,6 @@ const pageHTML = () => `
   <div class="list">
     <a class="row" href="#/erprobung">${disc('sliders')}
       <span class="grow">${text($t('Neue Bedienung'), trialCount() ? $t`${trialCount()} von ${trials().length} eingeschaltet` : $t('Größere Änderungen einzeln ausprobieren'))}</span>${chev()}</a>
-    <div class="row">${disc('star')}<label class="grow" for="try-bare">${text($t('Icons ohne Kachel'), $t('Größer und frei auf dem Grund'))}</label>
-      <label class="switch"><input type="checkbox" id="try-bare" ${look().bareIcons ? 'checked' : ''}><span></span></label></div>
     ${/* wandert nur der Ton, hat die Flamme immer die Hauptfarbe */ look().sky && look().tone ? '' : `<div class="row">${disc('flame')}<label class="grow" for="try-flame">${text($t('Flamme in der Hauptfarbe'), $t('Die Flamme deiner Streak hat genau dieselbe Farbe'))}</label>
       <label class="switch"><input type="checkbox" id="try-flame" ${look().flame ? 'checked' : ''}><span></span></label></div>`}
   </div>
@@ -119,7 +117,6 @@ export function render(root) {
   const offs = [
     on(root, 'click', '[data-sandbox]', () => (db.inSandbox ? navigate('#/testbereich/daten') : enterSandbox())),
     on(root, 'change', '[data-area]', (e, inp) => flip(inp, (v) => setArea(inp.dataset.area, v))),
-    on(root, 'change', '#try-bare', (e, inp) => flip(inp, (v) => saveLook({ bareIcons: v }))),
     on(root, 'change', '#try-flame', (e, inp) => flip(inp, (v) => saveLook({ flame: v ? 'same' : '' }))),
     on(root, 'click', '[data-auto-end]', async () => {
       const v = await actionSheet({ title: $t('Wie lange ohne Eingabe? Das Workout endet dann beim letzten abgehakten Satz, pausierte bleiben offen.'), actions: AUTO_END.map(([value, label]) => ({ label, value: String(value) })) });

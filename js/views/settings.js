@@ -111,7 +111,6 @@ export const SETTINGS_INDEX = [
     { at: 'try-new', title: $t('Jahresrückblick'), words: $t('Schalter Ideen ausprobieren') },
     { title: $t('Jahresvorsätze'), words: $t('Neujahr Ziele vornehmen'), href: '#/vorsaetze', when: vowsOn },
     { at: 'try-new', title: $t('Jahresvorsätze'), words: $t('Neujahr Ziele vornehmen'), when: () => !vowsOn() },
-    { at: 'try-look', title: $t('Icons ohne Kachel'), words: $t('Aussehen Symbole Design') },
     { at: 'try-data', title: $t('Vergessene Workouts beenden'), words: $t('automatisches Ende Stunden') },
     { at: 'try-data', title: $t('Als Tabelle exportieren'), words: 'CSV Excel Numbers' },
     { at: 'try-data', title: $t('Aus Strong oder Hevy importieren'), words: $t('CSV andere App übernehmen umziehen') },
@@ -359,7 +358,7 @@ export function render(root) {
     if (!ok || !(await typedConfirm())) return;
     const st = db.state.settings;
     // onboarding: hier nicht noch einmal mit der Umfrage beginnen (es gibt sie nur beim ersten Start)
-    const keep = { onboarding: null, healthOk: st.healthOk, lang: st.lang, theme: st.theme, accent: st.accent, black: st.black, glow: st.glow, textSize: st.textSize, bareIcons: st.bareIcons, sky: st.sky, tone: st.tone, flame: st.flame, unit: st.unit, sex: st.sex, stopwatchIntervalSec: st.stopwatchIntervalSec, stopwatchAutoStart: st.stopwatchAutoStart, restTone: st.restTone, restVolume: st.restVolume, restRepeat: st.restRepeat, autoFinishMin: st.autoFinishMin };
+    const keep = { onboarding: null, healthOk: st.healthOk, lang: st.lang, theme: st.theme, accent: st.accent, black: st.black, glow: st.glow, textSize: st.textSize, sky: st.sky, tone: st.tone, flame: st.flame, unit: st.unit, sex: st.sex, stopwatchIntervalSec: st.stopwatchIntervalSec, stopwatchAutoStart: st.stopwatchAutoStart, restTone: st.restTone, restVolume: st.restVolume, restRepeat: st.restRepeat, autoFinishMin: st.autoFinishMin };
     await db.flushAll();
     const before = db.exportData();
     await db.wipeAll();
