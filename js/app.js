@@ -54,7 +54,7 @@ import * as streakView from './views/streak.js';
 import * as cycleView from './views/cycle.js';
 import * as vowsView from './views/vows.js';
 import { TEST } from './channel.js';
-import { balanceOn, sportOn, yearOn, vowsOn, systemOn } from './lib/trial.js';
+import { balanceOn, sportOn, yearOn, vowsOn, systemOn, newPlanOn } from './lib/trial.js';
 import * as onboarding from './views/onboarding.js';
 import * as timer from './views/timer.js';
 import * as timerRun from './views/timer-run.js';
@@ -100,6 +100,9 @@ defineRoutes([
   { pattern: '/vorsaetze', view: area(vowsOn, vowsView), tab: 'start' },
   { pattern: '/vorsaetze/:year', view: area(vowsOn, vowsView), tab: 'start' },
   { pattern: '/einrichtung', view: onboarding, tabbar: false },
+  // Dieselbe Umfrage, um spaeter einen neuen Trainingsplan zu bekommen; darunter der Editor fuer dessen Workouts
+  { pattern: '/neuer-plan', view: area(newPlanOn, { render: (root, params, o) => onboarding.render(root, { make: true }, o) }), tabbar: false },
+  { pattern: '/neuer-plan/:id', view: area(newPlanOn, { render: (root, params, o) => templateEdit.render(root, { ...params, plan: true }, o) }), tabbar: false },
   { pattern: '/vorlage/:id', view: templateEdit, tabbar: false },
   { pattern: '/routine/:id', view: routineEdit, tabbar: false },
   { pattern: '/workout', view: activeWorkout, tabbar: false },
@@ -122,7 +125,7 @@ defineRoutes([
   { pattern: '/uebung/:id', view: exerciseDetail, tab: 'uebungen' },
   { pattern: '/uebung/:id/diagramm', view: { render: (root, params, o) => exerciseDetail.render(root, { ...params, focus: 'chart' }, o) }, tab: 'uebungen' },
   { pattern: '/uebung/:id/bearbeiten', view: exerciseEdit, tabbar: false },
-].filter((r) => TEST || !/^\/(testbereich|zyklus|erprobung|bewegung|sport|muskelbalance|rueckblick|vorsaetze|wochenplan\/turnier)/.test(r.pattern)));
+].filter((r) => TEST || !/^\/(testbereich|zyklus|erprobung|bewegung|sport|muskelbalance|rueckblick|vorsaetze|neuer-plan|wochenplan\/turnier)/.test(r.pattern)));
 
 /** Was fest in index.html steht, in der Sprache der App */
 function translatePage() {

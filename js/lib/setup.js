@@ -9,8 +9,8 @@
 // Woche; zaehlt fuer die Streak, solange kein Workout feste Tage hat, lib/streak.js) und settings.trackWeight (Kachel
 // Koerpergewicht auf Start).
 //
-// Startplaene (data/plans.js): Beim ersten Start ersetzt applyStarter() den einfachen Plan aus dem Seed. Wer die
-// Einrichtung wiederholt, behaelt seine Workouts; addStarter() legt den neuen Plan nur auf Wunsch dazu.
+// Startplaene (data/plans.js): Beim ersten Start ersetzt applyStarter() den einfachen Plan aus dem Seed. Spaeter kann man sich
+// einen neuen erstellen lassen (#/neuer-plan, noch im Testbereich); adoptPlan() uebernimmt ihn.
 //
 // Der Planbau kennt nur die Zahl der Tage. Welche es sind, zaehlt hier: Liegen sie dicht beieinander, empfiehlt recommended()
 // einen Split, bei dem sich jeder Muskel trotzdem erholt, und arrange() legt die Workouts passend auf die Tage. Geht es
@@ -18,12 +18,12 @@
 
 import { $t } from './i18n.js';
 import * as db from '../db.js';
-import { uid } from './dom.js';
 import { templateKind } from './workout.js';
-import { planRecovery, nameList } from './plan.js';
+import { planRecovery, nameList, planDays, daySlots, hasEventPlan } from './plan.js';
+import { weekGoal, weekState } from './streak.js';
 import { WEEKDAYS } from './sport.js';
 import { toLang } from './i18n-data.js';
-import { fmtNum } from './format.js';
+import { fmtNum, dateKey, startOfWeek, addDays } from './format.js';
 import { buildPlan, gearKind, EXTRA_IDS, splitsFor, cleanAnswers, profile, isStarter, splitPlace, DEFAULT_ANSWERS } from '../data/plans.js';
 
 export const GOALS = [
@@ -318,10 +318,38 @@ export async function applyStarter(answers, withDays) {
 /** Erster Start ohne Plan: Der aus dem Seed geht, man stellt sich seine Workouts selbst zusammen */
 export const dropStarter = () => db.swapTemplates(db.state.templates.filter((t) => isStarter(t.id)).map((t) => t.id), []);
 
-/** Spaeter: den Plan zu den vorhandenen Workouts dazulegen, ohne Wochentage, damit der Wochenplan bleibt, wie er ist */
-export async function addStarter(answers) {
-  const from = Math.max(-1, ...db.state.templates.map((t) => t.order ?? 0)) + 1;
-  await db.swapTemplates([], starterPlan(answers, `-${uid()}`).map((t, i) => ({ ...t, days: [], order: from + i })));
+/**
+ * Neuen Plan uebernehmen (#/neuer-plan). list: die angepassten Workouts, keep: die bisherigen behalten (ohne feste Tage) oder
+ * loeschen, settings: Antworten der Umfrage. -> Funktion, die alles zuruecknimmt
+ *
+ * Die Streak rechnet mit dem heutigen Plan. Damit sie nicht abreisst, merkt sich settings.plan den alten: past gilt fuer die
+ * Wochen vor dem Wechsel (lib/streak.js). Ist diese Woche schon geschafft, gehoert sie noch dazu. Der neue Plan gilt ab
+ * since (lib/plan.js), damit nichts als verpasst dasteht: ab heute, oder ab morgen, wenn man heute schon trainiert hat.
+ */
+export async function adoptPlan(list, { keep, settings = {} }, now = new Date()) {
+  const old = JSON.parse(JSON.stringify(db.state.templates)), st = db.state.settings;
+  const was = Object.fromEntries(['plan', 'planWeek', ...Object.keys(settings)].map((k) => [k, st[k]]));
+  const cfg = st.plan || {}, monday = startOfWeek(now);
+  const slotsOf = (mode) => WEEKDAYS.flatMap((_, day) => daySlots(day, mode)).map((s) => [s.day, s.ts.map((t) => t.id)]);
+  const before = dateKey(weekState(monday).ok ? addDays(monday, 7) : monday);
+  const past = Array.isArray(cfg.past) ? cfg.past : [];
+  const trained = db.doneSessions().some((s) => dateKey(new Date(s.startedAt)) === dateKey(now));
+  const snap = { before, goal: weekGoal(), slots: slotsOf('normal'), event: hasEventPlan() ? slotsOf('event') : null };
+
+  const fresh = list.map((t, order) => ({ ...t, order }));
+  // Heisst ein bisheriges wie ein neues, bekommt es einen Zusatz
+  const taken = new Set(list.map((t) => t.name));
+  const rest = keep ? old.map((t, i) => ({ ...t, name: taken.has(t.name) ? $t`${t.name} (bisher)` : t.name, days: [], order: fresh.length + i })) : [];
+  const alt = WEEKDAYS.map((_, day) => day).filter((day) => fresh.filter((t) => planDays(t).includes(day)).length > 1);
+  await db.swapTemplates(old.map((t) => t.id), [...fresh, ...rest]);
+  await db.saveSettings({
+    ...settings, planWeek: {},
+    plan: { ...cfg, alt, ...(keep ? {} : { event: false, eventAlt: [] }), since: dateKey(trained ? addDays(now, 1) : now), past: past.some((p) => p.before === before) ? past : [...past, snap] },
+  });
+  return async () => {
+    await db.swapTemplates(db.state.templates.map((t) => t.id), old);
+    await db.saveSettings(was);
+  };
 }
 
 /** Verteilung als normalen Wochenplan speichern (der Plan fuer Turnierwochen bleibt) */

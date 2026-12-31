@@ -2,7 +2,8 @@
 //
 // Eine Woche ist geschafft, wenn jedes Workout, das der Plan fuer sie vorsieht, gemacht wurde (an welchem Tag,
 // ist egal). Gerechnet wird mit dem heutigen Plan (lib/plan.js, plannedSlots), auch fuer vergangene Wochen;
-// nichts davon wird gespeichert.
+// nichts davon wird gespeichert. Ausnahme: Hat man sich einen neuen Plan erstellen lassen, gilt fuer die Wochen davor der
+// alte (settings.plan.past, lib/setup.js), sonst risse die Streak mit den neuen Workouts ab.
 //
 // Pausen (Urlaub, krank) liegen in settings.streakPauses = [{ id, from, to, why: 'urlaub' | 'krank' | 'reise' }] mit
 // from/to als 'YYYY-MM-DD' (beide eingeschlossen). Geplante Workouts an Pausentagen fallen weg. Bleibt in
@@ -11,7 +12,7 @@
 
 import { $t } from './i18n.js';
 import * as db from '../db.js';
-import { plannedSlots, hasPlan } from './plan.js';
+import { plannedSlots, hasPlan, isEventWeek } from './plan.js';
 import { addDays, dateKey, startOfWeek } from './format.js';
 
 // Hat noch kein Workout feste Tage, gilt settings.weekGoal (so oft pro Woche, aus der Einrichtung): Dann zaehlt jedes
@@ -43,17 +44,29 @@ export async function deletePause(id) {
   return () => db.saveSettings({ streakPauses: old });
 }
 
+/**
+ * Der Plan, der in einer vergangenen Woche galt, oder null (der heutige):
+ * settings.plan.past = [{ before: gilt fuer Wochen vor diesem Montag, goal: Ziel ohne feste Tage, slots, event: [[tag, [vorlagen]]] }]
+ */
+function oldPlan(start) {
+  const { past } = db.state.settings.plan || {}, key = dateKey(start);
+  const p = (Array.isArray(past) ? past : []).filter((x) => x.before > key).sort((a, b) => (a.before < b.before ? -1 : 1))[0];
+  if (!p) return null;
+  const slots = p.event && isEventWeek(start) ? p.event : p.slots;
+  return { goal: p.goal, slots: slots.map(([day, ids]) => ({ day, ts: ids.map((id) => ({ id })) })) };
+}
+
 /** Stand einer Woche -> { target, done, ok, neutral } */
 export function weekState(start, list = pauses(), sessions = db.doneSessions()) {
   const from = start.getTime(), to = addDays(start, 7).getTime();
-  const goal = weekGoal();
+  const old = oldPlan(start), goal = old ? old.goal : weekGoal();
   const pool = sessions.filter((s) => (goal || s.templateId) && (() => { const t = new Date(s.startedAt).getTime(); return t >= from && t < to; })());
   if (goal) {
     const free = [0, 1, 2, 3, 4, 5, 6].filter((d) => !pauseOn(dateKey(addDays(start, d)), list)).length;
     const target = Math.min(goal, free);
     return { target, done: Math.min(target, pool.length), ok: target > 0 && pool.length >= target, neutral: target === 0 };
   }
-  const slots = plannedSlots(start).filter((s) => !pauseOn(dateKey(addDays(start, s.day)), list));
+  const slots = (old ? old.slots : plannedSlots(start)).filter((s) => !pauseOn(dateKey(addDays(start, s.day)), list));
   let done = 0;
   for (const s of slots) {
     const i = pool.findIndex((x) => s.ts.some((t) => t.id === x.templateId));

@@ -10,7 +10,7 @@ import { openSheet, actionSheet } from '../components/sheet.js';
 import { openImport } from '../components/import-sheet.js';
 import { openHealth } from '../components/health-note.js';
 import { exportWorkouts, exportWeights } from '../lib/csv.js';
-import { trials, trialCount, balanceOn, sportOn, yearOn, vowsOn, systemOn, setArea } from '../lib/trial.js';
+import { trials, trialCount, balanceOn, sportOn, yearOn, vowsOn, systemOn, newPlanOn, setArea } from '../lib/trial.js';
 import { look, saveLook } from '../lib/look.js';
 import { lastReview } from '../lib/year-review.js';
 import { AUTO_END } from '../lib/workout.js';
@@ -62,6 +62,7 @@ const pageHTML = () => `
     ${areaRow('system', 'calendar', $t('Plan, Sport und Balance'), $t('Neu gebaut, damit alle drei zusammenarbeiten'), systemOn(), '#/wochenplan')}
     ${/* mit dem neuen System gehoeren beide dazu */ systemOn() ? '' : `${areaRow('balance', 'body', $t('Muskelbalance'), $t('Welche Muskeln kommen zu kurz?'), balanceOn(), '#/muskelbalance')}
     ${areaRow('sport', 'sp_eigene', $t('Hauptsport'), $t('Trainings, Spiele und Turniere'), sportOn(), '#/sport')}`}
+    ${areaRow('plan', 'dumbbell', $t('Neuen Trainingsplan erstellen'), $t('Mit der Umfrage vom ersten Start. Zu finden im Wochenplan'), newPlanOn(), '#/wochenplan')}
   </div>
 
   <h2 class="section-title" id="set-try-new">${$t('Neue Bereiche')}</h2>

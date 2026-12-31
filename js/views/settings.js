@@ -1,7 +1,7 @@
 // Einstellungen. Ganz oben, nur in der Testversion (channel.js), der Testbereich mit allem, was noch erprobt wird (views/lab.js).
 // Danach geordnet danach, wie oft man sie braucht: erst das Training (Pausen-Stoppuhr, Ziele, Hauptsport -> eigene Seite,
 // Koerpergewicht), dann was man einmal einstellt (Darstellung und Sprache -> eigene Seite, views/appearance.js), dann Daten
-// (Backup, alles loeschen), Hilfe (Rundgang, Einrichtung wiederholen, Gesundheitshinweis) und Info. Mit ?dev=1 kommen ganz
+// (Backup, alles loeschen), Hilfe (Rundgang, Gesundheitshinweis) und Info. Mit ?dev=1 kommen ganz
 // unten Testdaten dazu.
 // Erklaertexte stehen hinter einem ⓘ rechts neben der Ueberschrift und klappen darunter auf.
 // Wenige Gruppen: Eine einzelne Zeile bekommt keine eigene Ueberschrift.
@@ -22,7 +22,7 @@ import { undoBar } from '../components/undo.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
 import { TEST } from '../channel.js';
-import { sportOn, vowsOn } from '../lib/trial.js';
+import { sportOn, vowsOn, newPlanOn } from '../lib/trial.js';
 import { APP_VERSION } from '../version.js';
 import { sport, sports, sportIcon } from '../lib/sport.js';
 import { openLookAt } from './appearance.js';
@@ -104,6 +104,8 @@ export const SETTINGS_INDEX = [
     { title: $t('Neue Bedienung'), words: $t('Schalter Ideen ausprobieren'), href: '#/erprobung' },
     { title: $t('Zyklus und Training'), words: $t('Periode'), href: '#/zyklus' },
     { at: 'try-plan', title: $t('Plan, Sport und Balance'), words: $t('Wochenplan Hauptsport Muskelbalance Schalter Ideen ausprobieren') },
+    { title: $t('Neuen Trainingsplan erstellen'), words: $t('Umfrage Einrichtung wiederholen'), href: '#/neuer-plan', when: newPlanOn },
+    { at: 'try-plan', title: $t('Neuen Trainingsplan erstellen'), words: $t('Umfrage Einrichtung wiederholen'), when: () => !newPlanOn() },
     { at: 'try-plan', title: $t('Muskelbalance'), words: $t('Schalter Ideen ausprobieren') },
     { at: 'try-plan', title: $t('Hauptsport'), words: $t('Sportart Trainingszeiten Turnier'), when: () => !sportOn() },
     { at: 'try-new', title: $t('Jahresrückblick'), words: $t('Schalter Ideen ausprobieren') },
@@ -115,7 +117,6 @@ export const SETTINGS_INDEX = [
     { at: 'try-data', title: $t('Aus Strong oder Hevy importieren'), words: $t('CSV andere App übernehmen umziehen') },
   ] : []),
   { at: 'help', title: $t('Rundgang'), words: $t('Hilfe') },
-  { at: 'help', title: $t('Einrichtung wiederholen'), words: $t('Hilfe'), href: '#/einrichtung' },
   { at: 'help', title: $t('Gesundheit und Sicherheit'), words: $t('Hinweis Arzt Schmerzen Verletzung Warnung') },
   { at: 'data', title: $t('Backup exportieren'), words: $t('Sicherung sichern Daten iCloud') },
   { at: 'data', title: $t('Backup importieren'), words: $t('Sicherung wiederherstellen Daten') },
@@ -290,8 +291,6 @@ export function render(root) {
       <div class="list">
         <button class="row" type="button" data-tour><span class="icon-disc sm">${icon('play')}</span>
           <span class="grow"><span class="row-title">${$t('Rundgang')}</span><span class="row-sub">${$t('Das Faultier zeigt dir die App')}</span></span>${icon('chevronRight', 'chev')}</button>
-        <a class="row" href="#/einrichtung"><span class="icon-disc sm">${icon('list')}</span>
-          <span class="grow"><span class="row-title">${$t('Einrichtung wiederholen')}</span><span class="row-sub">${$t('Ziele, Trainingstage und mehr neu festlegen')}</span></span>${icon('chevronRight', 'chev')}</a>
         <button class="row" type="button" data-health><span class="icon-disc sm">${icon('heart')}</span><span class="grow row-title">${$t('Gesundheit und Sicherheit')}</span>${icon('chevronRight', 'chev')}</button>
         <button class="row" type="button" data-news><span class="icon-disc sm">${icon('bolt')}</span><span class="grow row-title">${$t('Was ist neu')}</span>${icon('chevronRight', 'chev')}</button>
         <div class="row" id="set-info"><img class="sloth app-logo" src="icons/icon-${isDark() ? '' : 'hell-'}180.png" alt="" width="44" height="44"
@@ -359,7 +358,7 @@ export function render(root) {
     });
     if (!ok || !(await typedConfirm())) return;
     const st = db.state.settings;
-    // onboarding: hier nicht noch einmal mit der Umfrage beginnen (sie steht unter „Hilfe“)
+    // onboarding: hier nicht noch einmal mit der Umfrage beginnen (es gibt sie nur beim ersten Start)
     const keep = { onboarding: null, healthOk: st.healthOk, lang: st.lang, theme: st.theme, accent: st.accent, black: st.black, glow: st.glow, textSize: st.textSize, bareIcons: st.bareIcons, sky: st.sky, tone: st.tone, flame: st.flame, unit: st.unit, sex: st.sex, stopwatchIntervalSec: st.stopwatchIntervalSec, stopwatchAutoStart: st.stopwatchAutoStart, restTone: st.restTone, restVolume: st.restVolume, restRepeat: st.restRepeat, autoFinishMin: st.autoFinishMin };
     await db.flushAll();
     const before = db.exportData();

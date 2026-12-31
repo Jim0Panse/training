@@ -5,7 +5,8 @@
 // hat. Die Tage liegen an der Vorlage selbst: template.days bzw. template.eventDays = [0 … 6] (0 = Montag).
 // So kommen sie ohne Extra-Aufwand ins Backup und verschwinden mit der Vorlage. Dazu settings.plan:
 // { alt: [tage], event: true | false, eventAlt: [tage] }. alt: An diesen Tagen wechseln sich die Workouts
-// ab, statt alle dran zu sein (z. B. Lower A/B).
+// ab, statt alle dran zu sein (z. B. Lower A/B). Nach einem Wechsel auf einen neuen Plan stehen dort auch since und past,
+// siehe adoptPlan() in lib/setup.js.
 //
 // Wechsel: Dran ist immer das Workout, dessen letztes Mal am laengsten her ist. Fuer spaetere Tage und Wochen
 // rechnet weekPlan() vor, als wuerde bis dahin alles nach Plan gemacht. Es wird nichts gespeichert: Macht man
@@ -137,8 +138,13 @@ export function weekEvents(start, list = sportEvents()) {
 export const isEventWeek = (start) => weekEvents(start, !sportOn() && start < startOfWeek(new Date()) ? savedEvents() : undefined).some((e) => e.week);
 const weekMode = (start) => (hasEventPlan() && isEventWeek(start) ? 'event' : 'normal');
 
+/** Die Tage der Woche, an denen der Plan schon gilt: Ein neuer beginnt mitten in ihr (settings.plan.since, adoptPlan in lib/setup.js) */
+function fromDay(start) {
+  const { since } = planCfg();
+  return since > dateKey(start) && since <= dateKey(addDays(start, 7)) ? ALL_DAYS.filter((d) => dateKey(addDays(start, d)) >= since) : ALL_DAYS;
+}
 /** Plaetze, die der Plan fuer die Woche ab start vorsieht (auch vergangene Wochen, nach dem heutigen Plan) */
-export const plannedSlots = (start) => ALL_DAYS.flatMap((d) => daySlots(d, weekMode(start)));
+export const plannedSlots = (start) => fromDay(start).flatMap((d) => daySlots(d, weekMode(start)));
 
 /** Aus ts das Workout, dessen letztes Mal am laengsten her ist (nie gemacht zuerst, dann nach der Auswahl) */
 const longestAgo = (ts, last) => ts.reduce((a, t) => ((last.get(t.id) || 0) < (last.get(a.id) || 0) ? t : a));
@@ -146,7 +152,7 @@ const longestAgo = (ts, last) => ts.reduce((a, t) => ((last.get(t.id) || 0) < (l
 /** Plaetze einer Woche belegen; last (Vorlage -> Zeitpunkt) laeuft dabei mit, als wuerde alles nach Plan gemacht */
 function fillWeek(start, now, last) {
   const mode = weekMode(start);
-  const slots = applyEdits(ALL_DAYS.flatMap((d) => daySlots(d, mode)), start);
+  const slots = applyEdits(plannedSlots(start), start);
   const current = start.getTime() === startOfWeek(now).getTime();
   const today = current ? weekdayIdx(now) : -1;
   if (current) {

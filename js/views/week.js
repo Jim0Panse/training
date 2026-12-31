@@ -9,7 +9,7 @@ import { topbar } from '../components/header.js';
 import { openSheet } from '../components/sheet.js';
 import { openDay } from '../components/day-sheet.js';
 import { itemRow, hintHTML, runHint, dropHint } from '../components/week-parts.js';
-import { bits, boxHTML, conflictsHTML, adviceHTML, takeMove } from '../components/plan-parts.js';
+import { bits, boxHTML, newPlanRow, conflictsHTML, adviceHTML, takeMove } from '../components/plan-parts.js';
 import { openEventSheet, pickSport } from '../components/event-sheet.js';
 import { sportHref } from '../components/sport-card.js';
 import { realWeek, weekHint, itemName } from '../lib/week.js';
@@ -73,7 +73,7 @@ function openRecovery(res) {
 // ---------- Alles andere ----------
 function moreHTML(now) {
   const n = db.state.templates.length, ev = sport() ? sportEvents().find((e) => eventEnd(e) >= dateKey(now)) : null;
-  return `<div class="list wp-more mt-24"><a class="row" href="#/workouts" data-zoom="workouts">${boxHTML('gym', false)}<span class="grow row-title">${$t('Deine Workouts')}</span><span class="row-value">${n || ''}</span>${icon('chevronRight', 'chev')}</a>
+  return `<div class="list wp-more mt-24"><a class="row" href="#/workouts" data-zoom="workouts">${boxHTML('gym', false)}<span class="grow row-title">${$t('Deine Workouts')}</span><span class="row-value">${n || ''}</span>${icon('chevronRight', 'chev')}</a>${newPlanRow()}
       ${ev ? `<button class="row" type="button" data-event="${esc(ev.id)}"><span class="pbox event" aria-hidden="true">${icon('trophy')}</span><span class="grow"><span class="row-title">${esc(eventTitle(ev))}</span><span class="row-sub">${bits([fmtDateShort(fromKey(ev.date)), fmtSpan(ev.start, ev.end), sports().length > 1 ? sportOf(ev).name : ''])}</span></span>${icon('chevronRight', 'chev')}</button>` : ''}
       ${sport() ? `<button class="row add-row" type="button" data-event-add>${icon('plus')}<span class="grow">${esc(eventWords().add)}</span></button>` : ''}</div>`;
 }

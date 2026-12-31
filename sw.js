@@ -76,6 +76,7 @@ const FILES = [
   'js/lib/sport.js',
   'js/lib/pager.js',
   'js/lib/balance.js',
+  'js/lib/plan-draft.js',
   'js/lib/plan.js',
   'js/lib/week-edit.js',
   'js/lib/week.js',

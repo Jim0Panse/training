@@ -19,10 +19,13 @@ import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
 import { openSlotSheet, openUnitSheet } from '../views/sport.js';
 import { openDay } from './day-sheet.js';
-import { systemOn } from '../lib/trial.js';
+import { systemOn, newPlanOn } from '../lib/trial.js';
 
 /** Kleines Kaestchen: Hantel, Bild des Sports oder Pokal (Spiel, Turnier); erledigt wird es samt Bild gruen */
 export const boxHTML = (kind, done) => `<span class="pbox ${kind} ${done ? 'done' : ''}" aria-hidden="true">${icon(kind === 'sport' ? sportIcon() : kind === 'event' ? 'trophy' : 'dumbbell')}</span>`;
+/** Zeile im Wochenplan: sich einen neuen Trainingsplan erstellen lassen (Versuch mit Schalter, lib/trial.js) */
+export const newPlanRow = () => (newPlanOn() ? `<a class="row" href="#/neuer-plan"><span class="pbox gym" aria-hidden="true">${icon('list')}</span>
+    <span class="grow row-title">${$t('Neuen Trainingsplan erstellen')}</span>${icon('chevronRight', 'chev')}</a>` : '');
 const unitKind = (s) => (s.event ? 'event' : 'sport');
 
 /** Angaben nebeneinander, die nur zwischeneinander umbrechen */

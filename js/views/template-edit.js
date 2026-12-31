@@ -5,6 +5,9 @@
 // Uebungen verbinden/loesen. Die Uebungen sind schmale Zeilen; ein Tipp klappt eine zum Bearbeiten auf (D.open), die vorige zu.
 // Als Gewicht steht dort das vom letzten Mal; wer es aendert, bekommt es beim naechsten Mal vorgeschlagen (startKg mit startAt,
 // plannedKg in lib/stats.js). Vor dem ersten Mal ist es das Startgewicht.
+//
+// Mit params.plan (#/neuer-plan/:id) bearbeitet man ein Workout aus dem Entwurf eines neuen Trainingsplans: Dann kommt es aus
+// lib/plan-draft.js und geht dorthin zurueck, in der Datenbank aendert sich noch nichts.
 
 import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
@@ -24,6 +27,7 @@ import { navigate, goBack } from '../router.js';
 import { prefill } from './exercise-edit.js';
 import { planDays, altNewDays } from '../lib/plan.js';
 import { dayChipsHTML } from '../components/plan-parts.js';
+import { draftStore } from '../lib/plan-draft.js';
 
 // Entwurf bleibt erhalten, waehrend man zwischendurch eine neue Uebung anlegt
 let draft = null;
@@ -38,9 +42,10 @@ const intOrNull = (v) => {
 /**
  * Notiz zu einer Uebung gilt fuer die Uebung selbst: Neu geschriebene oder geaenderte Notizen der Vorlage
  * landen auch in der Notiz der Uebung (leer: uebernehmen, sonst in einer neuen Zeile anhaengen). So steht sie
- * in jedem Workout mit dieser Uebung und auf ihrer Seite unter „Übungen“.
+ * in jedem Workout mit dieser Uebung und auf ihrer Seite unter „Übungen“. -> die Uebungen, wie sie davor waren
  */
-async function notesToExercises(t, original) {
+export async function notesToExercises(t, original) {
+  const was = [];
   const old = new Map((original.items || []).map((it) => [it.exerciseId, (it.note || '').trim()]));
   for (const it of t.items) {
     const note = (it.note || '').trim();
@@ -48,8 +53,10 @@ async function notesToExercises(t, original) {
     if (!note || !ex || old.get(it.exerciseId) === note) continue;
     const cur = (ex.note || '').trim();
     if (cur.includes(note)) continue;
+    was.push(ex);
     await db.putExercise({ ...ex, note: (cur ? `${cur}\n${note}` : note).slice(0, 300) });
   }
+  return was;
 }
 
 const clean = (t) => ({ ...t, warmupItems: tidy(t.warmupItems), mobilityItems: tidy(t.mobilityItems) });
@@ -57,16 +64,18 @@ const clean = (t) => ({ ...t, warmupItems: tidy(t.warmupItems), mobilityItems: t
 export function render(root, params, { isBack } = {}) {
   root.classList.add('has-topbar');
   const isNew = params.id === 'neu';
-  const existing = isNew ? null : db.template(params.id);
+  const store = params.plan ? draftStore : null, home = store ? '#/neuer-plan' : '#/workout-auswahl';
+  const key = store ? `plan:${params.id}` : params.id;
+  const existing = isNew ? null : store ? store.get(params.id) : db.template(params.id);
   if (!isNew && !existing) {
-    root.innerHTML = `<header class="topbar"><button class="icon-btn" data-back="#/workout-auswahl" aria-label="${$t('Zurück')}">${icon('chevronLeft')}</button><h1 class="topbar-title">${$t('Workout')}</h1><span></span></header>
+    root.innerHTML = `<header class="topbar"><button class="icon-btn" data-back="${home}" aria-label="${$t('Zurück')}">${icon('chevronLeft')}</button><h1 class="topbar-title">${$t('Workout')}</h1><span></span></header>
       <div class="empty"><strong>${$t('Workout nicht gefunden')}</strong></div>`;
     return;
   }
-  if (!(isBack && draft && draft.key === params.id)) {
+  if (!(isBack && draft && draft.key === key)) {
     const t = existing
       ? JSON.parse(JSON.stringify(existing))
-      : { id: uid(), name: '', builtIn: false, order: Math.max(-1, ...db.state.templates.map((x) => x.order ?? 0)) + 1, note: '', cardNote: '', items: [] };
+      : { id: uid(), name: '', builtIn: false, order: store ? store.size() : Math.max(-1, ...db.state.templates.map((x) => x.order ?? 0)) + 1, note: '', cardNote: '', items: [] };
     t.note = noteOf(t);
     t.cardNote = '';
     t.days = planDays(t);
@@ -76,7 +85,7 @@ export function render(root, params, { isBack } = {}) {
     t.mobilityItems = editable(t.mobilityItems);
     t.mobility = routine(t.mobility) ? t.mobility : '';
     t.items.forEach((it) => { it.note = it.note || ''; });
-    draft = { key: params.id, t, original: JSON.stringify(clean(t)), showErrors: false, open: null };
+    draft = { key, t, original: JSON.stringify(clean(t)), showErrors: false, open: null };
   }
   const D = draft;
   const t = D.t;
@@ -347,6 +356,7 @@ export function render(root, params, { isBack } = {}) {
     if (!routine(t.mobility)) t.mobility = ''; // zwischendurch geloescht
     t.name = t.name.trim().replace(/\s+/g, ' ');
     t.note = (t.note || '').trim();
+    if (store) { store.put(clean(t)); draft = null; goBack(home); return; }
     const before = db.template(t.id);
     await altNewDays(t.id, planDays(before), planDays(t));
     await db.putTemplate(clean(t));
@@ -361,7 +371,7 @@ export function render(root, params, { isBack } = {}) {
     }
     draft = null;
     toast($t('Gespeichert'));
-    goBack('#/workout-auswahl');
+    goBack(home);
   }
 
   let seen = db.state.settings.routines;
@@ -430,18 +440,25 @@ export function render(root, params, { isBack } = {}) {
     on(root, 'click', '[data-add]', () => addExercises()),
     on(root, 'click', '[data-save]', () => save()),
     on(root, 'click', '[data-delete]', async () => {
-      const ok = await confirmSheet({ title: $t`„${existing.name}“ löschen?`, message: $t('Deine bisherigen Workouts bleiben im Verlauf erhalten.'), confirm: $t('Löschen'), danger: true });
+      const ok = await confirmSheet({ title: $t`„${existing.name}“ löschen?`, message: store ? $t('Es kommt dann nicht in deinen neuen Plan.') : $t('Deine bisherigen Workouts bleiben im Verlauf erhalten.'), confirm: $t('Löschen'), danger: true });
       if (!ok) return;
+      if (store) {
+        const back = store.remove(existing.id);
+        draft = null;
+        goBack(home);
+        undoBar($t`„${existing.name}“ gelöscht`, back);
+        return;
+      }
       const old = db.template(existing.id) || existing;
       await db.deleteTemplate(existing.id);
       draft = null;
-      goBack('#/workout-auswahl');
+      goBack(home);
       undoBar($t`„${old.name}“ gelöscht`, () => db.putTemplate(old));
     }),
     on(root, 'click', '[data-cancel]', async () => {
       if (isDirty() && !(await confirmSheet({ title: $t('Änderungen verwerfen?'), confirm: $t('Verwerfen'), cancel: $t('Weiter bearbeiten'), danger: true }))) return;
       draft = null;
-      goBack('#/workout-auswahl');
+      goBack(home);
     }),
   ];
   return () => { offs.forEach((f) => f()); offHold(); root.classList.remove('reordering'); if (undo) undo.close(); };

@@ -9,7 +9,7 @@ import * as db from '../db.js';
 import { topbar } from '../components/header.js';
 import { bodyMapHTML } from '../components/body-map.js';
 import { findingHTML, stripHTML } from '../components/balance-parts.js';
-import { boxHTML, bits, eventsListHTML, slotHTML, unitHTML, dayRowHTML, openDaySheet, conflictsHTML, adviceHTML, takeMove } from '../components/plan-parts.js';
+import { boxHTML, newPlanRow, bits, eventsListHTML, slotHTML, unitHTML, dayRowHTML, openDaySheet, conflictsHTML, adviceHTML, takeMove } from '../components/plan-parts.js';
 import { openEventSheet, pickSport } from '../components/event-sheet.js';
 import { analyzePlan, analyzeWeek, weekPlan, planStatus, isOver, hasPlan, hasEventPlan, workoutsOn, nameList } from '../lib/plan.js';
 import { byNeed, topFindings } from '../lib/balance.js';
@@ -49,7 +49,7 @@ function libraryHTML() {
   const n = db.state.templates.length;
   return `<div class="list plan-lib"><a class="row" href="#/workouts" data-zoom="workouts">${boxHTML('gym', false)}
       <span class="grow row-title">${$t('Deine Workouts')}</span>
-      <span class="row-value">${n || $t('Noch keine angelegt')}</span>${icon('chevronRight', 'chev')}</a></div>`;
+      <span class="row-value">${n || $t('Noch keine angelegt')}</span>${icon('chevronRight', 'chev')}</a>${newPlanRow()}</div>`;
 }
 
 // ---------- Bewertung ----------
