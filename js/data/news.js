@@ -7,6 +7,10 @@ import { $t } from '../lib/i18n.js';
 import { TEST } from '../channel.js';
 
 export const NEWS = [
+  { v: '1.91.0', items: [
+    { icon: 'share', title: $t('Zwei neue Bilder zum Teilen'), text: $t('Der Ring zeigt jeden Satz als Strahl, der Bon rechnet dein Workout ab wie an der Kasse.') },
+    { icon: 'sun', title: $t('Dein Himmel auf dem Bild'), text: $t('Alle Bilder zum Teilen zeigen den Himmel zu der Uhrzeit, zu der du trainiert hast.') },
+  ] },
   ...(TEST ? [{ v: '1.90.0', items: [
     { icon: 'calendar', title: $t('Plan, Sport und Balance'), text: $t('Wochenplan, Hauptsport und Muskelbalance arbeiten jetzt zusammen. Einschalten unter „In Erprobung“.') },
     { icon: 'check', title: $t('Der Wochenplan zeigt, was war'), text: $t('Jedes Workout steht an dem Tag, an dem du es gemacht hast. Verpasstes legst du mit einem Tipp auf einen passenden Tag.') },
