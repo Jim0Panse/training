@@ -7,6 +7,10 @@ import { $t } from '../lib/i18n.js';
 import { TEST } from '../channel.js';
 
 export const NEWS = [
+  { v: '1.94.0', items: [
+    { icon: 'dumbbell', title: $t('Zwölf neue Übungen'), text: $t('Mit Widerstandsband und Kettlebell, für die Schultern und für die Griffkraft, alle mit Figur und Anleitung.') },
+    ...(TEST ? [{ icon: 'flask', title: $t('Neue Übungen auf einen Blick'), text: $t('Sie stehen auf der Seite „Übungen“ ganz oben und tragen „Neu“.') }] : []),
+  ] },
   { v: '1.93.0', items: [
     { icon: 'star', title: $t('Icons ohne Kachel'), text: $t('Die Symbole stehen jetzt überall frei und sind etwas größer.') },
     { icon: 'heart', title: $t('Gesundheit und Sicherheit'), text: $t('Der Hinweis nennt jetzt auch, wie du schwere Gewichte absicherst.') },
