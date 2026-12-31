@@ -2,10 +2,11 @@
 
 import * as db from '../db.js';
 import { MUSCLE_GROUPS, muscleName } from '../data/muscles.js';
-import { CATEGORIES, EQUIPMENT, RENAMED } from '../data/exercises.js';
+import { CATEGORIES, EQUIPMENT, RENAMED, NEW_IDS } from '../data/exercises.js';
 import { OTHER_NAMES, SAME_WORDS } from '../data/exercise-names.js';
-import { lang } from './i18n.js';
+import { $t, lang } from './i18n.js';
 import { seedName } from './i18n-data.js';
+import { TEST } from '../channel.js';
 
 /** Fuer die Suche: klein, ohne Umlaut-Striche („Schräg“ findet man auch mit „schrag“) */
 export const normalize = (s) => String(s || '').toLowerCase().replace(/ß/g, 'ss')
@@ -124,3 +125,6 @@ export function firstLetter(name) {
   const c = normalize(name).charAt(0).toUpperCase();
   return /[A-Z]/.test(c) ? c : '#';
 }
+/** Neu eingebaute Uebungen, zum Ausprobieren markiert. Nur in der Testversion */
+export const isNew = (ex) => TEST && !!ex.builtIn && NEW_IDS.has(ex.id);
+export const newMark = (ex) => (isNew(ex) ? `<span class="chip-sm chip-accent">${$t('Neu##Übung')}</span>` : '');

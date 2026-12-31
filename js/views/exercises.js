@@ -8,7 +8,7 @@ import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { noFilters, filterCount, filterSummary, filterBtnHTML, openFilters, hasFav, hasDone } from '../components/exercise-filter.js';
 import { CATEGORIES } from '../data/exercises.js';
-import { filterExercises, firstLetter } from '../lib/exercise-search.js';
+import { filterExercises, firstLetter, isNew, newMark } from '../lib/exercise-search.js';
 import { on, esc } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
@@ -20,7 +20,7 @@ const resetFilters = () => Object.assign(ui, noFilters());
 
 const rowHTML = (ex) => `<a class="row" href="#/uebung/${esc(ex.id)}">
     <span class="grow"><span class="row-title ellipsis">${esc(ex.name)}</span><span class="row-sub ellipsis">${esc(CATEGORIES[ex.category] || '')}</span></span>
-    ${ex.fav ? `<span class="fav-mark" role="img" aria-label="${$t('Favorit')}">${icon('star')}</span>` : ''}${ex.archived ? '<span class="chip-sm">' + $t('Archiviert') + '</span>' : ''}${icon('chevronRight', 'chev')}
+    ${ex.fav ? `<span class="fav-mark" role="img" aria-label="${$t('Favorit')}">${icon('star')}</span>` : ''}${ex.archived ? '<span class="chip-sm">' + $t('Archiviert') + '</span>' : ''}${newMark(ex)}${icon('chevronRight', 'chev')}
   </a>`;
 
 function listHTML() {
@@ -40,7 +40,9 @@ function listHTML() {
     if (!groups.has(l)) groups.set(l, []);
     groups.get(l).push(ex);
   });
-  return count + [...groups].map(([l, items]) => `<div class="letter">${l}</div><div class="list">${items.map(rowHTML).join('')}</div>`).join('');
+  const fresh = n ? [] : list.filter(isNew); // zum Ausprobieren gesammelt obenan, im Alphabet stehen sie trotzdem
+  const top = fresh.length ? `<div class="letter">${$t('Neu hinzugefügt')} (${fresh.length})</div><div class="list">${fresh.map(rowHTML).join('')}</div>` : '';
+  return count + top + [...groups].map(([l, items]) => `<div class="letter">${l}</div><div class="list">${items.map(rowHTML).join('')}</div>`).join('');
 }
 
 export function render(root) {

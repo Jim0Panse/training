@@ -8,7 +8,7 @@
 import { $t } from '../lib/i18n.js';
 import { openSheet } from './sheet.js';
 import { noFilters, filterCount, filterSummary, filterBtnHTML, openFilters } from './exercise-filter.js';
-import { filterExercises, exerciseMeta } from '../lib/exercise-search.js';
+import { filterExercises, exerciseMeta, newMark } from '../lib/exercise-search.js';
 import { esc, on } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { CATEGORIES } from '../data/exercises.js';
@@ -30,7 +30,7 @@ export function pickExercises({ title = $t('Übung hinzufügen'), multi = true, 
         const n = picked.indexOf(ex.id);
         return `<button class="row pick-row ${n >= 0 ? 'sel' : ''}" data-pick="${esc(ex.id)}" aria-pressed="${n >= 0}">
           <span class="grow"><span class="row-title ellipsis">${esc(ex.name)}</span><span class="row-sub ellipsis">${esc(exerciseMeta(ex))}</span></span>
-          ${multi ? `<span class="pick-check">${n >= 0 ? (picked.length > 1 ? n + 1 : icon('check')) : ''}</span>` : icon('chevronRight', 'chev')}
+          ${newMark(ex)}${multi ? `<span class="pick-check">${n >= 0 ? (picked.length > 1 ? n + 1 : icon('check')) : ''}</span>` : icon('chevronRight', 'chev')}
         </button>`;
       };
       const group = (l) => `<div class="list">${l.map(row).join('')}</div>`;
