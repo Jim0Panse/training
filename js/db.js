@@ -320,8 +320,6 @@ export const template = (id) => state.templates.find((t) => t.id === id);
 export const session = (id) => state.sessions.find((s) => s.id === id);
 export const activeSession = () => state.sessions.find((s) => s.status === 'active') || null;
 export const doneSessions = () => state.sessions.filter((s) => s.status === 'done');
-/** Gibt es etwas zu sichern? Erst abgeschlossene Workouts oder Gewichtswerte zaehlen, ein laufendes Workout noch nicht. */
-export const hasUserData = () => state.sessions.some((s) => s.status === 'done') || state.bodyweight.length > 0 || state.capsules.length > 0 || state.settings.cyclePeriods.length > 0;
 
 // ---------- Schreiben ----------
 export async function saveSettings(patch) {

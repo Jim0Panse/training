@@ -512,12 +512,6 @@ export async function updateSlot(id, patch) {
   await saveSport({ schedule }, sportId(sp));
 }
 
-/** Startzeit fuer „Gehe jetzt hin“ und „War heute da“: auf 5 Minuten gerundet */
-export function nowStart(now = new Date(), minus = 0) {
-  const m = now.getHours() * 60 + now.getMinutes() - minus;
-  return fromMin(Math.max(0, Math.round(m / 5) * 5));
-}
-
 /** Tag eines Termins kurz: „Heute“, „Morgen“, „Gestern“ oder der Wochentag */
 export function dayLabel(date, now = new Date()) {
   const n = dayDiff(now, date);

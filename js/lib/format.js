@@ -50,7 +50,6 @@ export function roundKg(kg) {
   return isLb() ? Math.round((kg / LB_KG) * 10) / 10 * LB_KG : Math.round(kg * 100) / 100;
 }
 export const fmtInt = (v) => (v == null || !Number.isFinite(v) ? '–' : nf(0, 0).format(Math.round(v)));
-export const fmtOne = (v) => fmtNum(v, 1);
 
 /** Mit Vorzeichen: +1,5, −0,3 oder ±0 */
 export function fmtSigned(v, maxDec = 1) {
@@ -131,7 +130,6 @@ const DF_MONTH_Y = df({ month: 'long', year: 'numeric' });
 const H12 = isEn && !!df({ hour: 'numeric' }).resolvedOptions().hour12;
 const DF_TIME = df({ hour: H12 ? 'numeric' : '2-digit', minute: '2-digit' });
 const DF_DM = df({ day: 'numeric', month: 'numeric' });
-const DF_WEEKDAY = df({ weekday: 'long' });
 const DF_FULL = df({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
 /** "Fr., 21. Nov." */
@@ -158,7 +156,6 @@ export function fmtSpan(start, end) {
 }
 /** Dasselbe aus zwei Zeitpunkten */
 export const fmtTimeSpan = (a, b) => fmtSpan(...[a, b].map((d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`));
-export const fmtWeekday = (d) => DF_WEEKDAY.format(d);
 export const fmtDateFull = (d) => DF_FULL.format(d);
 /** Zeitraum zweier Tage: „3.–9. Jan.“, „28. Dez. – 3. Jan.“, englisch „Jan 3 – 9“. Nie mit Jahr, bricht nie um */
 export const fmtRange = (a, b) => (sameDay(a, b) ? fmtDayMonthShort(a)

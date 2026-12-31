@@ -279,9 +279,6 @@ export function eachSnapshot(fn) { stack.forEach((e) => { if (e.snap) fn(e.snap.
 /** Die gezeigte Seite: { id: Nummer des Aufrufs, back: zu ihr zurueckgekehrt } (fuer Bewegungen nur beim ersten Oeffnen) */
 export const pageVisit = () => visit;
 
-/** Aktuelle Ansicht neu zeichnen (z. B. nach Datenimport). */
-export function rerender() { render({ keepScroll: true }); }
-
 function go(hash, mode, back = false) {
   if (settling) settling.end();
   if (gesture && gesture.on) { if (gesture.tabs) restTabs(); else resetSwipe(gesture); }

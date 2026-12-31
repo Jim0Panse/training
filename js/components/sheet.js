@@ -19,7 +19,6 @@ function bindKeyboard() {
 }
 
 const open = [];
-export const sheetOpen = () => open.length > 0;
 export function closeAllSheets() { [...open].forEach((s) => s.close()); }
 
 /**

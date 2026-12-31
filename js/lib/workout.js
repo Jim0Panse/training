@@ -387,10 +387,3 @@ export function toggleLink(items, i) {
   }
   return normalizeGroups(items);
 }
-
-/** Eintrag verschieben und Gruppen aufraeumen */
-export function moveItem(items, from, to) {
-  const [x] = items.splice(from, 1);
-  items.splice(to, 0, x);
-  return normalizeGroups(items);
-}

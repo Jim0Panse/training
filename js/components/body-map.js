@@ -167,7 +167,6 @@ export function weekClasses(setsByMuscle) {
   Object.entries(setsByMuscle || {}).forEach(([id, s]) => { c[id] = weekLevel(s); });
   return c;
 }
-export const RECOVERY_CLASS = { tired: 'tired', almost: 'almost', fresh: 'fresh', none: '' };
 
 /**
  * Legende als schmale Farbskala: ein Band aus gleich breiten Feldern, darunter je Feld die Beschriftung.

@@ -28,13 +28,6 @@ export function avgChange(days, now = new Date()) {
   return a && b ? a.kg - b.kg : null;
 }
 
-/** Vorheriger Eintrag (aelter) zu einem Datum */
-export function previousEntry(key) {
-  let prev = null;
-  for (const b of db.state.bodyweight) { if (b.date >= key) break; prev = b; }
-  return prev;
-}
-
 /**
  * Reihen fuer den Graphen:
  * raw: alle Messwerte, avg: 7-Tage-Mittel – ein Punkt pro Tag, an dem mindestens ein Wert

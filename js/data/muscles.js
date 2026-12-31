@@ -53,14 +53,6 @@ export const MUSCLE_GROUPS = [
   { id: 'gesaess',  name: $t('Gesäß'),     muscles: ['gesaess'] },
 ];
 
-// Kurznamen fuer kleine Chips
-export const MUSCLE_SHORT = {
-  brust: $t('Brust'), schulter_vorne: $t('Schulter'), schulter_seite: $t('Schulter'), schulter_hinten: $t('Hint. Schulter'),
-  bizeps: $t('Bizeps'), trizeps: $t('Trizeps'), unterarme: $t('Unterarme'), bauch_oben: $t('Ob. Bauch'), bauch_unten: $t('Unt. Bauch'), seitl_bauch: $t('Seitl. Bauch'),
-  trapez: $t('Trapez'), latissimus: $t('Latissimus'), unterer_ruecken: $t('Unt. Rücken'), gesaess: $t('Gesäß'),
-  quadrizeps: $t('Quadrizeps'), beinbeuger: $t('Beinbeuger'), adduktoren: $t('Adduktoren'), waden: $t('Waden'),
-};
-
 // ---------- Umstellung aelterer Daten ----------
 // Bis Version 1.1 gab es nur „Bauch“, seit 1.2 obere und untere Bauchmuskeln getrennt.
 const ABS = ['bauch_oben', 'bauch_unten'];

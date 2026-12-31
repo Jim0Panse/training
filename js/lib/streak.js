@@ -12,7 +12,7 @@
 import { $t } from './i18n.js';
 import * as db from '../db.js';
 import { plannedSlots, hasPlan } from './plan.js';
-import { addDays, dateKey, startOfWeek, fromKey } from './format.js';
+import { addDays, dateKey, startOfWeek } from './format.js';
 
 // Hat noch kein Workout feste Tage, gilt settings.weekGoal (so oft pro Woche, aus der Einrichtung): Dann zaehlt jedes
 // Workout, und an Pausentagen sinkt das Ziel hoechstens auf die Tage, die uebrig sind.
@@ -82,9 +82,6 @@ export function streak(now = new Date()) {
   }
   return { on: true, count, week, pause: pauseOn(dateKey(now), list) };
 }
-
-/** „bis Fr, 3. Jan.“ */
-export const pauseEnd = (p) => fromKey(p.to);
 
 /**
  * Verlauf fuer die Seite „Streak“ -> { weeks: [{ start, target, done, ok, neutral, current }] (die letzten n,

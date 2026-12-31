@@ -82,8 +82,6 @@ const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matc
 
 let open = null; // laufender Rundgang
 
-export const tourOpen = () => !!open;
-
 export function startTour() {
   if (open) return open;
   closeAllSheets();
