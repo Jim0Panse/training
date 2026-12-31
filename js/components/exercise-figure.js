@@ -134,11 +134,11 @@ export function exerciseFigure(id, opts = {}) {
   return { node, destroy: () => bild.destroy() };
 }
 
-/** Texte einer Animation in der Sprache der App. art bleibt deutsch, daran haengt, ob ein Muskel beschriftet wird. */
+/** Texte einer Animation in der Sprache der App. art bleibt deutsch, daran haengt, ob ein Muskel beschriftet wird.
+ *  Alles ab ## unterscheidet nur Uebersetzungen und ist nie zu sehen. */
 async function uebersetzt(U) {
-  if (!isEn) return U;
-  const { FIGURE_EN } = await import('../i18n/en-figure.js');
-  const t = (x) => FIGURE_EN[x] || x, je = (o, f) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, f(v)]));
+  const FIGURE_EN = isEn ? (await import('../i18n/en-figure.js')).FIGURE_EN : {};
+  const t = (x) => FIGURE_EN[x] || String(x ?? '').split('##')[0], je = (o, f) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, f(v)]));
   return {
     ...U, GERAET: t(U.GERAET),
     PHASEN: je(U.PHASEN, (p) => je(p, t)),
