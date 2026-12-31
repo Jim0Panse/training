@@ -1823,6 +1823,7 @@ body:has(.tile-done.show) .tm-pill { display: none; }
 .pw-free { width: 10px; height: 2px; margin: 15px 0; border-radius: 1px; background: var(--text-2); opacity: .45; }
 
 /* Seite: ein Tag je Zeile, links Wochentag und Datum */
+.plan-week { touch-action: pan-y; } /* sonst schiebt iOS beim Wischen nach rechts selbst, und die Woche folgt dem Finger nicht (lib/pager.js) */
 .plan-day { align-items: center; min-height: 58px; padding: 9px 12px 9px 10px; }
 .plan-day + .plan-day::before { left: 62px; }
 .plan-date { display: grid; justify-items: center; align-self: flex-start; flex: none; width: 40px; padding: 4px 0 5px; border-radius: 11px; line-height: 1.15; }
