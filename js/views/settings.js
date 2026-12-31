@@ -16,6 +16,7 @@ import { isDark } from '../lib/theme.js';
 import { look, saveLook, syncLook } from '../lib/look.js';
 import { exportBackup, readBackupFile, summaryText, REMIND } from '../lib/backup.js';
 import { saveCopy, copyInfo, dropCopy, restoreCopy } from '../lib/safety-copy.js';
+import { forgetFigures } from '../components/figure-mesh.js';
 import { exportWorkouts, exportWeights } from '../lib/csv.js';
 import { openImport } from '../components/import-sheet.js';
 import { fmtDateNum, fmtRelDay } from '../lib/format.js';
@@ -424,6 +425,7 @@ export function render(root) {
     const before = db.exportData();
     await db.wipeAll();
     await dropCopy(); // geloescht ist geloescht
+    forgetFigures(); // sie verraten, welche Uebungen man sich angesehen hat
     await db.saveSettings(keep); // Darstellung, Einheit, Koerper und Stoppuhr bleiben wie eingestellt
     await syncLook();
     navigate('#/start', { replace: true });

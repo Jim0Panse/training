@@ -206,6 +206,7 @@ const FILES = [
   'js/figure/ergometer.js',
   'js/figure/schwimmen.js',
   'js/figure/sport.js',
+  'js/figure/speicher.js',
   'js/figure/sport/badminton-smash.js',
   'js/figure/sport/basketball-wurf.js',
   'js/figure/sport/fussball-schuss.js',
