@@ -3,7 +3,7 @@
 // Wer neu anfaengt, sieht ihn auf der ersten Seite der Einrichtung und kommt nur mit „Verstanden“ weiter, auch ohne Fragen
 // (views/onboarding.js). Wer die App schon hat, sieht ihn beim naechsten Start (app.js). Wann man zugestimmt hat, steht in
 // settings.healthOk und faehrt im Backup mit; ohne „Verstanden“ kommt er wieder.
-// Der Text nennt Gefahren und schliesst keine Haftung aus: Das waere bei Verletzungen unwirksam.
+// Der Text nennt Gefahren und schliesst keine Haftung aus: Das waere bei Verletzungen unwirksam (§ 309 Nr. 7 BGB, § 18 ProdHaftG).
 
 import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
@@ -11,10 +11,10 @@ import { openSheet } from './sheet.js';
 import { icon } from '../lib/icons.js';
 
 const POINTS = [
-  { icon: 'heart', title: $t('Im Zweifel erst ärztlich abklären'), text: $t('Zum Beispiel bei Herz- oder Kreislaufproblemen, nach einer Verletzung oder Operation, in der Schwangerschaft oder nach langer Zeit ohne Sport.') },
-  { icon: 'warn', title: $t('Bei Beschwerden aufhören'), text: $t('Brich ab, wenn du Schmerzen hast oder dir schwindlig wird. Bei Druck in der Brust oder starker Atemnot ruf sofort den Notruf.') },
-  { icon: 'dumbbell', title: $t('Leicht anfangen'), text: $t('Übe neue Bewegungen mit wenig Gewicht. Lass dir schwierige Übungen vor Ort zeigen, zum Beispiel im Studio.') },
-  { icon: 'info', title: $t('Nur Empfehlungen'), text: $t('Pläne, Animationen und Werte zur Erholung kennen deine Gesundheit nicht und ersetzen keinen ärztlichen Rat.') },
+  { icon: 'heart', title: $t('Vorher ärztlich abklären'), text: $t('Bei Krankheiten, zum Beispiel an Herz oder Kreislauf, nach einer Verletzung oder Operation, in der Schwangerschaft oder nach langer Zeit ohne Sport.') },
+  { icon: 'warn', title: $t('Bei Beschwerden aufhören'), text: $t('Brich ab, wenn du Schmerzen hast oder dir schwindlig wird, und lass es abklären, wenn es nicht weggeht. Bei Druck in der Brust oder starker Atemnot wähl sofort den Notruf.') },
+  { icon: 'dumbbell', title: $t('Sicher trainieren'), text: $t('Fang mit wenig Gewicht an und lass dir schwierige Übungen vor Ort zeigen. Sichere schwere Gewichte mit Ablagen oder lass jemanden danebenstehen.') },
+  { icon: 'info', title: $t('Nur Empfehlungen'), text: $t('Pläne, Gewichte und Werte zur Erholung sind Schätzungen. Die App kennt deine Gesundheit nicht, ist kein Medizinprodukt und ersetzt keinen ärztlichen Rat.') },
 ];
 
 export const healthSeen = () => !!db.state.settings.healthOk;

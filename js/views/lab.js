@@ -8,7 +8,6 @@ import * as db from '../db.js';
 import { topbar } from '../components/header.js';
 import { openSheet, actionSheet } from '../components/sheet.js';
 import { openImport } from '../components/import-sheet.js';
-import { openHealth } from '../components/health-note.js';
 import { exportWorkouts, exportWeights } from '../lib/csv.js';
 import { trials, trialCount, balanceOn, sportOn, yearOn, vowsOn, systemOn, newPlanOn, setArea } from '../lib/trial.js';
 import { look, saveLook } from '../lib/look.js';
@@ -89,10 +88,7 @@ const pageHTML = () => `
     <button class="row" type="button" data-csv>${disc('list')}<span class="grow">${text($t('Als Tabelle exportieren'), $t('CSV für Excel oder Numbers'))}</span>${chev()}</button>
     <label class="row" for="csv-file">${disc('download')}<span class="grow">${text($t('Aus Strong oder Hevy importieren'), $t('Workouts aus deren CSV-Export'))}</span>${chev()}</label>
   </div>
-  <input class="file-input" type="file" id="csv-file" accept=".csv,text/csv,text/comma-separated-values,text/plain">
-  ${/* Erinnerung fuer den Nutzer: Der Hinweis ist fest eingebaut, soll aber noch durchgesehen werden. Danach faellt die Zeile weg */''}
-  <div class="list mt-12"><button class="row" type="button" data-health>${disc('heart')}
-    <span class="grow">${text($t('Gesundheitshinweis'), $t('Noch prüfen: So sehen ihn neue Nutzer beim ersten Start'))}</span>${chev()}</button></div>`;
+  <input class="file-input" type="file" id="csv-file" accept=".csv,text/csv,text/comma-separated-values,text/plain">`;
 
 export function render(root) {
   root.classList.add('has-topbar', 'set-view');
@@ -131,7 +127,6 @@ export function render(root) {
     }),
     on(root, 'click', '[data-csv]', openCsv),
     on(root, 'change', '#csv-file', (e, inp) => { const f = inp.files && inp.files[0]; inp.value = ''; if (f) openImport(f); }),
-    on(root, 'click', '[data-health]', () => openHealth({ first: true })),
     db.subscribe(() => { if (!quiet) draw(); }),
   ];
   return () => { clearTimeout(jump); offs.forEach((f) => f()); };
