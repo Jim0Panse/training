@@ -13,7 +13,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const irand = (a, b) => Math.floor(rand(a, b + 1));
 const roundTo = (v, step) => Math.round(v / step) * step;
 
-const BASE_KG = { langhantel: 50, kurzhantel: 16, maschine: 40, kabel: 25, sonstiges: 16, koerpergewicht: 0 };
+const BASE_KG = { langhantel: 50, kurzhantel: 16, maschine: 40, kabel: 25, kettlebell: 16, landmine: 20, band: 0, sonstiges: 16, koerpergewicht: 0 };
 
 export const isDevMode = () => {
   try {

@@ -1349,6 +1349,7 @@ export const EN = {
   'Lange Abfahrten in der Hocke kosten vor allem Kraft im Oberschenkel.': 'Long runs in a tuck mostly take thigh strength.',
   'Laufband': 'Treadmill',
   'Länge##Zyklus': 'Length',
+  'Landmine': 'Landmine',
   'Langhantel': 'Barbell',
   'Längste Streak': 'Longest streak',
   'Lass Intervalle und lange, schwere Sätze heute weg.': 'Skip intervals and long, heavy sets today.',

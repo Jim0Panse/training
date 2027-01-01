@@ -107,6 +107,7 @@ export function readWorkouts(text) {
 
 // ---------- Uebungen zuordnen ----------
 const GEAR = { barbell: 'langhantel', dumbbell: 'kurzhantel', machine: 'maschine', cable: 'kabel', bodyweight: 'koerpergewicht', weighted: 'koerpergewicht', plyometrics: 'koerpergewicht' };
+const MORE = { kettlebell: 'kettlebell', band: 'band', banded: 'band', landmine: 'landmine' }; // bleiben Teil des Namens, zaehlen aber beim Anlegen als Equipment
 const SAME = { bicep: 'biceps', tricep: 'triceps', db: 'dumbbell', bb: 'barbell', pulldowns: 'pulldown', delts: 'delt', crossovers: 'crossover' };
 const SKIP = new Set(['flat', 'the', 'a', 'conventional', 'style']);
 /** „Bench Press (Barbell)“ -> { key: 'bench press', gear: 'langhantel' }: Woerter ohne Reihenfolge, Geraet getrennt */
@@ -172,7 +173,7 @@ export async function matcher() {
 
 /** Neue Uebung aus dem, was in der Datei steht. Muskeln kennt der Export nicht, die traegt man spaeter ein */
 function newExercise(name, n) {
-  const g = parse(name).gear || (n.weight ? 'sonstiges' : 'koerpergewicht');
+  const g = parse(name).gear || MORE[Object.keys(MORE).find((w) => new RegExp(`\\b${w}\\b`).test(normalize(name)))] || (n.weight ? 'sonstiges' : 'koerpergewicht');
   const cardio = n.km > 0;
   const tracking = cardio ? 'distanz_zeit' : n.weight ? 'gewicht_wdh' : n.reps ? 'wdh' : 'zeit';
   const equipment = cardio ? 'sonstiges' : g;

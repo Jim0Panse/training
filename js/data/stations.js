@@ -21,7 +21,7 @@ const STATIONS = {
   klimmzugstange: ['klimmzuege', 'klimmzuege-untergriff', 'klimmzuege-neutral', 'klimmzuege-negativ', 'aushaengen', 'beinheben-haengend', 'knieheben-haengend'],
   dipbarren: ['dips', 'dips-trizeps', 'barren-aushaengen'],
   hilfsmaschine: ['dips-unterstuetzt', 'klimmzuege-unterstuetzt'],
-  landmine: ['landmine-press', 'meadows-rudern'],
+  landmine: ['landmine-press', 'meadows-rudern', 'landmine-stoss', 'landmine-ausstossen', 'landmine-umsetzen', 'landmine-thruster', 'landmine-sprung', 'landmine-rotation'],
   trapbar: ['kreuzheben-trapbar', 'hexbar-jumps'],
   kasten: ['box-jumps', 'box-jumps-sitzend', 'box-jumps-seitlich', 'box-jumps-einbeinig', 'box-landung', 'drop-jumps', 'step-up-jumps', 'step-ups'],
   laufband: ['laufband', 'laufband-berg', 'laufband-intervalle'],

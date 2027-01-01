@@ -7,7 +7,8 @@ import { $t } from '../lib/i18n.js';
 export const CATEGORIES = { kraft: $t('Kraft'), plyometrie: $t('Plyometrie'), stretching: $t('Stretching'), cardio: $t('Cardio') };
 export const EQUIPMENT = {
   langhantel: $t('Langhantel'), kurzhantel: $t('Kurzhantel'), maschine: $t('Maschine'),
-  kabel: $t('Kabel'), koerpergewicht: $t('Körpergewicht##Equipment'), sonstiges: $t('Sonstiges'),
+  kabel: $t('Kabel'), kettlebell: $t('Kettlebell'), landmine: $t('Landmine'), band: $t('Widerstandsband'),
+  koerpergewicht: $t('Körpergewicht##Equipment'), sonstiges: $t('Sonstiges'),
 };
 export const TRACKING = {
   gewicht_wdh: $t('Gewicht + Wdh.'),
@@ -16,7 +17,7 @@ export const TRACKING = {
   zeit: $t('Zeit'),
   distanz_zeit: $t('Distanz + Zeit'),
 };
-export const DEFAULT_INCREMENT = { langhantel: 2.5, kurzhantel: 2, maschine: 2.5, kabel: 2.5, koerpergewicht: 2.5, sonstiges: 2.5 };
+export const DEFAULT_INCREMENT = { langhantel: 2.5, kurzhantel: 2, maschine: 2.5, kabel: 2.5, kettlebell: 4, landmine: 2.5, band: 2.5, koerpergewicht: 2.5, sonstiges: 2.5 };
 
 /** Erfassungsarten einer Kategorie: Plyometrie immer mit Gewicht oder Zusatzgewicht */
 export const trackingAllowed = (category, tracking) => category !== 'plyometrie' || tracking === 'gewicht_wdh' || tracking === 'zusatzgewicht_wdh';
@@ -104,7 +105,7 @@ const SEED_5 = [
   withAka('T-Bar Row', ex('t-bar-rudern', 'T-Bar-Rudern', ['latissimus', 'trapez'], ['schulter_hinten', 'bizeps', 'unterer_ruecken'], 'maschine')),
   withAka('Single-Arm Cable Row', ex('kabelrudern-einarmig', 'Einarmiges Kabelrudern', ['latissimus'], ['trapez', 'schulter_hinten', 'bizeps'], 'kabel')),
   withAka('Machine Row', ex('rudern-maschine', 'Rudern an der Maschine', ['latissimus', 'trapez'], ['schulter_hinten', 'bizeps'], 'maschine')),
-  withAka('Meadows Row', ex('meadows-rudern', 'Meadows-Rudern', ['latissimus'], ['trapez', 'schulter_hinten', 'bizeps'], 'langhantel')),
+  withAka('Meadows Row', ex('meadows-rudern', 'Meadows-Rudern', ['latissimus'], ['trapez', 'schulter_hinten', 'bizeps'], 'landmine')),
   withAka('Inverted Row', ex('rudern-umgekehrt', 'Umgekehrtes Rudern', ['latissimus', 'trapez'], ['schulter_hinten', 'bizeps'], 'koerpergewicht', 'wdh')),
   withAka('Barbell Shrug, Schulterheben', ex('shrugs-lh', 'Schulterheben (Langhantel)', ['trapez'], ['unterarme'], 'langhantel')),
   withAka('Superman', ex('superman', 'Superman', ['unterer_ruecken'], ['gesaess', 'beinbeuger'], 'koerpergewicht', 'wdh')),
@@ -114,7 +115,7 @@ const SEED_5 = [
   withAka('Machine Shoulder Press', ex('schulterpresse', 'Schulterpresse', ['schulter_vorne'], ['schulter_seite', 'trizeps'], 'maschine')),
   withAka('Smith Machine Shoulder Press', ex('schulterdruecken-multipresse', 'Schulterdrücken (Multipresse)', ['schulter_vorne'], ['schulter_seite', 'trizeps'], 'maschine')),
   withAka('Barbell Push Press, Schwungdrücken', ex('push-press-lh', 'Schwungdrücken (Langhantel)', ['schulter_vorne'], ['schulter_seite', 'trizeps', 'quadrizeps'], 'langhantel')),
-  withAka('Landmine Press', ex('landmine-press', 'Landmine-Drücken', ['schulter_vorne'], ['brust', 'trizeps'], 'langhantel')),
+  withAka('Landmine Press', ex('landmine-press', 'Landmine-Drücken', ['schulter_vorne'], ['brust', 'trizeps'], 'landmine')),
   withAka('Pike Push-up', ex('liegestuetze-pike', 'Pike-Liegestütze', ['schulter_vorne'], ['trizeps', 'schulter_seite', 'brust'], 'koerpergewicht', 'wdh')),
   withAka('Handstand Push-up', ex('liegestuetze-handstand', 'Handstand-Liegestütze', ['schulter_vorne'], ['trizeps', 'schulter_seite'], 'koerpergewicht', 'wdh')),
 ];
@@ -174,7 +175,7 @@ const SEED_7 = [
   withAka('Diamond Push-up', ex('liegestuetze-eng', 'Enge Liegestütze (Diamant)', ['trizeps', 'brust'], ['schulter_vorne', 'bauch_oben', 'bauch_unten'], 'koerpergewicht', 'wdh')),
   withAka('Machine Triceps Extension', ex('trizepsmaschine', 'Trizepsmaschine', ['trizeps'], [], 'maschine')),
   // Kniebeugen und Ausfallschritte
-  withAka('Goblet Squat, Kettlebell', ex('goblet-squat', 'Goblet-Kniebeuge', ['quadrizeps'], ['gesaess', 'adduktoren'], 'sonstiges', 'gewicht_wdh', 'kraft', 4)),
+  withAka('Goblet Squat, Kettlebell', ex('goblet-squat', 'Goblet-Kniebeuge', ['quadrizeps'], ['gesaess', 'adduktoren'], 'kettlebell', 'gewicht_wdh', 'kraft', 4)),
   withAka('Smith Machine Squat', ex('kniebeuge-multipresse', 'Kniebeuge (Multipresse)', ['quadrizeps', 'gesaess'], ['adduktoren'], 'maschine')),
   withAka('Single-Leg Press', ex('beinpresse-einbeinig', 'Einbeinige Beinpresse', ['quadrizeps', 'gesaess'], ['adduktoren'], 'maschine', 'gewicht_wdh', 'kraft', 5)),
   withAka('Bodyweight Squat, Air Squat', ex('kniebeuge-ohne-gewicht', 'Kniebeuge ohne Gewicht', ['quadrizeps', 'gesaess'], ['adduktoren'], 'koerpergewicht', 'wdh')),
@@ -222,9 +223,9 @@ const SEED_7 = [
   withAka('Snatch', ex('reissen', 'Reißen', ['quadrizeps', 'gesaess', 'trapez'], ['schulter_vorne', 'schulter_seite', 'beinbeuger', 'unterer_ruecken', 'unterarme'], 'langhantel')),
   withAka('Thruster', ex('thruster', 'Thruster', ['quadrizeps', 'gesaess', 'schulter_vorne'], ['schulter_seite', 'trizeps', 'adduktoren'], 'langhantel')),
   withAka('Farmers Walk, Farmer’s Carry', { ...ex('farmers-walk', 'Farmer’s Walk', ['unterarme', 'trapez'], ['seitl_bauch'], 'kurzhantel'), note: LANE_NOTE }),
-  withAka('Suitcase Carry, Kettlebell', { ...ex('tragen-einseitig', 'Einseitiges Tragen', ['seitl_bauch'], ['unterarme', 'trapez'], 'sonstiges', 'gewicht_wdh', 'kraft', 4), note: LANE_NOTE }),
-  withAka('Overhead Carry, Kettlebell', { ...ex('tragen-ueber-kopf', 'Tragen über Kopf', ['schulter_vorne'], ['schulter_seite', 'trapez', 'trizeps', 'seitl_bauch'], 'sonstiges', 'gewicht_wdh', 'kraft', 4), note: LANE_NOTE }),
-  withAka('Turkish Get-up, Kettlebell', ex('turkish-get-up', 'Türkisches Aufstehen', ['schulter_vorne', 'seitl_bauch'], ['bauch_oben', 'bauch_unten', 'gesaess', 'quadrizeps', 'trizeps'], 'sonstiges', 'gewicht_wdh', 'kraft', 4)),
+  withAka('Suitcase Carry, Kettlebell', { ...ex('tragen-einseitig', 'Einseitiges Tragen', ['seitl_bauch'], ['unterarme', 'trapez'], 'kettlebell', 'gewicht_wdh', 'kraft', 4), note: LANE_NOTE }),
+  withAka('Overhead Carry, Kettlebell', { ...ex('tragen-ueber-kopf', 'Tragen über Kopf', ['schulter_vorne'], ['schulter_seite', 'trapez', 'trizeps', 'seitl_bauch'], 'kettlebell', 'gewicht_wdh', 'kraft', 4), note: LANE_NOTE }),
+  withAka('Turkish Get-up, Kettlebell', ex('turkish-get-up', 'Türkisches Aufstehen', ['schulter_vorne', 'seitl_bauch'], ['bauch_oben', 'bauch_unten', 'gesaess', 'quadrizeps', 'trizeps'], 'kettlebell', 'gewicht_wdh', 'kraft', 4)),
   // Dehnen
   stretch('nacken-seitlich', 'Seitliche Nackendehnung', 'Side Neck Stretch', ['trapez'], [], 'zeit',
     'Dehnt die Seite des Nackens und den oberen Trapez. Angenehm nach langem Sitzen oder schwerem Ziehen.'),
@@ -321,9 +322,9 @@ const SEED_8 = [
   stretch('vorbeuge-sitzend', 'Vorbeuge sitzend', 'Seated Forward Fold', ['beinbeuger'], ['unterer_ruecken', 'waden'], 'zeit',
     'Dehnt die Körperrückseite im Sitzen, ohne dass du das Gleichgewicht halten musst.'),
   stretch('beinrueckseite-band', 'Beinrückseite dehnen mit Band', 'Banded Hamstring Stretch', ['beinbeuger'], ['waden'], 'zeit',
-    'Dehnt die Beinrückseite im Liegen. Mit dem Band bestimmst du genau, wie stark.', 'sonstiges'),
+    'Dehnt die Beinrückseite im Liegen. Mit dem Band bestimmst du genau, wie stark.', 'band'),
   { ...stretch('jefferson-curl', 'Jefferson-Curl', 'Kettlebell, Wirbelsäule abrollen', ['beinbeuger', 'unterer_ruecken'], ['trapez'], 'gewicht_wdh',
-    'Rollt die Wirbelsäule mit leichtem Gewicht Wirbel für Wirbel ab und dehnt dabei die Beinrückseite.', 'sonstiges'),
+    'Rollt die Wirbelsäule mit leichtem Gewicht Wirbel für Wirbel ab und dehnt dabei die Beinrückseite.', 'kettlebell'),
     noHint: true, note: 'Nimm sehr wenig Gewicht und steigere es nur langsam. Bei Rückenbeschwerden lass die Übung aus.' },
   // Oberschenkel vorne und aussen
   stretch('quad-dehnung-seitenlage', 'Dehnung der vorderen Oberschenkel in Seitenlage', 'Side-Lying Quad Stretch', ['quadrizeps'], [], 'zeit',
@@ -411,8 +412,8 @@ const SEED_8 = [
 
 /** Seed-Version 12: Uebungen mit Widerstandsband und Kettlebell, hintere und seitliche Schulter, Griffkraft ohne Klimmzugstange */
 const BAND_NOTE = 'Ein Band hat kein festes Gewicht, darum zählt die App hier nur Wiederholungen. Schreib dir auf, welches Band du nimmst.';
-const band = (id, name, aka, primary, secondary) => withAka(aka, { ...ex(id, name, primary, secondary, 'sonstiges', 'wdh'), note: BAND_NOTE });
-const glocke = (id, name, aka, primary, secondary) => withAka(aka, ex(id, name, primary, secondary, 'sonstiges', 'gewicht_wdh', 'kraft', 4));
+const band = (id, name, aka, primary, secondary) => withAka(aka, { ...ex(id, name, primary, secondary, 'band', 'wdh'), note: BAND_NOTE });
+const glocke = (id, name, aka, primary, secondary) => withAka(aka, ex(id, name, primary, secondary, 'kettlebell', 'gewicht_wdh', 'kraft', 4));
 const SEED_12 = [
   band('seitheben-band', 'Seitheben (Band)', 'Band Lateral Raise, Seitheben mit Widerstandsband', ['schulter_seite'], ['trapez']),
   band('face-pulls-band', 'Face Pulls (Band)', 'Band Face Pull, Face Pulls mit Widerstandsband', ['schulter_hinten'], ['trapez']),
@@ -424,7 +425,7 @@ const SEED_12 = [
   withAka('Inverted Row Face Pull, Bodyweight Face Pull, Face Pulls mit dem eigenen Körpergewicht', ex('face-pulls-stange', 'Face Pulls an der niedrigen Stange', ['schulter_hinten'], ['trapez', 'bizeps'], 'koerpergewicht', 'wdh')),
   // Stand schon in Seed-Version 4 und war mit 10 gestrichen; jetzt breit gegriffen mit der Langhantel (die ID ist dieselbe)
   withAka('Upright Row', ex('rudern-aufrecht', 'Aufrechtes Rudern', ['schulter_seite', 'trapez'], ['bizeps'], 'langhantel')),
-  withAka('Bottoms-up Kettlebell Hold', { ...ex('kb-kopfueber-halten', 'Kettlebell kopfüber halten', ['unterarme'], [], 'sonstiges', 'zeit'), note: 'Die App misst hier nur die Zeit. Mit einer schwereren Kettlebell wird die Übung schwerer.' }),
+  withAka('Bottoms-up Kettlebell Hold', { ...ex('kb-kopfueber-halten', 'Kettlebell kopfüber halten', ['unterarme'], [], 'kettlebell', 'zeit'), note: 'Die App misst hier nur die Zeit. Mit einer schwereren Kettlebell wird die Übung schwerer.' }),
   withAka('Dip Bar Hang, Parallel Bar Hang', ex('barren-aushaengen', 'Aushängen am Barren', ['unterarme'], [], 'koerpergewicht', 'zeit')),
 ];
 
@@ -434,7 +435,7 @@ const SEED_12 = [
  * - Seitliche Schritte: Je tiefer am Bein das Band sitzt, desto mehr arbeitet das Gesaess (Cambridge et al. 2012).
  * - Spruenge gegen ein Band erfassen wie alle Plyometrie ein Zusatzgewicht, leer = nur Koerpergewicht.
  */
-const bandSprung = (id, name, aka, primary, secondary, note) => withAka(aka, { ...ex(id, name, primary, secondary, 'sonstiges', 'zusatzgewicht_wdh', 'plyometrie'), note });
+const bandSprung = (id, name, aka, primary, secondary, note) => withAka(aka, { ...ex(id, name, primary, secondary, 'band', 'zusatzgewicht_wdh', 'plyometrie'), note });
 const BAND_SPRUNG_NOTE = 'Lass das Gewicht leer: Ein Band hat kein festes Gewicht. Schreib dir auf, welches Band du nimmst.';
 const SEED_13 = [
   band('rudern-band', 'Rudern im Sitzen (Band)', 'Seated Band Row, Rudern mit Widerstandsband', ['latissimus'], ['trapez', 'schulter_hinten', 'bizeps']),
@@ -452,24 +453,47 @@ const SEED_13 = [
   bandSprung('kniehebelauf-band', 'Kniehebelauf gegen das Band', 'Band-Resisted High Knees, Kniehebelauf mit Widerstandsband', ['quadrizeps', 'gesaess'], ['waden', 'bauch_unten'], 'Jeder Schritt zählt als eine Wiederholung. Lass das Gewicht leer: Ein Band hat kein festes Gewicht.'),
   bandSprung('rumpfdrehung-band', 'Rumpfdrehung (Band)', 'Explosive Band Rotation, Band Rotational Punch, Explosive Rumpfdrehung, Holzhacker mit Widerstandsband', ['seitl_bauch'], ['bauch_oben', 'bauch_unten'], BAND_SPRUNG_NOTE),
   stretch('sprunggelenk-band', 'Sprunggelenk mobilisieren (Band)', 'Banded Ankle Mobilization, Fußgelenk mit Widerstandsband', ['waden'], [], 'wdh',
-    'Macht das Sprunggelenk für kurze Zeit beweglicher. Gut direkt vor Kniebeugen, Ausfallschritten und Sprüngen.', 'sonstiges'),
+    'Macht das Sprunggelenk für kurze Zeit beweglicher. Gut direkt vor Kniebeugen, Ausfallschritten und Sprüngen.', 'band'),
   stretch('latdehnung-band', 'Latissimusdehnung mit Band', 'Banded Lat Stretch, Rücken dehnen mit Widerstandsband', ['latissimus'], ['trizeps', 'schulter_hinten'], 'zeit',
-    'Dehnt den breiten Rückenmuskel und die Rückseite der Schulter. Gut nach Klimmzügen und Rudern.', 'sonstiges'),
+    'Dehnt den breiten Rückenmuskel und die Rückseite der Schulter. Gut nach Klimmzügen und Rudern.', 'band'),
   stretch('quad-dehnung-band', 'Oberschenkeldehnung (Band)', 'Prone Quad Stretch, Oberschenkel dehnen in Bauchlage, Quadrizeps dehnen mit Widerstandsband', ['quadrizeps'], [], 'zeit',
-    'Dehnt den vorderen Oberschenkel. Weil das Becken aufliegt, weicht es nicht ins Hohlkreuz aus.', 'sonstiges'),
+    'Dehnt den vorderen Oberschenkel. Weil das Becken aufliegt, weicht es nicht ins Hohlkreuz aus.', 'band'),
   stretch('adduktoren-dehnung-band', 'Innenschenkel dehnen (Band)', 'Supine Adductor Stretch, Innenseite der Oberschenkel dehnen, Adduktoren dehnen mit Widerstandsband', ['adduktoren'], ['beinbeuger'], 'zeit',
-    'Dehnt die Innenseite der Oberschenkel im Liegen. Das Band trägt das Bein, du kannst ganz loslassen.', 'sonstiges'),
+    'Dehnt die Innenseite der Oberschenkel im Liegen. Das Band trägt das Bein, du kannst ganz loslassen.', 'band'),
 ];
+
+/**
+ * Seed-Version 14: explosiv mit der Landmine (Langhantel mit einem Ende im Lager am Boden).
+ * - Stoss: im Boxen als Test und Training der Schlagkraft erprobt, 20 bis 35 kg mit hoechstem Tempo (Omcirk et al. 2023, 2024).
+ * - Ausstossen, Umsetzen mit Drehung und Thruster sind Gewichtheben auf der schraegen Bahn der Landmine: die Kraft kommt aus den Beinen.
+ * - Kniebeugensprung: das Ende der Stange haengt zwischen den Beinen, leichtes Gewicht.
+ */
+const landmine = (id, name, aka, primary, secondary) => withAka(aka, ex(id, name, primary, secondary, 'landmine', 'gewicht_wdh', 'plyometrie'));
+const SEED_14 = [
+  landmine('landmine-stoss', 'Landmine-Stoß', 'Landmine Punch, Landmine Punch Throw, Schlag mit der Landmine, Explosives Landmine-Drücken', ['schulter_vorne'], ['brust', 'trizeps', 'seitl_bauch', 'gesaess']),
+  landmine('landmine-ausstossen', 'Landmine-Ausstoßen', 'Landmine Split Jerk, Landmine Jerk, Landmine Push Press, Schwungdrücken mit der Landmine', ['schulter_vorne', 'quadrizeps'], ['trizeps', 'gesaess', 'waden']),
+  landmine('landmine-umsetzen', 'Landmine-Umsetzen mit Drehung', 'Landmine Rotational Clean and Press, Landmine Clean, Umsetzen und Drücken mit der Landmine', ['gesaess', 'schulter_vorne'], ['quadrizeps', 'seitl_bauch', 'trizeps', 'trapez']),
+  landmine('landmine-thruster', 'Landmine-Thruster', 'Landmine Squat to Press, Kniebeuge und Drücken mit der Landmine', ['quadrizeps', 'gesaess', 'schulter_vorne'], ['trizeps', 'adduktoren']),
+  landmine('landmine-sprung', 'Landmine-Kniebeugensprung', 'Landmine Squat Jump, Landmine Jump Squat, Strecksprung mit der Landmine', ['quadrizeps', 'gesaess'], ['waden', 'adduktoren']),
+  landmine('landmine-rotation', 'Landmine-Rotation', 'Landmine Twist, Landmine 180, Landmine Rainbow, Rumpfdrehung mit der Landmine', ['seitl_bauch'], ['bauch_oben', 'bauch_unten', 'schulter_vorne']),
+];
+
+/** Bis Seed-Version 13 liefen sie unter einem anderen Equipment: [ID, frueheres Equipment]. Seit 14 sind Kettlebell, Landmine und Widerstandsband eigene Filter */
+export const REGEARED = { 14: [
+  ['meadows-rudern', 'langhantel'], ['landmine-press', 'langhantel'],
+  ...['kettlebell-swings', 'goblet-squat', 'tragen-einseitig', 'tragen-ueber-kopf', 'turkish-get-up', 'jefferson-curl', 'kb-druecken', 'kb-rudern', 'kb-ausfallschritte', 'kb-kopfueber-halten',
+    'beinrueckseite-band', 'band-pass-through', 'seitheben-band', 'face-pulls-band', 'curls-band', 'band-auseinanderziehen', ...SEED_13.map((e) => e.id)].map((id) => [id, 'sonstiges']),
+] };
 
 /** Uebungen, deren eigentlicher Muskel in der App fehlt: Die Muskelbalance schlaegt sie nicht als passendste Uebung vor */
 export const STAND_INS = new Set(['aussenrotation-kabel', 'innenrotation-kabel', 'aussenrotation-band', 'zehenheben']);
 
 /** Nachtraege fuer bestehende Installationen: Seed-Version -> Uebungen, die mit ihr dazukamen (siehe upgradePlan in db.js) */
-export const SEED_ADDED = { 4: SEED_4, 5: SEED_5, 6: SEED_6, 7: SEED_7, 8: SEED_8, 12: SEED_12, 13: SEED_13 };
+export const SEED_ADDED = { 4: SEED_4, 5: SEED_5, 6: SEED_6, 7: SEED_7, 8: SEED_8, 12: SEED_12, 13: SEED_13, 14: SEED_14 };
 /** IDs aller Nachtraege */
 export const ADDED_IDS = new Set(Object.values(SEED_ADDED).flat().map((e) => e.id));
 /** Zuletzt dazugekommen: In der Testversion stehen sie in der Liste oben und tragen „Neu“ (isNew) */
-export const NEW_IDS = new Set(SEED_13.map((e) => e.id));
+export const NEW_IDS = new Set([...SEED_13, ...SEED_14].map((e) => e.id));
 
 export const EXERCISES = [
   // ---- Aus dem Trainingsplan (Lower A/B, Upper A/B, „Allgemein“) ----
@@ -503,7 +527,7 @@ export const EXERCISES = [
   ex('hammercurls', 'Hammercurls', ['bizeps', 'unterarme'], [], 'kurzhantel'),
   ex('overhead-trizeps', 'Trizepsstrecken über Kopf (Kabelzug)', ['trizeps'], [], 'kabel'),
   ex('kabelholzhacker', 'Kabelholzhacker', ['seitl_bauch'], ['bauch_oben', 'bauch_unten'], 'kabel'),
-  ex('kettlebell-swings', 'Kettlebell-Schwünge', ['gesaess', 'beinbeuger'], ['unterer_ruecken', 'bauch_oben', 'bauch_unten'], 'sonstiges', 'gewicht_wdh', 'plyometrie', 4),
+  ex('kettlebell-swings', 'Kettlebell-Schwünge', ['gesaess', 'beinbeuger'], ['unterer_ruecken', 'bauch_oben', 'bauch_unten'], 'kettlebell', 'gewicht_wdh', 'plyometrie', 4),
   // Plan Dezember 2026 (Seed-Version 2). Muskeln nach EMG-Studien bzw. Trainingsliteratur:
   // Plyo-Liegestuetze = grosser Brustmuskel, Trizeps, vordere Schulter; Kabelrotation und Pallof Press =
   // schraege Bauchmuskeln (Rotation bzw. Anti-Rotation), gerader Bauchmuskel stabilisiert;
@@ -554,9 +578,12 @@ export const EXERCISES = [
   // ---- Mehr mit dem Widerstandsband (Seed-Version 13) ----
   ...SEED_13,
 
+  // ---- Explosiv mit der Landmine (Seed-Version 14) ----
+  ...SEED_14,
+
   // ---- Stretching: aus dem Aufwaermen des Nutzers (Seed-Version 3) ----
   stretch('band-pass-through', 'Schulterkreisen mit Band', 'Schultermobilisation mit Band', ['schulter_vorne', 'brust'], ['schulter_hinten', 'latissimus'], 'wdh',
-    'Macht die Schultern beweglicher und dehnt Brust und vordere Schulter. Bereitet auf Drücken und Arbeit über Kopf vor.', 'sonstiges'),
+    'Macht die Schultern beweglicher und dehnt Brust und vordere Schulter. Bereitet auf Drücken und Arbeit über Kopf vor.', 'band'),
   stretch('arm-circles', 'Armkreisen', 'Armkreisen', ['schulter_seite', 'schulter_vorne'], ['schulter_hinten', 'trapez'], 'wdh',
     'Wärmt Schultergelenke und Schultermuskeln auf und lockert den oberen Rücken.'),
   stretch('arm-swings', 'Armschwingen', 'Armschwingen', ['brust', 'schulter_hinten'], ['schulter_vorne', 'trapez'], 'wdh',

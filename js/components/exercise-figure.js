@@ -43,6 +43,7 @@ for (const id of [
   'hueftkreisen-vierfuessler', 'leg-swings', 'cossack-squat', 'adduktoren-rockback', 'graetsche-sitzend',
   'beinbeugerdehnung-stehend', 'vorbeuge-sitzend', 'beinrueckseite-band', 'jefferson-curl', 'quad-stretch', 'quad-dehnung-seitenlage', 'oberschenkel-aussen',
   'seitheben-band', 'face-pulls-band', 'curls-band', 'band-auseinanderziehen', 'kb-druecken', 'kb-rudern', 'kb-ausfallschritte', 'face-pulls-stange', 'rudern-aufrecht', 'kb-kopfueber-halten', 'barren-aushaengen',
+  'landmine-stoss', 'landmine-ausstossen', 'landmine-umsetzen', 'landmine-thruster', 'landmine-sprung', 'landmine-rotation',
   'rudern-band', 'latzug-band', 'klimmzuege-band', 'liegestuetze-band', 'schulterdruecken-band', 'rdl-band', 'beckenheben-band', 'seitschritte-band', 'trizeps-band', 'aussenrotation-band', 'weitsprung-band', 'skatersprung-band', 'kniehebelauf-band', 'rumpfdrehung-band', 'sprunggelenk-band', 'latdehnung-band', 'quad-dehnung-band', 'adduktoren-dehnung-band',
   'wall-calf-stretch', 'knie-zur-wand', 'fuss-kreisen', 'fuss-sohle', 'herabschauender-hund', 'inchworm',
   'box-jumps', 'box-jumps-sitzend', 'box-jumps-seitlich', 'box-jumps-einbeinig', 'drop-jumps', 'box-landung', 'strecksprung', 'squat-jumps', 'hocksprung',
