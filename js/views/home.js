@@ -11,7 +11,7 @@ import { $t } from '../lib/i18n.js';
 import { pageHead } from '../components/header.js';
 import { sloth } from '../components/sloth.js';
 import { bodyCardInner, getBodyMode, setBodyMode } from '../components/body-card.js';
-import { breathe } from '../components/body-map.js';
+import { breathe, growFigures } from '../components/body-map.js';
 import { openBodyweight, openQuickWeight } from '../components/bodyweight-sheet.js';
 import { openSearchAll, bindPullSearch } from '../components/search-all.js';
 import { reviewYear } from '../lib/year-review.js';
@@ -488,7 +488,7 @@ export function render(root) {
       e.stopPropagation();
       mode = b.dataset.bodymode;
       setBodyMode(mode);
-      card.innerHTML = boxes.body.html = bodyCardInner(mode, { extra: bodyExtra(mode) });
+      growFigures(card, () => { card.innerHTML = boxes.body.html = bodyCardInner(mode, { extra: bodyExtra(mode) }); });
       if (mode === 'recovery') breathe(card); // erholte Muskeln atmen einmal
     }),
     on(root, 'click', '[data-today]', (e, b) => {

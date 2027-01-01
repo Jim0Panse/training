@@ -9,7 +9,7 @@
 import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { topbar } from '../components/header.js';
-import { bodyMapHTML, weekClasses, weekLevel, legendWeek, legendRecovery, breathe } from '../components/body-map.js';
+import { bodyMapHTML, weekClasses, weekLevel, legendWeek, legendRecovery, breathe, growFigures } from '../components/body-map.js';
 import { bodyModeSeg, getBodyMode, setBodyMode } from '../components/body-card.js';
 import { balanceSection, bindBalance } from '../components/balance-section.js';
 import { weekSets, recovery, recoveryClasses, RECOVERY_LABEL } from '../lib/muscle-load.js';
@@ -146,7 +146,7 @@ export function render(root, params = {}, { isBack } = {}) {
     on(root, 'click', '[data-bodymode]', (e, b) => {
       mode = b.dataset.bodymode;
       if (mode !== 'balance') setBodyMode(mode); // Start kennt nur Woche und Erholung
-      draw();
+      growFigures(root, draw);
       if (mode === 'recovery') breathe(root);
     }),
     ...bindBalance(root, {

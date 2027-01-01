@@ -125,11 +125,23 @@ export function swapFigures(root) {
   });
 }
 
-const TURN_MS = 320;
+const TURN_MS = 320, GROW_MS = 420, GROW = 1.03;
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const scaleNow = (n) => (n && parseFloat(getComputedStyle(n).scale)) || 1;
+/** Kurz minimal groesser und wieder zurueck, von der Groesse aus, die es gerade hat */
+const grow = (n, from = 1) => { if (!still()) n.animate([{ scale: from, easing: 'ease-out' }, { scale: GROW, offset: 0.4, easing: 'ease-in-out' }, { scale: 1 }], { duration: GROW_MS }); };
+
+/** Andere Ansicht derselben Figuren (Woche, Erholung, Balance): draw zeichnet neu, dann werden sie kurz minimal groesser */
+export function growFigures(root, draw) {
+  const from = scaleNow(root.querySelector('.body-map .body-fig'));
+  draw();
+  root.querySelectorAll('.body-map .body-fig').forEach((n) => grow(n, from));
+}
+
 /**
  * Umschalter Vorne/Hinten: Die Figur in box (eine einzelne) blendet weich in die andere Ansicht ueber. Die neue kommt
  * schnell, die alte geht spaet, so ueberlappen beide kurz und der Umriss bleibt stehen. Wer mittendrin zurueckschaltet,
- * bekommt dieselbe Figur zurueck, von dort aus, wo sie gerade war.
+ * bekommt dieselbe Figur zurueck, von dort aus, wo sie gerade war. Dabei wird sie kurz minimal groesser (grow).
  */
 export function turnFigure(box, view, classes = {}) {
   const old = box.querySelector('.body-fig:not(.leaving)');
@@ -145,7 +157,10 @@ export function turnFigure(box, view, classes = {}) {
     old.after(next);
   }
   [old, next].forEach((n) => n.getAnimations().forEach((a) => a.cancel()));
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { old.remove(); return; }
+  if (still()) { old.remove(); return; }
+  const both = old.parentElement, size = scaleNow(both);
+  both.getAnimations().forEach((a) => a.cancel());
+  grow(both, size);
   old.classList.add('leaving');
   next.animate([{ opacity: start }, { opacity: 1 }], { duration: TURN_MS, easing: 'cubic-bezier(.2, .7, .4, 1)' });
   old.animate([{ opacity: from }, { opacity: 0 }], { duration: TURN_MS, easing: 'cubic-bezier(.6, 0, .8, .3)' }).onfinish = () => { if (old.classList.contains('leaving')) old.remove(); };
