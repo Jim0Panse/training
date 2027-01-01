@@ -2,6 +2,8 @@
 import { matMul, lookAt, persp, orthoM, project, delta, halb, HALS, drehachse, halsende, mirrorM, toWorld, add, mul, norm, dot, smooth, spiegel, biege, BIEGE } from './mathe.js';
 import { an, netzhaltung, ruheVon } from './haltung.js';
 import { FAULTIER } from './faultier.js';
+import { art } from './anatomie.js';
+import { STRAEHNEN } from './haare.js';
 
 export { ruheVon };
 
@@ -151,7 +153,7 @@ export class Buehne {
       const u = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name.replace('[0]', ''); u[n] = gl.getUniformLocation(p, n); }
       return { p, u };
     };
-    { const f = daten.ruhe.kopf, w = (q) => add(add(mul(f.X, q[0]), mul(f.Y, q[1])), mul(f.Z, q[2])), a = norm([0, 0.8, -0.6]); this.haar = { o: toWorld(f, [0, 1.735, -0.012]), a: w(a), v: w([0, 0.6, 0.8]), k: 1 }; }
+    { const f = daten.ruhe.kopf, w = (q) => add(add(mul(f.X, q[0]), mul(f.Y, q[1])), mul(f.Z, q[2])), h = art === 'm' ? STRAEHNEN : { k: 1, a: [0, 0.8, -0.6] }, a = norm(h.a); this.haar = { o: toWorld(f, [0, 1.735, -0.012]), a: w(a), v: w([0, -a[2], a[1]]), k: h.k }; }
     this.pK = prog(VS_KOERPER, FS_KOERPER); this.pG = prog(VS_GERAET, FS_GERAET); this.pB = prog(VS_BODEN, FS_BODEN);
     if (daten.wasser) this.pW = prog(VS_WASSER, FS_WASSER);
     this.tK = prog(VS_KOERPER, FS_TIEFE); this.tG = prog(VS_GERAET, FS_TIEFE);

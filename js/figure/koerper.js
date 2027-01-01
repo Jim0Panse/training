@@ -136,7 +136,7 @@ function stelle(pose, form) {
       if (b.b === 'rumpf' && !b.m) kern.push(o);
       return o;
     }
-    const pts = kurve(b.pts.map(flach).map(([x, y, z, r, kn]) => [...toWorld(kn ? pose[kn] : f, [x, y, z]), r]));
+    const roh = b.pts.map(flach).map(([x, y, z, r, kn]) => [...toWorld(kn ? pose[kn] : f, [x, y, z]), r]), pts = b.fein ? roh : kurve(roh); // fein: hat schon genug Punkte (Haarstraehnen)
     // Abflachen: Raum in Richtung n strecken, dort als runder Strang rechnen
     if (b.flach) {
       const [n, s] = b.flach, w = norm(add(add(mul(f.X, n[0]), mul(f.Y, n[1])), mul(f.Z, n[2])));
@@ -170,6 +170,7 @@ function abstand(o, x, y, z) {
     return smax(d, (h - v * r[1] - o.c[1]) * 0.75, 0.011);
   }
   const n = o.n, S = o.seg;
+  if (o.haar) { const l = Math.hypot(x - o.mitte[0], y - o.mitte[1], z - o.mitte[2]) - o.R; if (l > 0.02) return l + o.R * 0.5; } // viele kleine Straehnen: weiter weg reicht der ungefaehre Abstand
   if (n) { const h = (x * n[0] + y * n[1] + z * n[2]) * o.q; x += n[0] * h; y += n[1] * h; z += n[2] * h; }
   let best = 1e3, bi = 0, bh = 0;
   for (let i = 0; i < S.length; i += 9) {

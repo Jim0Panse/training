@@ -155,6 +155,7 @@ const FILES = [
   'js/components/first-workout.js',
   'js/figure/mathe.js',
   'js/figure/anatomie.js',
+  'js/figure/haare.js',
   'js/figure/koerper.js',
   'js/figure/formen.js',
   'js/figure/beinpresse.js',
