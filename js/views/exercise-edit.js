@@ -9,7 +9,7 @@ import { openMusclePicker, pickMuscle, pickHint } from '../components/muscle-pic
 import { MUSCLES, MUSCLE, MUSCLE_GROUPS } from '../data/muscles.js';
 import { CATEGORIES, EQUIPMENT, TRACKING, DEFAULT_INCREMENT, suggestTracking, trackingAllowed } from '../data/exercises.js';
 import { confirmSheet } from '../components/sheet.js';
-import { on, esc, uid, toast } from '../lib/dom.js';
+import { on, esc, uid, toast, fitText } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate, goBack, forgetPage } from '../router.js';
 import { undoBar } from '../components/undo.js';
@@ -55,6 +55,7 @@ export function render(root, params) {
   const original = JSON.stringify(d);
   let showErrors = false;
   let lastTap = '';
+  let listOpen = false; // Muskelliste unter der Figur
 
   const state = (m) => (d.primary.includes(m) ? 'pri' : d.secondary.includes(m) ? 'sec' : '');
   const classes = () => Object.fromEntries(MUSCLES.map((m) => [m.id, state(m.id)]));
@@ -75,9 +76,12 @@ export function render(root, params) {
     return `<button type="button" class="chip m-chip ${s}" data-mchip="${m}" aria-pressed="${!!s}">${esc(MUSCLE[m].name)}${s ? `<small>${s === 'pri' ? $t('Haupt') : $t('Neben')}</small>` : ''}</button>`;
   }).join('');
 
+  // Auch die der anderen Koerperseite, damit man die ganze Auswahl sieht, ohne aufzuklappen
+  const chosen = () => [...d.primary, ...d.secondary].map((m) => esc(MUSCLE[m].name)).join(', ') || $t('Noch kein Muskel gewählt');
+
   const recHint = () => (d.noHint
-    ? $t('Die App sagt dir bei dieser Übung nicht, wann es Zeit für mehr Gewicht ist.')
-    : $t('Sobald du die Zielwiederholungen schaffst, rät dir die App zu mehr Gewicht.'));
+    ? $t('Das Faultier sagt dir bei dieser Übung nicht, wann es Zeit für mehr Gewicht ist.')
+    : $t('Sobald du die Zielwiederholungen schaffst, rät dir das Faultier zu mehr Gewicht.'));
 
   const removeHTML = () => {
     if (!existing || existing.archived) return '';
@@ -108,7 +112,7 @@ export function render(root, params) {
 
         <section class="card muscle-pick ${err.muscles ? 'invalid' : ''}">
           <div class="row-flex">
-            <div class="grow"><div class="card-title">${$t('Muskeln')}</div><div class="card-sub">${pickHint(true)}</div></div>
+            <div class="grow"><div class="card-title">${$t('Muskeln')}</div><div class="card-sub">${pickHint()}</div></div>
             <button type="button" class="btn btn-secondary btn-sm mp-open" data-bigpick aria-label="${$t('Vollbild')}">${icon('expand')}</button>
           </div>
           <div class="seg sm mt-12" role="tablist" aria-label="${$t('Ansicht')}">
@@ -118,7 +122,8 @@ export function render(root, params) {
           <div class="edit-fig mt-12">${bodyMapHTML({ classes: classes(), cls: 'tappable single', views: [figView], labels: false, hit: true })}</div>
           <p class="tap-status" aria-live="polite">${esc(lastTap)}</p>
           ${legendSelect()}
-          <div class="chips m-chips mt-12">${muscleChips()}</div>
+          <button class="m-fold" type="button" data-mfold aria-expanded="${listOpen}" aria-controls="m-list"><span class="grow"><span class="row-title">${$t('Muskelliste')}</span><span class="row-sub ellipsis" data-chosen>${chosen()}</span></span>${icon('chevronDown', 'chev')}</button>
+          <div class="info-fold ${listOpen ? 'open' : ''}" id="m-list" ${listOpen ? '' : 'inert'}><div class="info-fold-in"><div class="chips m-chips">${muscleChips()}</div></div></div>
           ${err.muscles ? `<p class="field-error mt-8">${err.muscles}</p>` : ''}
         </section>
 
@@ -131,7 +136,7 @@ export function render(root, params) {
           <div class="chips">${Object.entries(EQUIPMENT).map(([k, v]) => chip('data-eq', k, v, d.equipment === k)).join('')}</div>
         </div>
         <div class="field">
-          <span class="field-label">${$t`Erfassung${trackingTouched ? '' : ' <span class="hint-inline">' + $t('Vorschlag') + '</span>'}`}</span>
+          <span class="field-label">${$t('Erfassung')}</span>
           <div class="chips">${Object.entries(TRACKING).filter(([k]) => trackingAllowed(d.category, k)).map(([k, v]) => chip('data-tr', k, v, d.tracking === k)).join('')}</div>
         </div>
         ${WEIGHTED(d.tracking) ? `
@@ -150,17 +155,19 @@ export function render(root, params) {
         </label>` : ''}
         <label class="field">
           <span class="field-label">${$t('Notiz')}</span>
-          <textarea class="input" name="note" rows="2" placeholder="${$t('z. B. Sitz Stufe 4')}">${esc(d.note)}</textarea>
+          <textarea class="input slim" name="note" rows="1" placeholder="${$t('z. B. Sitz Stufe 4')}">${esc(d.note)}</textarea>
         </label>
         <div class="info-note">${icon('info')}<span>${$t('Zielwiederholungen und geplante Sätze legst du im Workout fest.')}</span></div>
       </form>
       ${removeHTML()}
       <div class="sticky-actions"><button class="btn" data-save>${$t`${icon('check')}Speichern`}</button></div>`;
+    fitText(root.querySelector('[name="note"]'));
   };
 
   const refreshMuscles = () => {
     applyClasses(root.querySelector('.edit-fig'), classes());
     root.querySelector('.m-chips').innerHTML = muscleChips();
+    root.querySelector('[data-chosen]').innerHTML = chosen();
     root.querySelector('.tap-status').textContent = lastTap;
     if (showErrors) {
       const errMuscles = errors().muscles;
@@ -249,6 +256,12 @@ export function render(root, params) {
       refreshMuscles();
     }),
     on(root, 'click', '[data-mchip]', (e, b) => { pick(b.dataset.mchip); refreshMuscles(); }),
+    on(root, 'click', '[data-mfold]', (e, b) => {
+      const f = root.querySelector('#m-list');
+      listOpen = !listOpen;
+      b.setAttribute('aria-expanded', listOpen); f.classList.toggle('open', listOpen); f.inert = !listOpen;
+    }),
+    on(root, 'input', '[name="note"]', (e, f) => fitText(f)),
     on(root, 'click', '[data-cat]', (e, b) => {
       readInputs();
       d.category = b.dataset.cat;

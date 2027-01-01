@@ -8,8 +8,8 @@ import { MUSCLES, MUSCLE, MUSCLE_GROUPS } from '../data/muscles.js';
 import { esc } from '../lib/dom.js';
 
 const ORDER = MUSCLE_GROUPS.flatMap((g) => g.muscles);
-/** Kurze Anleitung; card: unter der Ueberschrift einer Karte, wo sie umbrechen darf */
-export const pickHint = (card = false) => (card ? $t('1× tippen Haupt\u20032×&nbsp;Neben\u20033×&nbsp;entfernen') : $t('1× tippen Haupt\u20032× Neben\u20033× entfernen'));
+/** Kurze Anleitung. Dass der dritte Tipp entfernt, steht nicht da (Wunsch des Nutzers) */
+export const pickHint = () => $t('1× tippen Haupt\u20032× Neben');
 
 /** Tipp auf einen Muskel -> { primary, secondary, status } */
 export function pickMuscle({ primary = [], secondary = [] }, m) {

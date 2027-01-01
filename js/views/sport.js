@@ -318,7 +318,7 @@ export function render(root, { id: own, setup = false } = {}) {
       <div class="info-fold ${bodyOpen ? 'open' : ''}" id="body-fold" ${bodyOpen ? '' : 'inert'}><div class="info-fold-in sp-body-in">
       <section class="card muscle-pick">
         <div class="row-flex">
-          <div class="grow"><div class="card-title">${$t('Muskeln')}</div><div class="card-sub">${pickHint(true)}</div></div>
+          <div class="grow"><div class="card-title">${$t('Muskeln')}</div><div class="card-sub">${pickHint()}</div></div>
           <button type="button" class="btn btn-secondary btn-sm mp-open" data-bigpick aria-label="${$t('Vollbild')}">${icon('expand')}</button>
         </div>
         <div class="edit-fig sport-fig mt-12">${bodyMapHTML({ classes: classes(), cls: 'tappable', hit: true })}</div>

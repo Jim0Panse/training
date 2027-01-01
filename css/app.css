@@ -1083,7 +1083,6 @@ html[data-theme="light"] {
 .input.invalid { border-color: var(--bad); }
 .field-error { color: var(--bad-ink); font-size: calc(13px * var(--fs)); font-weight: 600; padding-left: 2px; }
 .field-hint { color: var(--text-2); font-size: calc(12.5px * var(--fs)); line-height: 1.35; padding-left: 2px; }
-.hint-inline { font-weight: 500; }
 /* Uebung bearbeiten: schmaler Steigerungsschritt, daneben der Schalter fuer die Empfehlung */
 .inc-rec { display: flex; align-items: center; justify-content: space-between; padding-right: 10px; cursor: pointer; }
 .input-unit { position: relative; }
@@ -1091,6 +1090,15 @@ html[data-theme="light"] {
 .input-unit span { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--text-2); font-weight: 600; pointer-events: none; }
 .body-map.single { grid-template-columns: 1fr; }
 .edit-fig .body-fig { max-height: 330px; }
+:is(.muscle-pick .seg, .mp-seg) { --seg-r: 999px; }
+/* Liste der Muskeln unter der Figur: zugeklappt stehen nur die gewaehlten in der Zeile */
+.m-fold { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); text-align: left; }
+.m-fold > .grow { display: grid; }
+#m-list .m-chips { margin: 0; padding-top: 12px; }
+.m-fold .chev { width: 18px; height: 18px; --ic-w: 2.5; flex: none; color: var(--text-2); transition: transform 260ms var(--ease); }
+.m-fold[aria-expanded="true"] .chev { transform: rotate(180deg); }
+/* Notiz: so hoch wie die anderen Felder, waechst mit dem Text (fitText in lib/dom.js) */
+textarea.input.slim { min-height: 50px; padding-block: 11px; resize: none; overflow: hidden; }
 .tap-status { min-height: 20px; margin: 6px 0 8px; text-align: center; font-size: calc(14px * var(--fs)); font-weight: 650; color: var(--text); }
 .m-chip small { font-size: max(11px, calc(12px * var(--fs))); font-weight: 500; }
 /* Gewaehlte Muskeln in derselben Farbe wie auf der Figur. Die Schrift wird je nach Helligkeit der Farbe hell oder
