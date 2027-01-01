@@ -1,7 +1,7 @@
 // Schultermaschinen im Sitzen: Schulterpresse und Seitheben. Sitz und Gewichtsblock kommen aus maschine.js.
 import { add, mul, sub, dirDeg, mix } from './mathe.js';
 import { J, L } from './koerper.js';
-import { gestell, dreh, schiebe, LOGO, TURM } from './maschine.js';
+import { gestell, dreh, schiebe } from './maschine.js';
 import { Mesh } from './formen.js';
 import { figur, amRumpf, RUMPF, X, Y, Z } from './haltung.js';
 import { ziehen } from './uebung.js';
@@ -17,7 +17,7 @@ export function schulterpresse() {
   const griff = (k) => { const g = mix(-w, w, k) * Math.PI / 180; return [x, P[1] + r * Math.sin(g), P[2] + r * Math.cos(g)]; };
   const pose = (k) => figur({ huefte: S.HIP, rumpf: lehne, kopf: 2, bein: BEIN, arm: { griff: griff(k), achse: [-1, 0, 0], pol: [0.75, -1, 0.1], fest: true } });
   return {
-    pose, REST: 0.5, ablauf: ziehen, LOGO, bewegt: (k) => [dreh(P, X, -2 * w * k), schiebe([0, 0.3 * k, 0])],
+    pose, REST: 0.5, ablauf: ziehen, bewegt: (k) => [dreh(P, X, -2 * w * k), schiebe([0, 0.3 * k, 0])],
     geraet: () => {
       const { fest, stapel } = gestell(S, { griffe: false, vorn: 0.34 }), b = new Mesh(), g = griff(0);
       pfosten(fest, P[1] + 0.06); b.cyl([-HX, P[1], P[2]], [HX, P[1], P[2]], 0.018, 1);
@@ -43,7 +43,7 @@ export function seithebenMaschine() {
     return figur({ huefte: S.HIP, rumpf: lehne, bein: BEIN, arm: { griff: h, achse: mul(d, -1), pol: sub(E, mul(add(D(), h), 0.5)) } });
   };
   return {
-    pose, REST: 0.5, ablauf: ziehen, LOGO,
+    pose, REST: 0.5, ablauf: ziehen,
     bewegt: (k) => { const w = (AUF - AB) * k, p = D(); return [dreh(p, Z, w), dreh([-p[0], p[1], p[2]], Z, -w), schiebe([0, 0.3 * k, 0])]; },
     geraet: () => {
       const { fest, stapel } = gestell(S, { griffe: false, vorn: 0.34 }), p = D(), d = u(0), n = [-d[1], d[0], 0], E = add(p, mul(d, L.oberarm + 0.01));

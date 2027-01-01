@@ -18,19 +18,18 @@ export function langhantel(m = new Mesh(), leer = false) {
     const x = (v) => [v * s, 0, 0];
     m.cyl(x(0.585), x(0.605), 0.036, 1); m.cyl(x(0.6), x(0.92), 0.025, 1);
     if (leer) continue;
-    m.plate(x(0.632), X, 0.225, 0.045, 4, 6); m.plate(x(0.678), X, 0.185, 0.038, 4, 6);
+    m.plate(x(0.632), X, 0.225, 0.045, 4, 6); m.plate(x(0.678), X, 0.185, 0.038, 4, 6); m.aufScheibe(x(0.678), x(1), 0.185, 0.038);
     m.cyl(x(0.7), x(0.725), 0.042, 1);
   }
   return m;
 }
-export const LOGO_LANGHANTEL = { ort: [0.69, -0.112, 0], r: 0.05 }; // Faultier auf den aeusseren Scheiben
 /** Kurzhantel in der linken Faust, mit an(pose.griff) mitgefuehrt */
 export function kurzhantel(m = new Mesh()) {
   const [x, y] = J.faust, p = (z) => [x, y, z];
   m.cyl(p(-0.075), p(0.075), 0.0155, 1);
   for (const s of SEITEN) {
     m.lathe(p(0.062 * s), mul(Z, s), [[0, 0.015], [0, 0.05], [0.006, 0.058], [0.036, 0.058], [0.041, 0.054], [0.041, 0.047], [0.046, 0.047], [0.046, 0.05], [0.07, 0.05], [0.076, 0.043], [0.076, 0]], 4);
-    m.cyl(p(0.136 * s), p(0.142 * s), 0.02, 1);
+    m.faultier(p(0.138 * s), mul(Z, s), 0.043);
   }
   return m;
 }
@@ -49,7 +48,7 @@ export function bank(m, { huefte: H, lehne = 180, sitz = 0, kopf = 0.93, sitzLan
   const r = pad(back, front, ab, kopf, d), s = pad(se, sn, ab, sitzLang, ds);
   const vorn = [0, 0.05, 0.2], hinten = [0, 0.05, Math.max(r(kopf - 0.12, 0)[2], -0.72)];
   m.beam(vorn, hinten, 0.03, 0);
-  m.beam([0, 0.05, 0.08], s(0.1, -d - 0.045), 0.03, 0);
+  const fuss = [0, 0.05, 0.08], sitzt = s(0.1, -d - 0.045); m.beam(fuss, sitzt, 0.03, 0); for (const q of SEITEN) m.plakette(add(mul(add(fuss, sitzt), 0.5), [0.03 * q, 0.02, 0]), [q, 0, 0], 0.05);
   m.beam([0, 0.05, hinten[2] + 0.06], r(kopf - 0.24, -d - 0.045), 0.026, 0);
   for (const z of [vorn[2], hinten[2]]) { m.box([0, 0.036, z], [0.24, 0.026, 0.032], 0.012, [X, Y, Z], 0); fuesse(m, 0.21, z); }
 }
@@ -84,6 +83,7 @@ export function multipresse(m, z) {
     m.box([x, H - 0.02, z - 0.06], [0.03, 0.03, 0.11], 0.012, [X, Y, Z], 0);
     for (const q of [0.36, -0.36]) m.box([x, 0.006, z + q], [0.045, 0.006, 0.045], 0.004, [X, Y, Z], 5);
     for (let i = 0; i < 9; i++) m.cyl([x, 0.45 + i * 0.16, zp + 0.026], [x, 0.45 + i * 0.16, zp + 0.052], 0.011, 1); // Rasten der Sicherung
+    for (const q of SEITEN) m.plakette([x + 0.03 * q, 1.15, zp], [q, 0, 0], 0.055);
   }
   for (const y of [H - 0.02, 0.2]) m.box([0, y, zp], [0.53, 0.026, 0.026], 0.01, [X, Y, Z], 0);
 }
@@ -112,7 +112,7 @@ export function klimmzugstange(m, seite = 1) {
     const x = 0.66 * s;
     m.box([x, 1.16, -0.02], [0.03, 1.16, 0.03], 0.01, [X, Y, Z], 0);
     m.box([x, 0.036, 0], [0.032, 0.03, 0.46], 0.012, [X, Y, Z], 0);
-    m.beam([x, 0.06, 0.36], [x, 0.5, 0.0], 0.018, 0);
+    m.beam([x, 0.06, 0.36], [x, 0.5, 0.0], 0.018, 0); for (const q of SEITEN) m.plakette([x + 0.03 * q, 1.5, -0.02], [q, 0, 0], 0.055);
     for (const z of [-0.4, 0.4]) m.box([x, 0.006, z], [0.045, 0.006, 0.045], 0.004, [X, Y, Z], 5);
   }
   m.box([0, 0.036, -0.4], [0.66, 0.026, 0.026], 0.012, [X, Y, Z], 0);
@@ -128,7 +128,7 @@ export function niedrigestange(m, hoehe, z) {
   for (const s of SEITEN) {
     const x = 0.66 * s;
     m.box([x, (hoehe + 0.05) / 2, z], [0.03, (hoehe + 0.05) / 2, 0.03], 0.01, [X, Y, Z], 0);
-    m.box([x, 0.036, z], [0.032, 0.03, 0.34], 0.012, [X, Y, Z], 0);
+    m.box([x, 0.036, z], [0.032, 0.03, 0.34], 0.012, [X, Y, Z], 0); for (const q of SEITEN) m.plakette([x + 0.03 * q, hoehe * 0.6, z], [q, 0, 0], 0.05);
     for (const q of [-0.3, 0.3]) m.box([x, 0.006, z + q], [0.045, 0.006, 0.045], 0.004, [X, Y, Z], 5);
   }
   m.cyl([-0.645, hoehe, z], [0.645, hoehe, z], 0.016, 1);
@@ -138,6 +138,7 @@ export const PFOSTEN = 0.03;
 export function bandpfosten(m, z) {
   m.box([0, 1.1, z], [PFOSTEN, 1.1, PFOSTEN], 0.008, [X, Y, Z], 0);
   m.box([0, 0.036, z], [0.36, 0.03, 0.032], 0.012, [X, Y, Z], 0); m.box([0, 0.036, z + 0.12], [0.032, 0.03, 0.3], 0.012, [X, Y, Z], 0);
+  for (const q of SEITEN) { m.plakette([PFOSTEN * q, 0.55, z], [q, 0, 0], 0.055); m.plakette([0, 0.55, z + PFOSTEN * q], [0, 0, q], 0.055); }
   for (const [x, q] of [[0.32, 0], [-0.32, 0], [0, 0.38]]) m.box([x, 0.006, z + q], [0.045, 0.006, 0.045], 0.004, [X, Y, Z], 5);
 }
 /** Ein Holm zum Stuetzen */
@@ -150,6 +151,7 @@ export function dipbarren(m) {
     const x = HOLM_X * s, a = 0.42 * s;
     holm(m, s, -0.36, 0.36);
     for (const z of [-0.34, 0.34]) { m.beam([a, 0.05, z], [x, HOLM - 0.015, z], 0.022, 0); m.box([a, 0.006, z], [0.045, 0.006, 0.045], 0.004, [X, Y, Z], 5); }
+    for (const z of [-0.34, 0.34]) for (const q of SEITEN) { const d = norm([x - a, HOLM - 0.065, 0]), n = [d[1] * q, -d[0] * q, 0]; m.plakette(add([(a + x) / 2, HOLM / 2 + 0.1, z], add(mul(d, 0), mul(n, 0.022))), n, 0.048); }
     m.box([a, 0.036, 0], [0.028, 0.026, 0.42], 0.012, [X, Y, Z], 0);
   }
   m.box([0, 0.036, 0.4], [0.42, 0.026, 0.026], 0.012, [X, Y, Z], 0);
@@ -222,27 +224,29 @@ export function szstange() {
     for (let i = 1; i < w.length; i++) m.cyl([w[i - 1][0] * s, w[i - 1][1], 0], [(w[i][0] + 0.003) * s, w[i][1], 0], 0.0135, 1);
     const x = (v) => [v * s, 0, 0];
     m.cyl(x(0.365), x(0.385), 0.034, 1); m.cyl(x(0.38), x(0.6), 0.025, 1);
-    m.plate(x(0.41), X, 0.15, 0.04, 4, 6); m.plate(x(0.449), X, 0.12, 0.032, 4, 6); m.cyl(x(0.467), x(0.49), 0.04, 1);
+    m.plate(x(0.41), X, 0.15, 0.04, 4, 6); m.plate(x(0.449), X, 0.12, 0.032, 4, 6); m.aufScheibe(x(0.449), x(1), 0.12, 0.032); m.cyl(x(0.467), x(0.49), 0.04, 1);
   }
   return m;
 }
-/** Landmine: die Langhantel, nur vorn beladen. Ursprung am Drehpunkt, laengs z; LANDMINE = Abstand der Griffstelle am Ende */
+/** Landmine: die Langhantel, nur vorn beladen. leicht: nur eine kleine Scheibe. Ursprung am Drehpunkt, laengs z; LANDMINE = Abstand der Griffstelle am Ende */
 export const LANDMINE = 1.78;
-export function landminestange() {
+export function landminestange(leicht = false) {
   const m = new Mesh(), p = (z) => [0, 0, z];
   m.cyl(p(0), p(0.32), 0.025, 1); m.cyl(p(0.315), p(0.335), 0.036, 1); m.cyl(p(0.32), p(1.52), 0.014, 1); m.cyl(p(1.505), p(1.525), 0.036, 1); m.cyl(p(1.52), p(1.84), 0.025, 1);
-  m.plate(p(1.552), Z, 0.185, 0.045, 4, 6); m.plate(p(1.595), Z, 0.15, 0.036, 4, 6); m.cyl(p(1.615), p(1.64), 0.042, 1);
+  if (!leicht) { m.plate(p(1.552), Z, 0.185, 0.045, 4, 6); m.aufScheibe(p(1.552), mul(Z, -1), 0.185, 0.045); }
+  m.plate(p(1.595), Z, 0.15, 0.036, 4, 6); m.aufScheibe(p(1.595), Z, 0.15, 0.036); if (leicht) m.aufScheibe(p(1.595), mul(Z, -1), 0.15, 0.036); m.cyl(p(1.615), p(1.64), 0.042, 1);
   return m;
 }
 /** Fuss der Landmine am Drehpunkt */
 export function landminefuss(m, [x, y, z]) {
-  m.box([x, 0.012, z], [0.17, 0.012, 0.17], 0.006, [X, Y, Z], 3);
+  m.box([x, 0.012, z], [0.17, 0.012, 0.17], 0.006, [X, Y, Z], 3); for (const s of SEITEN) { m.faultier([x + 0.11 * s, 0.024, z], Y, 0.052, { w: 3, oben: [-s, 0, 0] }); m.faultier([x, 0.024, z + 0.11 * s], Y, 0.052, { w: 3, oben: [0, 0, -s] }); }
   m.lathe([x, 0.024, z], Y, [[0, 0.05], [0.02, 0.04], [y - 0.01, 0.036], [y + 0.016, 0.02], [y + 0.016, 0]], 0);
 }
 /** Zwei Scheiben im Pinzettengriff, haengen an der linken Hand */
 export function scheibenpaar() {
   const m = new Mesh(), [x, y] = J.faust;
   for (const s of SEITEN) m.plate([x + 0.0105 * s, y - 0.185, 0.005], X, 0.15, 0.021, 4, 6);
+  for (const s of SEITEN) m.aufScheibe([x + 0.0105 * s, y - 0.185, 0.005], [s, 0, 0], 0.15, 0.021);
   return m;
 }
 /** Stueck Wand hinter dem Handstand, Vorderseite bei z */
@@ -253,11 +257,12 @@ export function wand(m, z, halb = 0.5, hoehe = 2.04) { m.box([0, hoehe / 2, z + 
 export function kasten(m, hoehe, z, x = 0) {
   m.box([x, hoehe / 2, z], [0.27, hoehe / 2, 0.2], 0.012, [X, Y, Z], 0);
   m.box([x, hoehe - 0.006, z], [0.25, 0.008, 0.18], 0.004, [X, Y, Z], 5);
+  const r = Math.min(0.1, hoehe * 0.38); for (const s of SEITEN) { m.faultier([x + 0.27 * s, hoehe / 2, z], [s, 0, 0], r, { w: 0 }); m.faultier([x, hoehe / 2, z + 0.2 * s], [0, 0, s], r, { w: 0 }); }
 }
 /** Trittstufe zum Wadenheben: hintere Kante bei z */
 export const STUFE = 0.17;
 export function stufe(m, z) {
-  for (const s of SEITEN) m.box([0.24 * s, 0.076, z + 0.12], [0.02, 0.076, 0.09], 0.008, [X, Y, Z], 0);
+  for (const s of SEITEN) { m.box([0.24 * s, 0.076, z + 0.12], [0.02, 0.076, 0.09], 0.008, [X, Y, Z], 0); m.faultier([0.26 * s, 0.078, z + 0.12], [s, 0, 0], 0.062, { w: 0 }); }
   m.box([0, STUFE - 0.018, z + 0.11], [0.29, 0.018, 0.11], 0.012, [X, Y, Z], 3);
   for (let i = 0; i < 4; i++) m.box([0, STUFE + 0.0002, z + 0.03 + i * 0.05], [0.25, 0.002, 0.006], 0.0015, [X, Y, Z], 5);
 }
@@ -268,6 +273,8 @@ export function kettlebell() {
   for (let i = 0; i <= 14; i++) { const w = i / 14 * Math.PI; prof.push([-r * Math.cos(w) * 0.97, r * Math.sin(w)]); }
   prof[0][0] = prof[1][0]; // Standflaeche
   m.lathe([0, -KUGEL, 0], Y, prof, 4);
+  const M = [0, -KUGEL, 0], um = (p) => { const n = norm(sub(p, M)); return [add(M, [n[0] * r, n[1] * r * 0.97, n[2] * r]), n]; };
+  for (const n of [X, Z]) for (const s of SEITEN) m.faultier(add(M, mul(n, r * s)), mul(n, s), 0.062, { um });
   const p = [[0.052, -0.078], [0.076, -0.04], [0.07, -0.01], [0.05, 0]]; // Buegel
   for (const s of SEITEN) for (let i = 1; i < p.length; i++) m.cyl([p[i - 1][0] * s, p[i - 1][1], 0], [p[i][0] * s, p[i][1], 0], 0.0165, 1);
   m.cyl([-0.052, 0, 0], [0.052, 0, 0], 0.0165, 1);
@@ -283,7 +290,7 @@ export function trapbar() {
     m.cyl(p([TRAPGRIFF, -0.3]), p([TRAPGRIFF, 0.3]), 0.014, 1); m.cyl(p([TRAPGRIFF, -0.075]), p([TRAPGRIFF, 0.075]), 0.0165, 5);
     const x = (v) => [v * s, 0, 0];
     m.cyl(x(0.585), x(0.605), 0.036, 1); m.cyl(x(0.6), x(0.92), 0.025, 1);
-    m.plate(x(0.632), X, 0.225, 0.045, 4, 6); m.plate(x(0.678), X, 0.185, 0.038, 4, 6); m.cyl(x(0.7), x(0.725), 0.042, 1);
+    m.plate(x(0.632), X, 0.225, 0.045, 4, 6); m.plate(x(0.678), X, 0.185, 0.038, 4, 6); m.aufScheibe(x(0.678), x(1), 0.185, 0.038); m.cyl(x(0.7), x(0.725), 0.042, 1);
   }
   for (const z of [0.36, -0.36]) m.cyl([-0.244, 0, z], [0.244, 0, z], 0.016, 1);
   return m;
@@ -294,6 +301,7 @@ export function gymnastikball() {
   const m = new Mesh(), prof = [], n = 72;
   for (let i = 0; i <= n; i++) { const w = i / n * Math.PI, r = BALL - (i % 9 === 0 && i && i < n ? 0.004 : 0); prof.push([-r * Math.cos(w), r * Math.sin(w)]); }
   m.lathe([0, 0, 0], X, prof, 3, 64);
+  for (const s of SEITEN) m.faultier([BALL * s, 0, 0], [s, 0, 0], 0.11, { w: 3, um: (p) => { const n = norm(p); return [mul(n, BALL), n]; } });
   return m;
 }
 /** Polster um die Langhantel fuer den Hip Thrust */
@@ -308,14 +316,17 @@ export function schlaufe() {
 }
 /** Flache Bank quer zum Sportler, Mitte bei z, Oberflaeche in Hoehe BANK. x verschiebt sie zur Seite */
 export const BANK = 0.442;
-export function querbank(m, z, x = 0) { m.versetzt([0, 0, 1, 0, 0, 1, 0, 0, -1, 0, 0, 0, x - 0.305, 0, z, 1], () => bank(m, { huefte: [0, BANK + polster(), 0] })); }
+export function querbank(m, z, x = 0) {
+  m.versetzt([0, 0, 1, 0, 0, 1, 0, 0, -1, 0, 0, 0, x - 0.305, 0, z, 1], () => bank(m, { huefte: [0, BANK + polster(), 0] }));
+  for (const s of SEITEN) m.faultier([x + 0.5 * s, BANK, z], Y, 0.06, { w: 2, oben: [0, 0, -1] }); // auf dem Polster, beide Enden
+}
 
 // ---------- Kleingeraete zum Dehnen und fuer den Rumpf ----------
 /** Bauchroller: Rad mit zwei Griffen laengs x, Mitte im Ursprung */
 export const ROLLER = 0.095;
 export function bauchroller() {
   const m = new Mesh();
-  m.plate([0, 0, 0], X, ROLLER, 0.05, 5, 0); m.cyl([-0.19, 0, 0], [0.19, 0, 0], 0.011, 1);
+  m.plate([0, 0, 0], X, ROLLER, 0.05, 5, 0); for (const s of SEITEN) m.faultier([0.025 * s, -0.054, 0], [s, 0, 0], 0.036, { w: 5 }); m.cyl([-0.19, 0, 0], [0.19, 0, 0], 0.011, 1);
   for (const s of SEITEN) { m.cyl([0.075 * s, 0, 0], [0.19 * s, 0, 0], 0.0165, 5); m.cyl([0.19 * s, 0, 0], [0.196 * s, 0, 0], 0.02, 5); }
   return m;
 }
@@ -324,6 +335,7 @@ export const FASZIE = 0.07;
 export function faszienrolle(m, z, y = MATTE + FASZIE) {
   m.lathe([0, y, z], X, [[-0.2, 0], [-0.2, FASZIE - 0.006], [-0.194, FASZIE], [0.194, FASZIE], [0.2, FASZIE - 0.006], [0.2, 0]], 5, 40);
   for (const s of SEITEN) m.cyl([0.2 * s, y, z], [0.202 * s, y, z], FASZIE - 0.022, 3);
+  for (const s of SEITEN) m.faultier([0.202 * s, y, z], [s, 0, 0], 0.046, { w: 3 });
 }
 /** Wandstueck an der Seite des Sportlers, laengs z; die Vorderseite liegt bei x und zeigt zur Koerpermitte */
 export function seitenwand(m, x, z0, z1, hoehe = 2.04) { m.box([x + 0.03 * Math.sign(x), hoehe / 2, (z0 + z1) / 2], [0.03, hoehe / 2, (z1 - z0) / 2], 0.008, [X, Y, Z], 6); }
@@ -342,7 +354,7 @@ export const HUERDE = 0.36;
 export function huerde() {
   const m = new Mesh();
   m.cyl([-0.36, HUERDE, 0], [0.36, HUERDE, 0], 0.0135, 1);
-  for (const s of SEITEN) { m.cyl([0.35 * s, 0.02, 0], [0.35 * s, HUERDE + 0.012, 0], 0.0135, 0); m.cyl([0.35 * s, 0.014, -0.15], [0.35 * s, 0.014, 0.15], 0.0135, 0); }
+  for (const s of SEITEN) { m.cyl([0.35 * s, 0.02, 0], [0.35 * s, HUERDE + 0.012, 0], 0.0135, 0); m.cyl([0.35 * s, 0.014, -0.15], [0.35 * s, 0.014, 0.15], 0.0135, 0); m.plakette([0.364 * s, HUERDE - 0.07, 0], [s, 0, 0], 0.045); }
   return m;
 }
 /** Medizinball um den Ursprung */
@@ -351,12 +363,13 @@ export function medizinball() {
   const m = new Mesh(), prof = [], n = 48;
   for (let i = 0; i <= n; i++) { const w = i / n * Math.PI, r = MEDBALL - (Math.abs(i - n / 2) < 1 ? 0.004 : 0); prof.push([-r * Math.cos(w), r * Math.sin(w)]); }
   m.lathe([0, 0, 0], X, prof, 4, 48);
+  for (const s of SEITEN) m.faultier([MEDBALL * s, 0, 0], [s, 0, 0], 0.066, { um: (p) => { const n = norm(p); return [mul(n, MEDBALL), n]; } });
   for (const s of SEITEN) m.lathe([0.088 * s, 0, 0], X, [[-0.007, 0.0885], [-0.007, 0.0945], [0.007, 0.0945], [0.007, 0.0885]], 5, 40);
   return m;
 }
 /** Hantelscheibe, flach auf dem Boden: Dicke SCHEIBE */
 export const SCHEIBE = 0.045;
-export function liegescheibe(m, x, z) { m.plate([x, SCHEIBE / 2, z], Y, 0.185, SCHEIBE, 4, 6); }
+export function liegescheibe(m, x, z) { m.plate([x, SCHEIBE / 2, z], Y, 0.185, SCHEIBE, 4, 6); m.aufScheibe([x, SCHEIBE / 2, z], Y, 0.185, SCHEIBE, { oben: Z }); }
 /** Laufband: die Laufflaeche liegt in Hoehe BAND laengs z, vorn um steigung Grad angehoben (Drehpunkt hinten) */
 export const BAND = 0.16, BAND_LANG = 0.8;
 /** Lage der Laufflaeche: Matrix fuer alles, was auf dem ebenen Band bei [x, BAND + y, z] liegt */
@@ -372,6 +385,7 @@ export function laufband(m, steigung = 0) {
     for (const s of SEITEN) m.box([0.31 * s, BAND - 0.035, 0], [0.06, 0.045, 0.88], 0.016, [X, Y, Z], 0);
     m.cyl([-0.25, BAND - 0.03, -0.84], [0.25, BAND - 0.03, -0.84], 0.028, 1);
     m.box([0, BAND - 0.02, vorn + 0.05], [0.37, 0.075, 0.12], 0.03, [X, Y, Z], 0);
+    for (const s of SEITEN) m.faultier([0.37 * s, BAND - 0.02, vorn + 0.05], [s, 0, 0], 0.062, { w: 0 });
   });
   const schraeg = [X, [0, 0.944, 0.33], [0, -0.33, 0.944]];
   for (const s of SEITEN) {
@@ -402,7 +416,7 @@ export function kurbel(C) {
 /** Pedal um den Ursprung, der Fuss steht auf y = 0 */
 export function pedal() { const m = new Mesh(); m.box([0, -0.013, 0], [0.046, 0.013, 0.045], 0.006, [X, Y, Z], 5); return m; }
 /** Runde Verkleidung ueber Schwungrad oder Kurbel */
-export function gehaeuse(m, c, r, halb = 0.05) { m.lathe(c, X, [[-halb, 0], [-halb, r - 0.03], [-halb + 0.012, r - 0.008], [-halb + 0.024, r], [halb - 0.024, r], [halb - 0.012, r - 0.008], [halb, r - 0.03], [halb, 0]], 0, 56); m.lathe(c, X, [[-halb - 0.002, 0], [-halb - 0.002, r * 0.42], [halb + 0.002, r * 0.42], [halb + 0.002, 0]], 4, 40); }
+export function gehaeuse(m, c, r, halb = 0.05) { m.lathe(c, X, [[-halb, 0], [-halb, r - 0.03], [-halb + 0.012, r - 0.008], [-halb + 0.024, r], [halb - 0.024, r], [halb - 0.012, r - 0.008], [halb, r - 0.03], [halb, 0]], 0, 56); m.lathe(c, X, [[-halb - 0.002, 0], [-halb - 0.002, r * 0.42], [halb + 0.002, r * 0.42], [halb + 0.002, 0]], 4, 40); if (r >= 0.13) for (const s of SEITEN) m.faultier(add(c, [(halb + 0.002) * s, 0, 0]), [s, 0, 0], r * 0.37); }
 /** Anzeige zum Trainierenden geneigt */
 export function bildschirm(m, c, b = 0.12) {
   const y = [0, 0.94, 0.34], z = [0, -0.34, 0.94];
@@ -519,6 +533,9 @@ export function schlitten(m, z) {
   for (const q of [0, 0.32, 0.62]) m.box([0, 0.06, z + q], [SCHLITTEN_X + 0.02, 0.018, 0.03], 0.008, [X, Y, Z], 0);
   m.box([0, 0.082, z + 0.32], [0.12, 0.008, 0.12], 0.005, [X, Y, Z], 3); m.cyl([0, 0.08, z + 0.32], [0, 0.42, z + 0.32], 0.024, 1);
   for (let i = 0; i < 3; i++) m.plate([0, 0.115 + 0.047 * i, z + 0.32], Y, 0.225, 0.045, 4, 6);
+  const M = [0, 0.162, z + 0.32], um = (p) => { const n = norm([p[0] - M[0], 0, p[2] - M[2]]); return [[M[0] + n[0] * 0.225, p[1], M[2] + n[2] * 0.225], n]; };
+  for (const s of SEITEN) m.faultier(add(M, [0.225 * s, 0, 0]), [s, 0, 0], 0.07, { um });
+  m.aufScheibe([0, 0.209, z + 0.32], Y, 0.225, 0.045, { oben: Z });
 }
 /** Zugseil des Schlittens als Einheitszylinder */
 export const zugseil = tau;
@@ -530,7 +547,7 @@ export const schwungseil = () => rund(0.019);
 export function seilgriff() { const m = new Mesh(), [x, y] = J.faust; m.cyl([x, y, -0.06], [x, y, 0.1], 0.0145, 5); m.cyl([x, y, 0.098], [x, y, 0.13], 0.008, 1); return m; }
 /** Bodenanker fuer die Schwungseile */
 export function anker(m, [, y, z]) {
-  m.box([0, 0.01, z + 0.06], [0.16, 0.01, 0.11], 0.006, [X, Y, Z], 3); m.box([0, 0.06, z + 0.09], [0.024, 0.05, 0.03], 0.01, [X, Y, Z], 0);
+  m.box([0, 0.01, z + 0.06], [0.16, 0.01, 0.11], 0.006, [X, Y, Z], 3); for (const s of SEITEN) m.plakette([0.024 * s, 0.065, z + 0.09], [s, 0, 0], 0.045); m.box([0, 0.06, z + 0.09], [0.024, 0.05, 0.03], 0.01, [X, Y, Z], 0);
   m.lathe([0, y, z + 0.02], Y, [[-0.012, 0.055], [0, 0.067], [0.012, 0.055], [0, 0.043], [-0.012, 0.055]], 1, 32);
 }
 /** Boxsack an Ketten, Ursprung am Aufhaengepunkt; SACK = [Radius, Mitte unter dem Aufhaengepunkt, halbe Hoehe] */
@@ -540,6 +557,7 @@ export function boxsack() {
   m.lathe([0, -c, 0], Y, [[-h, 0], [-h, r - 0.04], [-h + 0.012, r - 0.012], [-h + 0.04, r], [h - 0.03, r], [h - 0.008, r - 0.012], [h, r - 0.03], [h, 0]], 5, 56);
   for (const y of [h - 0.14, -h + 0.16]) m.lathe([0, -c + y, 0], Y, [[-0.03, r + 0.001], [-0.028, r + 0.003], [0.028, r + 0.003], [0.03, r + 0.001]], 2, 56);
   for (let i = 0; i < 4; i++) { const w = (i + 0.5) * Math.PI / 2; m.cyl([(r - 0.03) * Math.cos(w), -c + h, (r - 0.03) * Math.sin(w)], [0, -0.5, 0], 0.005, 1); }
+  for (const d of [X, Z]) for (const s of SEITEN) m.faultier(add([0, -c + 0.1, 0], mul(d, r * s)), mul(d, s), 0.11, { w: 5, um: (p) => { const n = norm([p[0], 0, p[2]]); return [[n[0] * r, p[1], n[2] * r], n]; } });
   m.cyl([0, -0.52, 0], [0, 0, 0], 0.007, 1); m.cyl([0, -0.53, 0], [0, -0.47, 0], 0.02, 1);
   return m;
 }

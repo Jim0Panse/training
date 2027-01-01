@@ -29,7 +29,7 @@ export function latzug(art) {
   const rollen = [0, OBEN - 0.09, PZ], hand = ein ? einhand(pose, rollen) : null, am = (k) => (ein ? hand.lage(k).ring : add(haken(k), [0, 0.06, 0])), lang = (k) => { const d = sub(rollen, am(k)); return Math.hypot(...d); };
   const hub = (k) => lang(k) - lang(0);
   return {
-    pose, REST: 0.5, ablauf: ziehen, LOGO: { ort: [0.15, KOPF, TZ], r: 0.05 },
+    pose, REST: 0.5, ablauf: ziehen,
     bewegt: (k) => [ein ? hand.lage(k).m[0] : schiebe(haken(k)), schiebe([0, hub(k), 0]), strecke(am(k), rollen), strecke([0, KOPF + hub(k), TZ], [0, OBEN - 0.09, TZ])],
     geraet: () => {
       const m = new Mesh(), stapel = new Mesh();

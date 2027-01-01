@@ -72,7 +72,7 @@ export function tbar() {
       for (const s of [1, -1]) { m.box([0.05 * s, 0.09, P[2]], [0.01, 0.06, 0.035], 0.005, [X, Y, Z], 0); m.box([0.24 * s, 0.006, P[2]], [0.04, 0.006, 0.045], 0.004, [X, Y, Z], 5); }
       m.cyl([-0.065, P[1], P[2]], [0.065, P[1], P[2]], 0.016, 1);
       b.beam(at(0), at(1.3), 0.02, 0); b.cyl(at(1.28), at(1.62), 0.025, 1);
-      b.plate(at(1.4), d, 0.185, 0.045, 4, 6); b.plate(at(1.448), d, 0.185, 0.045, 4, 6); b.cyl(at(1.475), at(1.5), 0.042, 1);
+      b.plate(at(1.4), d, 0.185, 0.045, 4, 6); b.plate(at(1.448), d, 0.185, 0.045, 4, 6); b.aufScheibe(at(1.448), d, 0.185, 0.045, { oben: n }); b.aufScheibe(at(1.4), mul(d, -1), 0.185, 0.045, { oben: n }); b.cyl(at(1.475), at(1.5), 0.042, 1);
       for (const s of [1, -1]) b.cyl(at(R - 0.075, 0.1 * s), at(R + 0.075, 0.1 * s), 0.0175, 5);
       for (const q of [0.085, -0.085]) b.cyl(at(R + q, -0.112), at(R + q, 0.112), 0.012, 1);
       return { fest: m.done(), teile: [b.done()] };

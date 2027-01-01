@@ -1,6 +1,7 @@
 // WebGL-2-Zeichner fuer die Uebungsfigur: Figur mit Muskelrelief und Geraet in weichem Studiolicht.
 import { matMul, lookAt, persp, orthoM, project, delta, halb, HALS, drehachse, halsende, mirrorM, toWorld, add, mul, norm, dot, smooth, spiegel, biege, BIEGE } from './mathe.js';
 import { an, netzhaltung, ruheVon } from './haltung.js';
+import { FAULTIER } from './faultier.js';
 
 export { ruheVon };
 
@@ -58,8 +59,8 @@ void main(){
 }`;
 const VS_GERAET = `${HEAD}
 layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in float aM;
-uniform mat4 uVP,uL,uT;out vec3 vP,vN,vQ,vR;out vec4 vL;flat out int vM; // uT bewegt das Teil, vQ und vR: Ort und Normale am Teil
-void main(){vP=(uT*vec4(aP,1.)).xyz;vN=mat3(uT)*aN;vQ=aP;vR=aN;vM=int(aM+.5);vL=uL*vec4(vP+vN*.012,1.);gl_Position=uVP*vec4(vP,1.);}`;
+uniform mat4 uVP,uL,uT;out vec3 vP,vN;out vec4 vL;out vec2 vB;flat out int vM;flat out float vF; // uT bewegt das Teil, vF: 1 = Faultier, vB: Ort in seinem Bild (gepackt in aM, siehe Mesh.faultier())
+void main(){vP=(uT*vec4(aP,1.)).xyz;vN=mat3(uT)*aN;float m=floor(aM+.5),w=floor(m/65536.);m-=w*65536.;vF=min(w,1.);vB=vec2(floor(m/256.),mod(m,256.))/255.;vM=int(w>0.?w-1.:m);vL=uL*vec4(vP+vN*.012,1.);gl_Position=uVP*vec4(vP,1.);gl_Position.z-=vF*.0006;}`;
 const LICHT = `
 uniform sampler2DShadow uSch;uniform vec3 uSonne,uAuge;
 float schatten(vec4 l,float weich){vec3 c=l.xyz/l.w*.5+.5;if(c.z>1.||any(lessThan(c.xy,vec2(0.)))||any(greaterThan(c.xy,vec2(1.))))return 1.;
@@ -69,7 +70,7 @@ vec3 ton(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}
 vec3 lin(vec3 c){return pow(c,vec3(2.2));}`;
 const FS_KOERPER = `${HEAD}
 in vec3 vP,vN,vF;in vec2 vE;in vec4 vL;in float vH,vHaar;in vec3 vS;out vec4 aus;
-uniform vec3 uHaarA,uHaarV; // Achse, auf die alle Straehnen zulaufen, und eine Richtung quer dazu
+uniform float uHaarK;uniform vec3 uHaarA,uHaarV; // Achse, auf die alle Straehnen zulaufen, und eine Richtung quer dazu
 uniform vec3 uHaut,uHaar,uHaupt,uRuhe,uNeben,uAct,uStufen[4];uniform bool uDurch,uKarte;
 ${LICHT}
 float zufall(float i,float n){return fract(sin(mod(i,n)*91.7+n)*4375.85);}
@@ -91,7 +92,7 @@ void main(){
   vec3 b=mix(mix(lin(uHaut),lin(uHaar),smoothstep(.25,.75,vHaar)),mix(lin(uRuhe),lin(mix(uNeben,uHaupt,haupt)),smoothstep(.1,.85,act)),ges);
   if(uKarte){b=mix(b,lin(uStufen[0]),smoothstep(.04,.3,vH));b=mix(b,lin(uStufen[1]),smoothstep(.25,.55,vH));b=mix(b,lin(uStufen[2]),smoothstep(.5,.78,vH));b=mix(b,lin(uStufen[3]),smoothstep(.75,1.,vH));}
   b*=mix(mix(.72,.6,ges),1.,furche);
-  float haar=smoothstep(.25,.75,vHaar),str=haar>0.?straehnen()*haar:0.;b*=1.+str*.75;
+  float haar=smoothstep(.25,.75,vHaar),str=haar>0.?straehnen()*haar*uHaarK:0.;b*=1.+str*.75;
   float w=max(0.,(ndl+.18)/1.18),key=w*w*s;
   vec3 l=vec3(1.,.95,.88)*key*1.05+mix(vec3(.3,.25,.21),vec3(.62,.63,.66),N.y*.5+.5)*.62*ao;
   vec3 H=normalize(uSonne+V);
@@ -100,15 +101,13 @@ void main(){
   aus=vec4(ton(c),1.);
 }`;
 const FS_GERAET = `${HEAD}
-in vec3 vP,vN,vQ,vR;in vec4 vL;flat in int vM;out vec4 aus;uniform vec3 uFarbe[7];uniform vec4 uLogoOrt;uniform sampler2D uLogo;
+in vec3 vP,vN;in vec4 vL;in vec2 vB;flat in int vM;flat in float vF;out vec4 aus;uniform vec3 uFarbe[7];uniform sampler2D uLogo;
 ${LICHT}
 void main(){
   vec3 N=normalize(vN),V=normalize(uAuge-vP);if(dot(N,V)<0.)N=-N;
   float ndl=dot(N,uSonne),ndv=clamp(dot(N,V),0.,1.);bool st=vM==1||vM==6;vec3 b=lin(uFarbe[vM]);
-  // Faultier seitlich auf den Gewichten, Ton in Ton (ohne Bild ist uLogoOrt.w = 0)
-  vec3 q=vQ;vec2 d=vec2(q.x>0.?uLogoOrt.z-q.z:q.z-uLogoOrt.z,uLogoOrt.y-q.y)/max(uLogoOrt.w,1e-3);
-  vec4 bild=texture(uLogo,d*.5+.5);float hell=dot(bild.rgb,vec3(.3,.59,.11)); // Bild mit vormultipliziertem Alpha
-  if(vM==4&&uLogoOrt.w>0.&&abs(q.x)>uLogoOrt.x&&abs(vR.x)>.9)b=b*(1.-bild.a*.45)+lin(uFarbe[1])*hell*hell*.75;
+  // Faultier Ton in Ton: heller auf dunklen Flaechen, dunkler auf hellen. Bild mit vormultipliziertem Alpha, daneben bleibt das Geraet
+  vec4 bild=texture(uLogo,vB);if(vF>.5){if(bild.a<.02)discard;float hell=dot(bild.rgb,vec3(.3,.59,.11));b=dot(b,vec3(.33))<.25?b*(1.-bild.a*.45)+lin(uFarbe[1])*hell*hell*.75:b*(1.-bild.a*.8+hell*.55);}
   vec3 H=normalize(uSonne+V);float s=schatten(vL,.006),bod=.55+.45*smoothstep(0.,.5,vP.y);
   vec3 l=vec3(1.,.95,.88)*max(0.,ndl)*s*1.02+mix(vec3(.3,.25,.21),vec3(.62,.63,.66),N.y*.5+.5)*.6*bod;
   float gl=vM==2?14.:st?70.:34.,ks=vM==2?.08:st?.7:.16;
@@ -152,7 +151,7 @@ export class Buehne {
       const u = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name.replace('[0]', ''); u[n] = gl.getUniformLocation(p, n); }
       return { p, u };
     };
-    { const f = daten.ruhe.kopf, w = (q) => add(add(mul(f.X, q[0]), mul(f.Y, q[1])), mul(f.Z, q[2])), a = norm([0, 0.8, -0.6]); this.haar = { o: toWorld(f, [0, 1.735, -0.012]), a: w(a), v: w([0, 0.6, 0.8]) }; }
+    { const f = daten.ruhe.kopf, w = (q) => add(add(mul(f.X, q[0]), mul(f.Y, q[1])), mul(f.Z, q[2])), a = norm([0, 0.8, -0.6]); this.haar = { o: toWorld(f, [0, 1.735, -0.012]), a: w(a), v: w([0, 0.6, 0.8]), k: 1 }; }
     this.pK = prog(VS_KOERPER, FS_KOERPER); this.pG = prog(VS_GERAET, FS_GERAET); this.pB = prog(VS_BODEN, FS_BODEN);
     if (daten.wasser) this.pW = prog(VS_WASSER, FS_WASSER);
     this.tK = prog(VS_KOERPER, FS_TIEFE); this.tG = prog(VS_GERAET, FS_TIEFE);
@@ -171,11 +170,11 @@ export class Buehne {
     this.vF = vao(daten.geraet.fest, [3, 3, 1]); this.vT = daten.geraet.teile.map((m) => vao(m, [3, 3, 1]));
     this.vB = vao({ V: new Float32Array([-2.5, -2.5, 2.5, -2.5, -2.5, 2.5, 2.5, 2.5]), stride: 2 }, [2]);
     gl.bindVertexArray(null);
-    // Logo (Bild kommt nach; bis dahin durchsichtig)
+    // Faultier auf dem Geraet (Bild kommt nach; bis dahin durchsichtig)
     this.logo = neu('Texture'); gl.bindTexture(gl.TEXTURE_2D, this.logo);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
-    if (daten.logo) {
-      const bild = new Image(512, 512);
+    if ([daten.geraet.fest, ...daten.geraet.teile].some((m) => { for (let i = 6; i < m.V.length; i += 7) if (m.V[i] > 65535) return true; return false; })) {
+      const bild = new Image(512, 512); this.bereit = new Promise((ok) => { bild.addEventListener('load', () => setTimeout(ok)); bild.addEventListener('error', ok); }); // fuer Pruefbilder
       bild.onload = () => {
         if (gl.isContextLost()) return;
         gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.logo);
@@ -185,7 +184,7 @@ export class Buehne {
         gl.activeTexture(gl.TEXTURE0);
         if (daten.neu) daten.neu();
       };
-      bild.src = daten.logo.bild;
+      bild.src = FAULTIER;
     }
     // Schattenkarte
     const S = this.S = 1536; this.tex = neu('Texture'); gl.bindTexture(gl.TEXTURE_2D, this.tex);
@@ -293,13 +292,13 @@ export class Buehne {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     { const u = this.pB.u; setG(this.pB, VP); licht(this.pB); f3(u.uBoden, pal.boden); gl.uniform1f(u.uKraft, pal.bodenKraft); gl.enable(gl.BLEND); gl.depthMask(false); gl.bindVertexArray(this.vB.a); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.depthMask(true); gl.disable(gl.BLEND); }
-    const farbenK = (durch) => { const u = this.pK.u; licht(this.pK); f3(u.uHaar, pal.haar || pal.haut); gl.uniform3fv(u.uHaarO, this.haar.o); gl.uniform3fv(u.uHaarA, this.haar.a); gl.uniform3fv(u.uHaarV, this.haar.v); for (const n of ['Haut', 'Haupt', 'Ruhe', 'Neben']) f3(u[`u${n}`], pal[n.toLowerCase()]); gl.uniform3fv(u.uAct, st.act); gl.uniform1i(u.uDurch, durch ? 1 : 0); if (this.d.karte) gl.uniform3fv(u.uStufen, pal.stufen.flatMap(hex)); };
+    const farbenK = (durch) => { const u = this.pK.u; licht(this.pK); f3(u.uHaar, pal.haar || pal.haut); gl.uniform3fv(u.uHaarO, this.haar.o); gl.uniform3fv(u.uHaarA, this.haar.a); gl.uniform3fv(u.uHaarV, this.haar.v); gl.uniform1f(u.uHaarK, this.haar.k); for (const n of ['Haut', 'Haupt', 'Ruhe', 'Neben']) f3(u[`u${n}`], pal[n.toLowerCase()]); gl.uniform3fv(u.uAct, st.act); gl.uniform1i(u.uDurch, durch ? 1 : 0); if (this.d.karte) gl.uniform3fv(u.uStufen, pal.stufen.flatMap(hex)); };
     gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
     setK(this.pK, VP); farbenK(false); drawK();
     // Im Stencil steht danach, wo das Geraet vor der Figur liegt
     gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.ALWAYS, 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
     setG(this.pG, VP); licht(this.pG); gl.uniform3fv(this.pG.u.uFarbe, pal.geraet.flatMap(hex));
-    { const g = this.d.logo, u = this.pG.u; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.logo); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.uLogo, 1); gl.uniform4fv(u.uLogoOrt, g ? [...g.ort, g.r] : [0, 0, 0, 0]); }
+    { const u = this.pG.u; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.logo); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.uLogo, 1); }
     drawG(this.pG);
     if (this.pW) {
       const u = this.pW.u; gl.disable(gl.STENCIL_TEST); gl.disable(gl.CULL_FACE); gl.useProgram(this.pW.p); gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniform1f(u.uH, this.d.wasser); gl.uniform2fv(u.uWeit, this.d.kamera.wasser || [1.25, 1.75]); gl.uniform1f(u.uZeit, st.anteil || 0); f3(u.uWasser, pal.wasser);

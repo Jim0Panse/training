@@ -45,7 +45,7 @@ export function kabelzug(weg) {
   };
   const lang = (k) => Math.hypot(...sub(quelle, lage(k).ring));
   return {
-    pose, REST: 0.4, ablauf: ziehen, LOGO: undefined,
+    pose, REST: 0.4, ablauf: ziehen,
     bewegt: (k) => {
       const l = lage(k), hub = (lang(k) - lang(0)) * 0.5, s = strecke(l.ring, quelle), v = strecke([T, KOPF + hub, 0], [T, HT - 0.03, 0]);
       return [l.m, rechts(l.m), s, rechts(s), schiebe([0, hub, 0]), v, rechts(v)];

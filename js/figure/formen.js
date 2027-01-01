@@ -73,6 +73,28 @@ export class Mesh {
     const h = w / 2, g = 0.008;
     this.lathe(c, axis, [[-h, 0.03, hub], [-h, 0.055, hub], [-h + g, 0.062], [-h + g, R * 0.8], [-h, R * 0.85], [-h, R - 0.006], [-h + 0.006, R], [h - 0.006, R], [h, R - 0.006], [h, R * 0.85], [h - g, R * 0.8], [h - g, 0.062], [h, 0.055], [h, 0.03, hub]], m, 56);
   }
+  /** Easteregg: das Faultier (faultier.js) auf einer Flaeche. c: Mitte, n: Richtung von der Flaeche weg, r: halbe Groesse, oben: wohin der Kopf zeigt,
+   *  w: Werkstoff darunter, damit es Ton in Ton bleibt. um: auf welche Flaeche es sich legt, flaeche(Punkt) -> [Ort, Normale], sonst eben.
+   *  Es faehrt mit dem Geraet mit. Werkstoff und Ort im Bild stehen zusammen in der siebten Zahl, der Zeichner (render.js) packt sie aus */
+  faultier(c, n, r, { oben = [0, 1, 0], w = 4, um } = {}) {
+    n = norm(n); const quer = norm(cross(oben, n)), hoch = cross(n, quer), N = um ? 12 : 1, base = this.v.length / 7, W = (x) => Math.round(x * 255);
+    for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) {
+      const a = i / N, b = j / N, p = add(c, add(mul(quer, (2 * a - 1) * r), mul(hoch, (1 - 2 * b) * r))), [q, m] = um ? um(p) : [p, n];
+      this.vert(add(q, mul(m, 0.0008)), m, 65536 * (w + 1) + 256 * W(a) + W(b));
+    }
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const a = base + i * (N + 1) + j, d = a + N + 1; this.i.push(a, a + 1, d + 1, a, d + 1, d); }
+  }
+  /** Faultier auf einer Gewichtsscheibe (wie plate()) unter der Nabe, n: nach aussen. Auf kleinen Scheiben liegt es vorn auf statt in der Mulde */
+  aufScheibe(c, n, R, w, { oben = [0, 1, 0], innen = 0.046 } = {}) {
+    const klein = R < 0.17, a = klein ? innen : 0.062, b = klein ? R - 0.004 : R * 0.82; n = norm(n);
+    const hoch = norm(sub(oben, mul(n, oben[0] * n[0] + oben[1] * n[1] + oben[2] * n[2])));
+    this.faultier(add(c, add(mul(n, w / 2 - (klein ? 0 : 0.008)), mul(hoch, -(a + b) / 2))), n, Math.min(0.06, (b - a) / 2), { oben: hoch });
+  }
+  /** Runde Plakette mit dem Faultier, fuer Rahmen ohne eigene Flaeche. c: auf dem Rahmen, n: nach aussen */
+  plakette(c, n, r = 0.05, oben) {
+    n = norm(n); this.lathe(add(c, mul(n, -0.006)), n, [[0, 0], [0, r - 0.002], [0.002, r], [0.012, r], [0.015, r - 0.003], [0.015, r - 0.006], [0.0135, r - 0.0075], [0.0135, 0]], 4, 44);
+    this.faultier(add(c, mul(n, 0.0075)), n, r * 0.84, { oben });
+  }
   /** Baut mit fn(this) und versetzt alles Neue mit der Matrix M (nur Drehung und Verschiebung) */
   versetzt(M, fn) {
     const v0 = this.v.length; fn(this);

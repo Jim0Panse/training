@@ -6,7 +6,7 @@ import { figur, amRumpf, amKoerper, anSchlaefe, ballen, brustkorb, beckenVon, ki
 import { ziehen, halten } from './uebung.js';
 import { matte, MATTE, LIEGE, KNIE_Y, SPANN, querbank, BANK, polster } from './geraete.js';
 import { kabelturm, amTurm, nackentau } from './kabelturm.js';
-import { blockturm, dreh, schiebe, KOPF } from './maschine.js';
+import { blockturm, dreh, schiebe } from './maschine.js';
 import { flachArm } from './bruecke.js';
 import { mitRuhe } from './rumpf.js';
 
@@ -94,7 +94,7 @@ export function bauchmaschine() {
   const pose = (k) => figur({ huefte: H, rumpf: w, beuge: b(k), kopf: n(k), bein: { knoechel: [0.15, 0.075 + 0.05, 0.4], vorn: [0.12, 1, 0.4], spitze: [0.12, 0, 1] }, arm: { griff: an(k), achse: richtung(k), pol: add([0.5, 0, 0], mul(richtung(k), -1)) } });
   const SX = 0.33;
   return {
-    pose, REST: 0, ablauf: ziehen, PLATZ: 0, LOGO: { ort: [0.15, KOPF, TZ], r: 0.05 }, bewegt: (k) => [dreh(P, X, lage(0) - lage(k)), schiebe([0, 0.3 * k, 0])],
+    pose, REST: 0, ablauf: ziehen, PLATZ: 0, bewegt: (k) => [dreh(P, X, lage(0) - lage(k)), schiebe([0, 0.3 * k, 0])],
     geraet: () => {
       const m = new Mesh(), hebel = new Mesh(), stapel = new Mesh(), y = H[1] - polster(), d = dirDeg(w);
       m.box([0, y - 0.037, 0.12], [0.2, 0.037, 0.2], 0.028, [X, Y, Z], 2); m.box([0, y - 0.08, 0.12], [0.15, 0.008, 0.17], 0.004, [X, Y, Z], 0);

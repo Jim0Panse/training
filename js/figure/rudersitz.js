@@ -2,7 +2,7 @@
 import { add, mix, mul, norm, sub } from './mathe.js';
 import { Mesh } from './formen.js';
 import { art } from './koerper.js';
-import { blockturm, dreh, schiebe, KOPF } from './maschine.js';
+import { blockturm, dreh, schiebe } from './maschine.js';
 import { figur, amRumpf, aufSchenkel, X, Y, Z } from './haltung.js';
 import { ziehen } from './uebung.js';
 import { breiteStange, engerGriff, STANGE_BREIT, polster } from './geraete.js';
@@ -59,7 +59,7 @@ export function rudermaschine() {
     arm: { griff: griff(k), achse: [-0.1, 1, 0], pol: [0.45, -1, -0.4], fest: true, schulter: [0, 0, 0.025 * (1 - 2 * k)] },
   });
   return {
-    pose, REST: 0.4, ablauf: ziehen, PLATZ: [1, 0], LOGO: { ort: [0.15, KOPF, TZ], r: 0.05 },
+    pose, REST: 0.4, ablauf: ziehen, PLATZ: [1, 0],
     bewegt: (k) => [dreh([0, ...P], X, -WEG * k), schiebe([0, 0.3 * k, 0])],
     geraet: () => {
       const m = new Mesh(), stapel = new Mesh(), b = new Mesh(), g = griff(0);

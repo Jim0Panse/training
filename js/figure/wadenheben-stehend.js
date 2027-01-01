@@ -82,10 +82,9 @@ export function geraet() {
   for (let i = 0; i < FEST; i++) pl(fest, i);
   for (let i = FEST; i < FEST * 2; i++) pl(teil, i);
   teil.box([0, KOPF, TURM], [0.155, 0.05, 0.058], 0.006, [X, Y, Z], 4);
+  for (const s of [1, -1]) teil.faultier([0.155 * s, KOPF, TURM], [s, 0, 0], 0.05);
   teil.beam([0, KOPF + 0.04, TURM], [0, arm + 0.04, TURM], 0.024, 0);
   teil.box([0, arm + 0.02, TURM], [0.17, 0.03, 0.034], 0.01, [X, Y, Z], 0);
   teil.cyl([0, 0.078 + PL * FEST, TURM - 0.055], [0, 0.078 + PL * FEST, TURM - 0.095], 0.008, 1);
   return { fest: fest.done(), teile: [teil.done()] };
 }
-// Easteregg: das Faultier (faultier.js) seitlich auf dem Kopf des Gewichtsblocks
-export const LOGO = { ort: [0.15, KOPF, TURM], r: 0.05 };

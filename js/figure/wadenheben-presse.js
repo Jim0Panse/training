@@ -4,7 +4,7 @@ import { J } from './koerper.js';
 import { schiebe } from './maschine.js';
 import { pose as liegen, PLATTE } from './beinpresse.js';
 import { fuss, bein, STRECK } from './wade.js';
-export { geraet, LOGO } from './beinpresse.js';
+export { geraet } from './beinpresse.js';
 export { REST, ZIELE, MUSKELN } from './wade.js';
 export { takt as ablauf, DAUER } from './maschine.js';
 

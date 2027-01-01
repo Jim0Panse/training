@@ -2,7 +2,7 @@
 import { Mesh } from './formen.js';
 import { an, rechts, lage, X } from './haltung.js';
 import { schiebe } from './maschine.js';
-import { kurzhantel, langhantel, LOGO_LANGHANTEL, szstange, matte } from './geraete.js';
+import { kurzhantel, langhantel, szstange, matte } from './geraete.js';
 import { cross } from './mathe.js';
 
 /** Beine im Stand, die Knie leicht gebeugt; dazu die Huefte [0, 0.905, z] */
@@ -16,7 +16,7 @@ export const mitHanteln = (o, { nur, dazu = () => {} } = {}) => ({
 });
 /** Langhantel bei mitte(k) */
 export const mitStange = (o, mitte, { dazu = () => {}, bau = langhantel } = {}) => ({
-  ...o, LOGO: LOGO_LANGHANTEL,
+  ...o,
   bewegt: (k) => [schiebe(mitte(k))],
   geraet: () => { const m = new Mesh(); dazu(m); return { fest: m.done(), teile: [bau().done()] }; },
 });

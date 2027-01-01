@@ -27,7 +27,7 @@ function maschine(knie, hub) {
     for (const z of [-0.42, 0.82]) fest.box([0.42 * s, 0.006, z], [0.045, 0.006, 0.045], 0.004, [X, Y, Z], 5);
     // Ausleger zur Stange und zu den Holmen
     fest.beam([0.2 * s, OBEN - 0.03, TZ + 0.08], [0.5 * s, STANGE + 0.02, 0.0], 0.024, 0);
-    fest.beam([0.42 * s, 0.06, 0.62], [0.42 * s, HOLM - 0.03, 0.62], 0.026, 0);
+    fest.beam([0.42 * s, 0.06, 0.62], [0.42 * s, HOLM - 0.03, 0.62], 0.026, 0); for (const q of [1, -1]) fest.plakette([(0.42 + 0.026 * q) * s, 0.72, 0.62], [q * s, 0, 0], 0.055);
     fest.beam([0.42 * s, HOLM - 0.03, 0.63], [HOLM_X * s, HOLM - 0.0, 0.3], 0.02, 0);
     fest.beam([0.42 * s, HOLM - 0.12, 0.62], [0.2 * s, HOLM - 0.12, TZ + 0.08], 0.02, 0);
     holm(fest, s, -0.16, 0.32);
@@ -56,7 +56,7 @@ export function hang({ art = 'klimmzug', griff = 'ober', hilfe = false, negativ 
   if (hilfe) {
     const tief = dips ? 0 : 0.5, stand = (k) => tief - hub(k); // das Gewicht sinkt, waehrend es dich hebt
     return {
-      ...o, KAMERA: { ...o.KAMERA, az: dips ? 18 : -28, ziel: [0, 1.2, 0.2], breite: 2.5, hoehe: 2.85, ...kamera }, LOGO: { ort: [0.15, KOPF, TZ], r: 0.05 },
+      ...o, KAMERA: { ...o.KAMERA, az: dips ? 18 : -28, ziel: [0, 1.2, 0.2], breite: 2.5, hoehe: 2.85, ...kamera },
       geraet: () => maschine(knie(0)),
       bewegt: (k) => [schiebe([0, hub(k), knie(k)[2] - knie(0)[2]]), schiebe([0, stand(k), 0]), strecke([0, KOPF + stand(k), TZ], [0, OBEN - 0.07, TZ])],
     };

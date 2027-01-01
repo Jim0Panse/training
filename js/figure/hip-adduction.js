@@ -1,10 +1,10 @@
 // Hip Adduction: die Knie gegen die Polster zusammendruecken.
 import { hueftmaschine } from './hueftmaschine.js';
-import { takt, DAUER, LOGO } from './maschine.js';
+import { takt, DAUER } from './maschine.js';
 
 export const { pose, bewegt, geraet } = hueftmaschine({ aussen: false, start: 40, ende: 11 });
 export const REST = 0.5;
-export { DAUER, LOGO };
+export { DAUER };
 export const ablauf = takt;
 export const PHASEN = {
   hoch: { titel: 'Schließen', atem: 'Ausatmen', text: 'Die Adduktoren ziehen die Knie zusammen. In der Mitte kurz halten.' },

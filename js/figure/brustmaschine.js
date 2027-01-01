@@ -1,7 +1,7 @@
 // Maschinen fuer die Brust, im Sitzen: Brustpresse, schraege Brustpresse und Butterfly. Sitz und Gewichtsblock kommen aus maschine.js.
 import { add, mul, sub, dirDeg, mix } from './mathe.js';
 import { Mesh } from './formen.js';
-import { gestell, dreh, schiebe, LOGO } from './maschine.js';
+import { gestell, dreh, schiebe } from './maschine.js';
 import { figur, amRumpf, RUMPF, umgedreht, X, Y } from './haltung.js';
 import { ziehen } from './uebung.js';
 
@@ -16,7 +16,7 @@ export function presse({ lehne, sitz, start, ende, achse, kamera }) {
   const winkel = (k) => mix(0, ende, k), griff = (k) => { const w = (w0 - winkel(k)) * Math.PI / 180; return [x, P[1] + r * Math.sin(w), P[2] + r * Math.cos(w)]; };
   const pose = (k) => figur({ huefte: S.HIP, rumpf: lehne, kopf: (lehne - 92) * 0.5, bein: BEIN, arm: { griff: griff(k), achse: [-1, 0, 0], pol: add(add(mul(X, 0.75), mul(S.front, -0.75)), mul(S.back, -0.35)), fest: true } });
   return {
-    pose, REST: 0.45, ablauf: ziehen, LOGO,
+    pose, REST: 0.45, ablauf: ziehen,
     bewegt: (k) => [dreh(P, X, winkel(k)), schiebe([0, 0.3 * k, 0])],
     geraet: () => {
       const { fest, stapel } = gestell(S, { griffe: false, vorn: Math.max(0.34, P[2]) }), hebel = new Mesh();
@@ -46,7 +46,7 @@ export function butterfly({ hinten = false } = {}) {
   const pol = (k) => { const w = mix(AUF, ZU, k) * Math.PI / 180; return [Math.sin(w), hinten ? -0.2 : -0.12, -Math.cos(w)]; };
   const pose = (k) => figur({ huefte: S.HIP, rumpf: lehne, bein: hinten ? { knoechel: [0.33, 0.075, 0.2], vorn: [1, 0.7, 0.9] } : BEIN, arm: { griff: griff(k), achse: Y, pol: pol(k), fest: true } });
   return {
-    pose, REST: 0.4, ablauf: ziehen, LOGO: hinten ? { ...LOGO, ort: [LOGO.ort[0], LOGO.ort[1], M[14] - LOGO.ort[2]] } : LOGO,
+    pose, REST: 0.4, ablauf: ziehen,
     bewegt: (k) => { const w = mix(0, ZU - AUF, k); return [dreh(D, Y, -w), dreh([-D[0], D[1], D[2]], Y, w), schiebe([0, 0.3 * k, 0])]; },
     geraet: () => {
       const fest = new Mesh(), g = griff(0), DM = hinten ? [D[0], D[1], M[14] - D[2]] : D; let stapel;

@@ -240,9 +240,9 @@ function figure(id, { howto: offen = false, muscles = true } = {}) {
       showPhase(U.ablauf(s.t).phase);
       if (s.dead) return;
       netz = mesh(MODULES[id], art);
-      const [{ Buehne, ruheVon }, { FAULTIER }, koerper] = await Promise.all([import('../figure/render.js'), import('../figure/faultier.js'), netz.koerper]);
+      const [{ Buehne, ruheVon }, koerper] = await Promise.all([import('../figure/render.js'), netz.koerper]);
       if (s.dead) return;
-      daten = { Buehne, koerper, geraet: U.geraet(), ruhe: ruheVon(U), pose: U.pose, bewegt: U.bewegt, wasser: U.WASSER, logo: U.LOGO && { ...U.LOGO, bild: FAULTIER }, neu: () => { s.dirty = true; } };
+      daten = { Buehne, koerper, geraet: U.geraet(), ruhe: ruheVon(U), pose: U.pose, bewegt: U.bewegt, wasser: U.WASSER, neu: () => { s.dirty = true; } };
       open();
       labels = U.MUSKELN.filter((m) => m.art !== 'Nebenmuskel').map((m, i) => {
         const box = el(`<div class="exfig-label m${m.platz ?? i}">${esc(m.name)}</div>`);

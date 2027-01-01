@@ -94,7 +94,7 @@ export function geraet() {
     const h = (x2) => at(0.46, -0.3, x2 * s);
     schlitten.cyl(h(0.29), h(0.39), 0.034, 0);
     schlitten.cyl(h(0.39), h(0.62), 0.025, 1);
-    [0.415, 0.46, 0.505].forEach((x2) => schlitten.plate(h(x2), mul(X, s), 0.19, 0.04, 4, 6));
+    [0.415, 0.46, 0.505].forEach((x2) => schlitten.plate(h(x2), mul(X, s), 0.19, 0.04, 4, 6)); schlitten.aufScheibe(h(0.505), [s, 0, 0], 0.19, 0.04);
     schlitten.cyl(h(0.53), h(0.553), 0.042, 1);
   }
   for (const t of [0.02, 0.46]) schlitten.beam(at(t, -0.262, -0.29), at(t, -0.262, 0.29), 0.022, 0);
@@ -113,5 +113,3 @@ export function geraet() {
 }
 /** Punkt auf der Fussplatte, t in Richtung der Zehen ab dem Knoechel */
 function platte(t) { return add(add(KN, mul(SOLE, -0.075)), mul(TOE, t)); }
-// Easteregg: das Faultier (faultier.js) auf den aeusseren Gewichtsscheiben, unter der Nabe
-export const LOGO = { ort: add(at(0.46, -0.3), [0.514, -0.108, 0]), r: 0.05 };

@@ -39,6 +39,7 @@ export async function reihe(dateien, { art = 'm', ordner = 'uebungen', anteile =
         const netz = await new Promise((ok, fail) => { k.onmessage = ({ data }) => (data.fehler ? fail(new Error(data.fehler)) : ok(data.koerper)); k.postMessage({ datei, art }); });
         const c = document.createElement('canvas'); c.style.cssText = `width:${w}px;height:${h}px;position:fixed;left:-9999px`; document.body.append(c);
         const B = new Buehne(c, { koerper: netz, geraet: U.geraet(), ruhe: ruheVon(U), pose: U.pose, bewegt: U.bewegt, kamera: { ...U.KAMERA, breite: U.KAMERA.breite / zoom, hoehe: U.KAMERA.hoehe / zoom, ...(az === undefined ? {} : { az }) }, wasser: U.WASSER, karte: U.ZIELE === 'karte' });
+        await B.bereit;
         anteile.forEach((a, j) => { B.zeichne(U.ablauf(a * U.DAUER), PAL); x.drawImage(c, ((i % spalten) * n + j) * w * d, Math.floor(i / spalten) * h * d, w * d, h * d); });
         B.gl.getExtension('WEBGL_lose_context').loseContext(); c.remove();
         x.font = `${11 * d}px sans-serif`; x.fillStyle = '#333'; x.fillText(name, ((i % spalten) * n * w + 4) * d, (Math.floor(i / spalten) * h + 12) * d);

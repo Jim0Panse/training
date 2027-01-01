@@ -97,13 +97,12 @@ export function block(fest, stapel, { x = 0, z = TURM, quer = false, stift = 1 }
   for (let i = 0; i < FEST; i++) pl(fest, i);
   for (let i = FEST; i < FEST * 2; i++) pl(stapel, i);
   stapel.box([x, KOPF, z], h(0.155, 0.05, 0.058), 0.006, [X, Y, Z], 4);
+  for (const s of [1, -1]) stapel.faultier(add([x, KOPF, z], h(0.155 * s, 0, 0)), h(s, 0, 0), 0.05); // Easteregg, faehrt mit hoch
   stapel.cyl([x, KOPF + 0.048, z], [x, KOPF + 0.085, z], 0.02, 1);
   const s = (d) => add([x, 0.078 + PL * FEST, z], h(0, 0, d * stift));
   stapel.cyl(s(0.055), s(0.095), 0.008, 1);
 }
 export const KOPF = 0.078 + PL * (FEST * 2 - 1) + 0.0645;
-/** Easteregg: das Faultier (faultier.js) seitlich auf dem Kopf des Gewichtsblocks, es faehrt mit hoch */
-export const LOGO = { ort: [0.15, KOPF, TURM], r: 0.05 };
 
 // ---------- Takt: erst anspannen (k 0 -> 1, ausatmen), kurz halten, langsam zurueck (einatmen) ----------
 export const DAUER = 5;

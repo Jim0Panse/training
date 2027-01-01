@@ -1,7 +1,7 @@
 // Leg Extension (Beinstrecker): sitzend, die Rolle liegt vorn am Schienbein, das Knie dreht um die Achse des Geraets.
 import { add, mul, dirDeg, mix } from './mathe.js';
 import { Mesh } from './formen.js';
-import { sitz, gestell, takt, dreh, schiebe, X, DAUER, LOGO } from './maschine.js';
+import { sitz, gestell, takt, dreh, schiebe, X, DAUER } from './maschine.js';
 
 const S = sitz({ hoehe: 0.6, lehne: 106, sitz: 6 });
 const UNTEN = -100, OBEN = 1;                 // Richtung des Unterschenkels (0 = waagerecht nach vorn)
@@ -12,7 +12,7 @@ export function pose(k) {
   return S.bein(S.se, S.sn, dirDeg(g), dirDeg(g + 90), dirDeg(g + 180 - 8), dirDeg(g + 90 - 8));
 }
 export const REST = 0.5;
-export { DAUER, LOGO };
+export { DAUER };
 export const ablauf = takt;
 export const PHASEN = {
   hoch: { titel: 'Strecken', atem: 'Ausatmen', text: 'Der Quadrizeps streckt die Knie und hebt die Rolle. Oben kurz halten.' },

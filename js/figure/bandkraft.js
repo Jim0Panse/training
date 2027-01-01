@@ -129,6 +129,6 @@ export function rotationBand() {
   const o = rotation(true), P = [-0.98, amRumpf([0, STEH, -0.02], 89, RUMPF)[1] - 0.285, 0.2];
   return {
     ...o, bewegt: (k) => { const [[, rein], ...rest] = inDerFaust(o.pose(k).griff, P, 1); return alle([...umPfosten(P, rein), ...rest]); },
-    geraet: baender(UM_PFOSTEN + 2, (m) => pfosten(m, [P[0], P[2]], 'rechts')), LOGO: undefined,
+    geraet: baender(UM_PFOSTEN + 2, (m) => pfosten(m, [P[0], P[2]], 'rechts')),
   };
 }

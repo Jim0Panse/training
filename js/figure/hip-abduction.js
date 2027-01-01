@@ -1,10 +1,10 @@
 // Hip Abduction: die Knie gegen die Polster nach aussen druecken.
 import { hueftmaschine } from './hueftmaschine.js';
-import { takt, DAUER, LOGO } from './maschine.js';
+import { takt, DAUER } from './maschine.js';
 
 export const { pose, bewegt, geraet } = hueftmaschine({ aussen: true, start: 3, ende: 36 });
 export const REST = 0.5;
-export { DAUER, LOGO };
+export { DAUER };
 export const ablauf = takt;
 export const PHASEN = {
   hoch: { titel: 'Öffnen', atem: 'Ausatmen', text: 'Das Gesäß drückt die Knie nach außen. Am weitesten Punkt kurz halten.' },

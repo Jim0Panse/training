@@ -4,7 +4,7 @@ import { Mesh } from './formen.js';
 import { schiebe } from './maschine.js';
 import { figur, amRumpf, RUMPF, Y } from './haltung.js';
 import { senken, halten } from './uebung.js';
-import { kasten, kettlebell, multipresse, multistange, wand, LOGO_LANGHANTEL } from './geraete.js';
+import { kasten, kettlebell, multipresse, multistange, wand } from './geraete.js';
 import { mitStange } from './frei.js';
 import { mitRuhe } from './rumpf.js';
 
@@ -49,7 +49,7 @@ export function kniebeuge(art = 'lh') {
   const dazu = art === 'box' ? (m) => kasten(m, 0.355, -0.37) : undefined;
   if (stange) return mitStange({ ...O, pose, ...(art === 'front' ? { ...mitRuhe(pose, { hueft: 35, knie: 40, heb: 75 }), ARMRUHE: false } : {}), KAMERA: art === 'box' ? { ...KAMERA, az: 30 } : KAMERA }, mitte, { dazu });
   if (art === 'multi') return {
-    ...O, pose, LOGO: LOGO_LANGHANTEL, bewegt: (k) => [schiebe(mitte(k))],
+    ...O, pose, bewegt: (k) => [schiebe(mitte(k))],
     geraet: () => { const m = new Mesh(); multipresse(m, SCHIENE); return { fest: m.done(), teile: [multistange().done()] }; },
     KAMERA: { ...KAMERA, ziel: [0, 0.98, -0.04], breite: 2.4, hoehe: 2.35 },
   };

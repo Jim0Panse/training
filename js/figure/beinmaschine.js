@@ -4,7 +4,7 @@ import { J, L } from './koerper.js';
 import { Mesh } from './formen.js';
 import { figur, amRumpf, beine, RUMPF, X, Y, Z } from './haltung.js';
 import { ziehen } from './uebung.js';
-import { blockturm, dreh, schiebe, KOPF } from './maschine.js';
+import { blockturm, dreh, schiebe } from './maschine.js';
 import { stufe, STUFE, polster } from './geraete.js';
 import { fuss } from './wade.js';
 import * as presse from './beinpresse.js';
@@ -32,7 +32,7 @@ export function beugerLiegend() {
   const pose = (k) => figur({ huefte: H, rumpf: w, kopf: -14, bein: { winkel: [OB, g(k), 2] }, arm: { griff, achse: [0, 0.25, 1], pol: [0.25, 0.3, -1], fest: true } }); // Fuesse im rechten Winkel, Ellbogen nah am Koerper
   const bei = (p, x) => [x, p[1], p[2]];
   return {
-    pose, REST: 0.4, ablauf: ziehen, PLATZ: 0, LOGO: { ort: [0.15, KOPF, TZ], r: 0.05 },
+    pose, REST: 0.4, ablauf: ziehen, PLATZ: 0,
     bewegt: (k) => [dreh(K, X, AUS - g(k)), schiebe([0, 0.32 * k, 0])],
     geraet: () => {
       const m = new Mesh(), hebel = new Mesh(), stapel = new Mesh(), o = H[1] - polster() - 0.002, d = dirDeg(AUS), r = add(K, add(mul(d, 0.36), mul(dirDeg(AUS - 90), 0.094)));
@@ -73,7 +73,6 @@ export function wadeSitzend() {
   const pose = (k) => figur({ huefte: H, rumpf: w, kopf: 0, bein: bein(k), arm: { griff: griff(k), achse: [-1, 0, 0], pol: [0.5, -1, -0.4] } });
   return {
     pose, REST: 17 / 52, ablauf: ziehen, PLATZ: 1, bewegt: (k) => [dreh(A, X, grad(k) - g0())],
-    LOGO: { ort: add(scheiben(), [SEITE + 0.147, -0.08, 0]), r: 0.045 },
     geraet: () => {
       const m = new Mesh(), hebel = new Mesh(), a = g0() * Math.PI / 180, d = [0, Math.sin(a), -Math.cos(a)], n = lang(), r = add(A, mul(d, n)), bei = (p, x) => [x, p[1], p[2]];
       stufe(m, B[2] - 0.055);
@@ -84,7 +83,7 @@ export function wadeSitzend() {
       for (const s of [1, -1]) {
         hebel.beam(bei(A, SEITE * s), bei(r, SEITE * s), 0.02, 0);
         hebel.lathe(bei(A, SEITE * s), X, [[-0.028, 0], [-0.028, 0.05], [0.028, 0.05], [0.028, 0]], 0);
-        const q = scheiben(); hebel.cyl(bei(q, SEITE * s), bei(q, (SEITE + 0.2) * s), 0.025, 1); for (const x of [0.07, 0.115]) hebel.plate(bei(q, (SEITE + x) * s), X, 0.16, 0.04, 4, 6);
+        const q = scheiben(); hebel.cyl(bei(q, SEITE * s), bei(q, (SEITE + 0.2) * s), 0.025, 1); for (const x of [0.07, 0.115]) hebel.plate(bei(q, (SEITE + x) * s), X, 0.16, 0.04, 4, 6); hebel.aufScheibe(bei(q, (SEITE + 0.115) * s), [s, 0, 0], 0.16, 0.04, { innen: 0.032 });
         hebel.rolle(bei(r, 0.03 * s), bei(r, 0.19 * s), 0.055, 2);
       }
       hebel.cyl(bei(r, -SEITE), bei(r, SEITE), 0.014, 1);

@@ -5,7 +5,7 @@ import { J, L } from './koerper.js';
 import { schiebe } from './maschine.js';
 import { figur, amRumpf, ballen, RUMPF, lage, X, Y } from './haltung.js';
 import { ziehen, senken, eigenerTakt } from './uebung.js';
-import { bank, multipresse, multistange, landminestange, landminefuss, LANDMINE, LOGO_LANGHANTEL, matte, MATTE, wand } from './geraete.js';
+import { bank, multipresse, multistange, landminestange, landminefuss, LANDMINE, matte, MATTE, wand } from './geraete.js';
 import { mitHanteln, mitStange, stand, STEH } from './frei.js';
 import { kabelturm, amTurm, einhand, zugtau } from './kabelturm.js';
 
@@ -58,7 +58,7 @@ export function drueckenMulti() {
   const mitte = (k) => [0, mix(S[1] + 0.05, S[1] + 0.555, k), z];
   const pose = (k) => figur({ huefte: H, rumpf: w, kopf: 0, bein, arm: { griff: [0.33, ...mitte(k).slice(1)], achse: [-1, 0, 0], pol: [0.7, -1, 0.15], fest: true } });
   return {
-    ...O, pose, LOGO: LOGO_LANGHANTEL, bewegt: (k) => [schiebe(mitte(k))],
+    ...O, pose, bewegt: (k) => [schiebe(mitte(k))],
     geraet: () => { const m = new Mesh(); hoheBank(m); multipresse(m, z); return { fest: m.done(), teile: [multistange().done()] }; },
     KAMERA: { az: 48, el: 10, ziel: [0, 0.98, 0], breite: 2.5, hoehe: 2.35 },
   };

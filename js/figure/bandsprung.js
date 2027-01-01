@@ -34,7 +34,7 @@ export function drehungBand() {
   const o = kabeldrehung(), P = [-1.15, 1.27, 0.12];
   const takt = eigenerTakt({ T: 3.6, k: [[0.3, 0], [0.86, 1], [1.35, 1], [3.3, 0]], luft: [[0, 1], [0.86, 0], [1.3, 0], [3.4, 1]], last: [[0, 0.7], [0.3, 0.9], [0.6, 1], [1.35, 0.8], [3.3, 0.5], [3.6, 0.7]], phasen: [[0, 'hoch'], [1.35, 'ab']] });
   return {
-    ...o, ...takt, LOGO: undefined, bewegt: (k) => { const [[, rein], ...rest] = inDerFaust(o.pose(k).griff, P, 1); rest[0][1] = [rest[0][1][0], rest[0][1][1] - 0.075, rest[0][1][2]]; rest[1] = [rest[0][1], [rest[0][1][0] + 0.012, rest[0][1][1] - 0.1, rest[0][1][2] - 0.015]]; return alle([...umPfosten(P, rein), ...rest]); },
+    ...o, ...takt, bewegt: (k) => { const [[, rein], ...rest] = inDerFaust(o.pose(k).griff, P, 1); rest[0][1] = [rest[0][1][0], rest[0][1][1] - 0.075, rest[0][1][2]]; rest[1] = [rest[0][1], [rest[0][1][0] + 0.012, rest[0][1][1] - 0.1, rest[0][1][2] - 0.015]]; return alle([...umPfosten(P, rein), ...rest]); },
     geraet: baender(UM_PFOSTEN + 2, (m) => pfosten(m, [P[0], P[2]], 'rechts')),
   };
 }

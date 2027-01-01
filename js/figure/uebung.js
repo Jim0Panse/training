@@ -52,7 +52,7 @@ export function senken(t) {
 /** Takt zum Ziehen und fuer Maschinen: erst anspannen (k 0 -> 1, ausatmen), dann zurueck (einatmen) */
 export const ziehen = takt;
 
-/** Eine Uebung: Bewegung ({ pose, bewegt, geraet, LOGO?, KAMERA }) und Text zusammensetzen. gelenk: ['sprunggelenk'] leuchtet mit */
+/** Eine Uebung: Bewegung ({ pose, bewegt, geraet, KAMERA }) und Text zusammensetzen. gelenk: ['sprunggelenk'] leuchtet mit */
 export function uebung(bewegung, { haupt, neben = [], gelenk = [], phasen, geraet, ausfuehrung, achten, kamera }) {
   const PHASEN = Object.fromEntries(Object.entries(phasen).map(([n, [titel, atem, text]]) => [n, { titel, atem, text }]));
   if (PHASEN.halten) for (const [n, atem] of [['ein', 'Einatmen'], ['aus', 'Ausatmen']]) PHASEN[n] = { ...PHASEN.halten, atem };

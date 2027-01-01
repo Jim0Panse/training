@@ -104,7 +104,7 @@ export function geraet() {
     const h = (x2) => rail(s + 0.42, x2 * sx, 0.0);
     schlitten.cyl(h(0.3), h(0.4), 0.036, 0);
     schlitten.cyl(h(0.4), h(0.68), 0.025, 1);
-    [0.425, 0.47, 0.515].forEach((x2) => schlitten.plate(h(x2), mul(X, sx), 0.225, 0.04, 4, 6));
+    [0.425, 0.47, 0.515].forEach((x2) => schlitten.plate(h(x2), mul(X, sx), 0.225, 0.04, 4, 6)); schlitten.aufScheibe(h(0.515), [sx, 0, 0], 0.225, 0.04);
     schlitten.cyl(h(0.542), h(0.565), 0.042, 1);
   }
   // Querstreben
@@ -135,8 +135,5 @@ export function geraet() {
   fest.beam([-0.17, 0.298, -0.13], [0.17, 0.298, -0.13], 0.02, 0);
   return { fest: fest.done(), teile: [schlitten.done()] };
 }
-// Kleines Easteregg: das Faultier mit der Hantel (faultier.js) auf den aeusseren Gewichtsscheiben, unter der Nabe
-export const LOGO = { ort: add(rail0(S_TOP + 0.42), [0.524, -0.12, 0]), r: 0.058 };
-function rail0(t) { return add(HIP, mul(u, t)); }
 /** Fussplatte fuer wadenheben-presse.js: Richtungen und Mitte der unteren Kante bei Schlittenstellung S_TOP */
 export const PLATTE = { u, SOLE, TOE, S_TOP, kante: add(add(ankle(S_TOP), mul(SOLE, -0.075)), mul(TOE, -0.19)) };

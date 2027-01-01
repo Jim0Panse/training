@@ -4,8 +4,8 @@ import { Mesh } from './formen.js';
 import { L, art } from './koerper.js';
 import { figur, amRumpf, RUMPF, X, Y, Z } from './haltung.js';
 import { ziehen, eigenerTakt } from './uebung.js';
-import { querbank, BANK, matte, MATTE, LIEGE, KNIE_Y, HAND_Y, polster, polsterstange, gymnastikball, BALL, LOGO_LANGHANTEL } from './geraete.js';
-import { blockturm, dreh, drehe, schiebe, KOPF } from './maschine.js';
+import { querbank, BANK, matte, MATTE, LIEGE, KNIE_Y, HAND_Y, polster, polsterstange, gymnastikball, BALL } from './geraete.js';
+import { blockturm, dreh, drehe, schiebe } from './maschine.js';
 
 /** Huefte, wenn der Punkt (s, f) am Ruecken bei P aufliegt und der Rumpf die Neigung w hat */
 const auf = (P, w, s, f) => sub(P, add(mul(dirDeg(w), s), mul(dirDeg(w - 90), f)));
@@ -25,10 +25,10 @@ export function hipThrust(maschine = false) {
   const griff = (k) => add([GX, 0, 0], maschine ? amHebel(add(rolle(0), add(mul(dirDeg(w(0)), 0.09), mul(dirDeg(w(0) - 90), 0.02))), k) : last(k));
   const pose = (k) => figur({ huefte: H(k), rumpf: w(k), kopf: mix(2, 38, k), bein, arm: { griff: griff(k), achse: [-1, 0, 0], pol: [0.7, -0.9, -0.3], fest: true } });
   const o = { pose, REST: 0.8, ablauf: ziehen, PLATZ: 1 };
-  if (!maschine) return { ...o, LOGO: LOGO_LANGHANTEL, bewegt: (k) => [schiebe(last(k))], geraet: () => { const m = new Mesh(); querbank(m, P[2] - 0.115); return { fest: m.done(), teile: [polsterstange().done()] }; }, KAMERA: { az: 34, el: 13, ziel: [0, 0.5, -0.05], breite: 2.35, hoehe: 1.6 } };
+  if (!maschine) return { ...o, bewegt: (k) => [schiebe(last(k))], geraet: () => { const m = new Mesh(); querbank(m, P[2] - 0.115); return { fest: m.done(), teile: [polsterstange().done()] }; }, KAMERA: { az: 34, el: 13, ziel: [0, 0.5, -0.05], breite: 2.35, hoehe: 1.6 } };
   const TZ = -1.0;
   return {
-    ...o, LOGO: { ort: [0.15, KOPF, TZ], r: 0.05 }, bewegt: (k) => [dreh(achse(), X, winkel(k)), schiebe([0, 0.3 * k, 0])],
+    ...o, bewegt: (k) => [dreh(achse(), X, winkel(k)), schiebe([0, 0.3 * k, 0])],
     geraet: () => {
       const m = new Mesh(), hebel = new Mesh(), stapel = new Mesh(), r = last(0), g = griff(0), Q = achse(), bei = (p, x) => [x, p[1], p[2]];
       // Rueckenpolster, Rahmen und Fussplatte
@@ -96,7 +96,7 @@ export function nordic() {
     geraet: () => {
       const m = new Mesh(), y = MATTE + 0.155; matte(m, -0.72, 0.95, 0.36);
       m.rolle([-0.2, y, FZ], [0.2, y, FZ], 0.05, 2); m.cyl([-0.3, y, FZ], [0.3, y, FZ], 0.014, 1);
-      for (const s of [1, -1]) { m.beam([0.29 * s, 0.04, FZ - 0.02], [0.29 * s, y + 0.02, FZ], 0.022, 0); m.box([0.29 * s, 0.03, FZ], [0.03, 0.022, 0.2], 0.01, [X, Y, Z], 0); }
+      for (const s of [1, -1]) { m.beam([0.29 * s, 0.04, FZ - 0.02], [0.29 * s, y + 0.02, FZ], 0.022, 0); m.box([0.29 * s, 0.03, FZ], [0.03, 0.022, 0.2], 0.01, [X, Y, Z], 0); m.plakette([0.315 * s, y - 0.005, FZ], [s, 0, 0], 0.05); }
       m.box([0, 0.03, FZ - 0.19], [0.3, 0.022, 0.025], 0.01, [X, Y, Z], 0);
       return { fest: m.done(), teile: [] };
     },

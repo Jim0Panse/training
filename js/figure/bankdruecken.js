@@ -4,7 +4,7 @@ import { add, mul, dirDeg, mix } from './mathe.js';
 import { Mesh } from './formen.js';
 import { schiebe } from './maschine.js';
 import { X, amRumpf, RUMPF, figur, an, rechts } from './haltung.js';
-import { bank, beinrollen, ablage, multipresse, multistange, langhantel, LOGO_LANGHANTEL, kurzhantel, matte, MATTE, LIEGE } from './geraete.js';
+import { bank, beinrollen, ablage, multipresse, multistange, langhantel, kurzhantel, matte, MATTE, LIEGE } from './geraete.js';
 
 const LAGEN = {
   flach: { huefte: [0, 0.565, 0], lehne: 180, sitz: 0, brust: 0.4, kamera: { az: 56, el: 19, ziel: [0, 0.62, -0.16], breite: 2.1, hoehe: 1.75 } },
@@ -55,7 +55,6 @@ export function liegen({ lage = 'flach', mit = 'langhantel', art = 'druecken', e
       const teile = kh ? [kurzhantel().done(), kurzhantel().done()] : [(multi ? multistange() : langhantel()).done()];
       return { fest: m.done(), teile };
     },
-    ...(kh ? {} : { LOGO: LOGO_LANGHANTEL }),
     PLATZ: 0, KAMERA: { ...O.kamera, ...(multi ? { ziel: [0, 0.94, -0.2], breite: 2.4, hoehe: 2.4, el: 13 } : {}), ...kamera },
   };
 }

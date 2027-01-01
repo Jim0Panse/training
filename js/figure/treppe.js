@@ -53,7 +53,7 @@ export function treppensteiger() {
       const w = Math.atan2(HOCH, TIEF), d = [0, Math.sin(w), Math.cos(w)], q = [0, d[2], -d[1]];
       for (const s of [1, -1]) {
         // Seitenwand entlang der Stufen, Gelaender und Pfosten
-        m.box([0.31 * s, 0.44, 0.16], [0.03, 0.155, 0.54], 0.02, [X, q, d], 0);
+        m.box([0.31 * s, 0.44, 0.16], [0.03, 0.155, 0.54], 0.02, [X, q, d], 0); m.faultier([0.34 * s, 0.44, 0.16], [s, 0, 0], 0.11, { w: 0 });
         m.beam([0.31 * s, 0.05, -0.62], [0.31 * s, 0.05, 0.72], 0.035, 0);
         m.beam([0.33 * s, 0.06, 0.66], [0.33 * s, 1.62, 0.7], 0.026, 0);
         m.cyl([GX * s, 1.38, -0.3], [GX * s, 1.5, 0.7], 0.0185, 5); m.beam([0.32 * s, 0.05, -0.42], [0.355 * s, 1.37, -0.28], 0.018, 0);
@@ -119,7 +119,7 @@ export function klettermaschine() {
       const m = new Mesh();
       quer(m, -0.5, 0.3); quer(m, 0.72, 0.3); m.box([0, 0.062, 0.11], [0.035, 0.026, 0.6], 0.01, [X, Y, Z], 0);
       m.box(auf(1.05), [0.045, 1.05, 0.035], 0.012, [X, d, z], 0); for (const s of [1, -1]) m.cyl(add(auf(0.08), [0.075 * s, 0, 0]), add(auf(2.02), [0.075 * s, 0, 0]), 0.012, 1);
-      m.box(auf(2.06), [0.1, 0.03, 0.045], 0.012, [X, d, z], 0); m.beam([0, 0.08, 0.7], auf(1.0), 0.024, 0); m.beam(auf(1.38), add(auf(1.38), mul(z, -0.06)), 0.018, 0); bildschirm(m, add(auf(1.38), mul(z, -0.075)), 0.075);
+      m.box(auf(2.06), [0.1, 0.03, 0.045], 0.012, [X, d, z], 0); m.beam([0, 0.08, 0.7], auf(1.0), 0.024, 0); for (const s of [1, -1]) m.plakette([0.045 * s, auf(0.95)[1], auf(0.95)[2] + 0.005], [s, 0, 0], 0.05); m.beam(auf(1.38), add(auf(1.38), mul(z, -0.06)), 0.018, 0); bildschirm(m, add(auf(1.38), mul(z, -0.075)), 0.075);
       const teile = [1, -1].flatMap((s) => {
         const h = new Mesh(), p = new Mesh();
         for (const q of [h, p]) q.box([0, 0, 0], [0.024, 0.05, 0.026], 0.008, [X, Y, Z], 1);

@@ -2,7 +2,7 @@
 import { add, sub, mix, mul, norm, dirDeg, smooth } from './mathe.js';
 import { Mesh } from './formen.js';
 import { J } from './koerper.js';
-import { blockturm, dreh, schiebe, KOPF } from './maschine.js';
+import { blockturm, dreh, schiebe } from './maschine.js';
 import { figur, amRumpf, aufSchenkel, RUMPF, lage, X, Y, Z } from './haltung.js';
 import { ziehen, halten } from './uebung.js';
 import { bank, SZ, kurzstange, klimmzugstange, scheibenpaar, STANGE, dipbarren, HOLM, HOLM_X } from './geraete.js';
@@ -98,7 +98,7 @@ export function scottMaschine(trizeps = false) {
   const x = 0.17, HX = 0.33, TZ = 0.98, AB = trizeps ? 76 : -35, AUF = trizeps ? -36 : 78, u = (k) => mix(AB, AUF, k), g = (k) => beuge(pultSchulter(), PULT, u(k), x, J.schulter[0] - 0.012);
   const P = () => [0, ...g(0).E.slice(1)];
   return {
-    ...O, pose: pultPose(g, () => (trizeps ? [-1, 0, 0] : X)), LOGO: { ort: [0.15, KOPF, TZ], r: 0.05 },
+    ...O, pose: pultPose(g, () => (trizeps ? [-1, 0, 0] : X)),
     bewegt: (k) => [dreh(P(), X, -(AUF - AB) * k), schiebe([0, 0.32 * k, 0])],
     geraet: () => {
       const m = new Mesh(), stapel = new Mesh(), b = new Mesh(), p = P(), q = [0, ...g(0).griff.slice(1)], an = (o, x) => [x, o[1], o[2]];
