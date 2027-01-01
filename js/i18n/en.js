@@ -1346,7 +1346,6 @@ export const EN = {
   'Kurzhanteln': 'Dumbbells',
   'KW {0}': 'Week {0}',
   'KW {0}: {1}': 'Week {0}: {1}',
-  'KW {0}\u2003diese Woche': 'Week {0}\u2003this week',
   'KW {0}\u2003Ziel {1}–{2}{3}{4}': 'Week {0}\u2003Target {1}–{2}{3}{4}',
   'KW {0}\u2003{1} – {2}': 'Week {0}\u2003{1} – {2}',
   'Körper': 'Body',
