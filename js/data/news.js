@@ -7,6 +7,9 @@ import { $t } from '../lib/i18n.js';
 import { TEST } from '../channel.js';
 
 export const NEWS = [
+  { v: '1.96.1', items: [
+    { icon: 'sliders', title: $t('Einheitliche Umschalter'), text: $t('Alle Umschalter in der App sind jetzt gleich rund.') },
+  ] },
   { v: '1.96.0', items: [
     { icon: 'bolt', title: $t('Sechs explosive Übungen mit der Landmine'), text: $t('Stoß, Ausstoßen, Umsetzen mit Drehung, Thruster, Kniebeugensprung und Rotation, alle mit Figur und Anleitung.') },
     { icon: 'sliders', title: $t('Nach mehr Equipment filtern'), text: $t('Landmine, Kettlebell und Widerstandsband findest du jetzt im Filter der Übungen.') },
