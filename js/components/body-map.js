@@ -125,6 +125,32 @@ export function swapFigures(root) {
   });
 }
 
+const TURN_MS = 320;
+/**
+ * Umschalter Vorne/Hinten: Die Figur in box (eine einzelne) blendet weich in die andere Ansicht ueber. Die neue kommt
+ * schnell, die alte geht spaet, so ueberlappen beide kurz und der Umriss bleibt stehen. Wer mittendrin zurueckschaltet,
+ * bekommt dieselbe Figur zurueck, von dort aus, wo sie gerade war.
+ */
+export function turnFigure(box, view, classes = {}) {
+  const old = box.querySelector('.body-fig:not(.leaving)');
+  if (!old || old.dataset.view === view) return;
+  const now = (n) => Number(getComputedStyle(n).opacity);
+  const from = now(old);
+  let next = box.querySelector('.body-fig.leaving');
+  let start = 0;
+  if (next) { start = now(next); next.classList.remove('leaving'); applyClasses(next, classes); } else {
+    const t = document.createElement('template');
+    t.innerHTML = figureSVG(view, classes, { hit: !!old.querySelector('.hits') });
+    next = t.content.firstElementChild;
+    old.after(next);
+  }
+  [old, next].forEach((n) => n.getAnimations().forEach((a) => a.cancel()));
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { old.remove(); return; }
+  old.classList.add('leaving');
+  next.animate([{ opacity: start }, { opacity: 1 }], { duration: TURN_MS, easing: 'cubic-bezier(.2, .7, .4, 1)' });
+  old.animate([{ opacity: from }, { opacity: 0 }], { duration: TURN_MS, easing: 'cubic-bezier(.6, 0, .8, .3)' }).onfinish = () => { if (old.classList.contains('leaving')) old.remove(); };
+}
+
 /**
  * Erholung geoeffnet: Muskeln, die gerade voll erholt sind (.fresh), atmen einmal sanft auf. Das zeigt, was
  * heute trainierbar ist. Nur beim Oeffnen der Ansicht, nicht bei jedem Neuzeichnen.

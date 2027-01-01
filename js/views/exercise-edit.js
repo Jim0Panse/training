@@ -4,7 +4,7 @@
 
 import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
-import { bodyMapHTML, applyClasses, legendSelect, musclesIn } from '../components/body-map.js';
+import { bodyMapHTML, applyClasses, turnFigure, legendSelect, musclesIn } from '../components/body-map.js';
 import { openMusclePicker, pickMuscle, pickHint } from '../components/muscle-picker.js';
 import { MUSCLES, MUSCLE, MUSCLE_GROUPS } from '../data/muscles.js';
 import { CATEGORIES, EQUIPMENT, TRACKING, DEFAULT_INCREMENT, suggestTracking, trackingAllowed } from '../data/exercises.js';
@@ -183,6 +183,12 @@ export function render(root, params) {
     d.note = f.elements.note.value;
     if (f.elements.effect && (d.effect || f.elements.effect.value)) d.effect = f.elements.effect.value;
   };
+  /** Vorne/Hinten: nur die Figur und der Umschalter aendern sich, der Rest der Seite bleibt stehen */
+  const showView = (v) => {
+    figView = v;
+    root.querySelectorAll('.seg [data-view]').forEach((b) => b.classList.toggle('on', b.dataset.view === v));
+    turnFigure(root.querySelector('.edit-fig'), v, classes());
+  };
   const isDirty = () => { readInputs(); return JSON.stringify(d) !== original; };
 
   async function save() {
@@ -239,14 +245,14 @@ export function render(root, params) {
   const bigPick = async () => {
     const view = await openMusclePicker({ state, pick, view: figView });
     if (!root.isConnected) return;
-    if (view !== figView) { readInputs(); figView = view; draw(); }
+    if (view !== figView) showView(view);
     refreshMuscles();
   };
 
   draw();
   const offs = [
     // Nur im Umschalter: Die Figur traegt selbst data-view (body-map.js)
-    on(root, 'click', '.seg [data-view]', (e, b) => { readInputs(); figView = b.dataset.view; draw(); }),
+    on(root, 'click', '.seg [data-view]', (e, b) => showView(b.dataset.view)),
     on(root, 'click', '[data-bigpick]', () => bigPick()),
     // Muskel antippen schaltet um, der Hintergrund der Figur oeffnet das Vollbild
     on(root, 'click', '.edit-fig', (e) => {

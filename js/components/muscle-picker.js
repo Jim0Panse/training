@@ -3,7 +3,7 @@
 
 import { $t } from '../lib/i18n.js';
 import { openSheet } from './sheet.js';
-import { figureSVG, applyClasses, legendSelect } from './body-map.js';
+import { figureSVG, applyClasses, turnFigure, legendSelect } from './body-map.js';
 import { MUSCLES, MUSCLE, MUSCLE_GROUPS } from '../data/muscles.js';
 import { esc } from '../lib/dom.js';
 
@@ -73,7 +73,7 @@ export function openMusclePicker({ state, pick, view = 'front' }) {
         if (v.dataset.mpview === cur) return;
         cur = v.dataset.mpview;
         root.querySelectorAll('[data-mpview]').forEach((b) => b.classList.toggle('on', b === v));
-        root.querySelector('.mp-fig').innerHTML = fig(cur);
+        turnFigure(root.querySelector('.mp-fig'), cur, classes());
         return;
       }
       const t = e.target.closest('.mp-fig [data-muscle], [data-mpchip]');
