@@ -9,7 +9,7 @@
 import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { topbar } from '../components/header.js';
-import { bodyMapHTML, weekClasses, weekLevel, legendWeek, legendRecovery, breathe, growFigures } from '../components/body-map.js';
+import { bodyMapHTML, weekClasses, weekLevel, legendWeek, legendRecovery, recharge, growFigures } from '../components/body-map.js';
 import { bodyModeSeg, getBodyMode, setBodyMode } from '../components/body-card.js';
 import { balanceSection, bindBalance } from '../components/balance-section.js';
 import { weekSets, recovery, recoveryClasses, RECOVERY_LABEL } from '../lib/muscle-load.js';
@@ -132,7 +132,7 @@ export function render(root, params = {}, { isBack } = {}) {
   };
 
   draw();
-  if (!isBack && mode === 'recovery') breathe(root); // erholte Muskeln atmen einmal (nur beim Oeffnen)
+  if (!isBack && mode === 'recovery') recharge(root); // erholte Muskeln laden sich auf (nur beim Oeffnen)
 
   // Wochen blaettern: die Figur folgt dem Finger, Pfeile gleiten genauso
   const pg = pager(root, {
@@ -147,7 +147,7 @@ export function render(root, params = {}, { isBack } = {}) {
       mode = b.dataset.bodymode;
       if (mode !== 'balance') setBodyMode(mode); // Start kennt nur Woche und Erholung
       growFigures(root, draw);
-      if (mode === 'recovery') breathe(root);
+      if (mode === 'recovery') recharge(root);
     }),
     ...bindBalance(root, {
       res: () => bal,

@@ -442,7 +442,7 @@ let swallowClick = false;
 function snapshot() {
   const el = viewEl.cloneNode(true);
   el.removeAttribute('id');
-  // Einmalige Bewegungen (Diagramm zeichnet sich, Kachel fuellt sich, Muskeln atmen) spielen im Abzug nicht
+  // Einmalige Bewegungen (Diagramm zeichnet sich, Kachel fuellt sich, Muskeln laden sich auf) spielen im Abzug nicht
   // noch einmal: Solche Elemente nennen ihre Klassen dafuer in data-once
   el.querySelectorAll('[data-once]').forEach((n) => { n.classList.remove(...n.dataset.once.split(' ')); n.removeAttribute('data-once'); });
   // Leinwaende (3D-Uebungsfigur) kopiert cloneNode leer. Auf „abzug“ zeichnet die Figur sofort neu, danach ist ihr Bild lesbar

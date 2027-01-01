@@ -800,12 +800,6 @@ html[data-theme="light"] {
 .body-fig .m.tired { fill: var(--bad); }
 .body-fig .m.almost { fill: var(--warn); }
 .body-fig .m.fresh { fill: color-mix(in srgb, var(--good) 45%, var(--muscle-0)); }
-/* Erholung geoeffnet: erholte Muskeln atmen einmal sanft auf (body-map.js, breathe) – heute trainierbar */
-.body-map.breathe .m.fresh { transform-box: fill-box; transform-origin: 50% 50%; animation: muscleBreathe 1.7s ease-in-out .25s both; }
-@keyframes muscleBreathe {
-  0%, 100% { transform: none; }
-  45% { transform: scale(1.035); fill: color-mix(in srgb, var(--good) 85%, var(--muscle-0)); }
-}
 .body-fig .m.pri { fill: var(--lvl-4); }
 .body-fig .m.sec { fill: var(--lvl-2); }
 .body-fig .m.hl { stroke: var(--text); stroke-width: 1.2; }
@@ -3117,19 +3111,30 @@ html:root .bw-today svg { width: 14px; height: 14px; --ic-w: 3; }
    (sonst --accent-soft, das wirkt in Orange zu kraeftig) */
 html:root :is(.btn-secondary, .btn-card, .btn-text:not(.danger), .banner-soft, .bw-today, .bal-act) { --ink: var(--ink-glut); }
 
-/* Erholung geoeffnet (breathe in body-map.js): Im Punktraster fuellt sich der Muskel nicht, sondern jeder Punkt
-   der erholten Muskeln wird kurz groesser und heller. Alle .fresh-Muskeln teilen das Muster gp-fresh, darum
-   atmet der Punkt im Muster (die Klasse sitzt am gemeinsamen <svg class="body-defs">). */
-html:root .body-map.breathe .m.fresh { animation: none; }
-/* feste Toene: color-mix in Keyframes fuer fill rechnet Chromium falsch (schwarz) */
-html[data-theme="dark"] .body-defs { --good-glow: #A6F0B8; }
-html[data-theme="light"] .body-defs { --good-glow: #74E392; }
-.body-defs.breathe .gpc-fresh:not(.gp-base) { transform-box: fill-box; transform-origin: 50% 50%; animation: dotBreathe 1.7s ease-in-out .25s both; }
-@keyframes dotBreathe {
-  0%, 100% { transform: none; }
-  45% { transform: scale(1.4); fill: var(--good-glow); }
+/* Erholung geoeffnet (recharge in body-map.js): Die erholten Muskeln sind erst blass, dann steigt das volle Gruen wie in
+   einem Akku von unten nach oben, bleibt einen Moment stehen und geht in den normalen Ton ueber. Nur groessere Punkte
+   und eine dichtere Flaeche im selben Gruen, nichts Helleres: Das ist deutlich und blendet nicht. */
+.gpc-full { fill: var(--good); }
+.gpc-full.gp-base { opacity: .42; }
+.body-fig.charge { display: none; pointer-events: none; }
+html:root .body-fig.charge .m.fresh { fill: url(#gp-full); stroke: var(--good); stroke-opacity: .9; }
+.body-map.charging .body-fig { grid-area: 1 / 1; }
+.body-map.charging .body-fig.charge {
+  display: block;
+  -webkit-mask: linear-gradient(to top, #000 46%, transparent 54%) 0 0 / 100% 220% no-repeat;
+  mask: linear-gradient(to top, #000 46%, transparent 54%) 0 0 / 100% 220% no-repeat;
+  animation: chg-rise 950ms cubic-bezier(.45, .05, .4, 1) 400ms both, chg-out 600ms ease-in-out 1800ms forwards;
 }
-
+.body-map.charging .body-fig:not(.charge) .m.fresh { animation: chg-wait 2400ms linear both; }
+.body-map.charging .m:is(.tired, .almost) { animation: chg-back 2400ms ease-in-out both; }
+.legend-scale.charging .sw.fresh { animation: chg-bar 1300ms ease-in-out 1100ms both; }
+.legend-scale.charging .sw.fresh ~ span:first-of-type { animation: chg-word 1300ms ease-in-out 1100ms both; }
+@keyframes chg-rise { from { -webkit-mask-position: 0 0; mask-position: 0 0; } to { -webkit-mask-position: 0 100%; mask-position: 0 100%; } }
+@keyframes chg-out { to { opacity: 0; } }
+@keyframes chg-wait { 0%, 72% { opacity: .3; } 100% { opacity: 1; } }
+@keyframes chg-back { 0%, 100% { opacity: 1; } 15%, 75% { opacity: .4; } }
+@keyframes chg-bar { 25%, 65% { transform: scaleY(1.7); } }
+@keyframes chg-word { 25%, 65% { transform: scale(1.14); color: var(--good-ink); } }
 /* ---------- Nur Hochformat ----------
    Das Manifest verlangt Hochformat, iOS haelt sich bei Web-Apps aber nicht daran. Liegt ein Telefon quer
    (niedrige Hoehe), deckt diese Flaeche die App ab, bis es wieder hochkant steht. Tablets und Rechner bleiben frei.

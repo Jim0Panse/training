@@ -80,7 +80,7 @@ function ensureDefs() {
 const PITCH = 2.6;
 const DOTS = [
   ['skin', 0.42], ['0', 0.5], ['l1', 0.62], ['l2', 0.78], ['l3', 0.94], ['l4', 1.08, 0.42],
-  ['tired', 1.0], ['almost', 0.86], ['fresh', 0.72], ['pri', 1.08, 0.42], ['sec', 0.78],
+  ['tired', 1.0], ['almost', 0.86], ['fresh', 0.72], ['full', 0.98], ['pri', 1.08, 0.42], ['sec', 0.78],
   ['b-low', 0.8], ['b-mid', 0.84], ['b-ok', 0.88], ['b-much', 0.98], ['b-high', 1.08],
 ];
 
@@ -116,7 +116,7 @@ export function bodyMapHTML({ classes = {}, labels = true, cls = '', views = ['f
  * Noetig fuer schon gezeichnete Seiten, die nicht neu gebaut werden: die Abzuege fuers Zurueckwischen.
  */
 export function swapFigures(root) {
-  root.querySelectorAll('svg.body-fig').forEach((old) => {
+  root.querySelectorAll('svg.body-fig:not(.charge)').forEach((old) => {
     const classes = {};
     old.querySelectorAll('.m[data-muscle]').forEach((g) => { classes[g.dataset.muscle] = [...g.classList].filter((c) => c !== 'm').join(' '); });
     const t = document.createElement('template');
@@ -166,27 +166,35 @@ export function turnFigure(box, view, classes = {}) {
   old.animate([{ opacity: from }, { opacity: 0 }], { duration: TURN_MS, easing: 'cubic-bezier(.6, 0, .8, .3)' }).onfinish = () => { if (old.classList.contains('leaving')) old.remove(); };
 }
 
+const CHARGE_MS = 2500; // so lange wie die Bewegungen chg-… in css/app.css
 /**
- * Erholung geoeffnet: Muskeln, die gerade voll erholt sind (.fresh), atmen einmal sanft auf. Das zeigt, was
- * heute trainierbar ist. Nur beim Oeffnen der Ansicht, nicht bei jedem Neuzeichnen.
+ * Erholung geoeffnet: Die erholten Muskeln (.fresh) laden sich wie ein Akku von den Fuessen bis zu den Schultern gruen
+ * auf, die anderen treten so lange zurueck. Sind sie voll, hebt sich in der Legende „Erholt“ hervor: So ist ohne Text
+ * klar, was Gruen heisst. Nur beim Oeffnen der Ansicht, nicht bei jedem Neuzeichnen. Das volle Gruen ist eine zweite
+ * Figur (.charge) ueber der ersten, nur mit den erholten Muskeln; eine Maske im CSS gibt sie von unten her frei.
  */
-export function breathe(root) {
-  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  root.querySelectorAll('.body-map').forEach((m) => {
-    m.dataset.once = 'breathe'; // im Abzug fuers Zurueckwischen nicht noch einmal (router.js)
-    m.classList.add('breathe');
-    setTimeout(() => { m.classList.remove('breathe'); delete m.dataset.once; }, 2200);
+export function recharge(root) {
+  if (still()) return;
+  root.querySelectorAll('.body-map').forEach((map) => {
+    if (!map.querySelector('.m.fresh')) return;
+    const legend = map.parentElement.querySelector('.legend-scale');
+    const tops = [...map.querySelectorAll('.body-fig')].map((fig) => {
+      const top = fig.cloneNode(false);
+      top.classList.add('charge');
+      ['role', 'aria-label'].forEach((a) => top.removeAttribute(a));
+      top.setAttribute('aria-hidden', 'true');
+      fig.querySelectorAll('.m.fresh').forEach((g) => { const c = g.cloneNode(true); c.removeAttribute('data-muscle'); c.querySelectorAll('title, .sh').forEach((n) => n.remove()); top.append(c); });
+      fig.after(top);
+      return top;
+    });
+    const both = [map, legend].filter(Boolean);
+    both.forEach((n) => { n.dataset.once = 'charging'; n.classList.add('charging'); }); // im Abzug fuers Zurueckwischen nicht noch einmal (router.js)
+    setTimeout(() => {
+      tops.forEach((n) => n.remove());
+      both.forEach((n) => { n.classList.remove('charging'); delete n.dataset.once; });
+    }, CHARGE_MS);
   });
-  // Punktraster (Glut): Der Punkt im gemeinsamen Muster atmet; Klasse neu setzen startet die Bewegung von vorn
-  const defs = document.querySelector('.body-defs');
-  if (!defs || !root.querySelector('.body-map')) return;
-  clearTimeout(breathe.t);
-  defs.classList.remove('breathe');
-  void defs.getBoundingClientRect();
-  defs.classList.add('breathe');
-  breathe.t = setTimeout(() => defs.classList.remove('breathe'), 2200);
 }
-
 /** Faerbt eine bestehende Figur neu, ohne sie neu aufzubauen. */
 export function applyClasses(root, classes = {}) {
   root.querySelectorAll('.m[data-muscle]').forEach((g) => {
