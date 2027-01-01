@@ -60,13 +60,13 @@
     var light = {
       '--accent': inkL, '--accent-ink': inkL, '--gym-ink': inkL, '--gym': toHex(c),
       '--accent-soft': rgba(c, 0.16), '--gym-soft': rgba(c, 0.16), '--ink': rgba(c, 0.11),
-      '--lvl-1': toHex(mix(c, W, 0.62)), '--lvl-2': toHex(mix(c, W, 0.32)), '--lvl-3': toHex(c), '--lvl-4': toHex(mix(c, K, 0.24)),
+      '--lvl-1': toHex(mix(c, W, 0.5)), '--lvl-2': toHex(mix(c, W, 0.2)), '--lvl-3': toHex(c), '--lvl-4': toHex(mix(c, K, 0.34)),
       '--glow-1': rgba(mix(c, K, 0.05), 0.7), '--glow-2': rgba(mix(c, W, 0.12), 0.5), '--glow-3': rgba(mix(c, W, 0.38), 0.55),
     };
     var dark = {
       '--accent': inkD, '--accent-ink': inkD, '--gym-ink': inkD, '--gym': toHex(gymD),
       '--accent-soft': rgba(gymD, 0.14), '--gym-soft': rgba(gymD, 0.14), '--ink': rgba(gymD, 0.1),
-      '--lvl-1': toHex(mix(d, BG_D, 0.72)), '--lvl-2': toHex(mix(d, BG_D, 0.45)), '--lvl-3': toHex(mix(d, K, 0.08)), '--lvl-4': toHex(mix(d, W, 0.35)),
+      '--lvl-1': toHex(mix(d, BG_D, 0.58)), '--lvl-2': toHex(mix(d, BG_D, 0.34)), '--lvl-3': toHex(mix(d, K, 0.08)), '--lvl-4': toHex(mix(d, W, 0.5)),
       '--glow-1': rgba(d, 0.2), '--glow-2': rgba(mix(d, W, 0.1), 0.1),
     };
     var block = function (o) { return Object.keys(o).map(function (k) { return k + ': ' + o[k] + ';'; }).join(' '); };

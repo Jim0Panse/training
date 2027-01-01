@@ -281,6 +281,9 @@ body.no-tabbar .tabbar { display: none; }
   justify-self: center; max-width: 100%; height: 34px; line-height: 34px; padding: 0 15px; border-radius: 999px;
   font-size: calc(17px * var(--fs)); font-weight: 650; letter-spacing: -.01em; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
+/* Zieht man die Seite am Anfang weiter herunter, rutscht die Leiste mit. Darueber geht ihre Farbe weiter, sonst endet sie dort an
+   einer harten Kante (1 px Ueberlappung, damit keine Haarlinie bleibt) */
+:is(.topbar, .wk-head)::before { content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: 100vh; background: var(--bar-bg); pointer-events: none; }
 .topbar-title:empty { background: none; }
 .topbar-right { display: flex; gap: 8px; justify-content: flex-end; min-width: 44px; }
 /* Beschrifteter Knopf rechts (z. B. „Bearbeiten“), so hoch wie die Titel-Pille */
@@ -825,7 +828,7 @@ html[data-theme="light"] {
 .legend .sw.l4, .legend .sw.pri { background: var(--lvl-4); box-shadow: none; }
 .legend .sw.tired { background: var(--bad); box-shadow: none; }
 .legend .sw.almost { background: var(--warn); box-shadow: none; }
-.legend .sw.fresh { background: color-mix(in srgb, var(--good) 45%, var(--muscle-0)); box-shadow: none; }
+.legend .sw.fresh { background: color-mix(in srgb, var(--good) 75%, var(--muscle-0)); box-shadow: none; }
 /* Schmale Farbskala (body-map.js, scaleLegend): oben das Band, darunter je Feld die Beschriftung */
 .legend.legend-scale {
   display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); column-gap: 2px; row-gap: 5px;
@@ -861,7 +864,7 @@ html[data-theme="light"] {
 .muscle-row .dot.l4 { background: var(--lvl-4); box-shadow: none; }
 .muscle-row .dot.tired { background: var(--bad); box-shadow: none; }
 .muscle-row .dot.almost { background: var(--warn); box-shadow: none; }
-.muscle-row .dot.fresh { background: color-mix(in srgb, var(--good) 45%, var(--muscle-0)); box-shadow: none; }
+.muscle-row .dot.fresh { background: color-mix(in srgb, var(--good) 75%, var(--muscle-0)); box-shadow: none; }
 .info-note { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: var(--radius); background: var(--card); color: var(--text-2); font-size: calc(13px * var(--fs)); line-height: 1.4; }
 .info-note svg { width: 18px; height: 18px; --ic-w: 1.9; flex: none; margin-top: 1px; color: var(--text-2); } /* Blau nur fuer Antippbares */
 .info-note:has(> span > strong:first-child) svg { --ic-w: 2.3; }
@@ -1080,7 +1083,6 @@ html[data-theme="light"] {
 .input.invalid { border-color: var(--bad); }
 .field-error { color: var(--bad-ink); font-size: calc(13px * var(--fs)); font-weight: 600; padding-left: 2px; }
 .field-hint { color: var(--text-2); font-size: calc(12.5px * var(--fs)); line-height: 1.35; padding-left: 2px; }
-.hint-inline { font-weight: 500; }
 /* Uebung bearbeiten: schmaler Steigerungsschritt, daneben der Schalter fuer die Empfehlung */
 .inc-rec { display: flex; align-items: center; justify-content: space-between; padding-right: 10px; cursor: pointer; }
 .input-unit { position: relative; }
@@ -1088,6 +1090,15 @@ html[data-theme="light"] {
 .input-unit span { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--text-2); font-weight: 600; pointer-events: none; }
 .body-map.single { grid-template-columns: 1fr; }
 .edit-fig .body-fig { max-height: 330px; }
+:is(.muscle-pick .seg, .mp-seg) { --seg-r: 999px; }
+/* Liste der Muskeln unter der Figur: zugeklappt stehen nur die gewaehlten in der Zeile */
+.m-fold { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); text-align: left; }
+.m-fold > .grow { display: grid; }
+#m-list .m-chips { margin: 0; padding-top: 12px; }
+.m-fold .chev { width: 18px; height: 18px; --ic-w: 2.5; flex: none; color: var(--text-2); transition: transform 260ms var(--ease); }
+.m-fold[aria-expanded="true"] .chev { transform: rotate(180deg); }
+/* Notiz: so hoch wie die anderen Felder, waechst mit dem Text (fitText in lib/dom.js) */
+textarea.input.slim { min-height: 50px; padding-block: 11px; resize: none; overflow: hidden; }
 .tap-status { min-height: 20px; margin: 6px 0 8px; text-align: center; font-size: calc(14px * var(--fs)); font-weight: 650; color: var(--text); }
 .m-chip small { font-size: max(11px, calc(12px * var(--fs))); font-weight: 500; }
 /* Gewaehlte Muskeln in derselben Farbe wie auf der Figur. Die Schrift wird je nach Helligkeit der Farbe hell oder
@@ -1310,9 +1321,7 @@ html[data-theme="dark"] .m-chip.sec { --mt: #fff; }
 .wu-title { font-size: calc(17px * var(--fs)); font-weight: 700; letter-spacing: -.01em; line-height: 1.25; }
 .wu-sub { margin-top: 1px; font-size: calc(13px * var(--fs)); font-weight: 600; color: var(--text-2); font-variant-numeric: tabular-nums; }
 .wu-card.complete .wu-sub { color: var(--good-ink); }
-.wu-disc { transition: background-color 280ms var(--ease); }
-.wu-card.complete .wu-disc { background: color-mix(in srgb, var(--good) 15%, transparent); color: var(--good); }
-.wu-card.complete:not(.open) .wu-disc { background: none; } /* die Karte selbst ist jetzt gruen */
+.wu-card.complete .wu-disc { color: var(--good); }
 .wu-chev { display: grid; color: var(--text-2); }
 .wu-chev svg { width: 20px; height: 20px; --ic-w: 2.4; transition: transform 260ms var(--ease); }
 .wu-card.open .wu-chev svg { transform: rotate(180deg); }
@@ -2252,11 +2261,8 @@ button.sport-kind { width: 100%; text-align: left; }
 .sd-row .row-title { display: block; color: var(--text); }
 .sd-sets { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 4px; font-size: calc(15px * var(--fs)); font-weight: 500; color: var(--text-2); font-variant-numeric: tabular-nums; }
 .sd-set { display: inline-flex; align-items: center; white-space: nowrap; }
-.sd-set.pr {
-  gap: 4px; margin: -2px -2px -2px -6px; padding: 2px 8px 2px 6px; border-radius: 999px;
-  background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn-ink); font-weight: 650;
-}
-.sd-set.pr svg { width: 14px; height: 14px; --ic-w: 3; flex: none; }
+.sd-set.pr { gap: 5px; } /* nur der Pokal ist golden, der Satz sieht aus wie jeder andere (Wunsch des Nutzers) */
+.sd-set.pr svg { width: 15px; height: 15px; --ic-w: 2.8; flex: none; color: var(--warn); }
 .sd-note { font-size: calc(15px * var(--fs)); line-height: 1.45; white-space: pre-wrap; -webkit-user-select: text; user-select: text; }
 .set-row.ed .set-main { background: var(--card); }
 .ed-del { color: var(--text-2); }
@@ -2663,7 +2669,7 @@ html:root[data-theme="light"] {
   --sport-fill: #15110E;
   --on-sport: #FFFFFF;
   --muscle-0: #E4D9CB; --body-hi: #FBF6F0; --body-lo: #E7DDD0; --body-crease: #B8A898;
-  --lvl-1: #FFD3B3; --lvl-2: #FFA866; --lvl-3: #FF7A2E; --lvl-4: #C94A0C;
+  --lvl-1: #FFBD97; --lvl-2: #FF9A58; --lvl-3: #FF7A2E; --lvl-4: #A84F1E;
 }
 
 /* ---------- Tokens dunkel: schlicht ---------- */
@@ -2712,7 +2718,7 @@ html:root[data-theme="dark"] {
   --sport-fill: #F4EEE7;
   --on-sport: #15110E;
   --muscle-0: #26221F; --body-hi: #2A2623; --body-lo: #1A1715; --body-crease: #0A0908;
-  --lvl-1: #4A2A18; --lvl-2: #8A4319; --lvl-3: #E0661F; --lvl-4: #FFA266;
+  --lvl-1: #73401F; --lvl-2: #AD5524; --lvl-3: #EB702A; --lvl-4: #FFBD97;
 }
 
 /* ---------- Grundlagen ---------- */
@@ -2898,7 +2904,8 @@ html:root svg.sloth [fill="#3584D3"], html:root .sl-band { fill: var(--gym); }
 .gpc-tired { fill: var(--bad); } .gpc-almost { fill: var(--warn); } .gpc-fresh { fill: var(--good); }
 .gpc-b-low { fill: var(--b-low); } .gpc-b-mid { fill: var(--b-mid); } .gpc-b-ok { fill: var(--b-ok); } .gpc-b-much { fill: var(--b-much); } .gpc-b-high { fill: var(--b-high); }
 .gpc-core { fill: #FFE3CC; }
-html[data-theme="light"] .gpc-l1 { fill: var(--lvl-2); opacity: .75; } /* hell: die zarteste Stufe sonst kaum sichtbar */
+html[data-theme="light"] .gpc-core { display: none; } /* hell: der helle Kern machte die staerkste Stufe wieder blasser */
+.gp-base { opacity: .3; } /* zarte Flaeche unter den Punkten, so sind die Stufen auch in kleinen Muskeln zu unterscheiden */
 html:root .body-fig .floor { display: none; }
 html:root .body-fig .silhouette { fill: url(#gp-skin); stroke: var(--text); stroke-opacity: .32; stroke-width: .85; }
 html:root .body-fig .rim { stroke: none; }
@@ -3115,7 +3122,7 @@ html:root .body-map.breathe .m.fresh { animation: none; }
 /* feste Toene: color-mix in Keyframes fuer fill rechnet Chromium falsch (schwarz) */
 html[data-theme="dark"] .body-defs { --good-glow: #A6F0B8; }
 html[data-theme="light"] .body-defs { --good-glow: #74E392; }
-.body-defs.breathe .gpc-fresh { transform-box: fill-box; transform-origin: 50% 50%; animation: dotBreathe 1.7s ease-in-out .25s both; }
+.body-defs.breathe .gpc-fresh:not(.gp-base) { transform-box: fill-box; transform-origin: 50% 50%; animation: dotBreathe 1.7s ease-in-out .25s both; }
 @keyframes dotBreathe {
   0%, 100% { transform: none; }
   45% { transform: scale(1.4); fill: var(--good-glow); }

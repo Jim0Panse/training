@@ -16,7 +16,7 @@ import { pickExercises } from '../components/exercise-picker.js';
 import { groupInfo, toggleLink, normalizeGroups, takeItem, newTemplateItem, noteOf, targetText } from '../lib/workout.js';
 import { undoBar } from '../components/undo.js';
 import { holdSort, glide } from '../lib/hold-sort.js';
-import { el, on, esc, uid, toast, clamp } from '../lib/dom.js';
+import { el, on, esc, uid, toast, clamp, fitText } from '../lib/dom.js';
 import { parseNum, parseW, wInput, numToInput, wu, fmtKg } from '../lib/format.js';
 import { isWeighted, lastKg, plannedKg } from '../lib/stats.js';
 import { routines, routine, present, editable, tidy } from '../lib/routines.js';
@@ -170,7 +170,7 @@ export function render(root, params, { isBack } = {}) {
         </label>
         <label class="field">
           <span class="field-label">${$t('Notiz (optional)')}</span>
-          <textarea class="input" name="note" rows="2" maxlength="300" placeholder="${$t('z. B. Fokus: Beinpresse steigern')}">${esc(t.note || '')}</textarea>
+          <textarea class="input slim" name="note" rows="1" maxlength="300" placeholder="${$t('z. B. Fokus: Beinpresse steigern')}">${esc(t.note || '')}</textarea>
         </label>
         <div class="field">
           <span class="field-label">${$t('Feste Wochentage (optional)')}</span>
@@ -192,6 +192,7 @@ export function render(root, params, { isBack } = {}) {
       <button class="btn btn-card ${t.items.length ? 'mt-12' : ''}" data-add>${$t`${icon('plus')}Übung hinzufügen`}</button>
       ${existing ? `<button class="btn btn-text danger mt-12" data-delete>${$t`${icon('trash')}Workout löschen`}</button>` : ''}
       <div class="sticky-actions"><button class="btn" data-save>${$t`${icon('check')}Speichern`}</button></div>`;
+    fitText(root.querySelector('textarea[name="note"]'));
   };
 
   // Uebung irgendwo auf der Karte gedrueckt halten (ausser in den Feldern) -> Karten werden etwas kompakter
@@ -383,7 +384,7 @@ export function render(root, params, { isBack } = {}) {
       t.name = n.value;
       if (D.showErrors && n.value.trim()) { n.classList.remove('invalid'); const p = n.parentElement.querySelector('.field-error'); if (p) p.remove(); }
     }),
-    on(root, 'input', 'textarea[name="note"]', (e, n) => { t.note = n.value; }),
+    on(root, 'input', 'textarea[name="note"]', (e, n) => { t.note = n.value; fitText(n); }),
     bindWarmList(root, 'warmup', { items: () => t.warmupItems, draw, before: readTop, first: ['cardio'], title: $t('Aufwärmen'), bottom }),
     bindWarmList(root, 'mobility', { items: () => t.mobilityItems, draw, before: readTop, first: ['stretching'], title: $t('Mobility'), bottom }),
     on(root, 'click', '[data-mob-pick]', pickRoutine),

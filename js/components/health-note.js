@@ -1,8 +1,8 @@
 // Gesundheitshinweis „Bevor du loslegst“: steht vor dem ersten Training, danach in den Einstellungen unter „Hilfe und Info“.
 //
-// Wer neu anfaengt, sieht ihn auf der ersten Seite der Einrichtung und kommt nur mit „Verstanden“ weiter, auch ohne Fragen
-// (views/onboarding.js). Wer die App schon hat, sieht ihn beim naechsten Start (app.js). Wann man zugestimmt hat, steht in
-// settings.healthOk und faehrt im Backup mit; ohne „Verstanden“ kommt er wieder.
+// Wer neu anfaengt, sieht ihn nach dem ersten Rundgang, auch wenn man ihn ueberspringt (tour.js), oder ohne Rundgang gleich
+// auf Start (views/onboarding.js). Wer die App schon hat, sieht ihn beim naechsten Start (app.js). Wann man zugestimmt hat,
+// steht in settings.healthOk und faehrt im Backup mit; ohne „Verstanden“ kommt er beim naechsten Start wieder.
 // Der Text nennt Gefahren und schliesst keine Haftung aus: Das waere bei Verletzungen unwirksam (§ 309 Nr. 7 BGB, § 18 ProdHaftG).
 
 import { $t } from '../lib/i18n.js';

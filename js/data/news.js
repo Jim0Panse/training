@@ -7,6 +7,11 @@ import { $t } from '../lib/i18n.js';
 import { TEST } from '../channel.js';
 
 export const NEWS = [
+  { v: '1.95.1', items: [
+    { icon: 'biceps', title: $t('Muskeln deutlicher'), text: $t('Auf der Figur erkennst du die Farben jetzt besser auseinander.') },
+    { icon: 'pencil', title: $t('Übung bearbeiten aufgeräumt'), text: $t('Die Muskelliste klappst du auf, wenn du sie brauchst. Notizen wachsen mit dem Text, auch beim Workout.') },
+    { icon: 'check', title: $t('Ruhigere Farben'), text: $t('Vor einem Rekord im Verlauf steht nur noch der Pokal, und beim Aufwärmen nur noch der Haken.') },
+  ] },
   { v: '1.95.0', items: [
     { icon: 'band', title: $t('18 neue Übungen mit dem Band'), text: $t('Für Kraft, Explosivität und zum Dehnen, alle mit Figur und Anleitung.') },
     { icon: 'calendar', title: $t('Band und Kettlebell im Trainingsplan'), text: $t('In der Einrichtung kannst du ein Widerstandsband angeben. Neue Pläne nutzen auch deine Kettlebell besser.') },

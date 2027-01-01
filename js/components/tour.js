@@ -8,6 +8,7 @@
 //
 // Beginnt nach der Einrichtung (views/onboarding.js), aus den Einstellungen und aus dem Testbereich. Wird die App
 // mittendrin geschlossen, beginnt er beim naechsten Start von vorn (settings.onboarding = 'tour', app.js).
+// Nach dem ersten Mal, auch uebersprungen, kommt der Gesundheitshinweis (health-note.js).
 //
 // Neuer Halt: Eintrag in STOPS. page: Hash der Seite, at: Selektor der Stelle (ohne: Karte in der Mitte),
 // fixed: die Stelle haengt am Bildschirm und wird nicht hingescrollt, when: nur dann zeigen.
@@ -21,6 +22,7 @@ import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { sloth } from './sloth.js';
 import { closeAllSheets } from './sheet.js';
+import { askHealth } from './health-note.js';
 import { setupState, setSetupState } from '../lib/setup.js';
 import { wu, fmtKg, parseNum, weightUnit, LB_KG } from '../lib/format.js';
 import { el, esc, on, flash } from '../lib/dom.js';
@@ -265,7 +267,8 @@ export function startTour() {
     setTimeout(() => wrap.remove(), reduced() ? 0 : 260);
     if (setupState() === 'tour') await setSetupState(null);
     if (currentHash() !== '#/start') await navigate('#/start');
-    if (next !== '#/start') navigate(next);
+    if (next !== '#/start') await navigate(next);
+    setTimeout(askHealth, 400); // nur, solange „Verstanden“ fehlt
   }
   const act = (what) => {
     if (what === 'next' && i < stops.length - 1) show(i + 1);

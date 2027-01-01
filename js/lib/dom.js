@@ -53,4 +53,10 @@ export function flash(node, cls, ms = 700) {
   setTimeout(() => node.classList.remove(cls), ms);
 }
 
+/** Notizfeld (.input.slim): eine Zeile hoch, mit mehr Text entsprechend hoeher. Nach dem Zeichnen und bei jeder Eingabe aufrufen */
+export function fitText(field) {
+  field.style.height = 'auto';
+  field.style.height = `${field.scrollHeight + field.offsetHeight - field.clientHeight}px`;
+}
+
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
