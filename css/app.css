@@ -281,6 +281,9 @@ body.no-tabbar .tabbar { display: none; }
   justify-self: center; max-width: 100%; height: 34px; line-height: 34px; padding: 0 15px; border-radius: 999px;
   font-size: calc(17px * var(--fs)); font-weight: 650; letter-spacing: -.01em; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
+/* Zieht man die Seite am Anfang weiter herunter, rutscht die Leiste mit. Darueber geht ihre Farbe weiter, sonst endet sie dort an
+   einer harten Kante (1 px Ueberlappung, damit keine Haarlinie bleibt) */
+:is(.topbar, .wk-head)::before { content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: 100vh; background: var(--bar-bg); pointer-events: none; }
 .topbar-title:empty { background: none; }
 .topbar-right { display: flex; gap: 8px; justify-content: flex-end; min-width: 44px; }
 /* Beschrifteter Knopf rechts (z. B. „Bearbeiten“), so hoch wie die Titel-Pille */
