@@ -9,6 +9,7 @@ import { J, L } from './koerper.js';
 import { KARTE } from './anatomie.js';
 import { figur, amKoerper, rumpfLage, ballen, beine, arme as armKnochen, kippe, lage, blatt, Y } from './haltung.js';
 import { mitRuhe } from './rumpf.js';
+import { matteBlick } from './geraete.js';
 
 export const BODEN = -0.03; // Fuss am Boden, wie in sprung.js
 const LANG = 0.8525, HOCHGEZOGEN = 20, GRAD = Math.PI / 180;
@@ -382,7 +383,7 @@ export function bewegung({ T, pose, pruefe, bewegt = () => [], geraet, teile = (
     id, pruefe, TREFF: treff, SCHLAGBEIN: bein, NAME: name, GERAET: ausruestung, DAUER: T, TEMPO: tempo, ZEITLUPE: zeitlupe, ZIELE: 'karte', PHASEN: phasen, SCHNITT: !!schnitt, WASSER: wasser, SPUR: spur, REST: stand.REST, pose: (t) => (t < 0 ? locker(stand.pose(t)) : pose(t)),
     ablauf: (t) => { t = ((t % T) + T) % T; return { t, k: t, act: [0, 0, 0], kurz: [0, 0, 0], last: B.last(t), phase: B.phase(t), anteil: t / T, ...(schnitt && t > T - 0.08 ? { weg: true } : {}) }; },
     phasenLast: (i) => { const p = phasen[i], v = B.last(p.ab + ((i < phasen.length - 1 ? phasen[i + 1].ab : T) - p.ab) / 2); return v; },
-    bewegt: (t) => bewegt(Math.max(0, t)), geraet: () => { const m = new Mesh(); if (geraet) geraet(m); return { fest: m.done(), teile: teile().map((q) => q.done()) }; },
+    bewegt: (t) => bewegt(Math.max(0, t)), geraet: () => { const m = new Mesh(); matteBlick(kamera?.az ?? 34); if (geraet) geraet(m); return { fest: m.done(), teile: teile().map((q) => q.done()) }; },
     // Das Licht steht auf der Seite der Kamera, sonst sieht man die Figur nur im Schatten
     KAMERA: { schwenk: 11, fov: 24, az: 34, el: 7, ziel: [0, 1.05, 0], breite: 2.4, hoehe: 2.5, ...(Math.cos((kamera?.az ?? 34) * GRAD) < -0.1 ? { sonne: [-0.62, 1, 0.22] } : {}), ...kamera },
   };

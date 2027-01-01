@@ -1,6 +1,7 @@
 // Gemeinsames aller Uebungen in js/figure/uebungen/: Takt, Muskeln mit ihren Beschriftungspunkten, Vorgaben.
 import { mix, smooth, stufen } from './mathe.js';
 import { takt, DAUER } from './maschine.js';
+import { matteBlick } from './geraete.js';
 
 // Name, Knochen und Punkt am Koerper (im Stand gemessen), zu dem die Linie der Beschriftung fuehrt
 const PUNKTE = {
@@ -56,10 +57,11 @@ export const ziehen = takt;
 export function uebung(bewegung, { haupt, neben = [], gelenk = [], phasen, geraet, ausfuehrung, achten, kamera }) {
   const PHASEN = Object.fromEntries(Object.entries(phasen).map(([n, [titel, atem, text]]) => [n, { titel, atem, text }]));
   if (PHASEN.halten) for (const [n, atem] of [['ein', 'Einatmen'], ['aus', 'Ausatmen']]) PHASEN[n] = { ...PHASEN.halten, atem };
+  const KAMERA = { schwenk: 13, fov: 24, ...bewegung.KAMERA, ...kamera };
   return {
-    DAUER, REST: 0.5, ablauf: senken, ...bewegung, ...muskeln(haupt, neben, bewegung.PLATZ, bewegung.ORTE, gelenk),
+    DAUER, REST: 0.5, ablauf: senken, ...bewegung, geraet: () => { matteBlick(KAMERA.az); return bewegung.geraet(); }, ...muskeln(haupt, neben, bewegung.PLATZ, bewegung.ORTE, gelenk),
     PHASEN, GERAET: geraet, ERKLAERUNG: { ausfuehrung, achten },
-    KAMERA: { schwenk: 13, fov: 24, ...bewegung.KAMERA, ...kamera },
+    KAMERA,
   };
 }
 /** Takt zum Halten auf Zeit: der Muskel bleibt angespannt, nur der Atem bewegt sich (k 0 -> 1 einatmen) */

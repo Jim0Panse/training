@@ -93,7 +93,7 @@ export function multistange(leer = false) {
   for (const s of SEITEN) { m.cyl([0.53 * s, -0.05, 0], [0.53 * s, 0.05, 0], 0.028, 0); m.box([0.53 * s, 0, -0.045], [0.016, 0.014, 0.04], 0.005, [X, Y, Z], 1); }
   return m;
 }
-/** Trainingsmatte, Oberflaeche bei MATTE */
+/** Trainingsmatte, Oberflaeche bei MATTE. Ihr Faultier liegt in der Ecke, die der Kamera am naechsten ist; die nennt matteBlick() vor dem Bau des Geraets (Grad) */
 export const MATTE = 0.014;
 // So hoch liegen die Gelenke, wenn der Koerper satt auf der Matte liegt (bei der Frau mit liegt: true noch etwas tiefer, siehe figur())
 /** Hueftgelenk in Ruecken- und Seitenlage und im Sitz mit langen Beinen, im Sitz mit angestellten Beinen */
@@ -102,7 +102,13 @@ export const LIEGE = MATTE + 0.1, SEITE = MATTE + 0.178, SITZ = MATTE + 0.094, S
 export const KNIE_Y = MATTE + 0.047, HAND_Y = MATTE + 0.02;
 /** So weit ist der Fuss gestreckt, wenn der Spann beim Knien aufliegt (Grad) */
 export const SPANN = 62;
-export function matte(m, von, bis, breit = 0.34) { m.box([0, MATTE / 2, (von + bis) / 2], [breit, MATTE / 2, (bis - von) / 2], 0.006, [X, Y, Z], 2); }
+let blick = 0.6;
+export const matteBlick = (az) => { blick = az * Math.PI / 180; };
+export function matte(m, von, bis, breit = 0.34) {
+  m.box([0, MATTE / 2, (von + bis) / 2], [breit, MATTE / 2, (bis - von) / 2], 0.006, [X, Y, Z], 2);
+  const s = Math.cos(blick) < 0 ? -1 : 1, q = Math.sin(blick) < 0 ? -1 : 1;
+  m.faultier([(breit - 0.1) * s, MATTE, q > 0 ? bis - 0.1 : von + 0.1], Y, 0.085, { w: 2, oben: [-s * Math.SQRT1_2, 0, -q * Math.SQRT1_2] });
+}
 
 // ---------- Stangen ----------
 export const STANGE = 2.25, HOLM = 1.24, HOLM_X = 0.29, NEUTRAL_X = 0.28; // Hoehe der Klimmzugstange, Hoehe und Abstand der Dip-Holme
