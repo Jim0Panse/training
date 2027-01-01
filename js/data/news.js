@@ -7,6 +7,9 @@ import { $t } from '../lib/i18n.js';
 import { TEST } from '../channel.js';
 
 export const NEWS = [
+  { v: '1.96.2', items: [
+    { icon: 'biceps', title: $t('Vorne und hinten'), text: $t('Wenn du Muskeln auswählst, blendet die Figur jetzt weich um.') },
+  ] },
   { v: '1.96.1', items: [
     { icon: 'sliders', title: $t('Einheitliche Umschalter'), text: $t('Alle Umschalter in der App sind jetzt gleich rund.') },
   ] },
