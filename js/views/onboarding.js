@@ -3,7 +3,8 @@
 //
 // Antworten sammelt `a`; gespeichert wird erst am Ende (apply), und nur, was man beantwortet hat (touched).
 // Uebersprungene Fragen lassen alles, wie es ist. Sofort gilt nur die Einheit. Auf der ersten Seite laesst sich statt der Umfrage ein Backup einspielen.
-// Von dort geht es, mit oder ohne Fragen, nur ueber den Gesundheitshinweis weiter (components/health-note.js).
+// Der Gesundheitshinweis (components/health-note.js) kommt erst nach dem Rundgang, am Anfang schreckte er ab. Ohne Rundgang
+// kommt er, sobald Start zu sehen ist.
 // Die Wochentage duerfen offen bleiben (a.fixed): Dann zaehlt fuer die Streak nur, wie oft man trainieren will
 // (settings.weekGoal), und der Startplan bekommt keine festen Tage.
 //
@@ -458,7 +459,7 @@ export function render(root, { make = false } = {}, { isBack = false } = {}) {
       await apply();
       await db.saveSettings({ onboarding: tour ? 'tour' : null });
       await navigate('#/start');
-      if (tour) startTour();
+      if (tour) startTour(); else setTimeout(askHealth, 500);
     } catch (e) {
       console.error(e);
       toast($t('Speichern hat nicht geklappt'));
@@ -540,8 +541,7 @@ export function render(root, { make = false } = {}, { isBack = false } = {}) {
     on(root, 'click', '[data-ex]', (e, b) => { const ex = db.exercise(b.dataset.ex); if (ex) openExercise(ex); }),
     on(root, 'click', '[data-wo] > summary', (e, s) => { if (planDraft()) planDraft().open = s.parentElement.open ? null : s.parentElement.dataset.wo; }),
     on(root, 'click', '[data-reset]', () => { resetDraft(); redrawPlan(); }),
-    on(root, 'click', '[data-next]', async () => {
-      if (step === 0 && !(await askHealth())) return;
+    on(root, 'click', '[data-next]', () => {
       const q = QUESTIONS[step - 1];
       const err = q && q.check ? q.check() : '';
       if (err) {
@@ -561,7 +561,7 @@ export function render(root, { make = false } = {}, { isBack = false } = {}) {
     }),
     on(root, 'click', '[data-skip]', () => { touched.delete(QUESTIONS[step - 1].id); go(1); }),
     on(root, 'click', '[data-prev]', () => go(-1)),
-    on(root, 'click', '[data-leave]', async () => { if (make) goBack('#/wochenplan'); else if (await askHealth()) finish(false); }),
+    on(root, 'click', '[data-leave]', () => { if (make) goBack('#/wochenplan'); else finish(false); }),
     on(root, 'click', '[data-finish]', (e, b) => finish(b.dataset.finish === 'tour')),
     on(root, 'change', '#ob-import', (e, inp) => importFile(inp)),
 

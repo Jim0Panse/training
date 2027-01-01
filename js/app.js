@@ -177,7 +177,7 @@ async function main() {
   initTimerPill(); // laufender Timer auf allen anderen Seiten
   if (setup === 'tour') window.splashDone.then(startTour);
   // „Was ist neu“ nach einem Update, aber nie mitten in ein Workout und nicht bei neu Installierten.
-  // Davor der Gesundheitshinweis, solange „Verstanden“ fehlt; neu Installierte sehen ihn in der Umfrage
+  // Davor der Gesundheitshinweis, solange „Verstanden“ fehlt; neu Installierte sehen ihn nach dem Rundgang
   if (!db.inSandbox && !running && !forgotten && !timerWas) window.splashDone.then(async () => { if (!setup) await askHealth(); newsAfterUpdate(!setup); });
 
   // Laeuft ein Workout oder ein Timer, kommt beim naechsten Start kein Ladebildschirm (js/splash.js)
