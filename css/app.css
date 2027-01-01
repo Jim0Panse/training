@@ -828,7 +828,7 @@ html[data-theme="light"] {
 .legend .sw.l4, .legend .sw.pri { background: var(--lvl-4); box-shadow: none; }
 .legend .sw.tired { background: var(--bad); box-shadow: none; }
 .legend .sw.almost { background: var(--warn); box-shadow: none; }
-.legend .sw.fresh { background: color-mix(in srgb, var(--good) 45%, var(--muscle-0)); box-shadow: none; }
+.legend .sw.fresh { background: color-mix(in srgb, var(--good) 75%, var(--muscle-0)); box-shadow: none; }
 /* Schmale Farbskala (body-map.js, scaleLegend): oben das Band, darunter je Feld die Beschriftung */
 .legend.legend-scale {
   display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); column-gap: 2px; row-gap: 5px;
@@ -864,7 +864,7 @@ html[data-theme="light"] {
 .muscle-row .dot.l4 { background: var(--lvl-4); box-shadow: none; }
 .muscle-row .dot.tired { background: var(--bad); box-shadow: none; }
 .muscle-row .dot.almost { background: var(--warn); box-shadow: none; }
-.muscle-row .dot.fresh { background: color-mix(in srgb, var(--good) 45%, var(--muscle-0)); box-shadow: none; }
+.muscle-row .dot.fresh { background: color-mix(in srgb, var(--good) 75%, var(--muscle-0)); box-shadow: none; }
 .info-note { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: var(--radius); background: var(--card); color: var(--text-2); font-size: calc(13px * var(--fs)); line-height: 1.4; }
 .info-note svg { width: 18px; height: 18px; --ic-w: 1.9; flex: none; margin-top: 1px; color: var(--text-2); } /* Blau nur fuer Antippbares */
 .info-note:has(> span > strong:first-child) svg { --ic-w: 2.3; }
@@ -2661,7 +2661,7 @@ html:root[data-theme="light"] {
   --sport-fill: #15110E;
   --on-sport: #FFFFFF;
   --muscle-0: #E4D9CB; --body-hi: #FBF6F0; --body-lo: #E7DDD0; --body-crease: #B8A898;
-  --lvl-1: #FFD3B3; --lvl-2: #FFA866; --lvl-3: #FF7A2E; --lvl-4: #C94A0C;
+  --lvl-1: #FFBD97; --lvl-2: #FF9A58; --lvl-3: #FF7A2E; --lvl-4: #A84F1E;
 }
 
 /* ---------- Tokens dunkel: schlicht ---------- */
@@ -2710,7 +2710,7 @@ html:root[data-theme="dark"] {
   --sport-fill: #F4EEE7;
   --on-sport: #15110E;
   --muscle-0: #26221F; --body-hi: #2A2623; --body-lo: #1A1715; --body-crease: #0A0908;
-  --lvl-1: #4A2A18; --lvl-2: #8A4319; --lvl-3: #E0661F; --lvl-4: #FFA266;
+  --lvl-1: #73401F; --lvl-2: #AD5524; --lvl-3: #EB702A; --lvl-4: #FFBD97;
 }
 
 /* ---------- Grundlagen ---------- */
@@ -2896,7 +2896,8 @@ html:root svg.sloth [fill="#3584D3"], html:root .sl-band { fill: var(--gym); }
 .gpc-tired { fill: var(--bad); } .gpc-almost { fill: var(--warn); } .gpc-fresh { fill: var(--good); }
 .gpc-b-low { fill: var(--b-low); } .gpc-b-mid { fill: var(--b-mid); } .gpc-b-ok { fill: var(--b-ok); } .gpc-b-much { fill: var(--b-much); } .gpc-b-high { fill: var(--b-high); }
 .gpc-core { fill: #FFE3CC; }
-html[data-theme="light"] .gpc-l1 { fill: var(--lvl-2); opacity: .75; } /* hell: die zarteste Stufe sonst kaum sichtbar */
+html[data-theme="light"] .gpc-core { display: none; } /* hell: der helle Kern machte die staerkste Stufe wieder blasser */
+.gp-base { opacity: .3; } /* zarte Flaeche unter den Punkten, so sind die Stufen auch in kleinen Muskeln zu unterscheiden */
 html:root .body-fig .floor { display: none; }
 html:root .body-fig .silhouette { fill: url(#gp-skin); stroke: var(--text); stroke-opacity: .32; stroke-width: .85; }
 html:root .body-fig .rim { stroke: none; }
@@ -3113,7 +3114,7 @@ html:root .body-map.breathe .m.fresh { animation: none; }
 /* feste Toene: color-mix in Keyframes fuer fill rechnet Chromium falsch (schwarz) */
 html[data-theme="dark"] .body-defs { --good-glow: #A6F0B8; }
 html[data-theme="light"] .body-defs { --good-glow: #74E392; }
-.body-defs.breathe .gpc-fresh { transform-box: fill-box; transform-origin: 50% 50%; animation: dotBreathe 1.7s ease-in-out .25s both; }
+.body-defs.breathe .gpc-fresh:not(.gp-base) { transform-box: fill-box; transform-origin: 50% 50%; animation: dotBreathe 1.7s ease-in-out .25s both; }
 @keyframes dotBreathe {
   0%, 100% { transform: none; }
   45% { transform: scale(1.4); fill: var(--good-glow); }
