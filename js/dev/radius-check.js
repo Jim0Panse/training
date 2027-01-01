@@ -1,7 +1,7 @@
 // NUR FUER DIE ENTWICKLUNG. Prueft die Ecken der gerade gezeigten Seite: Liegt eine Flaeche in der Ecke einer anderen,
 // soll ihr Radius der aeussere minus der Abstand sein, damit beide Kurven gleichmaessig laufen.
 //   (await import('/js/dev/radius-check.js')).ecken()        -> [{ innen, aussen, ist, soll }], leer = alles passt
-// Pillen und Kreise zaehlen nicht (ihr Radius ergibt sich aus der Hoehe), ebenso Flaechen, die nicht in einer Ecke
+// Pillen und Kreise zaehlen nicht (ihr Radius ergibt sich aus der Hoehe), Umschalter auch nicht (ueberall gleich rund), ebenso Flaechen, die nicht in einer Ecke
 // liegen. Sind die Abstaende zu den beiden Kanten verschieden, gilt alles dazwischen.
 
 const TOL = 1.5; // px
@@ -26,7 +26,7 @@ export function ecken(root = document.body) {
   const out = new Map();
   root.querySelectorAll('*').forEach((el) => {
     const a = box(el);
-    if (!a.on || a.pill) return;
+    if (!a.on || a.pill || el.matches('.seg')) return;
     let up = el.parentElement;
     while (up && up !== root.parentElement) {
       const b = box(up);

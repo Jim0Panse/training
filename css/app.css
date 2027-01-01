@@ -308,7 +308,7 @@ body.no-tabbar .tabbar { display: none; }
 /* Ecken in Ecken: Der innere Radius ist der aeussere minus der Abstand dazwischen, sonst laufen die Kurven auseinander.
    --r-in ist dieser Wert fuer alles, was in einer Karte bis an ihren Innenabstand (--pad-c) reicht. Umschalter und
    grosse Knoepfe ruecken bis auf 8 px an den Rand der Karte und bekommen so 14 px wie ausserhalb.
-   Pillen und Kreise sind ausgenommen. Pruefen: js/dev/radius-check.js. */
+   Pillen, Kreise und Umschalter (.seg, ueberall gleich rund) sind ausgenommen. Pruefen: js/dev/radius-check.js. */
 .card {
   --pad-c: 16px; --r-in: calc(var(--radius) - var(--pad-c));
   position: relative;
@@ -380,11 +380,10 @@ body.no-tabbar .tabbar { display: none; }
   -webkit-backdrop-filter: blur(7px) saturate(180%);
   backdrop-filter: blur(7px) saturate(180%);
   box-shadow: inset 0 1px .5px var(--glass-hi), inset 0 0 0 .5px var(--glass-rim), inset 0 -6px 12px -10px var(--glass-depth), 0 6px 18px -12px rgba(0, 0, 0, .3);
-  --seg-r: 14px; border-radius: var(--seg-r); /* die Pille darin 3 px weniger, so breit ist der Rand */
+  --seg-r: 14px; border-radius: var(--seg-r); /* ueberall gleich rund, auch in Karten (Wunsch des Nutzers); die Pille darin 3 px weniger, so breit ist der Rand */
   touch-action: pan-y; -webkit-user-select: none; user-select: none;
 }
-.card .seg { --seg-r: var(--r-in); }
-.card > .seg:first-child { --seg-r: calc(var(--radius) - 8px); margin: calc(8px - var(--pad-c)) calc(8px - var(--pad-c)) 0; }
+.card > .seg:first-child { margin: calc(8px - var(--pad-c)) calc(8px - var(--pad-c)) 0; }
 
 :is(.card, .sheet) .seg { background-image: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
 .seg button {
@@ -843,7 +842,7 @@ html[data-theme="light"] {
 /* Muskel-Karte */
 .body-card { padding: 16px 14px 14px; }
 .body-card-head { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 8px; padding: 0 2px; }
-.body-card-head .seg { flex: none; width: 170px; margin: -8px -8px 0 0; --seg-r: calc(var(--radius) - 8px); }
+.body-card-head .seg { flex: none; width: 170px; margin: -8px -8px 0 0; }
 .body-card-fig { display: block; cursor: pointer; }
 .body-card > :not(.stretch-link, .ink, .body-card-more) { position: relative; z-index: 1; pointer-events: none; }
 .body-card :is(button, .body-card-fig) { pointer-events: auto; }
@@ -1090,7 +1089,6 @@ html[data-theme="light"] {
 .input-unit span { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--text-2); font-weight: 600; pointer-events: none; }
 .body-map.single { grid-template-columns: 1fr; }
 .edit-fig .body-fig { max-height: 330px; }
-:is(.muscle-pick .seg, .mp-seg) { --seg-r: 999px; }
 /* Liste der Muskeln unter der Figur: zugeklappt stehen nur die gewaehlten in der Zeile */
 .m-fold { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); text-align: left; }
 .m-fold > .grow { display: grid; }
@@ -3393,7 +3391,7 @@ html[data-theme="light"] .body-defs { --good-glow: #74E392; }
 .tm-total { margin: 8px 2px 0; font-size: calc(14px * var(--fs)); color: var(--text-2); }
 .tm-total strong { color: var(--text); font-weight: 700; }
 .tm-card > .btn { margin: 14px -8px -8px; width: calc(100% + 16px); border-radius: calc(var(--radius) - 8px); }
-#tm-setup > .seg:first-child { --seg-r: calc(var(--radius) - 8px); margin: -6px -8px 0; }
+#tm-setup > .seg:first-child { margin: -6px -8px 0; }
 .tm-add { color: var(--accent); font-weight: 600; }
 .tm-add svg { width: 20px; height: 20px; --ic-w: 2.4; }
 .tm-item { gap: 6px; padding-right: 10px; }
@@ -4052,7 +4050,6 @@ html:root .vow-more { margin-top: 12px; }
 .wp-acts { padding: 0 12px 12px; }
 .wp-acts .btn { flex: 1; min-height: 44px; border-radius: calc(var(--radius) - 12px); }
 .wp-effort { display: grid; gap: 7px; padding: 4px 12px 12px; }
-.wp-effort .seg { --seg-r: calc(var(--radius) - 12px); }
 /* Kachel „Heute“ */
 .td-tile { gap: 0; }
 .td-tile > :not(.stretch-link, .ink) { position: relative; z-index: 1; pointer-events: none; align-self: stretch; }
