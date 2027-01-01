@@ -7,6 +7,11 @@ import { $t } from '../lib/i18n.js';
 import { TEST } from '../channel.js';
 
 export const NEWS = [
+  { v: '1.96.0', items: [
+    { icon: 'bolt', title: $t('Sechs explosive Übungen mit der Landmine'), text: $t('Stoß, Ausstoßen, Umsetzen mit Drehung, Thruster, Kniebeugensprung und Rotation, alle mit Figur und Anleitung.') },
+    { icon: 'sliders', title: $t('Nach mehr Equipment filtern'), text: $t('Landmine, Kettlebell und Widerstandsband findest du jetzt im Filter der Übungen.') },
+    { icon: 'star', title: $t('Feinschliff an den Figuren'), text: $t('Der Mann hat eine neue Frisur, und auf jedem Gerät versteckt sich ein Faultier.') },
+  ] },
   { v: '1.95.1', items: [
     { icon: 'biceps', title: $t('Muskeln deutlicher'), text: $t('Auf der Figur erkennst du die Farben jetzt besser auseinander.') },
     { icon: 'pencil', title: $t('Übung bearbeiten aufgeräumt'), text: $t('Die Muskelliste klappst du auf, wenn du sie brauchst. Notizen wachsen mit dem Text, auch beim Workout.') },
