@@ -2252,11 +2252,8 @@ button.sport-kind { width: 100%; text-align: left; }
 .sd-row .row-title { display: block; color: var(--text); }
 .sd-sets { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 4px; font-size: calc(15px * var(--fs)); font-weight: 500; color: var(--text-2); font-variant-numeric: tabular-nums; }
 .sd-set { display: inline-flex; align-items: center; white-space: nowrap; }
-.sd-set.pr {
-  gap: 4px; margin: -2px -2px -2px -6px; padding: 2px 8px 2px 6px; border-radius: 999px;
-  background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn-ink); font-weight: 650;
-}
-.sd-set.pr svg { width: 14px; height: 14px; --ic-w: 3; flex: none; }
+.sd-set.pr { gap: 5px; } /* nur der Pokal ist golden, der Satz sieht aus wie jeder andere (Wunsch des Nutzers) */
+.sd-set.pr svg { width: 15px; height: 15px; --ic-w: 2.8; flex: none; color: var(--warn); }
 .sd-note { font-size: calc(15px * var(--fs)); line-height: 1.45; white-space: pre-wrap; -webkit-user-select: text; user-select: text; }
 .set-row.ed .set-main { background: var(--card); }
 .ed-del { color: var(--text-2); }
