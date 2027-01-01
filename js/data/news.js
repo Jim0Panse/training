@@ -7,6 +7,9 @@ import { $t } from '../lib/i18n.js';
 import { TEST } from '../channel.js';
 
 export const NEWS = [
+  { v: '1.96.3', items: [
+    { icon: 'expand', title: $t('Lebendigere Muskelfigur'), text: $t('Beim Umschalten der Ansicht wird sie kurz ein kleines bisschen größer.') },
+  ] },
   { v: '1.96.2', items: [
     { icon: 'biceps', title: $t('Vorne und hinten'), text: $t('Wenn du Muskeln auswählst, blendet die Figur jetzt weich um.') },
   ] },
