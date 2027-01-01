@@ -177,7 +177,7 @@ export function recharge(root) {
   if (still()) return;
   root.querySelectorAll('.body-map').forEach((map) => {
     if (!map.querySelector('.m.fresh')) return;
-    const legend = map.parentElement.querySelector('.legend-scale');
+    const legend = root.querySelector('.legend-scale'); // auf Start liegt sie nicht direkt neben der Figur
     const tops = [...map.querySelectorAll('.body-fig')].map((fig) => {
       const top = fig.cloneNode(false);
       top.classList.add('charge');
