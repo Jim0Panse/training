@@ -7,6 +7,9 @@ import { $t } from '../lib/i18n.js';
 import { TEST } from '../channel.js';
 
 export const NEWS = [
+  { v: '1.96.5', items: [
+    { icon: 'biceps', title: $t('Ruhigere Erholung'), text: $t('Während sich die erholten Muskeln aufladen, bleiben alle anderen ganz normal sichtbar.') },
+  ] },
   { v: '1.96.4', items: [
     { icon: 'biceps', title: $t('Erholte Muskeln laden sich auf'), text: $t('Unter „Erholung“ füllen sie sich von unten nach oben grün, wie ein Akku.') },
   ] },
