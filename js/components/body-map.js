@@ -169,7 +169,7 @@ export function turnFigure(box, view, classes = {}) {
 const CHARGE_MS = 2500; // so lange wie die Bewegungen chg-… in css/app.css
 /**
  * Erholung geoeffnet: Die erholten Muskeln (.fresh) laden sich wie ein Akku von den Fuessen bis zu den Schultern gruen
- * auf, die anderen treten so lange zurueck. Sind sie voll, hebt sich in der Legende „Erholt“ hervor: So ist ohne Text
+ * auf, die anderen bleiben, wie sie sind (Wunsch des Nutzers). Sind sie voll, hebt sich in der Legende „Erholt“ hervor: So ist ohne Text
  * klar, was Gruen heisst. Nur beim Oeffnen der Ansicht, nicht bei jedem Neuzeichnen. Das volle Gruen ist eine zweite
  * Figur (.charge) ueber der ersten, nur mit den erholten Muskeln; eine Maske im CSS gibt sie von unten her frei.
  */
