@@ -20,6 +20,7 @@ import { editExerciseNote, addToTemplate, openSimilar, openGoalSheet, openRestSh
 import { rollSwap } from '../lib/roll.js';
 import { swipeRows, delButton } from '../lib/swipe.js';
 import { undoBar } from '../components/undo.js';
+import { gearAdHTML, bindAds } from '../components/ad.js';
 import { normalizeGroups } from '../lib/workout.js';
 import { openSealSheet, openCapsuleSheet, capsuleRows, capsuleMenu } from '../components/capsule.js';
 
@@ -183,7 +184,8 @@ export function render(root, { id, focus }, { isBack } = {}) {
       </div>
 
       ${ex.archived || ex.category === 'stretching' || ex.category === 'cardio' ? '' : `<div class="list mt-12"><button class="row tile-row" type="button" data-rest>${icon('timer')}<span class="grow row-title">${$t('Pausenzeit')}</span>
-        <span class="row-value">${ex.restSec == null ? $t`Standard (${restText(ex)})` : esc(restText(ex))}</span>${icon('chevronRight', 'chev')}</button></div>`}` : ''}
+        <span class="row-value">${ex.restSec == null ? $t`Standard (${restText(ex)})` : esc(restText(ex))}</span>${icon('chevronRight', 'chev')}</button></div>`}
+      ${gearAdHTML(ex, 'mt-12')}` : ''}
 
       ${!mine ? '' : series.length ? `
         <h2 class="section-title">${$t('Rekorde')}</h2>
@@ -257,6 +259,7 @@ export function render(root, { id, focus }, { isBack } = {}) {
   const offs = [
     on(root, 'click', '[data-fav]', () => { const ex = db.exercise(id); db.putExercise({ ...ex, fav: !ex.fav }); toast(ex.fav ? $t('Kein Favorit mehr') : $t('Zu deinen Favoriten hinzugefügt')); }),
     on(root, 'click', '[data-side]', (e, b) => { if (side === b.dataset.side) return; side = b.dataset.side; swiper.forget(); draw(); window.scrollTo(0, 0); }),
+    bindAds(root, { fits: true }),
     on(root, 'click', '[data-note]', () => editExerciseNote(db.exercise(id))),
     on(root, 'click', '[data-similar]', () => openSimilar(db.exercise(id))),
     on(root, 'click', '[data-to-tpl]', () => addToTemplate(db.exercise(id))),

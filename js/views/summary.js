@@ -37,6 +37,7 @@ import { reachedIn, vowTitle } from '../lib/vows.js';
 import { playCapsule, playCapsules } from '../components/capsule.js';
 import { saveTemplateHTML, openSaveTemplate } from '../components/save-template.js';
 import { feelNoteHTML } from '../components/feel.js';
+import { adHTML, bindAds } from '../components/ad.js';
 
 /** Rekordwert lesbar: „82,5 kg“, „10 Wdh. bei 80 kg“, „1:30 min“ … */
 export function recordValue(r, ex) {
@@ -164,6 +165,7 @@ export function render(root, { id }, { isBack } = {}) {
     ${feelNoteHTML(s.feel)}
     ${s.note ? `<div class="info-note mt-12">${icon('note')}<span>${esc(s.note)}</span></div>` : ''}
     <div data-tpl class="sum-in" style="--i:4">${saveTemplateHTML(s)}</div>
+    ${/* der Moment gehoert dem Nutzer: keine Anzeige bei Meilensteinen und beim ersten Workout */ milestone || isFirstWorkout(s) ? '' : adHTML('summary', 'ad-last sum-in')}
     <div class="sticky-actions btn-row">
       ${sets ? `<button class="btn btn-card" type="button" data-share>${$t`${icon('share')}Teilen`}</button>` : ''}
       <button class="btn" type="button" data-done>${$t`${icon('check')}Fertig`}</button>
@@ -199,6 +201,7 @@ export function render(root, { id }, { isBack } = {}) {
   const offs = [
     on(root, 'click', '[data-done]', () => navigate('#/start', { replace: true })),
     on(root, 'click', '[data-share]', () => openShareSheet(s)),
+    bindAds(root),
     on(root, 'click', '[data-sum-all]', (e, b) => {
       const list = root.querySelector('#sum-list'), open = list.classList.toggle('open');
       list.inert = !open;

@@ -22,7 +22,7 @@ import { undoBar } from '../components/undo.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
 import { TEST } from '../channel.js';
-import { sportOn, vowsOn, newPlanOn, homeOn } from '../lib/trial.js';
+import { sportOn, vowsOn, newPlanOn, homeOn, adOn } from '../lib/trial.js';
 import { APP_VERSION } from '../version.js';
 import { sport, sports, sportIcon } from '../lib/sport.js';
 import { openLookAt } from './appearance.js';
@@ -102,6 +102,8 @@ export const SETTINGS_INDEX = [
   ...(TEST ? [
     { title: $t('Testbereich'), words: $t('In Erprobung Beispieldaten ausprobieren'), href: '#/testbereich' },
     { title: $t('Neue Bedienung'), words: $t('Schalter Ideen ausprobieren'), href: '#/erprobung' },
+    { title: $t('Werbeplätze'), words: $t('Anzeige Partner Sponsor Werbung'), href: '#/werbeplaetze' },
+    { title: $t('Vorteile'), words: $t('Anzeige Partner Sponsor Werbung'), href: '#/vorteile', when: () => adOn('deals') },
     { title: $t('Zyklus und Training'), words: $t('Periode'), href: '#/zyklus' },
     { at: 'try-plan', title: $t('Plan, Sport und Balance'), words: $t('Wochenplan Hauptsport Muskelbalance Schalter Ideen ausprobieren') },
     { title: $t('Neuen Trainingsplan erstellen'), words: $t('Umfrage Einrichtung wiederholen'), href: '#/neuer-plan', when: newPlanOn },
@@ -287,6 +289,10 @@ export function render(root) {
         <input class="file-input" type="file" id="import-file" accept="application/json,.json">
       </div>
       <button class="btn btn-text danger mt-8" type="button" data-wipe>${$t`${icon('trash')}Alle Daten löschen`}</button>
+
+      ${adOn('deals') ? `<h2 class="section-title">${$t('Partner')}</h2>
+      <div class="list"><a class="row" href="#/vorteile"><span class="icon-disc sm">${icon('star')}</span>
+        <span class="grow"><span class="row-title">${$t('Vorteile')}</span><span class="row-sub">${$t('Anzeigen mit Rabatten von Partnern')}</span></span>${icon('chevronRight', 'chev')}</a></div>` : ''}
 
       <h2 class="section-title" id="set-help">${$t('Hilfe und Info')}</h2>
       <div class="list">

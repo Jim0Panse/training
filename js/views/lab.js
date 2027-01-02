@@ -9,7 +9,7 @@ import { topbar } from '../components/header.js';
 import { openSheet, actionSheet } from '../components/sheet.js';
 import { openImport } from '../components/import-sheet.js';
 import { exportWorkouts, exportWeights } from '../lib/csv.js';
-import { trials, trialCount, balanceOn, sportOn, yearOn, vowsOn, systemOn, newPlanOn, homeOn, setArea } from '../lib/trial.js';
+import { trials, trialCount, trial, adPlaces, balanceOn, sportOn, yearOn, vowsOn, systemOn, newPlanOn, homeOn, setArea } from '../lib/trial.js';
 import { look, saveLook } from '../lib/look.js';
 import { lastReview } from '../lib/year-review.js';
 import { AUTO_END } from '../lib/workout.js';
@@ -51,6 +51,8 @@ const areaRow = (id, ic, name, sub, isOn, href = '') => `<div class="row tr-row"
 
 const endSub = () => { const x = AUTO_END.find(([v]) => v === db.state.settings.autoFinishMin); return x && x[0] ? $t`Nach ${x[1]} ohne Eingabe` : $t('Aus##Vergessene Workouts'); };
 
+const adCount = () => adPlaces().filter((a) => trial(a.id)).length;
+
 const pageHTML = () => `
   ${topbar({ title: $t('Testbereich'), back: '#/einstellungen' })}
   <div class="list mt-12"><button class="row" type="button" data-sandbox>${disc('flask')}
@@ -71,6 +73,8 @@ const pageHTML = () => `
       <span class="grow">${text($t('Zyklus und Training'), !cycleOn() ? $t('Periode eintragen, Empfehlungen fürs Training') : cycleDay() ? $t`Tag ${cycleDay()} des Zyklus` : $t('Noch keine Periode eingetragen'))}</span>${chev()}</a>
     ${areaRow('year', 'star', $t('Jahresrückblick'), $t('Dein Faultier klettert durch deine Erfolge'), yearOn(), lastReview() ? `#/rueckblick/${lastReview()}` : '')}
     ${areaRow('vows', 'flag', $t('Jahresvorsätze'), $t('Nimm dir etwas vor und sieh auf Start, wie weit du bist'), vowsOn(), '#/vorsaetze')}
+    <a class="row" href="#/werbeplaetze">${disc('volume')}
+      <span class="grow">${text($t('Werbeplätze'), adCount() ? $t`${adCount()} von ${adPlaces().length} eingeschaltet` : $t('Wo Anzeigen von Partnern stehen könnten'))}</span>${chev()}</a>
   </div>
 
   <h2 class="section-title" id="set-try-look">${$t('Bedienung und Aussehen')}</h2>

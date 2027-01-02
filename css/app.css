@@ -4263,3 +4263,22 @@ html:root[data-sky]:is([data-theme="light"], :not([data-black])) .wk-view .ex-ca
 .hm-sum span { margin-top: 2px; font-size: calc(15px * var(--fs)); font-weight: 600; }
 .hm-sum small { margin-top: 6px; color: var(--text-2); font-size: calc(13px * var(--fs)); font-weight: 500; line-height: 1.35; }
 .co-row > .hm-swap { pointer-events: auto; margin: -4px -8px -4px 0; }
+
+/* ---------- Werbeplaetze (components/ad.js, in Erprobung) ---------- */
+/* Ruhig und ueberall gleich: kein Akzent, kein Leuchten, keine Bewegung. „Anzeige“ steht immer zuerst */
+.ad { display: flex; align-items: center; gap: 14px; width: 100%; --pad-c: 14px; padding: var(--pad-c); text-align: left; }
+.ad :is(strong, small) { display: block; }
+.ad strong { margin-top: 5px; font-size: calc(16px * var(--fs)); font-weight: 600; }
+.ad small { margin-top: 1px; color: var(--text-2); font-size: calc(14px * var(--fs)); line-height: 1.35; }
+.ad-ic { flex: none; width: 23px; height: 23px; --ic-w: 2; color: var(--text-2); }
+.ad .chev { flex: none; width: 18px; height: 18px; --ic-w: 2.5; color: var(--text-2); }
+.ad-tag { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; color: var(--text-2); font-size: max(11px, calc(12px * var(--fs))); font-weight: 500; }
+.ad-tag b { padding: 1px 7px; border-radius: 999px; background: var(--fill); color: var(--text); font-weight: 600; }
+.ad-last { margin-top: 24px; }
+.ad-list { margin: 10px 0 12px; }
+.ad-more, .ad-facts { margin-top: 10px; line-height: 1.45; }
+.ad-facts { color: var(--text-2); font-size: calc(14px * var(--fs)); }
+.ad-code { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 12px 16px; }
+.ad-code :is(strong, small) { display: block; }
+.ad-code small { color: var(--text-2); font-size: calc(14px * var(--fs)); }
+.ad-code strong { margin-top: 1px; font-size: 20px; letter-spacing: .04em; user-select: all; -webkit-user-select: all; }

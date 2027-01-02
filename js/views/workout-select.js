@@ -21,6 +21,7 @@ import { icon } from '../lib/icons.js';
 import { trial, homeOn } from '../lib/trial.js';
 import { shortRange } from '../lib/shorten.js';
 import { openShort } from '../components/short-sheet.js';
+import { workoutAdHTML, bindAds } from '../components/ad.js';
 import { navigate, zoomNext } from '../router.js';
 import { swipeCard, swipeCards, dropTemplate } from './templates.js';
 import * as cy from '../lib/cycle.js';
@@ -110,6 +111,7 @@ export function render(root) {
       ${db.state.templates.length
         ? groupsHTML()
         : `<div class="card empty">${sloth('sleep', { cls: 'sloth-empty' })}<strong>${$t('Noch keine Workouts')}</strong>${$t('Lege mit + dein erstes Workout an oder starte frei.')}</div>`}
+      ${active ? '' : workoutAdHTML('mt-24')}
       <div class="btn-row start-more mt-16">
         <button class="btn btn-secondary" data-free>${$t`${icon('bolt')}Freies Workout`}</button>
         <a class="btn btn-secondary" href="#/timer">${$t`${icon('timer')}Timer`}</a>
@@ -215,6 +217,7 @@ export function render(root) {
     on(root, 'click', '[data-free]', () => start(null)),
     on(root, 'change', '#cy-light', (e, inp) => cy.setLightDay(inp.checked)),
     on(root, 'click', '[data-resume]', toWorkout),
+    bindAds(root),
     db.subscribe(() => { swiper.forget(); draw(); }),
   ];
   return () => {

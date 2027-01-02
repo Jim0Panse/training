@@ -40,6 +40,7 @@ import { rollSwap } from '../lib/roll.js';
 import { undoBar } from '../components/undo.js';
 import { sessionVolume, sessionWorkSets, sessionDuration } from '../lib/stats.js';
 import { exportBackup, backupDue, backupReason, daysSinceBackup } from '../lib/backup.js';
+import { adHTML, bindAds } from '../components/ad.js';
 import { icon } from '../lib/icons.js';
 import { on, esc, toast } from '../lib/dom.js';
 import { fmtDayMonthShort, fmtKg, fmtW, wu, fmtVolume, fmtClock, dateKey, startOfWeek, addDays } from '../lib/format.js';
@@ -307,6 +308,7 @@ export function render(root) {
       <div class="contents" id="home-banners">${bannersHTML()}</div>
       <div class="home-grid" id="home-grid"></div>
       <div class="home-more" id="home-more"></div>
+      <div class="contents" id="home-ad">${active ? '' : adHTML('start')}</div>
       <div class="contents" id="home-new">${newHTML(active)}</div>
     </div>`;
 
@@ -360,19 +362,22 @@ export function render(root) {
   };
   drawTiles();
   drawMore();
+  // In Erprobung: eine Anzeige unter den Kacheln; nicht beim Umstellen und nicht, solange ein Workout laeuft
+  const drawAd = () => { root.querySelector('#home-ad').innerHTML = editing || db.activeSession() ? '' : adHTML('start'); };
   const redraw = () => {
     if (held) return;
     if (editing) { sort.change(() => { drawTiles(); drawMore(); }); return; }
     root.querySelector('#home-banners').innerHTML = bannersHTML();
     drawTiles();
     drawMore();
+    drawAd();
     root.querySelector('#home-new').innerHTML = newHTML(db.activeSession());
   };
   const sort = tileSort(grid, {
     more,
     field: (id) => `${icon('eyeOff')}<span>${$t`„${esc(TILES[id].name())}“ ausblenden`}</span>`,
     done: $t('Fertig'),
-    onEdit: () => { editing = true; drawMore(); },
+    onEdit: () => { editing = true; drawMore(); drawAd(); },
     onLift: () => { held = true; },
     onHide: (id) => {
       setTile(id, false); // steht sofort im Speicher
@@ -516,6 +521,7 @@ export function render(root) {
       if (r.ok) toast(r.shared ? $t('Backup erstellt') : $t`Backup gespeichert: ${r.name}`);
     }),
     bindSportCard(root),
+    bindAds(root),
     bindCycleInputs(grid),
     sort.off,
     db.subscribe(redraw),

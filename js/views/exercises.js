@@ -13,6 +13,7 @@ import { on, esc } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
 import { prefill } from './exercise-edit.js';
+import { adHTML, bindAds } from '../components/ad.js';
 
 // Bleibt beim Zurueckkehren aus dem Detail erhalten
 const ui = { q: '', ...noFilters() };
@@ -33,6 +34,8 @@ function listHTML() {
       <button class="btn btn-card mt-16" data-new>${icon('plus')}${ui.q ? $t`„${esc(ui.q)}“ anlegen` : $t('Neue Übung')}</button></div>`;
   }
   const count = `<p class="list-count">${list.length} ${list.length === 1 ? $t('Übung##Anzahl') : $t('Übungen##Anzahl')}${sum ? `\u2003${esc(sum)}${reset}` : ''}</p>`;
+  // In Erprobung: Anzeige zum Filter „Widerstandsband“
+  const ad = ui.equip.length === 1 && ui.equip[0] === 'band' ? adHTML('list', 'ad-list') : '';
   if (ui.q) return `${count}<div class="list">${list.map(rowHTML).join('')}</div>`;
   const groups = new Map();
   list.forEach((ex) => {
@@ -42,7 +45,7 @@ function listHTML() {
   });
   const fresh = n ? [] : list.filter(isNew); // zum Ausprobieren gesammelt obenan, im Alphabet stehen sie trotzdem
   const top = fresh.length ? `<div class="letter">${$t('Neu hinzugefügt')} (${fresh.length})</div><div class="list">${fresh.map(rowHTML).join('')}</div>` : '';
-  return count + top + [...groups].map(([l, items]) => `<div class="letter">${l}</div><div class="list">${items.map(rowHTML).join('')}</div>`).join('');
+  return count + ad + top + [...groups].map(([l, items]) => `<div class="letter">${l}</div><div class="list">${items.map(rowHTML).join('')}</div>`).join('');
 }
 
 export function render(root) {
@@ -107,6 +110,7 @@ export function render(root) {
     on(root, 'click', '[data-filter]', () => openFilters(ui, () => { refreshAll(); toTop(); }, { archive: true })),
     on(root, 'click', '[data-reset]', () => { resetFilters(); refreshAll(); toTop(); }),
     on(root, 'click', '[data-new]', () => { prefill.name = ui.q.trim(); navigate('#/neue-uebung'); }),
+    bindAds(root),
     db.subscribe(refreshAll),
   ];
   // Bei offener Tastatur steht die Seite still: iOS verschoebe beim Wischen nicht nur die Liste, sondern den ganzen

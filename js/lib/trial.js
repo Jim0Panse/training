@@ -21,6 +21,16 @@ const ALL = [
   { id: 'move', area: 'sport', group: $t('Hauptsport'), name: $t('Bewegung zerlegt'), text: $t('Eine typische Bewegung deiner Sportart in 3D, zu finden bei „Hauptsport“'), href: '#/sport' },
 ];
 
+/** Werbeplaetze (components/ad.js) mit eigenem Schalter auf #/werbeplaetze: erst was am wenigsten auffaellt */
+const ADS = [
+  { id: 'adDeals', name: $t('Seite „Vorteile“'), text: $t('Alle Partner an einem Ort in den Einstellungen, nur für die, die danach suchen'), href: '#/vorteile' },
+  { id: 'adSummary', name: $t('Nach dem Workout'), text: $t('Ganz unten in der Zusammenfassung, aber nicht bei einem Meilenstein'), href: () => (lastDone() ? `#/zusammenfassung/${lastDone().id}` : null) },
+  { id: 'adExercise', name: $t('Passend zur Übung'), text: $t('Unter der Ausführung, nur bei Übungen mit Band, Langhantel oder Landmine'), href: '#/uebung/rudern-band' },
+  { id: 'adWorkout', name: $t('Workout eines Partners'), text: $t('Ein fertiges Workout unter deinen eigenen, das du übernehmen kannst'), href: '#/workout-auswahl' },
+  { id: 'adStart', name: $t('Auf Start'), text: $t('Unter den Kacheln, nicht während eines Workouts'), href: '#/start' },
+  { id: 'adList', name: $t('In der Übungsliste'), text: $t('Ganz oben, sobald du nach Widerstandsband filterst'), href: '#/uebungen' },
+];
+
 function flags() {
   let stored = null;
   if (db.inSandbox && !db.state.settings.trial) try { stored = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* egal */ }
@@ -55,6 +65,9 @@ export const setArea = (id, on) => setTrial({ [AREAS[id]]: on });
 export const trials = () => ALL.filter((t) => (systemOn() ? !REPLACED.has(t.id) : !t.area || trial(AREAS[t.area])));
 // Das neue System bringt eigene Seiten und eine eigene Kachel mit: Diese Schalter haetten dann keine Wirkung
 const REPLACED = new Set(['next', 'take', 'few']);
+export const adPlaces = () => ADS;
+/** Ist der Werbeplatz eingeschaltet? place: 'start', 'summary', 'exercise', 'list', 'workout' oder 'deals' */
+export const adOn = (place) => trial(`ad${place[0].toUpperCase()}${place.slice(1)}`);
 export const trialCount = () => trials().filter((t) => trial(t.id)).length;
 /** Eine oder mehrere schalten: { id: true | false } */
 export async function setTrial(patch) {

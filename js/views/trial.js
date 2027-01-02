@@ -1,9 +1,10 @@
 // Neue Bedienung (#/erprobung, aus dem Testbereich): je Aenderung ein Schalter (lib/trial.js). Ist etwas an, fuehrt „Ansehen“ dorthin, wo man es sieht.
+// Ebenso die Werbeplaetze (#/werbeplaetze, params.ads), erst was am wenigsten auffaellt.
 
 import { $t } from '../lib/i18n.js';
 import * as db from '../db.js';
 import { topbar } from '../components/header.js';
-import { trials, trial, setTrial } from '../lib/trial.js';
+import { trials, trial, setTrial, adPlaces } from '../lib/trial.js';
 import { TEST } from '../channel.js';
 import { on, esc } from '../lib/dom.js';
 
@@ -23,10 +24,17 @@ export function renderOff(root) {
   root.innerHTML = `${topbar({ title: $t('Testbereich'), back: '#/start' })}<div class="empty"><strong>${$t('Dieser Bereich ist ausgeschaltet')}</strong>${$t('Du findest ihn in den Einstellungen im Testbereich.')}</div>`;
 }
 
-export function render(root) {
+export function render(root, { ads } = {}) {
   root.classList.add('has-topbar');
   const draw = () => {
     if (!TEST) { root.innerHTML = `${topbar({ title: $t('Neue Bedienung'), back: '#/einstellungen' })}<div class="empty"><strong>${$t('Hier gibt es gerade nichts zu erproben')}</strong></div>`; return; }
+    if (ads) {
+      root.innerHTML = `
+        ${topbar({ title: $t('Werbeplätze'), back: '#/testbereich' })}
+        <div class="list mt-12">${adPlaces().map(rowHTML).join('')}</div>
+        <p class="st-foot">${$t('Alle Partner sind erfunden. Jede Anzeige ist gekennzeichnet, für alle gleich und sendet nichts.')}</p>`;
+      return;
+    }
     const list = trials();
     const groups = [...new Set(list.map((t) => t.group))];
     root.innerHTML = `
