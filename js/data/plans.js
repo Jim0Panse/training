@@ -438,7 +438,7 @@ const HEAVY = /knie|huefte|druck|schulter/; // schwer mit der Langhantel; Ziehen
 const ALONE = /beinbeuger|bizeps|trizeps/; // eingelenkige Uebungen, auch wenn sie im Workout vorn stehen
 const MOST = { kreuzheben: 3 };                 // mehr Saetze ermueden dort mehr, als sie bringen
 
-const WARMUP = {
+export const WARMUP = {
   studio: '5 min lockeres Cardio, bis du leicht schwitzt',
   home: '3–5 min Hampelmänner oder Laufen auf der Stelle, bis du leicht schwitzt',
 };
@@ -479,8 +479,8 @@ const hasWarmup = (id) => {
 };
 const tier = (m) => MUSCLE[m].tier;
 
-/** Uebungen, die zu Ausstattung, Erfahrung und Koerper passen -> pick(bewegung, variante, schon benutzt) */
-function picker({ level, sex, extras, focus, gear: places }, gear, heavy) {
+/** Uebungen je Bewegung, die zu Ausstattung, Erfahrung und Koerper passen, die beste zuerst -> { bewegung: [ids] } */
+function listsFor({ level, sex, extras, focus, gear: places }, gear, heavy) {
   const home = gear === 'homegym';
   if (!home && places.includes('homegym')) extras = extras.filter((x) => x === 'band'); // Bank und Klimmzugstange stehen dann im Homegym, nicht am anderen Ort; das Band kommt mit
   const bare = home && gearKind(gear, extras) === 'koerper';
@@ -498,6 +498,11 @@ function picker({ level, sex, extras, focus, gear: places }, gear, heavy) {
     if (bare) list = [...new Set([...(list || []).filter((id) => NEEDS[id]), ...(listOf(POOL.koerper[move]) || [])])];
     if (list && (move !== 'po' || focus === 'po')) lists[move] = list.map((id) => easy[id] || id).map((id) => (help && id === 'klimmzuege-negativ' ? 'klimmzuege-band' : id));
   }
+  return lists;
+}
+/** ... als Auswahl -> pick(bewegung, variante, schon benutzt) */
+function picker(a, gear, heavy) {
+  const lists = listsFor(a, gear, heavy);
   return (move, n, used) => {
     const list = lists[move] || [];
     for (let i = 0; i < list.length; i++) {
@@ -804,4 +809,16 @@ export function buildPlan(answers = {}, tag = '') {
     };
   });
 }
-const hintFor = (id, gear) => (gear === 'studio' ? '' : HINT.alle[id] || (HINT[gear] || HINT.sonst)[id] || '');
+export const hintFor = (id, gear) => (gear === 'studio' ? '' : HINT.alle[id] || (HINT[gear] || HINT.sonst)[id] || '');
+
+// ---------- Training fuer zuhause (lib/home-workout.js) ----------
+/** Je Bewegung, was zu Hause mit diesen Geraeten (EXTRA_IDS.homegym) geht, das Beste zuerst. Ohne Geraete bleibt der eigene Koerper */
+export const homeMoves = ({ level, sex, extras }) => listsFor({ level, sex, extras, focus: 'po', gear: ['homegym'] }, 'homegym', false);
+/** Alles fuer zu Hause zum Tauschen, auch was bei anderer Erfahrung steht. Anfaenger bekommen nichts Schwereres -> Set der IDs */
+export function homeAll({ level, extras }) {
+  const levels = level === 'neu' ? ['neu', 'alle'] : ['neu', 'geuebt', 'profi', 'alle'];
+  return new Set([HOMEGYM, POOL.koerper].flatMap((pool) => Object.keys(pool).filter((m) => !m.startsWith('sprung')).flatMap((m) => levels.flatMap((l) => pool[m][l] || [])))
+    .filter((id) => canDo(id, extras)));
+}
+/** Vorgabe zu Hause: Wiederholungen oder Sekunden. kind wie in W */
+export const homeTarget = (id, move, kind, level) => targetFor({ id, kind, move }, NEEDS[id] ? 'homegym' : 'koerper', level, { ...GOAL.muskeln, id: 'muskeln' }, false);

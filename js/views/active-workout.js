@@ -1045,7 +1045,7 @@ export function render(root, params, { isBack = false } = {}) {
   // Mitten in den Saetzen gewechselt: Die angefangene Uebung zaehlt, ihr Ersatz fuer den Rest nicht
   const plannedItems = () => s.items.filter((it) => !it.splitFrom || !itemById(it.splitFrom));
   function templateChanged(tpl) {
-    if (s.short) return false; // nur heute gekuerzt (lib/shorten.js)
+    if (s.short || s.home) return false; // nur heute gekuerzt (lib/shorten.js) oder zu Hause statt im Studio (lib/home-workout.js)
     const ids = (l) => l.map((it) => it.exerciseId).join('|');
     return ids(tpl.items) !== ids(plannedItems());
   }

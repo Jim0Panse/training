@@ -219,6 +219,11 @@ The app is in German and English. German stands in the code and is the key; `js/
   - The top is a climb (`components/year-climb.js`): with every tap the sloth climbs the tree of the year to the next achievement (`stopsOf()`), and the branches grow as it passes. The tree (`lib/year-tree.js`, also on the share image) has one branch per month and one leaf per workout; at most a quarter are golden, the workouts with the most records.
   - Everything moves by `transform` in one loop per frame; branches, ornaments and sloth are layers of their own. The sloth's pose is `climb` (`climbPose()` in `sloth.js`).
   - Below: each day as a dot, everything converted into blue whales or sloths (`UNITS` in `views/year-review.js`), and the plain numbers. The user wants this page playful, not a plain list.
+- **Home workout** („Training für zuhause“, `#/zuhause`, `#/zuhause/:id`; in trial, `homeOn()`; `lib/home-workout.js`, `views/home-workout.js`): when there is no time for the gym, the app puts together a workout from the minutes at hand (10 to 60) and what the user has at home. It is reached from „Keine Zeit fürs Studio?“ on „Workout starten“ and from the menu of a workout („Zu Hause trainieren“), both gone while a workout runs.
+  - „Statt Studio“ takes over the muscles of a workout, in proportion to its sets. The session carries the `templateId`, so it counts in the weekly plan and for the streak, but it never changes the template nor asks about it. „Eigene Wahl“ is full body (tired muscles get less), muscle groups, cardio (a timed circuit, „Leise“ leaves out jumps) or stretching.
+  - Today's workout is preselected, otherwise one missed this week.
+  - Exercises come from the home gym lists of the starter plans (`homeMoves()`, `homeAll()`, `homeTarget()` in `data/plans.js`), so they need no lists of their own; only the circuits and stretches stand in `lib/home-workout.js`. `fill()` always adds what helps the goals most; up to 40 minutes everything is paired into supersets. If the limit per muscle is reached, the workout is shorter than asked for, and the page says so.
+  - Sessions carry `home` (`'kraft'`, `'cardio'` or `'dehnen'`) and `light`, so they stay out of the strength comparison; `savedAs` is the template one was saved as (`isFree()`). `settings.homeTrain` keeps `{ kit, minutes, quiet }`; `null` = never used, then the equipment from the survey counts.
 - **New Year's resolutions** („Jahresvorsätze“, `#/vorsaetze/:year`; in trial, `vowsOn()`; `lib/vows.js`, `views/vows.js`, `components/vow-sheet.js`, `components/vow-parts.js`): `settings.vows`, each with a year and a kind: `workouts`, `streak`, `lift` (weight on an exercise), `weight` (body weight, by the 7-day average) and `own` (checked off by hand, `doneAt`). Everything else is computed live by `vowState()`.
   - The next year can be filled in from December on. `currentYear()` decides what the tile on Start (`vows` in `TILES`) shows: this year, or in December without resolutions already the next one.
   - Never scold: no „im Rückstand“, only what is left and how much that is per week.
@@ -356,7 +361,7 @@ The app is in German and English. German stands in the code and is the key; `js/
 
 Ein Code, drei Staende. Sie unterscheiden sich nur darin, welche Commits sie haben und unter welcher Adresse sie laufen.
 
-| Version | Zweig | Testbereich, `?dev=1`, Zyklus, Muskelbalance, Hauptsport, neuer Trainingsplan, Jahresrueckblick, Jahresvorsaetze |
+| Version | Zweig | Testbereich, `?dev=1`, Zyklus, Muskelbalance, Hauptsport, neuer Trainingsplan, Training fuer zuhause, Jahresrueckblick, Jahresvorsaetze |
 | --- | --- | --- |
 | Test (nur der Nutzer) | `main`, GitHub Pages `jim0panse.github.io/training` | da |
 | Sammelversion (gute Aenderungen sammeln) | `vorschau` | weg |

@@ -18,7 +18,7 @@ import { WEEKDAYS, WEEKDAYS_SHORT, weekdayIdx } from '../lib/sport.js';
 import { on, esc, uid, toast } from '../lib/dom.js';
 import { undoBar } from '../components/undo.js';
 import { icon } from '../lib/icons.js';
-import { trial } from '../lib/trial.js';
+import { trial, homeOn } from '../lib/trial.js';
 import { shortRange } from '../lib/shorten.js';
 import { openShort } from '../components/short-sheet.js';
 import { navigate, zoomNext } from '../router.js';
@@ -62,10 +62,12 @@ function groupsHTML() {
   const head = tp.open ? $t('Heute dran') : !tp.next ? '' : tp.next.inDays === 1 ? $t('Als Nächstes: morgen') : tp.next.inDays < 7 ? $t`Als Nächstes: ${WEEKDAYS[weekdayIdx(tp.next.date)]}` : $t('Als Nächstes');
   const top = open ? groups.find((g) => g.list.includes(open)) : null;
   const rest = groups.map((g) => ({ ...g, list: g.list.filter((t) => t !== open) })).filter((g) => g.list.length);
+  // In Erprobung: Training fuer zuhause, gleich unter dem Workout von heute
+  const home = homeOn() && !db.activeSession() ? `<div class="list tpl-home"><a class="row" href="#/zuhause"><span class="icon-disc sm">${icon('home')}</span><span class="grow"><span class="row-title">${$t('Keine Zeit fürs Studio?')}</span><span class="row-sub">${$t('Training für zuhause zusammenstellen')}</span></span>${icon('chevronRight', 'chev')}</a></div>` : '';
   return (top ? `<section class="tpl-group tpl-today">
       <h2 class="kind-head">${esc(head)}</h2>
       <div class="stack">${card(open, top.kind, !!tp.open)}</div>
-    </section>` : '')
+    </section>` : '') + home
     + rest.map((g) => `<section class="tpl-group">
       ${named || top ? `<h2 class="kind-head ${g.kind ? `kind-${g.kind}` : ''}">${g.kind ? KIND_LABEL[g.kind] : top && !named ? $t('Weitere Workouts') : $t('Weitere')}</h2>` : ''}
       <div class="stack">${g.list.map((t) => card(t, g.kind)).join('')}</div>
@@ -145,6 +147,7 @@ export function render(root) {
       title: t.name,
       actions: [
         ...(trial('short') && !db.activeSession() && shortRange(t) ? [{ label: $t('Kürzer trainieren'), value: 'short', icon: 'timer' }] : []),
+        ...(homeOn() && !db.activeSession() ? [{ label: $t('Zu Hause trainieren'), value: 'home', icon: 'home' }] : []),
         { label: $t('Ansehen'), value: 'view', icon: 'list' },
         { label: noteOf(t) ? $t('Notiz ändern') : $t('Notiz hinzufügen'), value: 'note', icon: 'note' },
         { label: planDays(t).length ? $t('Wochentage ändern') : $t('Wochentage festlegen'), value: 'days', icon: 'calendar' },
@@ -162,6 +165,7 @@ export function render(root) {
       }
     }
     if (v === 'short') openShort(t, { replace: true });
+    if (v === 'home') navigate(`#/zuhause/${t.id}`);
     if (v === 'view') navigate(`#/workouts/${t.id}`);
     if (v === 'days') openDaysSheet(t.id);
     if (v === 'edit') navigate(`#/vorlage/${t.id}`);

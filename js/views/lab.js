@@ -9,7 +9,7 @@ import { topbar } from '../components/header.js';
 import { openSheet, actionSheet } from '../components/sheet.js';
 import { openImport } from '../components/import-sheet.js';
 import { exportWorkouts, exportWeights } from '../lib/csv.js';
-import { trials, trialCount, balanceOn, sportOn, yearOn, vowsOn, systemOn, newPlanOn, setArea } from '../lib/trial.js';
+import { trials, trialCount, balanceOn, sportOn, yearOn, vowsOn, systemOn, newPlanOn, homeOn, setArea } from '../lib/trial.js';
 import { look, saveLook } from '../lib/look.js';
 import { lastReview } from '../lib/year-review.js';
 import { AUTO_END } from '../lib/workout.js';
@@ -62,6 +62,7 @@ const pageHTML = () => `
     ${/* mit dem neuen System gehoeren beide dazu */ systemOn() ? '' : `${areaRow('balance', 'body', $t('Muskelbalance'), $t('Welche Muskeln kommen zu kurz?'), balanceOn(), '#/muskelbalance')}
     ${areaRow('sport', 'sp_eigene', $t('Hauptsport'), $t('Trainings, Spiele und Turniere'), sportOn(), '#/sport')}`}
     ${areaRow('plan', 'dumbbell', $t('Neuen Trainingsplan erstellen'), $t('Mit der Umfrage vom ersten Start. Zu finden im Wochenplan'), newPlanOn(), '#/wochenplan')}
+    ${areaRow('home', 'home', $t('Training für zuhause'), $t('Keine Zeit fürs Studio? Die App stellt dir etwas zusammen'), homeOn(), '#/zuhause')}
   </div>
 
   <h2 class="section-title" id="set-try-new">${$t('Neue Bereiche')}</h2>

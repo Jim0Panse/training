@@ -4244,3 +4244,22 @@ html:root[data-sky]:is([data-theme="light"], :not([data-black])) .wk-view .ex-ca
 .sky-list .info-fold-in > :first-child { margin-bottom: 0; }
 .sky-try { padding: 4px 16px 14px; }
 .sky-try .field-hint { margin-top: 6px; }
+
+/* ---------- Training fuer zuhause (views/home-workout.js, in Erprobung) ---------- */
+.tpl-home { margin-top: 12px; }
+.tpl-today + .tpl-home + .tpl-group { margin-top: 24px; }
+.hm-view .section-title h2 { font: inherit; }
+#hm-plan > .section-title { margin-top: 26px; }
+.hm-view .chips { gap: 8px; }
+.hm-view .chip { height: 40px; }
+.hm-kit .ob-kit { padding: 4px 16px 16px; }
+.hm-kit .row .chev { transition: transform 300ms var(--ease); }
+.hm-kit [aria-expanded="true"] .chev { transform: rotate(180deg); }
+.hm-kit .info-fold-in > :first-child { margin-bottom: 0; }
+.hm-mix { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: -12px 0; }
+.hm-mix svg { width: 17px; height: 17px; --ic-w: 2.3; }
+.hm-sum :is(strong, span, small) { display: block; }
+.hm-time { font-size: 24px; font-weight: 700; line-height: 1.2; }
+.hm-sum span { margin-top: 2px; font-size: calc(15px * var(--fs)); font-weight: 600; }
+.hm-sum small { margin-top: 6px; color: var(--text-2); font-size: calc(13px * var(--fs)); font-weight: 500; line-height: 1.35; }
+.co-row > .hm-swap { pointer-events: auto; margin: -4px -8px -4px 0; }

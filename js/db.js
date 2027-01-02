@@ -78,6 +78,7 @@ export const DEFAULT_SETTINGS = {
   level: null, // Erfahrung: 'neu' | 'geuebt' (data/plans.js)
   gear: null, // Ausstattung: Liste aus 'studio', 'homegym', 'kurzhanteln', 'park', 'koerper'; bis 1.87 ein einzelner Text
   minutes: null, // gewuenschte Dauer eines Workouts: 45 | 60 | 75 | 90 | 120
+  homeTrain: null, // Training fuer zuhause (lib/home-workout.js): { kit: [Geraete], minutes, quiet }, null = noch nie
   trackWeight: true,
   // Zyklus (lib/cycle.js): null = nie eingerichtet; dazu die Perioden und je Tag ein Eintrag zur Tagesform
   cycle: null,

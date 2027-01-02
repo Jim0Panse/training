@@ -224,8 +224,9 @@ export function lastSessionOfTemplate(templateId) {
 }
 
 // ---------- Freies Workout als Vorlage ----------
-/** Beendetes Workout ohne Vorlage (frei gestartet oder die Vorlage gibt es nicht mehr) */
-export const isFree = (s) => s.status === 'done' && s.items.length > 0 && !(s.templateId && db.template(s.templateId));
+/** Beendetes Workout ohne Vorlage (frei gestartet oder die Vorlage gibt es nicht mehr). Ein Training fuer zuhause hat nie eine eigene, seine
+ *  templateId ist das Workout, das es ersetzt; savedAs ist die Vorlage, als die man es gespeichert hat */
+export const isFree = (s) => s.status === 'done' && s.items.length > 0 && !db.template(s.home ? s.savedAs : s.templateId);
 
 /** Vorlage aus einem beendeten Workout: seine Uebungen mit der Zahl der Arbeitssaetze und der Spanne der geschafften Wdh. */
 export function templateFromSession(s, name) {

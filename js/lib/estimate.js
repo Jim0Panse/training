@@ -29,12 +29,13 @@ export function remainingMinutes(s) {
     const ex = db.exercise(it.exerciseId);
     const plyo = !!ex && ex.category === 'plyometrie';
     const work = it.supersetGroup && items.some((x) => x !== it && x.supersetGroup === it.supersetGroup) ? MINUTES.superset : MINUTES.work;
+    const fixed = s.home === 'cardio' ? MINUTES.interval : s.home === 'dehnen' ? MINUTES.stretch : 0; // Training fuer zuhause
     const cardio = ex && ex.category === 'cardio' && it.target ? (it.target.seconds || 0) / 60 : 0; // Zielzeit statt Faustregel
     // Ein offener Aufwaermsatz gilt als uebersprungen, sobald die Arbeitssaetze der Uebung laufen
     const working = it.sets.some((x) => !isWarm(x) && x.done);
     it.sets.forEach((x) => {
       const open = !x.done && !(isWarm(x) && working);
-      if (plyo) { plyoAll++; if (open) plyoOpen++; } else if (open) min += isWarm(x) ? MINUTES.warmup : cardio || work;
+      if (plyo) { plyoAll++; if (open) plyoOpen++; } else if (open) min += isWarm(x) ? MINUTES.warmup : fixed || cardio || work;
     });
   });
   if (plyoAll) min += MINUTES.plyoBlock * plyoOpen / plyoAll;

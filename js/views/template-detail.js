@@ -15,10 +15,10 @@ import { fmtKg, wu } from '../lib/format.js';
 import { planDays } from '../lib/plan.js';
 import { on, esc, uid, toast } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
-import { trial } from '../lib/trial.js';
+import { trial, homeOn } from '../lib/trial.js';
 import { shortRange } from '../lib/shorten.js';
 import { openShort } from '../components/short-sheet.js';
-import { goBack } from '../router.js';
+import { goBack, navigate } from '../router.js';
 import { templateFacts } from './templates.js';
 
 /** Bester Arbeitssatz vom letzten Mal (schwerster, sonst der erste) */
@@ -83,11 +83,13 @@ export function render(root, { id }) {
     const v = await actionSheet({
       title: t.name,
       actions: [
+        ...(homeOn() && !db.activeSession() ? [{ label: $t('Zu Hause trainieren'), value: 'home', icon: 'home' }] : []),
         { label: planDays(t).length ? $t('Wochentage ändern') : $t('Wochentage festlegen'), value: 'days', icon: 'calendar' },
         { label: $t('Duplizieren'), value: 'dup', icon: 'layers' },
         { label: $t('Löschen'), value: 'del', icon: 'trash', danger: true },
       ],
     });
+    if (v === 'home') navigate(`#/zuhause/${t.id}`);
     if (v === 'days') openDaysSheet(t.id);
     if (v === 'dup') {
       const order = Math.max(-1, ...db.state.templates.map((x) => x.order ?? 0)) + 1;

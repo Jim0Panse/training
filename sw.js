@@ -53,6 +53,8 @@ const FILES = [
   'js/lib/next-step.js',
   'js/components/summary-short.js',
   'js/lib/shorten.js',
+  'js/lib/home-workout.js',
+  'js/views/home-workout.js',
   'js/components/short-sheet.js',
   'js/components/missing-sheet.js',
   'js/lib/i18n.js',

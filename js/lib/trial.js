@@ -30,8 +30,8 @@ function flags() {
 export const trial = (id) => TEST && flags()[id] === true;
 
 // Ganze Bereiche mit eigenem Schalter im Testbereich (views/lab.js): Muskelbalance und Hauptsport, die der
-// Nutzer noch einmal ueberarbeiten will, der neue Trainingsplan, Jahresrueckblick und Jahresvorsaetze. Ausgeschaltet fehlen sie ueberall, gespeichert bleibt alles.
-const AREAS = { balance: 'areaBalance', sport: 'areaSport', system: 'areaSystem', plan: 'areaPlan', year: 'areaYear', vows: 'areaVows' };
+// Nutzer noch einmal ueberarbeiten will, der neue Trainingsplan, das Training fuer zuhause, Jahresrueckblick und Jahresvorsaetze. Ausgeschaltet fehlen sie ueberall, gespeichert bleibt alles.
+const AREAS = { balance: 'areaBalance', sport: 'areaSport', system: 'areaSystem', plan: 'areaPlan', home: 'areaHome', year: 'areaYear', vows: 'areaVows' };
 /**
  * „Plan, Sport und Balance“: Wochenplan, Hauptsport und Muskelbalance als ein System, mit eigenen Seiten und eigener Kachel auf
  * Start (views/week.js, views/sport-hub.js, views/balance.js, components/today-card.js). Es braucht Sport und Balance, darum gelten
@@ -43,6 +43,8 @@ export const balanceOn = () => trial(AREAS.balance) || systemOn();
 export const sportOn = () => trial(AREAS.sport) || systemOn();
 /** „Neuen Trainingsplan erstellen“ im Wochenplan (#/neuer-plan, views/onboarding.js) */
 export const newPlanOn = () => trial(AREAS.plan);
+/** Training fuer zuhause (#/zuhause, views/home-workout.js) */
+export const homeOn = () => trial(AREAS.home);
 /** Jahresrueckblick (lib/year-review.js) */
 export const yearOn = () => trial(AREAS.year);
 /** Jahresvorsaetze (lib/vows.js) */

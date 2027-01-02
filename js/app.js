@@ -54,7 +54,8 @@ import * as streakView from './views/streak.js';
 import * as cycleView from './views/cycle.js';
 import * as vowsView from './views/vows.js';
 import { TEST } from './channel.js';
-import { balanceOn, sportOn, yearOn, vowsOn, systemOn, newPlanOn } from './lib/trial.js';
+import { balanceOn, sportOn, yearOn, vowsOn, systemOn, newPlanOn, homeOn } from './lib/trial.js';
+import * as homeWorkout from './views/home-workout.js';
 import * as onboarding from './views/onboarding.js';
 import * as timer from './views/timer.js';
 import * as timerRun from './views/timer-run.js';
@@ -79,6 +80,8 @@ defineRoutes([
   { pattern: '/erscheinungsbild', view: appearance, tab: 'start' },
   { pattern: '/erprobung', view: trialView, tab: 'start' },
   { pattern: '/workout-auswahl', view: workoutSelect, tab: 'start' },
+  { pattern: '/zuhause', view: area(homeOn, homeWorkout), tabbar: false },
+  { pattern: '/zuhause/:id', view: area(homeOn, homeWorkout), tabbar: false },
   { pattern: '/sport', view: area(sportOn, either(sportHub, sport)), tab: 'start' },
   { pattern: '/sport/anpassen', view: area(systemOn, sportSetup), tab: 'start' },
   { pattern: '/sport/:id', view: area(sportOn, either(sportHub, sport)), tab: 'start' },
@@ -125,7 +128,7 @@ defineRoutes([
   { pattern: '/uebung/:id', view: exerciseDetail, tab: 'uebungen' },
   { pattern: '/uebung/:id/diagramm', view: { render: (root, params, o) => exerciseDetail.render(root, { ...params, focus: 'chart' }, o) }, tab: 'uebungen' },
   { pattern: '/uebung/:id/bearbeiten', view: exerciseEdit, tabbar: false },
-].filter((r) => TEST || !/^\/(testbereich|zyklus|erprobung|bewegung|sport|muskelbalance|rueckblick|vorsaetze|neuer-plan|wochenplan\/turnier)/.test(r.pattern)));
+].filter((r) => TEST || !/^\/(testbereich|zyklus|erprobung|bewegung|sport|muskelbalance|rueckblick|vorsaetze|neuer-plan|zuhause|wochenplan\/turnier)/.test(r.pattern)));
 
 /** Was fest in index.html steht, in der Sprache der App */
 function translatePage() {

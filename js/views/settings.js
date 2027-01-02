@@ -22,7 +22,7 @@ import { undoBar } from '../components/undo.js';
 import { icon } from '../lib/icons.js';
 import { navigate } from '../router.js';
 import { TEST } from '../channel.js';
-import { sportOn, vowsOn, newPlanOn } from '../lib/trial.js';
+import { sportOn, vowsOn, newPlanOn, homeOn } from '../lib/trial.js';
 import { APP_VERSION } from '../version.js';
 import { sport, sports, sportIcon } from '../lib/sport.js';
 import { openLookAt } from './appearance.js';
@@ -106,6 +106,8 @@ export const SETTINGS_INDEX = [
     { at: 'try-plan', title: $t('Plan, Sport und Balance'), words: $t('Wochenplan Hauptsport Muskelbalance Schalter Ideen ausprobieren') },
     { title: $t('Neuen Trainingsplan erstellen'), words: $t('Umfrage Einrichtung wiederholen'), href: '#/neuer-plan', when: newPlanOn },
     { at: 'try-plan', title: $t('Neuen Trainingsplan erstellen'), words: $t('Umfrage Einrichtung wiederholen'), when: () => !newPlanOn() },
+    { title: $t('Training für zuhause'), words: $t('daheim zu Hause ohne Geräte keine Zeit Studio'), href: '#/zuhause', when: homeOn },
+    { at: 'try-plan', title: $t('Training für zuhause'), words: $t('daheim zu Hause ohne Geräte keine Zeit Studio'), when: () => !homeOn() },
     { at: 'try-plan', title: $t('Muskelbalance'), words: $t('Schalter Ideen ausprobieren') },
     { at: 'try-plan', title: $t('Hauptsport'), words: $t('Sportart Trainingszeiten Turnier'), when: () => !sportOn() },
     { at: 'try-new', title: $t('Jahresrückblick'), words: $t('Schalter Ideen ausprobieren') },

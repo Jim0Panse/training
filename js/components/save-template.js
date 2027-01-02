@@ -34,7 +34,8 @@ export function openSaveTemplate(s) {
       saving = true;
       const t = templateFromSession(s, name);
       await db.putTemplate(t);
-      s.templateId = t.id;
+      if (s.home) s.savedAs = t.id; // zaehlt weiter fuer das Workout, das es ersetzt hat
+      if (!s.home || !s.templateId) s.templateId = t.id;
       if (s.name === standard) s.name = name; // im Verlauf steht dann, was es war
       await db.putSession(s);
       sh.close(t);
