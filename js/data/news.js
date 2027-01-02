@@ -7,6 +7,9 @@ import { $t } from '../lib/i18n.js';
 import { TEST } from '../channel.js';
 
 export const NEWS = [
+  { v: '1.96.6', items: [
+    { icon: 'biceps', title: $t('Muskelfigur wechselt direkt'), text: $t('Vorne und hinten tauschen ohne Überblenden, und das Aufladen unter „Erholung“ endet früher.') },
+  ] },
   { v: '1.96.5', items: [
     { icon: 'biceps', title: $t('Ruhigere Erholung'), text: $t('Während sich die erholten Muskeln aufladen, bleiben alle anderen ganz normal sichtbar.') },
   ] },
