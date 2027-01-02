@@ -273,7 +273,7 @@ export function planReasons(answers, list) {
     ? $t('Jedes Workout ist für eins davon gebaut, für welches, steht im Namen. Zusammen bekommt jeder Muskel in der Woche, was er braucht.')
     : one === 'homegym' ? $t`Nur Übungen, für die deine Geräte reichen: ${nameList(EXTRA_IDS.homegym.filter((x) => a.extras.includes(x)).map((x) => EXTRAS[x].name))}.`
     : one === 'koerper' && !a.extras.includes('stange')
-    ? a.extras.includes('band') ? $t('Für den Rücken brauchst du einen stabilen Tisch, das Band übernimmt Schultern und Bizeps. Mit einer Klimmzugstange ginge noch mehr.')
+    ? a.extras.includes('band') ? $t('Mit dem Band trainierst du Rücken, Schultern und Arme, fürs Rudern hilft auch ein stabiler Tisch. Mit einer Klimmzugstange ginge noch mehr.')
       : $t('Für den Rücken brauchst du einen stabilen Tisch. Mit einer Klimmzugstange ginge noch mehr.')
     : fresh ? (studio ? $t('Vor allem Maschinen und Kabelzüge, dort lernst du die Bewegungen am schnellsten.') : $t('Einfache Varianten, die du nach und nach schwerer machst.'))
       : easy && one !== 'kurzhanteln' ? $t('Übungen für Geübte. Klimmzüge und Dips beginnen mit Varianten, bei denen du auf saubere Wiederholungen kommst.')

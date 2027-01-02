@@ -277,22 +277,22 @@ const POOL = {
 const HOMEGYM = {
   knie: { neu: ['goblet-squat', 'kniebeuge', 'ausfallschritte', 'step-ups', 'kniebeuge-ohne-gewicht'], geuebt: ['kniebeuge', 'bulgarian-split-squats', 'frontkniebeuge', 'goblet-squat', 'step-ups', 'pistol-squat'], kraft: ['kniebeuge', 'frontkniebeuge', 'bulgarian-split-squats', 'goblet-squat', 'step-ups', 'pistol-squat'] },
   einbein: { neu: ['step-ups', 'ausfallschritte-rueckwaerts', 'kb-ausfallschritte'], geuebt: ['bulgarian-split-squats', 'ausfallschritte-gehend', 'ausfallschritte-rueckwaerts', 'kb-ausfallschritte', 'step-ups', 'pistol-squat'] },
-  huefte: { neu: ['rdl-kh', 'hip-thrust', 'rdl', 'beckenheben', 'beckenheben-einbeinig'], geuebt: ['rdl', 'hip-thrust', 'rdl-kh', 'rdl-einbeinig', 'beckenheben-einbeinig', 'nordic-curls'], kraft: ['kreuzheben', 'rdl', 'hip-thrust', 'rdl-kh', 'rdl-einbeinig', 'beckenheben-einbeinig', 'nordic-curls'] },
-  beinbeuger: { neu: ['leg-curl-liegend', 'beckenheben', 'rdl-kh', 'beckenheben-einbeinig'], geuebt: ['leg-curl-liegend', 'rdl-einbeinig', 'nordic-curls'] },
+  huefte: { neu: ['rdl-kh', 'hip-thrust', 'rdl', 'rdl-band', 'beckenheben', 'beckenheben-einbeinig'], geuebt: ['rdl', 'hip-thrust', 'rdl-kh', 'rdl-einbeinig', 'rdl-band', 'beckenheben-einbeinig', 'nordic-curls'], kraft: ['kreuzheben', 'rdl', 'hip-thrust', 'rdl-kh', 'rdl-einbeinig', 'rdl-band', 'beckenheben-einbeinig', 'nordic-curls'] },
+  beinbeuger: { neu: ['leg-curl-liegend', 'beckenheben', 'rdl-kh', 'rdl-band', 'beckenheben-einbeinig'], geuebt: ['leg-curl-liegend', 'rdl-einbeinig', 'nordic-curls', 'rdl-band'] },
   strecker: { alle: ['leg-extension'] },
-  po: { neu: ['kickback-kabel', 'beckenheben', 'beckenheben-einbeinig'], geuebt: ['kickback-kabel', 'beckenheben-einbeinig'] },
+  po: { neu: ['kickback-kabel', 'beckenheben-band', 'beckenheben', 'beckenheben-einbeinig'], geuebt: ['kickback-kabel', 'beckenheben-band', 'seitschritte-band', 'beckenheben-einbeinig'] },
   adduktoren: { alle: ['ausfallschritte-seitlich'] },
   waden: { alle: ['wadenheben-einbeinig'] },
-  druck: { neu: ['kh-bankdruecken', 'schraegbank-kh', 'bankdruecken-lh', 'bodendruecken-kh', 'liegestuetze-haende-erhoeht', 'liegestuetze-knie'], geuebt: ['bankdruecken-lh', 'schraegbank-kh', 'dips', 'kh-bankdruecken', 'schraegbank-lh', 'bodendruecken-kh', 'liegestuetze', 'liegestuetze-fuesse-erhoeht'],
-    kraft: ['bankdruecken-lh', 'schraegbank-lh', 'kh-bankdruecken', 'schraegbank-kh', 'dips', 'bodendruecken-kh', 'liegestuetze-fuesse-erhoeht', 'liegestuetze'] },
+  druck: { neu: ['kh-bankdruecken', 'schraegbank-kh', 'bankdruecken-lh', 'bodendruecken-kh', 'liegestuetze-haende-erhoeht', 'liegestuetze-knie'], geuebt: ['bankdruecken-lh', 'schraegbank-kh', 'dips', 'kh-bankdruecken', 'schraegbank-lh', 'bodendruecken-kh', 'liegestuetze-band', 'liegestuetze', 'liegestuetze-fuesse-erhoeht'],
+    kraft: ['bankdruecken-lh', 'schraegbank-lh', 'kh-bankdruecken', 'schraegbank-kh', 'dips', 'bodendruecken-kh', 'liegestuetze-band', 'liegestuetze-fuesse-erhoeht', 'liegestuetze'] },
   brust: { neu: ['fliegende-kh', 'fliegende-schraeg-kh'], geuebt: ['fliegende-kh', 'fliegende-schraeg-kh', 'liegestuetze-eng'] },
-  schulter: { neu: ['schulterdruecken-kh', 'schulterdruecken-lh', 'arnold-press', 'kb-druecken', 'liegestuetze-pike'], geuebt: ['schulterdruecken-kh', 'schulterdruecken-lh', 'arnold-press', 'kb-druecken', 'liegestuetze-pike'], kraft: ['schulterdruecken-lh', 'schulterdruecken-kh', 'arnold-press', 'kb-druecken', 'liegestuetze-pike'] },
+  schulter: { neu: ['schulterdruecken-kh', 'schulterdruecken-lh', 'arnold-press', 'kb-druecken', 'schulterdruecken-band', 'liegestuetze-pike'], geuebt: ['schulterdruecken-kh', 'schulterdruecken-lh', 'arnold-press', 'kb-druecken', 'schulterdruecken-band', 'liegestuetze-pike'], kraft: ['schulterdruecken-lh', 'schulterdruecken-kh', 'arnold-press', 'kb-druecken', 'schulterdruecken-band', 'liegestuetze-pike'] },
   seite: { neu: ['seitheben', 'seitheben-kabel', 'seitheben-band', 'rudern-aufrecht'], geuebt: ['seitheben-kabel', 'seitheben', 'rudern-aufrecht', 'seitheben-band'] },
   hinten: { alle: ['seitheben-vorgebeugt', 'face-pulls', 'face-pulls-band', 'band-auseinanderziehen', 'face-pulls-stange'] },
-  rudern: { neu: ['kh-rudern-einarmig', 'rudern-eng', 'rudern-brustgestuetzt', 'langhantelrudern', 'kb-rudern', 'rudern-umgekehrt'], geuebt: ['langhantelrudern', 'kh-rudern-einarmig', 'rudern-eng', 'rudern-brustgestuetzt', 'kb-rudern', 'rudern-umgekehrt', 'klimmzuege-untergriff'] },
-  zug: { neu: ['latzug', 'latzug-eng', 'klimmzuege-negativ', 'rudern-brustgestuetzt', 'kh-rudern-einarmig', 'kb-rudern', 'rudern-umgekehrt'], geuebt: ['klimmzuege', 'latzug', 'klimmzuege-untergriff', 'latzug-eng', 'klimmzuege-neutral', 'rudern-brustgestuetzt', 'kh-rudern-einarmig', 'kb-rudern', 'rudern-umgekehrt'] },
+  rudern: { neu: ['kh-rudern-einarmig', 'rudern-eng', 'rudern-brustgestuetzt', 'langhantelrudern', 'kb-rudern', 'rudern-band', 'rudern-umgekehrt'], geuebt: ['langhantelrudern', 'kh-rudern-einarmig', 'rudern-eng', 'rudern-brustgestuetzt', 'kb-rudern', 'rudern-band', 'rudern-umgekehrt', 'klimmzuege-untergriff'] },
+  zug: { neu: ['latzug', 'latzug-eng', 'klimmzuege-negativ', 'rudern-brustgestuetzt', 'latzug-band', 'kh-rudern-einarmig', 'kb-rudern', 'rudern-band', 'rudern-umgekehrt'], geuebt: ['klimmzuege', 'latzug', 'klimmzuege-untergriff', 'latzug-eng', 'klimmzuege-neutral', 'rudern-brustgestuetzt', 'latzug-band', 'kh-rudern-einarmig', 'kb-rudern', 'rudern-band', 'rudern-umgekehrt'] },
   bizeps: { neu: ['bizepscurls', 'sz-curls', 'bizepscurls-kabel', 'hammercurls', 'langhantel-curls', 'curls-band'], geuebt: ['schraegbank-curls', 'hammercurls', 'sz-curls', 'bizepscurls-kabel', 'bizepscurls', 'langhantel-curls', 'curls-band', 'klimmzuege-untergriff'] },
-  trizeps: { neu: ['trizeps-pressdown-seil', 'overhead-trizeps-kh', 'sz-stirndruecken', 'trizeps-kickback', 'bank-dips'], geuebt: ['overhead-trizeps', 'sz-stirndruecken', 'overhead-trizeps-kh', 'trizeps-pressdown-seil', 'bankdruecken-eng', 'trizeps-kickback', 'dips-trizeps', 'liegestuetze-eng', 'bank-dips'] },
+  trizeps: { neu: ['trizeps-pressdown-seil', 'overhead-trizeps-kh', 'sz-stirndruecken', 'trizeps-kickback', 'trizeps-band', 'bank-dips'], geuebt: ['overhead-trizeps', 'sz-stirndruecken', 'overhead-trizeps-kh', 'trizeps-pressdown-seil', 'bankdruecken-eng', 'trizeps-kickback', 'trizeps-band', 'dips-trizeps', 'liegestuetze-eng', 'bank-dips'] },
   bauch: { neu: ['crunches', 'dead-bug'], geuebt: ['crunches-kabel', 'bauchroller', 'knieheben-haengend', 'beinheben-liegend', 'reverse-crunches'], profi: ['crunches-kabel', 'bauchroller', 'beinheben-haengend', 'beinheben-liegend', 'hollow-hold'] },
   seitlich: { neu: ['pallof-press', 'seitstuetz', 'fahrrad-crunches'], geuebt: ['pallof-press', 'kabelrotation', 'russian-twists', 'seitstuetz'] },
   ruecken: { neu: ['bird-dog'], geuebt: ['superman'] },
@@ -350,16 +350,26 @@ const EXTRA = {
     },
   },
 };
-// Ein Widerstandsband kann man ueberall dabeihaben. Es ergaenzt, was dem Ort fehlt, vor allem seitliche und hintere Schulter.
-// Die Uebungen aus SEED_13 kommen erst dazu, wenn der Nutzer sie freigegeben hat (NEW_IDS)
-const BAND = { seite: ['seitheben-band'], hinten: ['face-pulls-band', 'band-auseinanderziehen'], bizeps: ['curls-band'] };
+// Ein Widerstandsband kann man ueberall dabeihaben. Es ergaenzt, was dem Ort fehlt: Ziehen, Schultern, Arme, Beinbeuger. Baender
+// machen aehnlich stark wie Gewichte (Lopes et al. 2019). Explosive und dehnende Band-Uebungen stehen nicht in den Plaenen.
+const BAND = {
+  seite: { alle: ['seitheben-band'] }, hinten: { alle: ['face-pulls-band', 'band-auseinanderziehen'] }, bizeps: { alle: ['curls-band'] }, trizeps: { alle: ['trizeps-band'] },
+  zug: { alle: ['latzug-band', 'rudern-band'] }, rudern: { alle: ['rudern-band'] }, schulter: { alle: ['schulterdruecken-band'] }, druck: { neu: [], geuebt: ['liegestuetze-band'] },
+  beinbeuger: { alle: ['rdl-band'] }, huefte: { alle: ['rdl-band'] }, po: { alle: ['beckenheben-band', 'seitschritte-band'] },
+};
+/**
+ * An welcher Stelle der Liste steht das Band? Sonst hinten, aber: Zug von oben gibt es ohne Stange nur mit ihm (neben dem Rudern, sonst
+ * kaeme die hintere Schulter zu kurz), ohne Hanteln ist es beim Kreuzheben das Beste, und mit viel Erfahrung sind Liegestuetze allein zu leicht
+ */
+const bandAt = (move, gear, level, list) => (move === 'zug' ? (list.some((id) => id.startsWith('klimmzuege')) ? list.length : 1)
+  : (move === 'huefte' && BARE.includes(gear)) || (move === 'druck' && gear === 'koerper' && level === 'profi') ? 0 : list.length);
 // Der Unterschied in der Kraft ist im Oberkoerper am groessten. Frauen ohne jahrelange Erfahrung bekommen dort die Variante, mit
 // der sie auf genug saubere Wiederholungen kommen; der Weg fuehrt zur schweren
 const EASY = {
   studio: { klimmzuege: 'klimmzuege-unterstuetzt', dips: 'dips-unterstuetzt' },
   sonst: {
     klimmzuege: 'klimmzuege-negativ', 'klimmzuege-untergriff': 'rudern-umgekehrt', 'klimmzuege-neutral': 'rudern-umgekehrt', dips: 'liegestuetze-haende-erhoeht', 'dips-trizeps': 'bank-dips',
-    'liegestuetze-fuesse-erhoeht': 'liegestuetze-knie', liegestuetze: 'liegestuetze-haende-erhoeht', 'liegestuetze-eng': 'bank-dips',
+    'liegestuetze-fuesse-erhoeht': 'liegestuetze-knie', liegestuetze: 'liegestuetze-haende-erhoeht', 'liegestuetze-band': 'liegestuetze-haende-erhoeht', 'liegestuetze-eng': 'bank-dips',
   },
 };
 // Ausdauer zum Schluss: je Workout reihum eine andere
@@ -409,16 +419,16 @@ export function profile({ goals, level, minutes }) {
 // Uebungen, bei denen die Wiederholungen am Koerpergewicht haengen: [von, bis]
 const REPS = {
   'klimmzuege-negativ': [3, 5], klimmzuege: [4, 8], 'klimmzuege-untergriff': [4, 8], 'klimmzuege-neutral': [4, 8],
-  'klimmzuege-unterstuetzt': [6, 10], 'dips-unterstuetzt': [6, 10], dips: [6, 10], 'dips-trizeps': [6, 10], 'nordic-curls': [3, 6], 'pistol-squat': [3, 6],
+  'klimmzuege-unterstuetzt': [6, 10], 'klimmzuege-band': [6, 10], 'dips-unterstuetzt': [6, 10], dips: [6, 10], 'dips-trizeps': [6, 10], 'nordic-curls': [3, 6], 'pistol-squat': [3, 6],
   'liegestuetze-pike': [5, 10], 'liegestuetze-handstand': [3, 6], 'liegestuetze-knie': [6, 12], 'liegestuetze-haende-erhoeht': [6, 12],
-  'rudern-umgekehrt': [6, 12], 'kniebeuge-ohne-gewicht': [15, 25], beckenheben: [12, 20], 'beinheben-haengend': [6, 12], bauchroller: [6, 12],
+  'rudern-umgekehrt': [6, 12], 'kniebeuge-ohne-gewicht': [15, 25], beckenheben: [12, 20], 'beckenheben-band': [12, 20], 'seitschritte-band': [12, 20], 'beinheben-haengend': [6, 12], bauchroller: [6, 12],
 };
 // Gehaltene Uebungen: Sekunden je Satz
 const HOLD = { plank: { neu: 30, geuebt: 45, profi: 60 }, seitstuetz: { neu: 20, geuebt: 30, profi: 45 }, 'hollow-hold': { neu: 15, geuebt: 25, profi: 40 }, 'barren-aushaengen': { neu: 20, geuebt: 30, profi: 45 }, 'kb-kopfueber-halten': { neu: 15, geuebt: 20, profi: 30 } };
 // Hinweise, ohne die eine Uebung am Ort nicht klappt (Uebersetzung: SEED_TEXTS)
 const HINT = {
-  park: { 'face-pulls-stange': 'An einer niedrigen Stange. Je aufrechter du stehst, desto leichter.', 'rudern-umgekehrt': 'An einer niedrigen Stange. Je aufrechter du stehst, desto leichter.', 'liegestuetze-haende-erhoeht': 'Hände auf Bank oder Stange. Je höher, desto leichter.', 'face-pulls-band': 'Das Band auf Kopfhöhe um einen Pfosten legen.' },
-  sonst: { 'rudern-umgekehrt': 'Geht zu Hause unter einem stabilen Tisch.', 'liegestuetze-haende-erhoeht': 'Hände auf Tisch oder Sofa. Je höher, desto leichter.', 'face-pulls-band': 'Das Band auf Kopfhöhe befestigen, zum Beispiel mit einem Türanker.' },
+  park: { 'face-pulls-stange': 'An einer niedrigen Stange. Je aufrechter du stehst, desto leichter.', 'rudern-umgekehrt': 'An einer niedrigen Stange. Je aufrechter du stehst, desto leichter.', 'liegestuetze-haende-erhoeht': 'Hände auf Bank oder Stange. Je höher, desto leichter.', 'face-pulls-band': 'Das Band auf Kopfhöhe um einen Pfosten legen.', 'latzug-band': 'Das Band um eine hohe Stange legen.', 'trizeps-band': 'Das Band um eine hohe Stange legen.' },
+  sonst: { 'rudern-umgekehrt': 'Geht zu Hause unter einem stabilen Tisch.', 'liegestuetze-haende-erhoeht': 'Hände auf Tisch oder Sofa. Je höher, desto leichter.', 'face-pulls-band': 'Das Band auf Kopfhöhe befestigen, zum Beispiel mit einem Türanker.', 'latzug-band': 'Das Band über Kopfhöhe befestigen, zum Beispiel mit einem Türanker.', 'trizeps-band': 'Das Band über Kopfhöhe befestigen, zum Beispiel mit einem Türanker.' },
   alle: { 'pistol-squat': 'Halt dich fest, solange es noch schwer ist.', 'step-ups': 'Eine Treppenstufe oder ein stabiler Stuhl reicht.' },
 };
 const PACE = 'So zügig, dass du dich noch unterhalten kannst.';
@@ -479,13 +489,14 @@ function picker({ level, sex, extras, focus, gear: places }, gear, heavy) {
   const easy = sex === 'w' && level !== 'profi' ? EASY[gear] || EASY.sonst : {};
   const lists = {};
   const band = !home && gear !== 'studio' && extras.includes('band');
+  const help = gear !== 'studio' && canDo('klimmzuege-band', gear === 'park' ? [...extras, 'stange'] : extras); // Klimmzuege mit Band statt nur ablassen: So kommen genug Wiederholungen zusammen
   for (const move in pool) {
     let list = listOf(pool[move]);
-    if (band && BAND[move]) list = [...(list || []), ...BAND[move]];
+    if (band && BAND[move]) { const own = list || [], at = bandAt(move, gear, level, own); list = [...own.slice(0, at), ...listOf(BAND[move]), ...own.slice(at)]; }
     if (list && home) list = list.filter((id) => canDo(id, extras));
     // Kaum etwas da, z. B. nur eine Kettlebell: der Plan ohne Geraete, davor, was damit geht
     if (bare) list = [...new Set([...(list || []).filter((id) => NEEDS[id]), ...(listOf(POOL.koerper[move]) || [])])];
-    if (list && (move !== 'po' || focus === 'po')) lists[move] = list.map((id) => easy[id] || id);
+    if (list && (move !== 'po' || focus === 'po')) lists[move] = list.map((id) => easy[id] || id).map((id) => (help && id === 'klimmzuege-negativ' ? 'klimmzuege-band' : id));
   }
   return (move, n, used) => {
     const list = lists[move] || [];

@@ -458,6 +458,8 @@ export const SEED_TEXTS = {
   'An einer niedrigen Stange. Je aufrechter du stehst, desto leichter.': 'Use a low bar. The more upright you stand, the easier it gets.',
   'Das Band auf Kopfhöhe um einen Pfosten legen.': 'Loop the band around a post at head height.',
   'Das Band auf Kopfhöhe befestigen, zum Beispiel mit einem Türanker.': 'Anchor the band at head height, for example with a door anchor.',
+  'Das Band über Kopfhöhe befestigen, zum Beispiel mit einem Türanker.': 'Anchor the band above head height, for example with a door anchor.',
+  'Das Band um eine hohe Stange legen.': 'Loop the band over a high bar.',
   'Hände auf Bank oder Stange. Je höher, desto leichter.': 'Hands on a bench or bar. The higher, the easier.',
   'Geht zu Hause unter einem stabilen Tisch.': 'At home, use the edge of a sturdy table.',
   'Hände auf Tisch oder Sofa. Je höher, desto leichter.': 'Hands on a table or couch. The higher, the easier.',

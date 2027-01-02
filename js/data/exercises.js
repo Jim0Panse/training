@@ -492,8 +492,8 @@ export const STAND_INS = new Set(['aussenrotation-kabel', 'innenrotation-kabel',
 export const SEED_ADDED = { 4: SEED_4, 5: SEED_5, 6: SEED_6, 7: SEED_7, 8: SEED_8, 12: SEED_12, 13: SEED_13, 14: SEED_14 };
 /** IDs aller Nachtraege */
 export const ADDED_IDS = new Set(Object.values(SEED_ADDED).flat().map((e) => e.id));
-/** Zuletzt dazugekommen: In der Testversion stehen sie in der Liste oben und tragen „Neu“ (isNew) */
-export const NEW_IDS = new Set([...SEED_13, ...SEED_14].map((e) => e.id));
+/** Was der Nutzer noch ausprobieren soll: In der Testversion stehen sie in der Liste oben und tragen „Neu“ (isNew). Zum Beispiel SEED_15.map((e) => e.id); leer, wenn alles freigegeben ist */
+export const NEW_IDS = new Set();
 
 export const EXERCISES = [
   // ---- Aus dem Trainingsplan (Lower A/B, Upper A/B, „Allgemein“) ----
