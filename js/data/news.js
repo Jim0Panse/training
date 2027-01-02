@@ -7,6 +7,9 @@ import { $t } from '../lib/i18n.js';
 import { TEST } from '../channel.js';
 
 export const NEWS = [
+  ...(TEST ? [{ v: '1.97.1', items: [
+    { icon: 'volume', title: $t('Werbeplätze zum Ausprobieren'), text: $t('Sechs Beispiele mit erfundenen Partnern. Einschalten kannst du sie einzeln im Testbereich.') },
+  ] }] : []),
   { v: '1.97.0', items: [
     ...(TEST ? [{ icon: 'home', title: $t('Training für zuhause'), text: $t('Keine Zeit fürs Studio? Die App stellt dir etwas zusammen. Einschalten kannst du es im Testbereich.') }] : []),
     { icon: 'chart', title: $t('Statistik aufgeräumt'), text: $t('Der Hinweis ganz unten ist kürzer, und der Play-Knopf verdeckt ihn nicht mehr.') },
