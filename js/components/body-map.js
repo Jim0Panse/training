@@ -125,7 +125,7 @@ export function swapFigures(root) {
   });
 }
 
-const TURN_MS = 320, GROW_MS = 420, GROW = 1.03;
+const GROW_MS = 420, GROW = 1.03;
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const scaleNow = (n) => (n && parseFloat(getComputedStyle(n).scale)) || 1;
 /** Kurz minimal groesser und wieder zurueck, von der Groesse aus, die es gerade hat */
@@ -139,31 +139,17 @@ export function growFigures(root, draw) {
 }
 
 /**
- * Umschalter Vorne/Hinten: Die Figur in box (eine einzelne) blendet weich in die andere Ansicht ueber. Die neue kommt
- * schnell, die alte geht spaet, so ueberlappen beide kurz und der Umriss bleibt stehen. Wer mittendrin zurueckschaltet,
- * bekommt dieselbe Figur zurueck, von dort aus, wo sie gerade war. Dabei wird sie kurz minimal groesser (grow).
+ * Umschalter Vorne/Hinten: Die Figur in box (eine einzelne) wechselt sofort die Ansicht und wird dabei kurz minimal
+ * groesser (grow). Weiches Ueberblenden gab es in 1.96.2 bis 1.96.5, dem Nutzer reicht das Groesserwerden.
  */
 export function turnFigure(box, view, classes = {}) {
-  const old = box.querySelector('.body-fig:not(.leaving)');
+  const old = box.querySelector('.body-fig');
   if (!old || old.dataset.view === view) return;
-  const now = (n) => Number(getComputedStyle(n).opacity);
-  const from = now(old);
-  let next = box.querySelector('.body-fig.leaving');
-  let start = 0;
-  if (next) { start = now(next); next.classList.remove('leaving'); applyClasses(next, classes); } else {
-    const t = document.createElement('template');
-    t.innerHTML = figureSVG(view, classes, { hit: !!old.querySelector('.hits') });
-    next = t.content.firstElementChild;
-    old.after(next);
-  }
-  [old, next].forEach((n) => n.getAnimations().forEach((a) => a.cancel()));
-  if (still()) { old.remove(); return; }
-  const both = old.parentElement, size = scaleNow(both);
-  both.getAnimations().forEach((a) => a.cancel());
-  grow(both, size);
-  old.classList.add('leaving');
-  next.animate([{ opacity: start }, { opacity: 1 }], { duration: TURN_MS, easing: 'cubic-bezier(.2, .7, .4, 1)' });
-  old.animate([{ opacity: from }, { opacity: 0 }], { duration: TURN_MS, easing: 'cubic-bezier(.6, 0, .8, .3)' }).onfinish = () => { if (old.classList.contains('leaving')) old.remove(); };
+  const t = document.createElement('template');
+  t.innerHTML = figureSVG(view, classes, { hit: !!old.querySelector('.hits') });
+  const next = t.content.firstElementChild, from = scaleNow(old);
+  old.replaceWith(next);
+  grow(next, from);
 }
 
 const CHARGE_MS = 1950; // so lange wie die Bewegungen chg-… in css/app.css
