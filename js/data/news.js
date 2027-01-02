@@ -7,6 +7,10 @@ import { $t } from '../lib/i18n.js';
 import { TEST } from '../channel.js';
 
 export const NEWS = [
+  { v: '1.97.0', items: [
+    ...(TEST ? [{ icon: 'home', title: $t('Training für zuhause'), text: $t('Keine Zeit fürs Studio? Die App stellt dir etwas zusammen. Einschalten kannst du es im Testbereich.') }] : []),
+    { icon: 'chart', title: $t('Statistik aufgeräumt'), text: $t('Der Hinweis ganz unten ist kürzer, und der Play-Knopf verdeckt ihn nicht mehr.') },
+  ] },
   { v: '1.96.7', items: [
     { icon: 'band', title: $t('Mehr Band im Trainingsplan'), text: $t('Neue Pläne nutzen dein Widerstandsband jetzt auch für Rücken, Brust und Beine.') },
     { icon: 'biceps', title: $t('Sanfteres Aufladen'), text: $t('Das Grün unter „Erholung“ leuchtet weniger hell, und die Legende bleibt ruhig.') },
