@@ -309,7 +309,7 @@ function exercisesHTML(r) {
     <div class="list">${shown.map((x) => exRow(x, r.from)).join('')}
       ${rows.length > shown.length ? `<button class="row st-more" type="button" data-more-ex>${$t`Alle ${rows.length} Übungen anzeigen`}</button>` : ''}
     </div>
-    <p class="st-foot">${$t`Linie und Steigerung passen zum gewählten Zeitraum und beginnen bei der letzten Einheit davor. Kraftübungen: e1RM, Plyometrie: höchstes Gewicht, immer in ${wu()}.`}</p>`;
+    <p class="st-foot st-last">${$t('Linie und Steigerung passen zum gewählten Zeitraum.')}</p>`;
 }
 
 // ---------- Seite ----------

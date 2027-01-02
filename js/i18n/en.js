@@ -1408,7 +1408,7 @@ export const EN = {
   'Letzter Abschnitt': 'Last interval',
   'Letztes Jahr': 'Last year',
   'Letztes Workout der Woche': 'Last workout of the week',
-  'Linie und Steigerung passen zum gewählten Zeitraum und beginnen bei der letzten Einheit davor. Kraftübungen: e1RM, Plyometrie: höchstes Gewicht, immer in {0}.': 'Line and progress match the selected period and start from the last session before it. Strength exercises: e1RM, plyometrics: heaviest weight, always in {0}.',
+  'Linie und Steigerung passen zum gewählten Zeitraum.': 'Line and progress match the selected period.',
   'Liegestütze': 'Push-ups',
   'links': 'left',
   'Locker': 'Light',
