@@ -7,6 +7,10 @@ import { $t } from '../lib/i18n.js';
 import { TEST } from '../channel.js';
 
 export const NEWS = [
+  { v: '1.96.7', items: [
+    { icon: 'band', title: $t('Mehr Band im Trainingsplan'), text: $t('Neue Pläne nutzen dein Widerstandsband jetzt auch für Rücken, Brust und Beine.') },
+    { icon: 'biceps', title: $t('Sanfteres Aufladen'), text: $t('Das Grün unter „Erholung“ leuchtet weniger hell, und die Legende bleibt ruhig.') },
+  ] },
   { v: '1.96.6', items: [
     { icon: 'biceps', title: $t('Muskelfigur wechselt direkt'), text: $t('Vorne und hinten tauschen ohne Überblenden, und das Aufladen unter „Erholung“ endet früher.') },
   ] },
