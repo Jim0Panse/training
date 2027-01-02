@@ -166,7 +166,7 @@ export function turnFigure(box, view, classes = {}) {
   old.animate([{ opacity: from }, { opacity: 0 }], { duration: TURN_MS, easing: 'cubic-bezier(.6, 0, .8, .3)' }).onfinish = () => { if (old.classList.contains('leaving')) old.remove(); };
 }
 
-const CHARGE_MS = 2500; // so lange wie die Bewegungen chg-… in css/app.css
+const CHARGE_MS = 1950; // so lange wie die Bewegungen chg-… in css/app.css
 /**
  * Erholung geoeffnet: Die erholten Muskeln (.fresh) laden sich wie ein Akku von den Fuessen bis zu den Schultern gruen
  * auf, die anderen bleiben, wie sie sind (Wunsch des Nutzers). Sind sie voll, hebt sich in der Legende „Erholt“ hervor: So ist ohne Text

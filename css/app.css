@@ -3112,7 +3112,7 @@ html:root .bw-today svg { width: 14px; height: 14px; --ic-w: 3; }
 html:root :is(.btn-secondary, .btn-card, .btn-text:not(.danger), .banner-soft, .bw-today, .bal-act) { --ink: var(--ink-glut); }
 
 /* Erholung geoeffnet (recharge in body-map.js): Die erholten Muskeln sind erst blass, dann steigt das volle Gruen wie in
-   einem Akku von unten nach oben, bleibt einen Moment stehen und geht in den normalen Ton ueber. Nur groessere Punkte
+   einem Akku von unten nach oben und geht gleich danach in den normalen Ton ueber: Bliebe es stehen, gewoehnte man sich daran. Nur groessere Punkte
    und eine dichtere Flaeche im selben Gruen, nichts Helleres: Das ist deutlich und blendet nicht. */
 .gpc-full { fill: var(--good); }
 .gpc-full.gp-base { opacity: .42; }
@@ -3123,14 +3123,14 @@ html:root .body-fig.charge .m.fresh { fill: url(#gp-full); stroke: var(--good); 
   display: block;
   -webkit-mask: linear-gradient(to top, #000 46%, transparent 54%) 0 0 / 100% 220% no-repeat;
   mask: linear-gradient(to top, #000 46%, transparent 54%) 0 0 / 100% 220% no-repeat;
-  animation: chg-rise 950ms cubic-bezier(.45, .05, .4, 1) 400ms both, chg-out 600ms ease-in-out 1800ms forwards;
+  animation: chg-rise 950ms cubic-bezier(.45, .05, .4, 1) 400ms both, chg-out 500ms ease-in-out 1350ms forwards;
 }
-.body-map.charging .body-fig:not(.charge) .m.fresh { animation: chg-wait 2400ms linear both; }
-.legend-scale.charging .sw.fresh { animation: chg-bar 1300ms ease-in-out 1100ms both; }
-.legend-scale.charging .sw.fresh ~ span:first-of-type { animation: chg-word 1300ms ease-in-out 1100ms both; }
+.body-map.charging .body-fig:not(.charge) .m.fresh { animation: chg-wait 1850ms linear both; }
+.legend-scale.charging .sw.fresh { animation: chg-bar 1000ms ease-in-out 900ms both; }
+.legend-scale.charging .sw.fresh ~ span:first-of-type { animation: chg-word 1000ms ease-in-out 900ms both; }
 @keyframes chg-rise { from { -webkit-mask-position: 0 0; mask-position: 0 0; } to { -webkit-mask-position: 0 100%; mask-position: 0 100%; } }
 @keyframes chg-out { to { opacity: 0; } }
-@keyframes chg-wait { 0%, 72% { opacity: .3; } 100% { opacity: 1; } }
+@keyframes chg-wait { 0%, 73% { opacity: .3; } 100% { opacity: 1; } }
 @keyframes chg-bar { 25%, 65% { transform: scaleY(1.7); } }
 @keyframes chg-word { 25%, 65% { transform: scale(1.14); color: var(--good-ink); } }
 /* ---------- Nur Hochformat ----------
